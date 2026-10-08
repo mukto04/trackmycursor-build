@@ -22,17 +22,18 @@ export function LoginForm() {
     setError('');
 
     try {
+      const cleanEmail = email.trim().toLowerCase();
       const res = await fetch('/api/auth/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, password }),
+        body: JSON.stringify({ email: cleanEmail, password }),
       });
 
       if (!res.ok) {
-        const data = await res.json() as { error?: string };
+        const data = (await res.json()) as { error?: string };
         setError(data.error || 'Invalid email or password');
       } else {
-        const data = await res.json() as { user?: { role?: string } };
+        const data = (await res.json()) as { user?: { role?: string } };
         const callbackUrl = searchParams.get('callbackUrl');
         const role = data.user?.role;
         const roleHome = role === 'SUPERADMIN' ? '/superadmin' : role === 'ADMIN' ? '/company-admin' : '/dashboard';
@@ -46,12 +47,8 @@ export function LoginForm() {
             (role === 'EMPLOYEE' && (callbackUrl.startsWith('/dashboard') || callbackUrl.startsWith('/desktop') || callbackUrl.startsWith('/employee')))
           );
 
-        if (allowedCallback) {
-          router.push(callbackUrl);
-        } else {
-          router.push(roleHome);
-        }
-        router.refresh();
+        const targetUrl = allowedCallback ? callbackUrl : roleHome;
+        window.location.href = targetUrl;
       }
     } catch {
       setError('Something went wrong. Please try again.');

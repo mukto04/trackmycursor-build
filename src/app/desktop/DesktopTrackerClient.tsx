@@ -127,10 +127,11 @@ export default function DesktopTracker() {
     setLoginLoading(true);
     setLoginError('');
     try {
+      const cleanEmail = loginEmail.trim().toLowerCase();
       const res = await fetch('/api/auth/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: loginEmail, password: loginPassword }),
+        body: JSON.stringify({ email: cleanEmail, password: loginPassword }),
       });
       const data = await res.json() as any;
       if (res.ok && (data.success || data.ok)) {
