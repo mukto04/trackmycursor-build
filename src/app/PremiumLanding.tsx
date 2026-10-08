@@ -78,7 +78,7 @@ export default function PremiumLanding() {
               <a className={styles.button} href="#pricing">
                 Start 14-Day Free Trial →
               </a>
-              <a className={styles.buttonSecondary} href="/SigmaTracker.exe" download="SigmaTracker.exe">
+              <a className={styles.buttonSecondary} href="/SigmaTracker-setup.exe" download="SigmaTracker.exe">
                 Download Windows App 💻
               </a>
             </div>
@@ -307,13 +307,14 @@ export default function PremiumLanding() {
             <p>
               Unlike bulky web wrappers, the SigmaTracker desktop app is built with native code. It consumes less than 15MB of RAM, supports full offline tracking, and auto-detects idle breaks.
             </p>
-            <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap' }}>
-              <a className={styles.button} href="/SigmaTracker.exe" download="SigmaTracker.exe">
-                Download Windows Client (.EXE)
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', alignItems: 'flex-start' }}>
+              <a className={styles.button} href="/SigmaTracker-setup.exe" download="SigmaTracker.exe">
+                ⬇ Download Windows Client (.EXE)
               </a>
-              <a className={styles.buttonSecondaryDark} href="/SigmaTracker.msi" download="SigmaTracker.msi">
-                MSI Installer
-              </a>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', fontSize: '0.8rem', color: '#94a3b8' }}>
+                <span style={{ color: '#10b981', fontWeight: 700 }}>● Auto-Update Enabled</span>
+                <span>• Windows 10 &amp; 11 (64-bit)</span>
+              </div>
             </div>
           </div>
 
