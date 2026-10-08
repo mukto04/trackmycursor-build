@@ -7,11 +7,12 @@ export const dynamic = 'force-dynamic';
 export async function GET() {
   const admin = await requireAdminCompany('/company-admin/settings');
 
-  const [company, stripeSetting] = await Promise.all([
+  const [company, stripeSetting, activeEmployeeCount] = await Promise.all([
     prisma.company.findUnique({
     where: { id: admin.companyId },
     select: {
       id: true,
+      name: true,
       logoUrl: true,
       idleTimeoutMinutes: true,
       plan: true,
