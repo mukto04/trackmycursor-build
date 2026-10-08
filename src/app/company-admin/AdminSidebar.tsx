@@ -21,7 +21,9 @@ export function AdminSidebar({ companyName, adminName, adminEmail, logoUrl }: { 
 
   return (
     <>
-      <style>{`
+      <style
+        dangerouslySetInnerHTML={{
+          __html: `
         .admin-sidebar {
           width: 100%;
           background-color: #0f172a;
@@ -105,7 +107,9 @@ export function AdminSidebar({ companyName, adminName, adminEmail, logoUrl }: { 
           background: #1e293b;
           color: #fecaca;
         }
-      `}</style>
+      `,
+        }}
+      />
       <div className="admin-sidebar">
         <div style={{ padding: '1.25rem 1.5rem', borderBottom: '1px solid #1e293b', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           {logoUrl ? (
@@ -163,14 +167,18 @@ export function AdminSidebar({ companyName, adminName, adminEmail, logoUrl }: { 
           </button>
         </div>
       </div>
-      <style>{`
+      <style
+        dangerouslySetInnerHTML={{
+          __html: `
         @media (min-width: 768px) {
           .admin-nav-profile {
             display: flex !important;
             flex-direction: column;
           }
         }
-      `}</style>
+      `,
+        }}
+      />
     </>
   );
 }

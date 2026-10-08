@@ -52,7 +52,9 @@ export default async function CompanyAdminLayout({
 
   return (
     <>
-      <style>{`
+      <style
+        dangerouslySetInnerHTML={{
+          __html: `
         .admin-layout-wrapper {
           display: flex;
           min-height: 100vh;
@@ -100,7 +102,9 @@ export default async function CompanyAdminLayout({
             padding: 2rem;
           }
         }
-      `}</style>
+      `,
+        }}
+      />
       <div className="admin-layout-wrapper">
         <AdminSidebar companyName={company.name} adminName={adminName} adminEmail={adminEmail} logoUrl={company.logoUrl} />
 

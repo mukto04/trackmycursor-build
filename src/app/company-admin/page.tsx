@@ -298,7 +298,9 @@ export default async function CompanyAdminDashboard() {
 
       {/* Main 2-Column Grid */}
       <div className="dashboard-columns">
-        <style>{`
+        <style
+          dangerouslySetInnerHTML={{
+            __html: `
           .dashboard-columns {
             display: grid;
             grid-template-columns: 1fr;
@@ -314,7 +316,9 @@ export default async function CompanyAdminDashboard() {
             width: 100%;
             overflow-x: auto;
           }
-        `}</style>
+        `,
+          }}
+        />
         
         {/* Left Column */}
         <div style={{ minWidth: 0 }}>

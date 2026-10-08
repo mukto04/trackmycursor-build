@@ -32,10 +32,14 @@ export default async function SettingsPage() {
       <h2 style={{ fontSize: '1.5rem', fontWeight: 600, color: '#0f172a', marginBottom: '1.5rem' }}>My Settings</h2>
       
       <div className="dashboard-columns">
-        <style>{`
+        <style
+          dangerouslySetInnerHTML={{
+            __html: `
           .dashboard-columns { display: grid; grid-template-columns: 1fr; gap: 1.5rem; align-items: start; }
           @media (min-width: 1024px) { .dashboard-columns { grid-template-columns: 1fr 1fr; } }
-        `}</style>
+        `,
+          }}
+        />
 
         {/* Profile Avatar */}
         <div style={cardStyle}>

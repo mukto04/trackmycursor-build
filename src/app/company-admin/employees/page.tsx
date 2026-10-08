@@ -115,7 +115,9 @@ export default async function EmployeesPage() {
       </div>
 
       <div className="dashboard-columns">
-        <style>{`
+        <style
+          dangerouslySetInnerHTML={{
+            __html: `
           .dashboard-columns {
             display: grid;
             grid-template-columns: 1fr;
@@ -127,7 +129,9 @@ export default async function EmployeesPage() {
               grid-template-columns: 1fr 380px;
             }
           }
-        `}</style>
+        `,
+          }}
+        />
         {/* Employee Table */}
         <div style={styles.card}>
           <div style={{ overflowX: 'auto' }}>

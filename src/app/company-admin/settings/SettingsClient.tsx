@@ -61,10 +61,14 @@ export default function SettingsClient() {
       </div>
 
       <div className="dashboard-columns">
-        <style>{`
+        <style
+          dangerouslySetInnerHTML={{
+            __html: `
           .dashboard-columns { display: grid; grid-template-columns: 1fr; gap: 1.5rem; align-items: start; }
           @media (min-width: 1024px) { .dashboard-columns { grid-template-columns: 1fr 1fr; } }
-        `}</style>
+        `,
+          }}
+        />
 
         <div style={cardStyle}>
           <h2 style={{ fontSize: '1.125rem', fontWeight: 700, color: '#0f172a', marginTop: 0, marginBottom: '0.5rem' }}>Company Logo</h2>
