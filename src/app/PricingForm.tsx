@@ -7,6 +7,18 @@ export function PricingForm() {
   const [companyName, setCompanyName] = useState('');
   const [email, setEmail] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  const [pricePerSeat, setPricePerSeat] = useState(1);
+
+  React.useEffect(() => {
+    fetch('/api/pricing')
+      .then(res => res.ok ? res.json() : null)
+      .then(data => {
+        if (data?.seatPriceDollars) {
+          setPricePerSeat(data.seatPriceDollars);
+        }
+      })
+      .catch(() => {});
+  }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -32,7 +44,8 @@ export function PricingForm() {
     }
   };
 
-  const totalPrice = Math.max(1, employees) * 1;
+  const calculatedTotal = (Math.max(1, employees) * pricePerSeat);
+  const totalPriceFormatted = calculatedTotal % 1 === 0 ? String(calculatedTotal) : calculatedTotal.toFixed(2);
 
   return (
     <div style={{
@@ -63,7 +76,7 @@ export function PricingForm() {
           Calculate Your Workspace Plan
         </h3>
         <p style={{ color: '#64748b', fontSize: '0.95rem', margin: 0 }}>
-          Just <strong>$1 per team member / month</strong>. No hidden fees or enterprise lock-ins.
+          Just <strong>${pricePerSeat} per team member / month</strong>. No hidden fees or enterprise lock-ins.
         </p>
       </div>
 
@@ -141,7 +154,7 @@ export function PricingForm() {
             </span>
           </div>
           <div style={{ fontSize: '2.5rem', fontWeight: 900, color: '#0f172a', letterSpacing: '-0.03em' }}>
-            ${totalPrice}
+            ${totalPriceFormatted}
             <span style={{ fontSize: '1rem', color: '#64748b', fontWeight: 500 }}>/mo</span>
           </div>
         </div>
@@ -228,7 +241,7 @@ export function PricingForm() {
             width: '100%'
           }}
         >
-          {isLoading ? 'Setting Up Your Workspace...' : `Get Started for $${totalPrice}/mo →`}
+          {isLoading ? 'Setting Up Your Workspace...' : `Get Started for $${totalPriceFormatted}/mo →`}
         </button>
 
         <p style={{ textAlign: 'center', margin: '0.4rem 0 0', fontSize: '0.75rem', color: '#94a3b8' }}>

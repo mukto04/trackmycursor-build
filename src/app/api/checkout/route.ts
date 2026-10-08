@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getStripeSecretKey, isStripeConfigured } from '@/lib/stripe-settings';
+import { getSeatPriceCents } from '@/lib/pricing-settings';
 
 
 export async function POST(req: Request) {
@@ -22,6 +23,8 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: 'Online payments are not available yet. Please contact SigmaTracker support.' }, { status: 503 });
     }
 
+    const seatPriceCents = await getSeatPriceCents();
+
     const origin = new URL(req.url).origin;
     const params = new URLSearchParams();
     params.set('mode', 'subscription');
@@ -30,7 +33,7 @@ export async function POST(req: Request) {
     params.set('customer_email', email);
     params.set('line_items[0][quantity]', String(employees));
     params.set('line_items[0][price_data][currency]', 'usd');
-    params.set('line_items[0][price_data][unit_amount]', '100');
+    params.set('line_items[0][price_data][unit_amount]', String(seatPriceCents));
     params.set('line_items[0][price_data][recurring][interval]', 'month');
     params.set('line_items[0][price_data][product_data][name]', `SigmaTracker Subscription - ${companyName}`);
     params.set('line_items[0][price_data][product_data][description]', `Monthly tracking for ${employees} employees`);

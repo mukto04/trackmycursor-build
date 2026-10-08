@@ -4,6 +4,8 @@ import { AddEmployeeForm } from '../Forms';
 import ResetPasswordButton from './ResetPasswordButton';
 import { requireAdminCompany } from '@/lib/company-admin';
 
+import Link from 'next/link';
+
 export const dynamic = 'force-dynamic';
 
 export default async function EmployeesPage() {
@@ -89,6 +91,26 @@ export default async function EmployeesPage() {
           <p style={{ color: '#64748b', margin: '0.25rem 0 0', fontSize: '0.875rem' }}>
             {employees.length} total — {companyMeta?.paidSeats || 0} seats purchased
           </p>
+        </div>
+        <div>
+          <Link
+            href="/company-admin/subscriptions"
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '0.4rem',
+              padding: '0.5rem 1rem',
+              borderRadius: '8px',
+              backgroundColor: '#eff6ff',
+              color: '#2563eb',
+              textDecoration: 'none',
+              fontSize: '0.85rem',
+              fontWeight: 700,
+              border: '1px solid #bfdbfe',
+            }}
+          >
+            👥 Add / Adjust Seats →
+          </Link>
         </div>
       </div>
 

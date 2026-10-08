@@ -110,6 +110,12 @@ export default function SuperadminShell({ children, name, email }: { children: R
       isActive: pathname.startsWith('/superadmin/tenants')
     },
     {
+      href: '/superadmin/pricing',
+      title: 'Pricing & Plans',
+      subtitle: 'Seat price & plan settings',
+      isActive: pathname.startsWith('/superadmin/pricing')
+    },
+    {
       href: '/superadmin/settings',
       title: 'System Settings',
       subtitle: 'Change admin password',

@@ -31,6 +31,7 @@ export async function GET() {
           status: true,
           paymentMethodLabel: true,
           stripeCustomerId: true,
+          stripeSubscriptionId: true,
           currentPeriodEnd: true,
           payments: {
             orderBy: { createdAt: 'desc' },
@@ -47,11 +48,13 @@ export async function GET() {
     },
     }),
     prisma.setting.findUnique({ where: { key: 'stripe_secret_key' } }),
+    prisma.user.count({ where: { companyId: admin.companyId, role: 'EMPLOYEE' } }),
   ]);
 
   return NextResponse.json(
     {
       userId: admin.userId,
+      activeEmployeeCount,
       billing: { stripeConfigured: Boolean(stripeSetting?.value) },
       company: company || {
         id: admin.companyId,

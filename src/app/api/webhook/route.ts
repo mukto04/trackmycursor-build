@@ -3,6 +3,7 @@ import { prisma } from '@/lib/prisma';
 import bcrypt from 'bcryptjs';
 import { sendWelcomeEmail } from '@/lib/email';
 import { getStripeWebhookSecret } from '@/lib/stripe-settings';
+import { getSeatPriceCents } from '@/lib/pricing-settings';
 
 
 type StripeEvent = {
@@ -119,7 +120,8 @@ export async function POST(req: Request) {
         }
 
         const subscriptionId = crypto.randomUUID();
-        const amount = employees * 100;
+        const seatPriceCents = await getSeatPriceCents();
+        const amount = employees * seatPriceCents;
         const newCompany = await prisma.company.create({
           data: {
             name: companyName,
@@ -128,7 +130,7 @@ export async function POST(req: Request) {
             subscriptionStatus: 'Active',
             purchaseDate: new Date(),
             renewalDate: new Date(new Date().setMonth(new Date().getMonth() + 1)),
-            subscriptions: { create: { id: subscriptionId, plan: 'PRO', seatCount: employees, unitAmount: 100, status: 'Active', stripeCustomerId: sessionObject?.customer || undefined, stripeSubscriptionId: sessionObject?.subscription || undefined, startedAt: new Date(), currentPeriodEnd: new Date(new Date().setMonth(new Date().getMonth() + 1)) } },
+            subscriptions: { create: { id: subscriptionId, plan: 'PRO', seatCount: employees, unitAmount: seatPriceCents, status: 'Active', stripeCustomerId: sessionObject?.customer || undefined, stripeSubscriptionId: sessionObject?.subscription || undefined, startedAt: new Date(), currentPeriodEnd: new Date(new Date().setMonth(new Date().getMonth() + 1)) } },
             payments: { create: { id: crypto.randomUUID(), subscriptionId, amount, status: 'Paid', description: `Pro subscription, ${employees} seat${employees === 1 ? '' : 's'}`, paidAt: new Date(), stripeCheckoutSessionId: sessionObject?.id || undefined } },
           },
         });

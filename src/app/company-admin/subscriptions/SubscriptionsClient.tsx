@@ -3,38 +3,535 @@
 import { useEffect, useState } from 'react';
 import BillingActions from '../settings/BillingActions';
 
-type Payment = { id: string; amount: number; currency: string; status: string; description: string; dueAt: string | null; paidAt: string | null; createdAt: string };
-type Subscription = { id: string; plan: string; seatCount: number; unitAmount: number; currency: string; interval: string; status: string; paymentMethodLabel: string | null; stripeCustomerId: string | null; currentPeriodEnd: string | null; payments: Payment[] };
-type Data = { billing: { stripeConfigured: boolean }; company: { purchaseDate: string | null; subscriptions: Subscription[] } };
+type Payment = {
+  id: string;
+  amount: number;
+  currency: string;
+  status: string;
+  description: string;
+  dueAt: string | null;
+  paidAt: string | null;
+  createdAt: string;
+};
 
-const card: React.CSSProperties = { background: '#fff', border: '1px solid #dbe5f1', borderRadius: '10px', boxShadow: '0 8px 24px rgba(15, 23, 42, 0.04)' };
-const money = (amount: number, currency: string) => new Intl.NumberFormat('en-US', { style: 'currency', currency: currency.toUpperCase() }).format(amount / 100);
-const formatDate = (value: string | null) => value ? new Date(value).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }) : 'Not available';
+type Subscription = {
+  id: string;
+  plan: string;
+  seatCount: number;
+  unitAmount: number;
+  currency: string;
+  interval: string;
+  status: string;
+  paymentMethodLabel: string | null;
+  stripeCustomerId: string | null;
+  currentPeriodEnd: string | null;
+  payments: Payment[];
+};
+
+type Data = {
+  activeEmployeeCount?: number;
+  billing: { stripeConfigured: boolean };
+  company: { purchaseDate: string | null; subscriptions: Subscription[] };
+};
+
+const card: React.CSSProperties = {
+  background: '#fff',
+  border: '1px solid #dbe5f1',
+  borderRadius: '12px',
+  boxShadow: '0 8px 24px rgba(15, 23, 42, 0.04)',
+};
+
+const money = (amount: number, currency: string) =>
+  new Intl.NumberFormat('en-US', { style: 'currency', currency: currency.toUpperCase() }).format(
+    amount / 100
+  );
+
+const formatDate = (value: string | null) =>
+  value
+    ? new Date(value).toLocaleDateString('en-US', {
+        month: 'long',
+        day: 'numeric',
+        year: 'numeric',
+      })
+    : 'Not available';
 
 export default function SubscriptionsClient() {
   const [data, setData] = useState<Data | null>(null);
   const [error, setError] = useState('');
-  useEffect(() => {
+  
+  // Seat modification state
+  const [isModifyingSeats, setIsModifyingSeats] = useState(false);
+  const [targetSeats, setTargetSeats] = useState<number>(10);
+  const [isUpdatingSeats, setIsUpdatingSeats] = useState(false);
+  const [seatUpdateMessage, setSeatUpdateMessage] = useState<{ text: string; type: 'success' | 'error' } | null>(null);
+
+  const fetchSubscriptions = () => {
     fetch('/api/company-admin/settings', { cache: 'no-store' })
-      .then((response) => response.ok ? response.json() : Promise.reject(new Error('Unable to load subscriptions.')))
-      .then((json) => setData(json as Data))
+      .then((response) => (response.ok ? response.json() : Promise.reject(new Error('Unable to load subscriptions.'))))
+      .then((json) => {
+        const d = json as Data;
+        setData(d);
+        if (d.company.subscriptions?.[0]?.seatCount) {
+          setTargetSeats(d.company.subscriptions[0].seatCount);
+        }
+      })
       .catch((err: Error) => setError(err.message));
+  };
+
+  useEffect(() => {
+    fetchSubscriptions();
   }, []);
+
   if (error) return <p style={{ color: '#b91c1c' }}>{error}</p>;
   if (!data) return <p style={{ color: '#64748b' }}>Loading subscriptions...</p>;
-  const subscription = data.company.subscriptions[0];
-  if (!subscription) return <div style={{ ...card, padding: '2rem' }}><h1 style={{ margin: 0, color: '#102b4e' }}>Your Subscriptions</h1><p style={{ color: '#64748b' }}>No subscription is assigned to this workspace yet.</p></div>;
 
+  const subscription = data.company.subscriptions[0];
+  if (!subscription) {
+    return (
+      <div style={{ ...card, padding: '2rem' }}>
+        <h1 style={{ margin: 0, color: '#102b4e' }}>Your Subscriptions</h1>
+        <p style={{ color: '#64748b' }}>No subscription is assigned to this workspace yet.</p>
+      </div>
+    );
+  }
+
+  const activeEmployees = data.activeEmployeeCount || 0;
   const due = subscription.payments.find((payment) => payment.status === 'Pending');
   const isActive = subscription.status === 'Active';
   const total = subscription.seatCount * subscription.unitAmount;
-  return <div style={{ maxWidth: '1280px', margin: '0 auto', color: '#102b4e' }}>
-    <header style={{ display: 'flex', justifyContent: 'space-between', gap: '1rem', alignItems: 'start', borderBottom: '1px solid #dbe5f1', paddingBottom: '1.5rem', marginBottom: '2.5rem' }}><div><h1 style={{ margin: 0, fontSize: '1.55rem' }}>Your Subscriptions</h1><p style={{ margin: '0.45rem 0 0', color: '#56709a' }}>Manage your active plan, payment method, and billing history.</p></div><span style={{ color: '#15803d', fontSize: '0.8rem', fontWeight: 700, whiteSpace: 'nowrap' }}>System operational</span></header>
-    <section style={{ ...card, overflow: 'hidden', marginBottom: '3rem' }}>
-      <div style={{ padding: '2rem 2.5rem 1.5rem', display: 'flex', justifyContent: 'space-between', gap: '1.5rem', alignItems: 'start', flexWrap: 'wrap' }}><div><div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem' }}><h2 style={{ margin: 0, fontSize: '1.45rem' }}>{subscription.plan} Plan</h2><span style={{ color: isActive ? '#2563eb' : '#b45309', fontWeight: 800, fontSize: '0.72rem', textTransform: 'uppercase' }}>{subscription.status}</span></div><p style={{ margin: '0.7rem 0 0', color: '#56709a', fontSize: '0.9rem' }}>Purchased on {formatDate(data.company.purchaseDate)}</p></div><BillingActions hasOutstandingPayment={Boolean(due)} hasCustomer={Boolean(subscription.stripeCustomerId)} stripeConfigured={data.billing.stripeConfigured} /></div>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', borderTop: '1px solid #dbe5f1', borderBottom: '1px solid #dbe5f1' }}>{[['Seats available', `${subscription.seatCount} Employees`], ['Billing interval', subscription.interval === 'month' ? 'Monthly cycle' : subscription.interval], ['Subscription price', `${money(total, subscription.currency)}/mo`]].map(([label, value], index) => <div key={label} style={{ padding: '1.5rem 2rem', borderRight: index < 2 ? '1px solid #dbe5f1' : undefined }}><div style={{ color: '#56709a', fontSize: '0.7rem', fontWeight: 800, textTransform: 'uppercase', marginBottom: '0.8rem' }}>{label}</div><strong style={{ fontSize: '1.2rem' }}>{value}</strong></div>)}</div>
-      <div style={{ background: '#eff6ff', padding: '1.35rem 2.5rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '1rem', flexWrap: 'wrap' }}><div><div style={{ color: '#2563eb', fontSize: '0.7rem', fontWeight: 800, textTransform: 'uppercase' }}>Default payment method</div><strong>{subscription.paymentMethodLabel || (subscription.stripeCustomerId ? 'Card on file' : 'No card added')}</strong></div><span style={{ color: due ? '#b45309' : '#56709a', fontWeight: 600 }}>{due ? `${money(due.amount, due.currency)} payment due` : isActive ? `Renews ${formatDate(subscription.currentPeriodEnd)}` : 'Add a card to activate your subscription'}</span></div>
-    </section>
-    <section><div style={{ marginBottom: '1.25rem' }}><h2 style={{ margin: 0, fontSize: '1.3rem' }}>Payment History</h2><p style={{ margin: '0.4rem 0 0', color: '#56709a' }}>Your complete billing and subscription transaction log.</p></div><div style={{ ...card, overflowX: 'auto' }}><table style={{ width: '100%', minWidth: '720px', borderCollapse: 'collapse', fontSize: '0.9rem' }}><thead><tr style={{ textAlign: 'left', color: '#56709a', fontSize: '0.7rem', textTransform: 'uppercase' }}><th style={{ padding: '1rem 1.5rem' }}>Payment date</th><th>Plan</th><th>Employees</th><th>Amount</th><th>Status</th></tr></thead><tbody>{subscription.payments.map((payment) => <tr key={payment.id} style={{ borderTop: '1px solid #dbe5f1' }}><td style={{ padding: '1.2rem 1.5rem', fontWeight: 700 }}>{formatDate(payment.paidAt || payment.dueAt || payment.createdAt)}<div style={{ color: '#56709a', fontWeight: 400, fontSize: '0.8rem', marginTop: '0.25rem' }}>{payment.description}</div></td><td>{subscription.plan} Plan<div style={{ color: '#56709a', fontSize: '0.8rem', marginTop: '0.25rem' }}>Monthly billing</div></td><td>{subscription.seatCount}</td><td style={{ fontWeight: 700 }}>{money(payment.amount, payment.currency)}</td><td><span style={{ color: payment.status === 'Paid' ? '#15803d' : '#b45309', fontWeight: 800 }}>{payment.status}</span></td></tr>)}</tbody></table></div></section>
-  </div>;
+  const unitPriceFormatted = money(subscription.unitAmount, subscription.currency);
+
+  const newTotalAmount = targetSeats * subscription.unitAmount;
+  const seatDifference = targetSeats - subscription.seatCount;
+  const costDifference = seatDifference * subscription.unitAmount;
+
+  const handleUpdateSeats = async () => {
+    setSeatUpdateMessage(null);
+    if (targetSeats < activeEmployees) {
+      setSeatUpdateMessage({
+        text: `Cannot reduce seats to ${targetSeats}. You currently have ${activeEmployees} active employees.`,
+        type: 'error',
+      });
+      return;
+    }
+
+    setIsUpdatingSeats(true);
+    try {
+      const res = await fetch('/api/company-admin/subscriptions/update-seats', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ newSeatCount: targetSeats }),
+      });
+      const resData = await res.json() as { success?: boolean; error?: string; message?: string };
+      if (res.ok && resData.success) {
+        setSeatUpdateMessage({
+          text: `Success! Plan updated to ${targetSeats} seats. New monthly billing is ${money(newTotalAmount, subscription.currency)}/mo.`,
+          type: 'success',
+        });
+        fetchSubscriptions();
+        setTimeout(() => setIsModifyingSeats(false), 2500);
+      } else {
+        setSeatUpdateMessage({
+          text: resData.error || 'Failed to update seats.',
+          type: 'error',
+        });
+      }
+    } catch {
+      setSeatUpdateMessage({
+        text: 'Network error. Please try again.',
+        type: 'error',
+      });
+    } finally {
+      setIsUpdatingSeats(false);
+    }
+  };
+
+  return (
+    <div style={{ maxWidth: '1280px', margin: '0 auto', color: '#102b4e', fontFamily: 'inherit' }}>
+      
+      {/* HEADER */}
+      <header
+        style={{
+          display: 'flex',
+          justifyContent: 'space-between',
+          gap: '1rem',
+          alignItems: 'start',
+          borderBottom: '1px solid #dbe5f1',
+          paddingBottom: '1.5rem',
+          marginBottom: '2.5rem',
+        }}
+      >
+        <div>
+          <h1 style={{ margin: 0, fontSize: '1.6rem', fontWeight: 800 }}>Your Subscriptions</h1>
+          <p style={{ margin: '0.45rem 0 0', color: '#56709a', fontSize: '0.95rem' }}>
+            Manage your active plan, scale employee seats, and view billing history.
+          </p>
+        </div>
+        <span style={{ color: '#15803d', fontSize: '0.8rem', fontWeight: 700, whiteSpace: 'nowrap' }}>
+          ● System operational
+        </span>
+      </header>
+
+      {/* ACTIVE PLAN CARD */}
+      <section style={{ ...card, overflow: 'hidden', marginBottom: '2.5rem' }}>
+        <div
+          style={{
+            padding: '2rem 2.5rem 1.5rem',
+            display: 'flex',
+            justifyContent: 'space-between',
+            gap: '1.5rem',
+            alignItems: 'start',
+            flexWrap: 'wrap',
+          }}
+        >
+          <div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+              <h2 style={{ margin: 0, fontSize: '1.45rem', fontWeight: 800 }}>{subscription.plan} Plan</h2>
+              <span
+                style={{
+                  color: isActive ? '#2563eb' : '#b45309',
+                  background: isActive ? '#eff6ff' : '#fef3c7',
+                  padding: '0.2rem 0.6rem',
+                  borderRadius: '99px',
+                  fontWeight: 800,
+                  fontSize: '0.72rem',
+                  textTransform: 'uppercase',
+                }}
+              >
+                {subscription.status}
+              </span>
+            </div>
+            <p style={{ margin: '0.7rem 0 0', color: '#56709a', fontSize: '0.9rem' }}>
+              Purchased on {formatDate(data.company.purchaseDate)} • Rate: {unitPriceFormatted}/employee/month
+            </p>
+          </div>
+
+          <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'center', flexWrap: 'wrap' }}>
+            <button
+              type="button"
+              onClick={() => {
+                setIsModifyingSeats(!isModifyingSeats);
+                setTargetSeats(subscription.seatCount);
+                setSeatUpdateMessage(null);
+              }}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '0.5rem',
+                padding: '0.65rem 1.25rem',
+                borderRadius: '8px',
+                border: '1px solid #2563eb',
+                background: isModifyingSeats ? '#eff6ff' : '#ffffff',
+                color: '#2563eb',
+                fontWeight: 700,
+                fontSize: '0.875rem',
+                cursor: 'pointer',
+                transition: 'all 0.15s ease',
+              }}
+            >
+              👥 {isModifyingSeats ? 'Close Seat Adjuster' : 'Add / Reduce Seats'}
+            </button>
+
+            <BillingActions
+              hasOutstandingPayment={Boolean(due)}
+              hasCustomer={Boolean(subscription.stripeCustomerId)}
+              stripeConfigured={data.billing.stripeConfigured}
+            />
+          </div>
+        </div>
+
+        {/* METRICS ROW */}
+        <div
+          style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
+            borderTop: '1px solid #dbe5f1',
+            borderBottom: '1px solid #dbe5f1',
+          }}
+        >
+          <div style={{ padding: '1.5rem 2rem', borderRight: '1px solid #dbe5f1' }}>
+            <div style={{ color: '#56709a', fontSize: '0.7rem', fontWeight: 800, textTransform: 'uppercase', marginBottom: '0.5rem' }}>
+              Licensed Seats
+            </div>
+            <strong style={{ fontSize: '1.35rem', color: '#0f172a' }}>{subscription.seatCount} Employees</strong>
+            <div style={{ fontSize: '0.75rem', color: '#64748b', marginTop: '0.25rem' }}>
+              ({activeEmployees} currently assigned)
+            </div>
+          </div>
+
+          <div style={{ padding: '1.5rem 2rem', borderRight: '1px solid #dbe5f1' }}>
+            <div style={{ color: '#56709a', fontSize: '0.7rem', fontWeight: 800, textTransform: 'uppercase', marginBottom: '0.5rem' }}>
+              Billing Interval
+            </div>
+            <strong style={{ fontSize: '1.35rem', color: '#0f172a' }}>
+              {subscription.interval === 'month' ? 'Monthly cycle' : subscription.interval}
+            </strong>
+            <div style={{ fontSize: '0.75rem', color: '#64748b', marginTop: '0.25rem' }}>
+              Automatic renewal
+            </div>
+          </div>
+
+          <div style={{ padding: '1.5rem 2rem' }}>
+            <div style={{ color: '#56709a', fontSize: '0.7rem', fontWeight: 800, textTransform: 'uppercase', marginBottom: '0.5rem' }}>
+              Subscription Price
+            </div>
+            <strong style={{ fontSize: '1.35rem', color: '#2563eb' }}>
+              {money(total, subscription.currency)}/mo
+            </strong>
+            <div style={{ fontSize: '0.75rem', color: '#64748b', marginTop: '0.25rem' }}>
+              {unitPriceFormatted} × {subscription.seatCount} seats
+            </div>
+          </div>
+        </div>
+
+        {/* SEAT MODIFICATION PANEL */}
+        {isModifyingSeats && (
+          <div
+            style={{
+              padding: '2rem 2.5rem',
+              backgroundColor: '#f8fafc',
+              borderBottom: '1px solid #dbe5f1',
+            }}
+          >
+            <div style={{ maxWidth: '640px' }}>
+              <h3 style={{ margin: '0 0 0.5rem', fontSize: '1.15rem', fontWeight: 800, color: '#0f172a' }}>
+                Adjust Team Size & Billing
+              </h3>
+              <p style={{ margin: '0 0 1.5rem', fontSize: '0.875rem', color: '#64748b' }}>
+                Scale seats up or down anytime. You have <b>{activeEmployees} active employee accounts</b>, so seats cannot be reduced below {Math.max(1, activeEmployees)}.
+              </p>
+
+              {seatUpdateMessage && (
+                <div
+                  style={{
+                    padding: '0.85rem 1rem',
+                    borderRadius: '8px',
+                    marginBottom: '1.25rem',
+                    backgroundColor: seatUpdateMessage.type === 'success' ? '#ecfdf5' : '#fef2f2',
+                    border: `1px solid ${seatUpdateMessage.type === 'success' ? '#10b981' : '#ef4444'}`,
+                    color: seatUpdateMessage.type === 'success' ? '#065f46' : '#991b1b',
+                    fontSize: '0.875rem',
+                    fontWeight: 600,
+                  }}
+                >
+                  {seatUpdateMessage.text}
+                </div>
+              )}
+
+              {/* SLIDER & CONTROLS */}
+              <div style={{ display: 'flex', alignItems: 'center', gap: '1.25rem', marginBottom: '1.25rem' }}>
+                <input
+                  type="range"
+                  min={Math.max(1, activeEmployees)}
+                  max={200}
+                  value={targetSeats}
+                  onChange={(e) => setTargetSeats(parseInt(e.target.value, 10))}
+                  style={{ flex: 1, accentColor: '#2563eb', height: '8px', cursor: 'pointer' }}
+                />
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                  <button
+                    type="button"
+                    disabled={targetSeats <= Math.max(1, activeEmployees)}
+                    onClick={() => setTargetSeats((s) => Math.max(Math.max(1, activeEmployees), s - 1))}
+                    style={{
+                      width: '32px',
+                      height: '32px',
+                      borderRadius: '6px',
+                      border: '1px solid #cbd5e1',
+                      background: '#fff',
+                      cursor: 'pointer',
+                      fontWeight: 700,
+                    }}
+                  >
+                    -
+                  </button>
+                  <span style={{ minWidth: '40px', textAlign: 'center', fontWeight: 800, fontSize: '1.2rem', color: '#0f172a' }}>
+                    {targetSeats}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setTargetSeats((s) => Math.min(200, s + 1))}
+                    style={{
+                      width: '32px',
+                      height: '32px',
+                      borderRadius: '6px',
+                      border: '1px solid #cbd5e1',
+                      background: '#fff',
+                      cursor: 'pointer',
+                      fontWeight: 700,
+                    }}
+                  >
+                    +
+                  </button>
+                </div>
+              </div>
+
+              {/* QUICK PILLS */}
+              <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '1.5rem', flexWrap: 'wrap' }}>
+                {[5, 10, 15, 20, 30, 50].map((preset) => (
+                  <button
+                    key={preset}
+                    type="button"
+                    disabled={preset < activeEmployees}
+                    onClick={() => setTargetSeats(preset)}
+                    style={{
+                      padding: '0.3rem 0.75rem',
+                      borderRadius: '6px',
+                      border: '1px solid',
+                      borderColor: targetSeats === preset ? '#2563eb' : '#cbd5e1',
+                      background: targetSeats === preset ? '#eff6ff' : '#ffffff',
+                      color: targetSeats === preset ? '#2563eb' : preset < activeEmployees ? '#cbd5e1' : '#475569',
+                      fontSize: '0.75rem',
+                      fontWeight: 700,
+                      cursor: preset < activeEmployees ? 'not-allowed' : 'pointer',
+                    }}
+                  >
+                    {preset} Seats
+                  </button>
+                ))}
+              </div>
+
+              {/* PRORATED / COST SUMMARY */}
+              <div
+                style={{
+                  background: '#ffffff',
+                  border: '1px solid #e2e8f0',
+                  borderRadius: '8px',
+                  padding: '1rem 1.25rem',
+                  marginBottom: '1.5rem',
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                }}
+              >
+                <div>
+                  <div style={{ fontSize: '0.8rem', color: '#64748b' }}>New Monthly Subscription:</div>
+                  <strong style={{ fontSize: '1.25rem', color: '#0f172a' }}>
+                    {money(newTotalAmount, subscription.currency)}/mo
+                  </strong>
+                </div>
+
+                {seatDifference !== 0 && (
+                  <span
+                    style={{
+                      padding: '0.35rem 0.75rem',
+                      borderRadius: '6px',
+                      fontSize: '0.8rem',
+                      fontWeight: 700,
+                      background: seatDifference > 0 ? '#eff6ff' : '#f8fafc',
+                      color: seatDifference > 0 ? '#2563eb' : '#64748b',
+                    }}
+                  >
+                    {seatDifference > 0 ? `+${seatDifference} seats (${money(costDifference, subscription.currency)}/mo)` : `${seatDifference} seats`}
+                  </span>
+                )}
+              </div>
+
+              {/* ACTION BUTTON */}
+              <button
+                type="button"
+                disabled={isUpdatingSeats || targetSeats === subscription.seatCount}
+                onClick={handleUpdateSeats}
+                style={{
+                  padding: '0.75rem 1.75rem',
+                  borderRadius: '8px',
+                  border: 'none',
+                  background: targetSeats === subscription.seatCount ? '#94a3b8' : '#2563eb',
+                  color: '#ffffff',
+                  fontWeight: 800,
+                  fontSize: '0.9rem',
+                  cursor: targetSeats === subscription.seatCount || isUpdatingSeats ? 'not-allowed' : 'pointer',
+                  boxShadow: '0 4px 12px rgba(37, 99, 235, 0.25)',
+                }}
+              >
+                {isUpdatingSeats ? 'Updating Subscription...' : targetSeats === subscription.seatCount ? 'No Changes' : `Confirm & Update to ${targetSeats} Seats`}
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* FOOTER BAR */}
+        <div
+          style={{
+            background: '#eff6ff',
+            padding: '1.35rem 2.5rem',
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            gap: '1rem',
+            flexWrap: 'wrap',
+          }}
+        >
+          <div>
+            <div style={{ color: '#2563eb', fontSize: '0.7rem', fontWeight: 800, textTransform: 'uppercase' }}>
+              Default payment method
+            </div>
+            <strong>
+              {subscription.paymentMethodLabel || (subscription.stripeCustomerId ? 'Card on file' : 'No card added')}
+            </strong>
+          </div>
+          <span style={{ color: due ? '#b45309' : '#56709a', fontWeight: 600 }}>
+            {due
+              ? `${money(due.amount, due.currency)} payment due`
+              : isActive
+              ? `Renews ${formatDate(subscription.currentPeriodEnd)}`
+              : 'Add a card to activate your subscription'}
+          </span>
+        </div>
+      </section>
+
+      {/* PAYMENT HISTORY TABLE */}
+      <section>
+        <div style={{ marginBottom: '1.25rem' }}>
+          <h2 style={{ margin: 0, fontSize: '1.3rem', fontWeight: 800 }}>Payment History</h2>
+          <p style={{ margin: '0.4rem 0 0', color: '#56709a' }}>
+            Your complete billing and subscription transaction log.
+          </p>
+        </div>
+        <div style={{ ...card, overflowX: 'auto' }}>
+          <table style={{ width: '100%', minWidth: '720px', borderCollapse: 'collapse', fontSize: '0.9rem' }}>
+            <thead>
+              <tr style={{ textAlign: 'left', color: '#56709a', fontSize: '0.7rem', textTransform: 'uppercase' }}>
+                <th style={{ padding: '1rem 1.5rem' }}>Payment date</th>
+                <th>Plan</th>
+                <th>Employees</th>
+                <th>Amount</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              {subscription.payments.map((payment) => (
+                <tr key={payment.id} style={{ borderTop: '1px solid #dbe5f1' }}>
+                  <td style={{ padding: '1.2rem 1.5rem', fontWeight: 700 }}>
+                    {formatDate(payment.paidAt || payment.dueAt || payment.createdAt)}
+                    <div style={{ color: '#56709a', fontWeight: 400, fontSize: '0.8rem', marginTop: '0.25rem' }}>
+                      {payment.description}
+                    </div>
+                  </td>
+                  <td>
+                    {subscription.plan} Plan
+                    <div style={{ color: '#56709a', fontSize: '0.8rem', marginTop: '0.25rem' }}>
+                      Monthly billing
+                    </div>
+                  </td>
+                  <td>{subscription.seatCount}</td>
+                  <td style={{ fontWeight: 700 }}>{money(payment.amount, payment.currency)}</td>
+                  <td>
+                    <span
+                      style={{
+                        color: payment.status === 'Paid' ? '#15803d' : '#b45309',
+                        fontWeight: 800,
+                      }}
+                    >
+                      {payment.status}
+                    </span>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  );
 }
