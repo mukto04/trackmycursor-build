@@ -206,7 +206,7 @@ export function PricingForm() {
         }}>
           <div>✓ Unlimited Screenshots</div>
           <div>✓ Native Activity Tracking</div>
-          <div>✓ 1-Click Payroll Reports</div>
+          <div>✓ Verified Timesheet Reports</div>
           <div>✓ Windows Desktop App</div>
         </div>
 

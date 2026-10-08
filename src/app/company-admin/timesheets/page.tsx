@@ -139,7 +139,7 @@ export default async function CompanyAdminTimesheetsPage({
         <div>
           <h1 style={{ fontSize: '1.5rem', fontWeight: 700, color: '#0f172a', margin: 0 }}>Team Timesheets</h1>
           <p style={{ color: '#64748b', margin: '0.25rem 0 0', fontSize: '0.875rem' }}>
-            Weekly hours breakdown and automated payroll export for {company.companyName}
+            Weekly hours breakdown and attendance timesheet export for {company.companyName}
           </p>
         </div>
 

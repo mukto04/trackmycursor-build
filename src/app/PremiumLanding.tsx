@@ -72,7 +72,7 @@ export default function PremiumLanding() {
               <span className={styles.gradientText}>visible, honest & productive.</span>
             </h1>
             <p className={styles.heroSubtitle}>
-              The modern productivity operating system for remote & hybrid teams. Automated smart screenshots, native activity intelligence, and 1-click payroll timesheets — at just $1/seat/month.
+              The modern productivity operating system for remote & hybrid teams. Automated smart screenshots, native activity intelligence, and 1-click timesheet reports — at just $1/seat/month.
             </p>
             <div className={styles.heroActions}>
               <a className={styles.button} href="#pricing">
@@ -107,7 +107,7 @@ export default function PremiumLanding() {
         <div className={styles.tickerItem}>🔒 PRIVACY-FIRST ARCHITECTURE</div>
         <div className={styles.tickerItem}>📸 RANDOMIZED SMART SCREENSHOTS</div>
         <div className={styles.tickerItem}>⌨️ MOUSE & KEYSTROKE ACTIVITY</div>
-        <div className={styles.tickerItem}>📊 1-CLICK PAYROLL EXPORTS</div>
+        <div className={styles.tickerItem}>📊 1-CLICK TIMESHEET EXPORTS</div>
         <div className={styles.tickerItem}>🕒 SMART AUTO-IDLE DETECTION</div>
       </section>
 
@@ -198,16 +198,16 @@ export default function PremiumLanding() {
 
           {/* Feature 4 */}
           <article className={styles.featureCard}>
-            <div className={styles.cardIcon}>📥</div>
-            <h3>1-Click Automated Payroll Exports</h3>
+            <div className={styles.cardIcon}>📊</div>
+            <h3>1-Click Verified Timesheet Reports</h3>
             <p>
-              Eliminate disputes and hours of manual spreadsheet work. Generate verified weekly breakdowns with total billable hours ready for instant bank or PayPal transfers.
+              Track exact start times, end times, and total active duration for every employee. Export verified weekly timesheets to CSV in one click to monitor team attendance and real work hours.
             </p>
             <div className={styles.cardPreviewBox}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: '#ffffff', padding: '0.75rem 1rem', borderRadius: '8px', border: '1px solid #e2e8f0' }}>
                 <div>
-                  <b style={{ display: 'block', fontSize: '0.8rem', color: '#0f172a' }}>Payroll_Oct_Week1.csv</b>
-                  <small style={{ color: '#64748b', fontSize: '0.7rem' }}>22 Team Members • 882.5 Total Hours</small>
+                  <b style={{ display: 'block', fontSize: '0.8rem', color: '#0f172a' }}>Timesheet_Report_Week1.csv</b>
+                  <small style={{ color: '#64748b', fontSize: '0.7rem' }}>22 Employees • 100% Verified Work Hours</small>
                 </div>
                 <span style={{ padding: '0.3rem 0.65rem', borderRadius: '4px', background: '#eff6ff', color: '#2563eb', fontSize: '0.75rem', fontWeight: 700 }}>
                   ✓ Download Ready

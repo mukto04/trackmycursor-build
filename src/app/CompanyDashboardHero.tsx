@@ -37,7 +37,7 @@ export function CompanyDashboardHero() {
               <h3>Good morning, Engineering Team</h3>
             </div>
             <button type="button">
-              📥 Export Payroll
+              📥 Export Timesheet
             </button>
           </div>
 
