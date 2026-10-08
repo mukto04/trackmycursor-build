@@ -232,3 +232,69 @@ export async function editCompany(companyId: string, companyName: string, employ
     return { success: false, error: 'Failed to update company details' };
   }
 }
+
+export async function extendTrial(companyId: string, additionalDays: number = 7) {
+  try {
+    const unauthorized = await ensureSuperadmin();
+    if (unauthorized) return unauthorized;
+
+    const company = await prisma.company.findUnique({ where: { id: companyId } });
+    if (!company) return { success: false, error: 'Company not found' };
+
+    const baseDate = company.trialEndsAt && company.trialEndsAt > new Date() ? company.trialEndsAt : new Date();
+    const newTrialEndsAt = new Date(baseDate.getTime() + additionalDays * 24 * 60 * 60 * 1000);
+
+    await prisma.$transaction([
+      prisma.company.update({
+        where: { id: companyId },
+        data: {
+          subscriptionStatus: 'Trialing',
+          trialEndsAt: newTrialEndsAt,
+          renewalDate: newTrialEndsAt,
+        },
+      }),
+      prisma.subscription.updateMany({
+        where: { companyId },
+        data: {
+          status: 'Trialing',
+          trialEndsAt: newTrialEndsAt,
+          currentPeriodEnd: newTrialEndsAt,
+        },
+      }),
+    ]);
+
+    revalidatePath('/superadmin');
+    revalidatePath('/superadmin/tenants');
+    return { success: true, newTrialEndsAt };
+  } catch (error) {
+    console.error('Failed to extend trial:', error);
+    return { success: false, error: 'Failed to extend trial' };
+  }
+}
+
+export async function toggleFreezeCompany(companyId: string, freeze: boolean) {
+  try {
+    const unauthorized = await ensureSuperadmin();
+    if (unauthorized) return unauthorized;
+
+    const newStatus = freeze ? 'Frozen' : 'Active';
+
+    await prisma.$transaction([
+      prisma.company.update({
+        where: { id: companyId },
+        data: { subscriptionStatus: newStatus },
+      }),
+      prisma.subscription.updateMany({
+        where: { companyId },
+        data: { status: freeze ? 'Past Due' : 'Active' },
+      }),
+    ]);
+
+    revalidatePath('/superadmin');
+    revalidatePath('/superadmin/tenants');
+    return { success: true, status: newStatus };
+  } catch (error) {
+    console.error('Failed to toggle freeze status:', error);
+    return { success: false, error: 'Failed to update status' };
+  }
+}

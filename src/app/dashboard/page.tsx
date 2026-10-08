@@ -23,6 +23,27 @@ export default async function DashboardPage() {
     redirect('/login');
   }
 
+  const { checkCompanyAccess } = await import('@/lib/subscription-status');
+  const access = await checkCompanyAccess(user.companyId);
+  if (access.isFrozen) {
+    return (
+      <div style={{ maxWidth: '600px', margin: '80px auto', padding: '2.5rem', background: '#ffffff', borderRadius: '16px', border: '1px solid #fee2e2', textAlign: 'center', boxShadow: '0 10px 25px rgba(0,0,0,0.05)', fontFamily: 'inherit' }}>
+        <div style={{ fontSize: '3.5rem', marginBottom: '1rem' }}>🔒</div>
+        <h2 style={{ fontSize: '1.6rem', fontWeight: 800, color: '#991b1b', margin: '0 0 0.75rem' }}>
+          Workspace Access Paused
+        </h2>
+        <p style={{ color: '#475569', fontSize: '0.95rem', lineHeight: 1.6, margin: '0 0 1.5rem' }}>
+          {access.reason === 'trial_expired'
+            ? `Your company (${user.company?.name || 'Workspace'})'s 14-day free trial has ended. Time tracking and reports are currently paused.`
+            : `Your company (${user.company?.name || 'Workspace'})'s account is temporarily frozen due to a pending subscription payment.`}
+        </p>
+        <div style={{ background: '#fef2f2', border: '1px solid #fecaca', borderRadius: '8px', padding: '0.85rem 1rem', color: '#b91c1c', fontSize: '0.85rem', fontWeight: 600 }}>
+          Please contact your company administrator to renew the workspace billing.
+        </div>
+      </div>
+    );
+  }
+
   const timeEntries = await prisma.timeEntry.findMany({
     where: { userId: user.id },
     orderBy: { createdAt: 'desc' },

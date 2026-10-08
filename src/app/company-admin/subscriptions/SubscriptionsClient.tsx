@@ -28,10 +28,20 @@ type Subscription = {
   payments: Payment[];
 };
 
+type AccessStatus = {
+  isFrozen: boolean;
+  isTrialing: boolean;
+  daysLeft: number;
+  trialEndsAt: string | null;
+  reason?: string | null;
+  status: string;
+};
+
 type Data = {
   activeEmployeeCount?: number;
+  access?: AccessStatus;
   billing: { stripeConfigured: boolean };
-  company: { purchaseDate: string | null; subscriptions: Subscription[] };
+  company: { purchaseDate: string | null; trialEndsAt: string | null; subscriptions: Subscription[] };
 };
 
 const card: React.CSSProperties = {
@@ -171,6 +181,62 @@ export default function SubscriptionsClient() {
           ● System operational
         </span>
       </header>
+
+      {/* 14-DAY TRIAL BANNER */}
+      {data.access?.isTrialing && (
+        <div style={{
+          background: 'linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%)',
+          border: '1px solid #93c5fd',
+          borderRadius: '12px',
+          padding: '1.25rem 1.75rem',
+          marginBottom: '2rem',
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          gap: '1rem',
+          flexWrap: 'wrap',
+          boxShadow: '0 4px 12px rgba(37, 99, 235, 0.06)'
+        }}>
+          <div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', fontWeight: 800, color: '#1e40af', fontSize: '1.1rem' }}>
+              <span>🎉 14-Day Free Trial Active</span>
+              <span style={{ background: '#2563eb', color: '#ffffff', fontSize: '0.72rem', padding: '0.2rem 0.6rem', borderRadius: '99px', fontWeight: 800 }}>
+                {data.access.daysLeft} {data.access.daysLeft === 1 ? 'day' : 'days'} left
+              </span>
+            </div>
+            <p style={{ margin: '0.35rem 0 0', color: '#3b82f6', fontSize: '0.875rem' }}>
+              Your entire team has full unrestricted access to all features. Your card on file will be charged automatically on <b>{formatDate(data.access.trialEndsAt)}</b>.
+            </p>
+          </div>
+        </div>
+      )}
+
+      {/* FROZEN / TRIAL EXPIRED BANNER */}
+      {data.access?.isFrozen && (
+        <div style={{
+          background: '#fef2f2',
+          border: '2px solid #ef4444',
+          borderRadius: '12px',
+          padding: '1.5rem 1.75rem',
+          marginBottom: '2rem',
+          boxShadow: '0 4px 14px rgba(239, 68, 68, 0.12)'
+        }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', color: '#991b1b', fontWeight: 800, fontSize: '1.15rem', marginBottom: '0.5rem' }}>
+            <span style={{ fontSize: '1.5rem' }}>⚠️</span>
+            <span>Workspace Paused — 14-Day Free Trial Ended</span>
+          </div>
+          <p style={{ margin: '0 0 1.25rem', color: '#7f1d1d', fontSize: '0.9rem', lineHeight: 1.5 }}>
+            Your 14-day trial has completed. To protect your data, time tracking and employee dashboards are currently paused. Add a payment card or complete payment to immediately unfreeze your workspace and resume employee tracking.
+          </p>
+          <div style={{ display: 'flex', gap: '1rem', alignItems: 'center', flexWrap: 'wrap' }}>
+            <BillingActions
+              hasOutstandingPayment={true}
+              hasCustomer={Boolean(subscription.stripeCustomerId)}
+              stripeConfigured={data.billing.stripeConfigured}
+            />
+          </div>
+        </div>
+      )}
 
       {/* ACTIVE PLAN CARD */}
       <section style={{ ...card, overflow: 'hidden', marginBottom: '2.5rem' }}>

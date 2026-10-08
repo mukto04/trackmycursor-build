@@ -17,7 +17,7 @@ export async function GET() {
       plan: true,
       paidSeats: true,
       subscriptionStatus: true,
-      purchaseDate: true,
+      trialEndsAt: true,
       subscriptions: {
         orderBy: { createdAt: 'desc' },
         take: 1,
@@ -29,6 +29,7 @@ export async function GET() {
           currency: true,
           interval: true,
           status: true,
+          trialEndsAt: true,
           paymentMethodLabel: true,
           stripeCustomerId: true,
           stripeSubscriptionId: true,
@@ -51,10 +52,14 @@ export async function GET() {
     prisma.user.count({ where: { companyId: admin.companyId, role: 'EMPLOYEE' } }),
   ]);
 
+  const { checkCompanyAccess } = await import('@/lib/subscription-status');
+  const access = await checkCompanyAccess(admin.companyId);
+
   return NextResponse.json(
     {
       userId: admin.userId,
       activeEmployeeCount,
+      access,
       billing: { stripeConfigured: Boolean(stripeSetting?.value) },
       company: company || {
         id: admin.companyId,

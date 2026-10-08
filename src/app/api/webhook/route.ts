@@ -122,16 +122,47 @@ export async function POST(req: Request) {
         const subscriptionId = crypto.randomUUID();
         const seatPriceCents = await getSeatPriceCents();
         const amount = employees * seatPriceCents;
+        const isTrial = metadata?.isTrial === 'true';
+        const trialDays = parseInt(metadata?.trialDays || '14', 10);
+        const now = new Date();
+        const trialEndsAt = new Date(now.getTime() + trialDays * 24 * 60 * 60 * 1000);
+        const renewalDate = isTrial ? trialEndsAt : new Date(new Date().setMonth(new Date().getMonth() + 1));
+        const initialStatus = isTrial ? 'Trialing' : 'Active';
+
         const newCompany = await prisma.company.create({
           data: {
             name: companyName,
             plan: 'PRO',
             paidSeats: employees,
-            subscriptionStatus: 'Active',
-            purchaseDate: new Date(),
-            renewalDate: new Date(new Date().setMonth(new Date().getMonth() + 1)),
-            subscriptions: { create: { id: subscriptionId, plan: 'PRO', seatCount: employees, unitAmount: seatPriceCents, status: 'Active', stripeCustomerId: sessionObject?.customer || undefined, stripeSubscriptionId: sessionObject?.subscription || undefined, startedAt: new Date(), currentPeriodEnd: new Date(new Date().setMonth(new Date().getMonth() + 1)) } },
-            payments: { create: { id: crypto.randomUUID(), subscriptionId, amount, status: 'Paid', description: `Pro subscription, ${employees} seat${employees === 1 ? '' : 's'}`, paidAt: new Date(), stripeCheckoutSessionId: sessionObject?.id || undefined } },
+            subscriptionStatus: initialStatus,
+            purchaseDate: now,
+            trialEndsAt: isTrial ? trialEndsAt : null,
+            renewalDate,
+            subscriptions: {
+              create: {
+                id: subscriptionId,
+                plan: 'PRO',
+                seatCount: employees,
+                unitAmount: seatPriceCents,
+                status: initialStatus,
+                trialEndsAt: isTrial ? trialEndsAt : null,
+                stripeCustomerId: sessionObject?.customer || undefined,
+                stripeSubscriptionId: sessionObject?.subscription || undefined,
+                startedAt: now,
+                currentPeriodEnd: renewalDate,
+              },
+            },
+            payments: {
+              create: {
+                id: crypto.randomUUID(),
+                subscriptionId,
+                amount: isTrial ? 0 : amount,
+                status: 'Paid',
+                description: isTrial ? `${trialDays}-Day Free Trial (100% full access activated)` : `Pro subscription, ${employees} seat${employees === 1 ? '' : 's'}`,
+                paidAt: now,
+                stripeCheckoutSessionId: sessionObject?.id || undefined,
+              },
+            },
           },
         });
 
@@ -160,6 +191,99 @@ export async function POST(req: Request) {
         console.error('Error provisioning company from webhook:', error);
       }
     }
+  }
+
+  // Handle automatic Stripe billing events at trial end
+  if (event.type === 'invoice.payment_succeeded') {
+    const invoice = (event.data?.object || {}) as { subscription?: string; customer?: string; amount_paid?: number; currency?: string; id?: string };
+    const stripeSubId = invoice.subscription;
+    const stripeCustId = invoice.customer;
+    if (stripeSubId || stripeCustId) {
+      try {
+        const sub = await prisma.subscription.findFirst({
+          where: stripeSubId ? { stripeSubscriptionId: stripeSubId } : { stripeCustomerId: stripeCustId },
+        });
+        if (sub) {
+          const now = new Date();
+          const nextRenewal = new Date(now);
+          nextRenewal.setMonth(nextRenewal.getMonth() + 1);
+
+          await prisma.$transaction([
+            prisma.subscription.update({
+              where: { id: sub.id },
+              data: {
+                status: 'Active',
+                currentPeriodEnd: nextRenewal,
+              },
+            }),
+            prisma.company.update({
+              where: { id: sub.companyId },
+              data: {
+                subscriptionStatus: 'Active',
+                renewalDate: nextRenewal,
+              },
+            }),
+            prisma.payment.create({
+              data: {
+                id: crypto.randomUUID(),
+                companyId: sub.companyId,
+                subscriptionId: sub.id,
+                amount: invoice.amount_paid || (sub.seatCount * sub.unitAmount),
+                currency: invoice.currency || 'usd',
+                status: 'Paid',
+                description: `Monthly renewal (${sub.seatCount} seats)`,
+                paidAt: now,
+                stripeInvoiceId: invoice.id || undefined,
+              },
+            }),
+          ]);
+        }
+      } catch (err) {
+        console.error('Error handling invoice.payment_succeeded:', err);
+      }
+    }
+    return NextResponse.json({ received: true });
+  }
+
+  if (event.type === 'invoice.payment_failed') {
+    const invoice = (event.data?.object || {}) as { subscription?: string; customer?: string; amount_due?: number; currency?: string; id?: string };
+    const stripeSubId = invoice.subscription;
+    const stripeCustId = invoice.customer;
+    if (stripeSubId || stripeCustId) {
+      try {
+        const sub = await prisma.subscription.findFirst({
+          where: stripeSubId ? { stripeSubscriptionId: stripeSubId } : { stripeCustomerId: stripeCustId },
+        });
+        if (sub) {
+          await prisma.$transaction([
+            prisma.subscription.update({
+              where: { id: sub.id },
+              data: { status: 'Past Due' },
+            }),
+            prisma.company.update({
+              where: { id: sub.companyId },
+              data: { subscriptionStatus: 'Frozen' },
+            }),
+            prisma.payment.create({
+              data: {
+                id: crypto.randomUUID(),
+                companyId: sub.companyId,
+                subscriptionId: sub.id,
+                amount: invoice.amount_due || (sub.seatCount * sub.unitAmount),
+                currency: invoice.currency || 'usd',
+                status: 'Failed',
+                description: 'Subscription payment failed — Workspace Frozen',
+                dueAt: new Date(),
+                stripeInvoiceId: invoice.id || undefined,
+              },
+            }),
+          ]);
+        }
+      } catch (err) {
+        console.error('Error handling invoice.payment_failed:', err);
+      }
+    }
+    return NextResponse.json({ received: true });
   }
 
   return NextResponse.json({ received: true });

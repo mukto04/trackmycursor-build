@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useTransition } from 'react';
-import { softDeleteCompany, restoreCompany, editCompany, recordManualPayment } from './actions';
+import { softDeleteCompany, restoreCompany, editCompany, recordManualPayment, extendTrial, toggleFreezeCompany } from './actions';
 import { Button } from '@/components/ui/Button';
 import { ConfirmationDialog } from '@/components/ui/ConfirmationDialog';
 
@@ -59,7 +59,7 @@ export default function CompanyActionButtons({ company }: { company: CompanyActi
   const confirmManualPayment = () => {
     setConfirmation(null);
     startTransition(async () => {
-      const result = await recordManualPayment(company.id);
+      const result = await recordManualPayment, extendTrial, toggleFreezeCompany(company.id);
       if (!result.success) alert(result.error || 'Unable to record manual payment.');
     });
   };
@@ -103,7 +103,7 @@ export default function CompanyActionButtons({ company }: { company: CompanyActi
         </div>
       ) : (
         <div style={{ display: 'flex', gap: '0.5rem' }}>
-          {hasPendingPayment && <button style={{ ...actionBtnStyle, fontSize: '0.78rem', background: '#16a34a', color: 'white', padding: '0.4rem 0.55rem', borderRadius: '6px', fontWeight: 700 }} onClick={handleManualPayment} disabled={isPending} title="Record manual payment">Record Payment</button>}
+          {company.subscriptionStatus === "Frozen" && <button style={{ ...actionBtnStyle, fontSize: "0.75rem", background: "#ef4444", color: "white", padding: "0.35rem 0.55rem", borderRadius: "6px", fontWeight: 700 }} onClick={() => startTransition(async () => { await toggleFreezeCompany(company.id, false); })} disabled={isPending} title="Unfreeze this workspace">Unfreeze</button>} {company.subscriptionStatus === "Trialing" && <button style={{ ...actionBtnStyle, fontSize: "0.75rem", background: "#3b82f6", color: "white", padding: "0.35rem 0.55rem", borderRadius: "6px", fontWeight: 700 }} onClick={() => startTransition(async () => { await extendTrial(company.id, 7); })} disabled={isPending} title="Extend free trial by 7 days">+7d Trial</button>} {hasPendingPayment && <button style={{ ...actionBtnStyle, fontSize: '0.78rem', background: '#16a34a', color: 'white', padding: '0.4rem 0.55rem', borderRadius: '6px', fontWeight: 700 }} onClick={handleManualPayment} disabled={isPending} title="Record manual payment">Record Payment</button>}
           <button style={actionBtnStyle} onClick={() => setEditModalOpen(true)} disabled={isPending} title="Edit">
             ✏️
           </button>

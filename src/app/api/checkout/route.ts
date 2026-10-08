@@ -36,10 +36,13 @@ export async function POST(req: Request) {
     params.set('line_items[0][price_data][unit_amount]', String(seatPriceCents));
     params.set('line_items[0][price_data][recurring][interval]', 'month');
     params.set('line_items[0][price_data][product_data][name]', `SigmaTracker Subscription - ${companyName}`);
-    params.set('line_items[0][price_data][product_data][description]', `Monthly tracking for ${employees} employees`);
+    params.set('line_items[0][price_data][product_data][description]', `14-Day Free Trial • ${employees} employee seats`);
+    params.set('subscription_data[trial_period_days]', '14');
     params.set('metadata[companyName]', companyName);
     params.set('metadata[email]', email);
     params.set('metadata[employees]', String(employees));
+    params.set('metadata[isTrial]', 'true');
+    params.set('metadata[trialDays]', '14');
 
     const response = await fetch('https://api.stripe.com/v1/checkout/sessions', {
       method: 'POST',

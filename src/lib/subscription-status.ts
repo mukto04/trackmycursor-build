@@ -1,0 +1,161 @@
+import { prisma } from './prisma';
+
+export const DEFAULT_TRIAL_DAYS = 14;
+
+export type CompanyAccessStatus = {
+  isFrozen: boolean;
+  isTrialing: boolean;
+  daysLeft: number;
+  trialEndsAt: Date | null;
+  reason?: 'trial_expired' | 'payment_failed' | 'cancelled' | 'frozen' | null;
+  status: string;
+};
+
+export async function getTrialDaysSetting(): Promise<number> {
+  try {
+    const setting = await prisma.setting.findUnique({
+      where: { key: 'trial_period_days' },
+    });
+    if (setting?.value) {
+      const days = parseInt(setting.value, 10);
+      if (!isNaN(days) && days >= 0) return days;
+    }
+  } catch (err) {
+    console.error('Error fetching trial days setting:', err);
+  }
+  return DEFAULT_TRIAL_DAYS;
+}
+
+export async function checkCompanyAccess(companyId: string): Promise<CompanyAccessStatus> {
+  if (!companyId) {
+    return {
+      isFrozen: true,
+      isTrialing: false,
+      daysLeft: 0,
+      trialEndsAt: null,
+      reason: 'frozen',
+      status: 'Frozen',
+    };
+  }
+
+  const company = await prisma.company.findUnique({
+    where: { id: companyId },
+    include: {
+      subscriptions: {
+        orderBy: { createdAt: 'desc' },
+        take: 1,
+        include: {
+          payments: {
+            orderBy: { createdAt: 'desc' },
+            take: 1,
+          },
+        },
+      },
+    },
+  });
+
+  if (!company) {
+    return {
+      isFrozen: true,
+      isTrialing: false,
+      daysLeft: 0,
+      trialEndsAt: null,
+      reason: 'frozen',
+      status: 'Frozen',
+    };
+  }
+
+  const now = new Date();
+  const rawStatus = (company.subscriptionStatus || 'Active').trim();
+  const subscription = company.subscriptions[0];
+  const trialEndsAt = company.trialEndsAt || subscription?.trialEndsAt || null;
+
+  // Explicitly frozen or cancelled
+  if (['Frozen', 'Cancelled', 'Suspended'].includes(rawStatus)) {
+    return {
+      isFrozen: true,
+      isTrialing: false,
+      daysLeft: 0,
+      trialEndsAt,
+      reason: rawStatus === 'Cancelled' ? 'cancelled' : 'frozen',
+      status: rawStatus,
+    };
+  }
+
+  // Check Trialing status
+  const isTrial = rawStatus === 'Trialing' || subscription?.status === 'Trialing' || Boolean(trialEndsAt && trialEndsAt > now && rawStatus !== 'Active');
+
+  if (isTrial && trialEndsAt) {
+    if (now <= trialEndsAt) {
+      // Active Trial with full access
+      const msLeft = trialEndsAt.getTime() - now.getTime();
+      const daysLeft = Math.max(1, Math.ceil(msLeft / (1000 * 60 * 60 * 24)));
+      return {
+        isFrozen: false,
+        isTrialing: true,
+        daysLeft,
+        trialEndsAt,
+        reason: null,
+        status: 'Trialing',
+      };
+    } else {
+      // Trial has passed its end date!
+      // Check if there is an active paid payment or if subscription became Active
+      const latestPayment = subscription?.payments[0];
+      const hasPaid = latestPayment?.status === 'Paid' && latestPayment.amount > 0;
+
+      if (!hasPaid && subscription?.status !== 'Active') {
+        // Automatically freeze the workspace in database
+        try {
+          await prisma.$transaction([
+            prisma.company.update({
+              where: { id: companyId },
+              data: { subscriptionStatus: 'Frozen' },
+            }),
+            ...(subscription
+              ? [
+                  prisma.subscription.update({
+                    where: { id: subscription.id },
+                    data: { status: 'Past Due' },
+                  }),
+                ]
+              : []),
+          ]);
+        } catch (updateErr) {
+          console.error('Error auto-freezing company on trial expiration:', updateErr);
+        }
+
+        return {
+          isFrozen: true,
+          isTrialing: false,
+          daysLeft: 0,
+          trialEndsAt,
+          reason: 'trial_expired',
+          status: 'Frozen',
+        };
+      }
+    }
+  }
+
+  // Past due or unpaid subscription
+  if (subscription?.status === 'Past Due' || rawStatus === 'Past Due') {
+    return {
+      isFrozen: true,
+      isTrialing: false,
+      daysLeft: 0,
+      trialEndsAt,
+      reason: 'payment_failed',
+      status: 'Past Due',
+    };
+  }
+
+  // Active workspace with normal access
+  return {
+    isFrozen: false,
+    isTrialing: false,
+    daysLeft: 0,
+    trialEndsAt,
+    reason: null,
+    status: 'Active',
+  };
+}

@@ -18,6 +18,7 @@ model Company {
   idleTimeoutMinutes Int       @default(10)
   subscriptionStatus String    @default("Active")
   purchaseDate       DateTime?
+  trialEndsAt        DateTime?
   renewalDate        DateTime?
   endDate            DateTime?
   createdAt          DateTime  @default(now())
@@ -133,6 +134,7 @@ model Subscription {
   stripeSubscriptionId     String?  @unique
   paymentMethodLabel       String?
   startedAt                DateTime?
+  trialEndsAt              DateTime?
   currentPeriodEnd         DateTime?
   createdAt                DateTime @default(now())
   updatedAt                DateTime @updatedAt

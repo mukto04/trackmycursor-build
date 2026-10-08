@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { SESSION_COOKIE, verifySessionToken } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { deleteScreenshotFile } from '@/lib/storage';
+import { checkCompanyAccess } from '@/lib/subscription-status';
 
 export const MAX_SCREENSHOT_BYTES = 450 * 1024;
 export const MAX_SCREENSHOT_REQUEST_BYTES = 650 * 1024;
@@ -43,6 +44,16 @@ export async function requireTrackerUser(bodyUserId?: string, req?: Request) {
 
   if (user.role !== 'EMPLOYEE') {
     return { error: NextResponse.json({ error: 'Tracker access is only available for employee accounts' }, { status: 403 }) };
+  }
+
+  const access = await checkCompanyAccess(user.companyId);
+  if (access.isFrozen) {
+    const msg = access.reason === 'trial_expired'
+      ? 'Your company 14-day free trial has expired. Tracking is paused until your administrator updates the workspace billing.'
+      : 'Your company workspace is currently paused due to billing. Please contact your company administrator.';
+    return {
+      error: NextResponse.json({ error: msg, isFrozen: true, reason: access.reason }, { status: 402 }),
+    };
   }
 
   return { user };

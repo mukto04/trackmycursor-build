@@ -27,6 +27,16 @@ export const requireAdminCompany = cache(async (callbackUrl: string): Promise<Ad
     redirect('/dashboard');
   }
 
+  // If workspace is frozen and user is attempting to access operational features, redirect to subscriptions
+  const isBillingRoute = callbackUrl.startsWith('/company-admin/subscriptions') || callbackUrl.startsWith('/company-admin/settings');
+  if (!isBillingRoute) {
+    const { checkCompanyAccess } = await import('@/lib/subscription-status');
+    const access = await checkCompanyAccess(user.companyId);
+    if (access.isFrozen) {
+      redirect(`/company-admin/subscriptions?frozen=true&reason=${encodeURIComponent(access.reason || 'trial_expired')}`);
+    }
+  }
+
   return {
     userId: user.id,
     companyId: user.companyId,
