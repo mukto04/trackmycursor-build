@@ -75,6 +75,20 @@ export default function SubscriptionsClient() {
   const [isUpdatingSeats, setIsUpdatingSeats] = useState(false);
   const [seatUpdateMessage, setSeatUpdateMessage] = useState<{ text: string; type: 'success' | 'error' } | null>(null);
 
+  // Card update state
+  const [isUpdateCardModalOpen, setIsUpdateCardModalOpen] = useState(false);
+  const [cardForm, setCardForm] = useState({
+    cardHolder: '',
+    cardNumber: '',
+    expMonth: '',
+    expYear: '',
+    cvc: '',
+  });
+  const [isUpdatingCard, setIsUpdatingCard] = useState(false);
+  const [cardUpdateError, setCardUpdateError] = useState('');
+  const [cardUpdateSuccess, setCardUpdateSuccess] = useState('');
+  const [isOpeningPortal, setIsOpeningPortal] = useState(false);
+
   const fetchSubscriptions = () => {
     fetch('/api/company-admin/settings', { cache: 'no-store' })
       .then((response) => (response.ok ? response.json() : Promise.reject(new Error('Unable to load subscriptions.'))))
@@ -153,6 +167,55 @@ export default function SubscriptionsClient() {
       });
     } finally {
       setIsUpdatingSeats(false);
+    }
+  };
+
+  const handleUpdateCardSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setCardUpdateError('');
+    setCardUpdateSuccess('');
+    setIsUpdatingCard(true);
+
+    try {
+      const res = await fetch('/api/company-admin/subscriptions/update-card', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(cardForm),
+      });
+      const resData = (await res.json()) as { success?: boolean; error?: string; paymentMethodLabel?: string };
+      if (res.ok && resData.success) {
+        setCardUpdateSuccess(`Card updated successfully to ${resData.paymentMethodLabel}!`);
+        fetchSubscriptions();
+        setTimeout(() => {
+          setIsUpdateCardModalOpen(false);
+          setCardUpdateSuccess('');
+          setCardForm({ cardHolder: '', cardNumber: '', expMonth: '', expYear: '', cvc: '' });
+        }, 1800);
+      } else {
+        setCardUpdateError(resData.error || 'Failed to update card.');
+      }
+    } catch {
+      setCardUpdateError('Network error. Please try again.');
+    } finally {
+      setIsUpdatingCard(false);
+    }
+  };
+
+  const handleOpenStripePortal = async () => {
+    setIsOpeningPortal(true);
+    setCardUpdateError('');
+    try {
+      const res = await fetch('/api/billing/portal', { method: 'POST' });
+      const resData = (await res.json()) as { url?: string; error?: string };
+      if (res.ok && resData.url) {
+        window.location.href = resData.url;
+      } else {
+        setCardUpdateError(resData.error || 'Unable to open Stripe customer portal.');
+      }
+    } catch {
+      setCardUpdateError('Failed to connect to billing portal.');
+    } finally {
+      setIsOpeningPortal(false);
     }
   };
 
@@ -545,13 +608,41 @@ export default function SubscriptionsClient() {
             flexWrap: 'wrap',
           }}
         >
-          <div>
-            <div style={{ color: '#2563eb', fontSize: '0.7rem', fontWeight: 800, textTransform: 'uppercase' }}>
-              Default payment method
+          <div style={{ display: 'flex', alignItems: 'center', gap: '1.25rem', flexWrap: 'wrap' }}>
+            <div>
+              <div style={{ color: '#2563eb', fontSize: '0.7rem', fontWeight: 800, textTransform: 'uppercase' }}>
+                Default payment method
+              </div>
+              <strong style={{ fontSize: '1.05rem', color: '#0f172a' }}>
+                {subscription.paymentMethodLabel || (subscription.stripeCustomerId ? 'Card on file' : 'No card added')}
+              </strong>
             </div>
-            <strong>
-              {subscription.paymentMethodLabel || (subscription.stripeCustomerId ? 'Card on file' : 'No card added')}
-            </strong>
+
+            <button
+              type="button"
+              onClick={() => {
+                setCardUpdateError('');
+                setCardUpdateSuccess('');
+                setIsUpdateCardModalOpen(true);
+              }}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '0.4rem',
+                padding: '0.45rem 1rem',
+                backgroundColor: '#ffffff',
+                border: '1.5px solid #2563eb',
+                borderRadius: '8px',
+                color: '#2563eb',
+                fontSize: '0.85rem',
+                fontWeight: 700,
+                cursor: 'pointer',
+                boxShadow: '0 2px 4px rgba(37, 99, 235, 0.1)',
+                transition: 'all 0.15s ease',
+              }}
+            >
+              💳 Update Card
+            </button>
           </div>
           <span style={{ color: due ? '#b45309' : '#56709a', fontWeight: 600 }}>
             {due
@@ -615,6 +706,297 @@ export default function SubscriptionsClient() {
           </table>
         </div>
       </section>
+
+      {/* UPDATE CARD MODAL */}
+      {isUpdateCardModalOpen && (
+        <div
+          style={{
+            position: 'fixed',
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            backgroundColor: 'rgba(15, 23, 42, 0.65)',
+            backdropFilter: 'blur(4px)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            zIndex: 1000,
+            padding: '1rem',
+          }}
+        >
+          <div
+            style={{
+              backgroundColor: '#ffffff',
+              borderRadius: '16px',
+              maxWidth: '480px',
+              width: '100%',
+              padding: '2rem',
+              boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04)',
+              border: '1px solid #e2e8f0',
+            }}
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '1.25rem' }}>
+              <div>
+                <h3 style={{ margin: 0, fontSize: '1.25rem', fontWeight: 800, color: '#0f172a' }}>
+                  Update Payment Method
+                </h3>
+                <p style={{ margin: '0.35rem 0 0', fontSize: '0.875rem', color: '#64748b' }}>
+                  Enter your new card details for automatic renewals.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsUpdateCardModalOpen(false)}
+                style={{
+                  background: 'none',
+                  border: 'none',
+                  fontSize: '1.25rem',
+                  cursor: 'pointer',
+                  color: '#94a3b8',
+                  lineHeight: 1,
+                  padding: '0.2rem',
+                }}
+              >
+                ✕
+              </button>
+            </div>
+
+            {/* Current card pill */}
+            <div
+              style={{
+                backgroundColor: '#eff6ff',
+                border: '1px solid #bfdbfe',
+                borderRadius: '8px',
+                padding: '0.65rem 1rem',
+                fontSize: '0.85rem',
+                color: '#1e40af',
+                marginBottom: '1.5rem',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '0.5rem',
+              }}
+            >
+              <span>💳</span>
+              <span>
+                Current card: <b>{subscription.paymentMethodLabel || 'No card on file'}</b>
+              </span>
+            </div>
+
+            {cardUpdateError && (
+              <div
+                style={{
+                  backgroundColor: '#fef2f2',
+                  border: '1px solid #fecaca',
+                  borderRadius: '8px',
+                  padding: '0.75rem 1rem',
+                  color: '#dc2626',
+                  fontSize: '0.85rem',
+                  marginBottom: '1.25rem',
+                }}
+              >
+                ⚠️ {cardUpdateError}
+              </div>
+            )}
+
+            {cardUpdateSuccess && (
+              <div
+                style={{
+                  backgroundColor: '#f0fdf4',
+                  border: '1px solid #bbf7d0',
+                  borderRadius: '8px',
+                  padding: '0.75rem 1rem',
+                  color: '#16a34a',
+                  fontSize: '0.85rem',
+                  marginBottom: '1.25rem',
+                  fontWeight: 600,
+                }}
+              >
+                ✓ {cardUpdateSuccess}
+              </div>
+            )}
+
+            <form onSubmit={handleUpdateCardSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1.1rem' }}>
+              <div>
+                <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: '#334155', marginBottom: '0.35rem' }}>
+                  Cardholder Name
+                </label>
+                <input
+                  type="text"
+                  placeholder="e.g. John Doe"
+                  value={cardForm.cardHolder}
+                  onChange={(e) => setCardForm({ ...cardForm, cardHolder: e.target.value })}
+                  required
+                  style={{
+                    width: '100%',
+                    padding: '0.7rem 0.9rem',
+                    borderRadius: '8px',
+                    border: '1px solid #cbd5e1',
+                    fontSize: '0.9rem',
+                    outline: 'none',
+                    boxSizing: 'border-box',
+                  }}
+                />
+              </div>
+
+              <div>
+                <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: '#334155', marginBottom: '0.35rem' }}>
+                  Card Number
+                </label>
+                <input
+                  type="text"
+                  placeholder="4242 •••• •••• 4242"
+                  value={cardForm.cardNumber}
+                  onChange={(e) => {
+                    const raw = e.target.value.replace(/\D/g, '').slice(0, 16);
+                    const formatted = raw.replace(/(\d{4})(?=\d)/g, '$1 ');
+                    setCardForm({ ...cardForm, cardNumber: formatted });
+                  }}
+                  required
+                  style={{
+                    width: '100%',
+                    padding: '0.7rem 0.9rem',
+                    borderRadius: '8px',
+                    border: '1px solid #cbd5e1',
+                    fontSize: '0.9rem',
+                    outline: 'none',
+                    letterSpacing: '0.05em',
+                    boxSizing: 'border-box',
+                  }}
+                />
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
+                <div>
+                  <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: '#334155', marginBottom: '0.35rem' }}>
+                    Expiration (MM / YY)
+                  </label>
+                  <div style={{ display: 'flex', gap: '0.5rem' }}>
+                    <input
+                      type="text"
+                      placeholder="MM"
+                      maxLength={2}
+                      value={cardForm.expMonth}
+                      onChange={(e) => setCardForm({ ...cardForm, expMonth: e.target.value.replace(/\D/g, '').slice(0, 2) })}
+                      required
+                      style={{
+                        width: '50%',
+                        padding: '0.7rem 0.6rem',
+                        borderRadius: '8px',
+                        border: '1px solid #cbd5e1',
+                        fontSize: '0.9rem',
+                        textAlign: 'center',
+                        outline: 'none',
+                        boxSizing: 'border-box',
+                      }}
+                    />
+                    <input
+                      type="text"
+                      placeholder="YY"
+                      maxLength={2}
+                      value={cardForm.expYear}
+                      onChange={(e) => setCardForm({ ...cardForm, expYear: e.target.value.replace(/\D/g, '').slice(0, 2) })}
+                      required
+                      style={{
+                        width: '50%',
+                        padding: '0.7rem 0.6rem',
+                        borderRadius: '8px',
+                        border: '1px solid #cbd5e1',
+                        fontSize: '0.9rem',
+                        textAlign: 'center',
+                        outline: 'none',
+                        boxSizing: 'border-box',
+                      }}
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: '#334155', marginBottom: '0.35rem' }}>
+                    CVC / CVV
+                  </label>
+                  <input
+                    type="password"
+                    placeholder="•••"
+                    maxLength={4}
+                    value={cardForm.cvc}
+                    onChange={(e) => setCardForm({ ...cardForm, cvc: e.target.value.replace(/\D/g, '').slice(0, 4) })}
+                    required
+                    style={{
+                      width: '100%',
+                      padding: '0.7rem 0.9rem',
+                      borderRadius: '8px',
+                      border: '1px solid #cbd5e1',
+                      fontSize: '0.9rem',
+                      textAlign: 'center',
+                      letterSpacing: '0.15em',
+                      outline: 'none',
+                      boxSizing: 'border-box',
+                    }}
+                  />
+                </div>
+              </div>
+
+              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.75rem', marginTop: '1rem' }}>
+                <button
+                  type="button"
+                  onClick={() => setIsUpdateCardModalOpen(false)}
+                  style={{
+                    padding: '0.7rem 1.25rem',
+                    borderRadius: '8px',
+                    border: '1px solid #cbd5e1',
+                    background: '#ffffff',
+                    color: '#475569',
+                    fontWeight: 700,
+                    fontSize: '0.875rem',
+                    cursor: 'pointer',
+                  }}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={isUpdatingCard}
+                  style={{
+                    padding: '0.7rem 1.5rem',
+                    borderRadius: '8px',
+                    border: 'none',
+                    background: '#2563eb',
+                    color: '#ffffff',
+                    fontWeight: 800,
+                    fontSize: '0.875rem',
+                    cursor: isUpdatingCard ? 'not-allowed' : 'pointer',
+                    boxShadow: '0 4px 10px rgba(37, 99, 235, 0.25)',
+                  }}
+                >
+                  {isUpdatingCard ? 'Saving Card...' : 'Save & Update Card'}
+                </button>
+              </div>
+            </form>
+
+            {subscription.stripeCustomerId && (
+              <div style={{ marginTop: '1.5rem', paddingTop: '1.25rem', borderTop: '1px solid #e2e8f0', textAlign: 'center' }}>
+                <button
+                  type="button"
+                  disabled={isOpeningPortal}
+                  onClick={handleOpenStripePortal}
+                  style={{
+                    background: 'none',
+                    border: 'none',
+                    color: '#2563eb',
+                    fontSize: '0.82rem',
+                    fontWeight: 600,
+                    cursor: isOpeningPortal ? 'not-allowed' : 'pointer',
+                    textDecoration: 'underline',
+                  }}
+                >
+                  {isOpeningPortal ? 'Opening Stripe Portal...' : 'Or manage directly on Stripe Customer Portal ↗'}
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }
