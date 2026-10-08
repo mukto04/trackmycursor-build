@@ -55,14 +55,17 @@ export async function POST(req: Request) {
     }
 
     const unitAmount = subscription.unitAmount || (await getSeatPriceCents());
+    const seatsDiff = newSeatCount - previousSeats;
+    const additionalCostCents = seatsDiff > 0 ? seatsDiff * unitAmount : 0;
     const newTotalAmountCents = newSeatCount * unitAmount;
 
-    // If active on Stripe, update Stripe subscription item quantity with prorations
-    if (subscription.stripeSubscriptionId) {
+    let isPaid = false;
+
+    // If seats are being ADDED and customer is connected to Stripe:
+    if (seatsDiff > 0 && subscription.stripeSubscriptionId) {
       const stripeKey = await getStripeSecretKey();
       if (isStripeConfigured(stripeKey)) {
         try {
-          // 1. Retrieve Stripe Subscription to get item ID
           const subRes = await fetch(
             `https://api.stripe.com/v1/subscriptions/${subscription.stripeSubscriptionId}`,
             {
@@ -70,7 +73,7 @@ export async function POST(req: Request) {
             }
           );
           if (subRes.ok) {
-            const subData = await subRes.json() as {
+            const subData = (await subRes.json()) as {
               items?: { data?: Array<{ id: string }> };
             };
             const itemId = subData.items?.data?.[0]?.id;
@@ -78,9 +81,9 @@ export async function POST(req: Request) {
               const updateParams = new URLSearchParams();
               updateParams.set('items[0][id]', itemId);
               updateParams.set('items[0][quantity]', String(newSeatCount));
-              updateParams.set('proration_behavior', 'create_prorations');
+              updateParams.set('proration_behavior', 'always_invoice');
 
-              await fetch(
+              const stripeUpdateRes = await fetch(
                 `https://api.stripe.com/v1/subscriptions/${subscription.stripeSubscriptionId}`,
                 {
                   method: 'POST',
@@ -91,14 +94,45 @@ export async function POST(req: Request) {
                   body: updateParams,
                 }
               );
+
+              if (stripeUpdateRes.ok) {
+                isPaid = true;
+              }
             }
           }
         } catch (stripeErr) {
           console.error('Error synchronizing seat update with Stripe:', stripeErr);
-          // Continue updating database so workspace is not blocked
         }
       }
     }
+
+    const now = new Date();
+
+    // REAL BUSINESS LOGIC:
+    // If seats increased:
+    // - Only marked 'Paid' if Stripe actually successfully charged the card right now.
+    // - Otherwise, marked 'Pending' with amount = additionalCostCents (the actual difference owed)!
+    const paymentsToCreate =
+      seatsDiff > 0
+        ? [
+            prisma.payment.create({
+              data: {
+                id: crypto.randomUUID(),
+                companyId: admin.companyId,
+                subscriptionId: subscription.id,
+                amount: additionalCostCents,
+                currency: subscription.currency || 'USD',
+                status: isPaid ? 'Paid' : 'Pending',
+                paidAt: isPaid ? now : null,
+                dueAt: isPaid ? null : new Date(now.getTime() + 3 * 24 * 60 * 60 * 1000),
+                description: isPaid
+                  ? `Added ${seatsDiff} seat${seatsDiff === 1 ? '' : 's'} (${previousSeats} → ${newSeatCount}) - Charged to card`
+                  : `Added ${seatsDiff} seat${seatsDiff === 1 ? '' : 's'} (${previousSeats} → ${newSeatCount}) - Payment Due`,
+                createdAt: now,
+              },
+            }),
+          ]
+        : [];
 
     // Update Subscription & Company in Database
     await prisma.$transaction([
@@ -110,26 +144,20 @@ export async function POST(req: Request) {
         where: { id: admin.companyId },
         data: { paidSeats: newSeatCount },
       }),
-      prisma.payment.create({
-        data: {
-          id: crypto.randomUUID(),
-          companyId: admin.companyId,
-          subscriptionId: subscription.id,
-          amount: newTotalAmountCents,
-          currency: subscription.currency || 'usd',
-          status: subscription.status === 'Active' ? 'Paid' : 'Pending',
-          description: `Plan updated: ${previousSeats} → ${newSeatCount} seats ($${(unitAmount / 100).toFixed(2)}/seat/mo)`,
-          createdAt: new Date(),
-        },
-      }),
+      ...paymentsToCreate,
     ]);
 
     return NextResponse.json({
       success: true,
       previousSeats,
       newSeatCount,
+      additionalCostOwed: (additionalCostCents / 100).toFixed(2),
+      isPaid,
       newMonthlyTotal: (newTotalAmountCents / 100).toFixed(2),
-      message: `Successfully updated workspace plan to ${newSeatCount} seats.`,
+      message:
+        seatsDiff > 0 && !isPaid
+          ? `Plan updated to ${newSeatCount} seats. Additional $${(additionalCostCents / 100).toFixed(2)} payment is pending.`
+          : `Successfully updated workspace plan to ${newSeatCount} seats.`,
     });
   } catch (error) {
     console.error('Seat update error:', error);

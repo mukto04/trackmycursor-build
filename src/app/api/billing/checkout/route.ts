@@ -12,7 +12,7 @@ export async function POST(req: Request) {
   if (!user?.companyId || !['ADMIN', 'SUPERADMIN'].includes(user.role)) return NextResponse.json({ error: 'Unauthorized' }, { status: 403 });
 
   const subscription = await prisma.subscription.findFirst({
-    where: { companyId: user.companyId, status: { in: ['Payment Pending', 'Past Due'] } },
+    where: { companyId: user.companyId },
     include: { company: { select: { name: true } }, payments: { where: { status: 'Pending' }, orderBy: { createdAt: 'asc' }, take: 1 } },
     orderBy: { createdAt: 'desc' },
   });
