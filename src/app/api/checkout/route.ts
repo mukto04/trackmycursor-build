@@ -9,10 +9,12 @@ export async function POST(req: Request) {
       employees?: number;
       companyName?: string;
       email?: string;
+      isTrial?: boolean;
     };
     const employees = Math.max(1, Math.min(500, Number(body.employees || 1)));
     const companyName = String(body.companyName || '').trim();
     const email = String(body.email || '').trim();
+    const isTrial = Boolean(body.isTrial);
 
     if (!companyName || !email) {
       return NextResponse.json({ error: 'Company name and email are required' }, { status: 400 });
@@ -36,13 +38,20 @@ export async function POST(req: Request) {
     params.set('line_items[0][price_data][unit_amount]', String(seatPriceCents));
     params.set('line_items[0][price_data][recurring][interval]', 'month');
     params.set('line_items[0][price_data][product_data][name]', `SigmaTracker Subscription - ${companyName}`);
-    params.set('line_items[0][price_data][product_data][description]', `14-Day Free Trial • ${employees} employee seats`);
-    params.set('subscription_data[trial_period_days]', '14');
+    
+    if (isTrial) {
+      params.set('line_items[0][price_data][product_data][description]', `14-Day Free Trial • ${employees} employee seats`);
+      params.set('subscription_data[trial_period_days]', '14');
+      params.set('metadata[isTrial]', 'true');
+      params.set('metadata[trialDays]', '14');
+    } else {
+      params.set('line_items[0][price_data][product_data][description]', `Direct Monthly Subscription • ${employees} employee seats`);
+      params.set('metadata[isTrial]', 'false');
+    }
+
     params.set('metadata[companyName]', companyName);
     params.set('metadata[email]', email);
     params.set('metadata[employees]', String(employees));
-    params.set('metadata[isTrial]', 'true');
-    params.set('metadata[trialDays]', '14');
 
     const response = await fetch('https://api.stripe.com/v1/checkout/sessions', {
       method: 'POST',
