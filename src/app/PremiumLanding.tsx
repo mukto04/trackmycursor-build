@@ -311,7 +311,7 @@ export default function PremiumLanding() {
               <a className={styles.button} href="/SigmaTracker.exe" download="SigmaTracker.exe">
                 Download Windows Client (.EXE)
               </a>
-              <a className={styles.buttonSecondary} href="/SigmaTracker.msi" download="SigmaTracker.msi" style={{ background: 'transparent', color: '#fff', borderColor: '#475569' }}>
+              <a className={styles.buttonSecondaryDark} href="/SigmaTracker.msi" download="SigmaTracker.msi">
                 MSI Installer
               </a>
             </div>
