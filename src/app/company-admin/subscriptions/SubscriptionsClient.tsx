@@ -220,7 +220,7 @@ export default function SubscriptionsClient() {
   };
 
   return (
-    <div style={{ maxWidth: '1280px', margin: '0 auto', color: '#102b4e', fontFamily: 'inherit' }}>
+    <div style={{ width: '100%', color: '#102b4e', fontFamily: 'inherit' }}>
       
       {/* HEADER */}
       <header
