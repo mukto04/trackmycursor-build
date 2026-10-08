@@ -59,7 +59,7 @@ export default function CompanyActionButtons({ company }: { company: CompanyActi
   const confirmManualPayment = () => {
     setConfirmation(null);
     startTransition(async () => {
-      const result = await recordManualPayment, extendTrial, toggleFreezeCompany(company.id);
+      const result = await recordManualPayment(company.id);
       if (!result.success) alert(result.error || 'Unable to record manual payment.');
     });
   };
