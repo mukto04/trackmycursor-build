@@ -471,6 +471,7 @@ export default function SubscriptionsClient() {
                   >
                     {preset} Seats
                   </button>
+                ))}
               </div>
 
               {/* PRORATED / COST SUMMARY */}
