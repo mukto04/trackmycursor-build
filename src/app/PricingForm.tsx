@@ -170,17 +170,41 @@ export function PricingForm() {
           marginBottom: '1.75rem',
         }}
       >
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: '1rem' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
           <span style={{ fontSize: '0.9rem', fontWeight: 700, color: '#334155' }}>Team Size:</span>
-          <span style={{ fontSize: '1.4rem', fontWeight: 800, color: '#2563eb' }}>
-            {employees} {employees === 1 ? 'Employee' : 'Employees'}
-          </span>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+            <input
+              type="number"
+              min="1"
+              max="1000"
+              value={employees}
+              onChange={(e) => {
+                const val = parseInt(e.target.value, 10);
+                setEmployees(isNaN(val) ? 1 : Math.max(1, Math.min(1000, val)));
+              }}
+              style={{
+                width: '76px',
+                padding: '0.2rem 0.4rem',
+                fontSize: '1.25rem',
+                fontWeight: 800,
+                color: '#2563eb',
+                border: '1px solid #bfdbfe',
+                borderRadius: '8px',
+                textAlign: 'center',
+                background: '#ffffff',
+                outline: 'none',
+              }}
+            />
+            <span style={{ fontSize: '1.15rem', fontWeight: 800, color: '#2563eb' }}>
+              {employees === 1 ? 'Employee' : 'Employees'}
+            </span>
+          </div>
         </div>
 
         <input
           type="range"
           min="1"
-          max="100"
+          max="1000"
           value={employees}
           onChange={(e) => setEmployees(parseInt(e.target.value, 10))}
           style={{
@@ -194,14 +218,14 @@ export function PricingForm() {
         />
 
         {/* Quick select pills */}
-        <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', justifyContent: 'center' }}>
-          {[5, 10, 20, 50].map((count) => (
+        <div style={{ display: 'flex', gap: '0.45rem', flexWrap: 'wrap', justifyContent: 'center' }}>
+          {[5, 10, 25, 50, 100, 250, 500, 1000].map((count) => (
             <button
               key={count}
               type="button"
               onClick={() => setEmployees(count)}
               style={{
-                padding: '0.3rem 0.75rem',
+                padding: '0.3rem 0.65rem',
                 borderRadius: '6px',
                 border: '1px solid',
                 borderColor: employees === count ? '#2563eb' : '#cbd5e1',

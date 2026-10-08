@@ -109,7 +109,7 @@ export async function POST(req: Request) {
 
     const companyName = metadata?.companyName;
     const email = metadata?.email?.trim().toLowerCase();
-    const employees = Math.max(1, Math.min(500, parseInt(metadata?.employees || '1', 10)));
+    const employees = Math.max(1, Math.min(1000, parseInt(metadata?.employees || '1', 10)));
 
     if (companyName && email) {
       try {

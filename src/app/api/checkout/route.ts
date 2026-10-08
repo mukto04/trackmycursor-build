@@ -11,7 +11,7 @@ export async function POST(req: Request) {
       email?: string;
       isTrial?: boolean;
     };
-    const employees = Math.max(1, Math.min(500, Number(body.employees || 1)));
+    const employees = Math.max(1, Math.min(1000, Number(body.employees || 1)));
     const companyName = String(body.companyName || '').trim();
     const email = String(body.email || '').trim();
     const isTrial = Boolean(body.isTrial);

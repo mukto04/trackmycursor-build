@@ -389,7 +389,7 @@ export default function SubscriptionsClient() {
                 <input
                   type="range"
                   min={Math.max(1, activeEmployees)}
-                  max={200}
+                  max={1000}
                   value={targetSeats}
                   onChange={(e) => setTargetSeats(parseInt(e.target.value, 10))}
                   style={{ flex: 1, accentColor: '#2563eb', height: '8px', cursor: 'pointer' }}
@@ -411,12 +411,29 @@ export default function SubscriptionsClient() {
                   >
                     -
                   </button>
-                  <span style={{ minWidth: '40px', textAlign: 'center', fontWeight: 800, fontSize: '1.2rem', color: '#0f172a' }}>
-                    {targetSeats}
-                  </span>
+                  <input
+                    type="number"
+                    min={Math.max(1, activeEmployees)}
+                    max={1000}
+                    value={targetSeats}
+                    onChange={(e) => {
+                      const val = parseInt(e.target.value, 10);
+                      setTargetSeats(isNaN(val) ? Math.max(1, activeEmployees) : Math.max(Math.max(1, activeEmployees), Math.min(1000, val)));
+                    }}
+                    style={{
+                      width: '64px',
+                      textAlign: 'center',
+                      fontWeight: 800,
+                      fontSize: '1.1rem',
+                      color: '#0f172a',
+                      border: '1px solid #cbd5e1',
+                      borderRadius: '6px',
+                      padding: '0.2rem',
+                    }}
+                  />
                   <button
                     type="button"
-                    onClick={() => setTargetSeats((s) => Math.min(200, s + 1))}
+                    onClick={() => setTargetSeats((s) => Math.min(1000, s + 1))}
                     style={{
                       width: '32px',
                       height: '32px',
@@ -433,15 +450,15 @@ export default function SubscriptionsClient() {
               </div>
 
               {/* QUICK PILLS */}
-              <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '1.5rem', flexWrap: 'wrap' }}>
-                {[5, 10, 15, 20, 30, 50].map((preset) => (
+              <div style={{ display: 'flex', gap: '0.45rem', marginBottom: '1.5rem', flexWrap: 'wrap' }}>
+                {[10, 25, 50, 100, 250, 500, 1000].map((preset) => (
                   <button
                     key={preset}
                     type="button"
                     disabled={preset < activeEmployees}
                     onClick={() => setTargetSeats(preset)}
                     style={{
-                      padding: '0.3rem 0.75rem',
+                      padding: '0.3rem 0.65rem',
                       borderRadius: '6px',
                       border: '1px solid',
                       borderColor: targetSeats === preset ? '#2563eb' : '#cbd5e1',
@@ -454,7 +471,6 @@ export default function SubscriptionsClient() {
                   >
                     {preset} Seats
                   </button>
-                ))}
               </div>
 
               {/* PRORATED / COST SUMMARY */}
