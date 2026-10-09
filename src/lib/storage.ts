@@ -6,6 +6,15 @@ function getStorageDir(): string {
   return path.join(process.cwd(), 'storage');
 }
 
+function getSafeStoragePath(filename: string): string {
+  const storageDir = path.resolve(getStorageDir());
+  const fullPath = path.resolve(storageDir, filename);
+  if (!fullPath.startsWith(`${storageDir}${path.sep}`)) {
+    throw new Error('Invalid storage path');
+  }
+  return fullPath;
+}
+
 /**
  * Save an uploaded screenshot to local server disk storage.
  */
@@ -14,7 +23,9 @@ export async function saveScreenshotFile(
   bytes: Uint8Array,
   contentType: string
 ): Promise<void> {
-  const fullPath = path.join(getStorageDir(), filename);
+  // Kept in the contract so callers carry the media type alongside the bytes.
+  void contentType;
+  const fullPath = getSafeStoragePath(filename);
   const dir = path.dirname(fullPath);
   await fs.mkdir(dir, { recursive: true });
   await fs.writeFile(fullPath, Buffer.from(bytes));
@@ -27,7 +38,7 @@ export async function getScreenshotResponse(
   filename: string
 ): Promise<NextResponse> {
   try {
-    const fullPath = path.join(getStorageDir(), filename);
+    const fullPath = getSafeStoragePath(filename);
     const data = await fs.readFile(fullPath);
 
     // Determine content type by extension
@@ -57,7 +68,7 @@ export async function deleteScreenshotFile(
   filename: string
 ): Promise<void> {
   try {
-    const fullPath = path.join(getStorageDir(), filename);
+    const fullPath = getSafeStoragePath(filename);
     await fs.unlink(fullPath);
   } catch {
     // Ignore if file doesn't exist

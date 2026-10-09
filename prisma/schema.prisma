@@ -4,7 +4,7 @@ generator client {
 
 datasource db {
   provider = "sqlite"
-  url      = "file:./dev.db"
+  url      = env("DATABASE_URL")
 }
 
 
@@ -153,6 +153,7 @@ model Payment {
   currency                String   @default("usd")
   status                  String
   description             String
+  metadata                String?
   dueAt                   DateTime?
   paidAt                  DateTime?
   stripeCheckoutSessionId String?  @unique

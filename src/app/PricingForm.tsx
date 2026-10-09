@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import styles from './premium-landing.module.css';
 
 export function PricingForm() {
   const [employees, setEmployees] = useState(10);
@@ -65,6 +66,7 @@ export function PricingForm() {
 
   return (
     <div
+      className={styles.pricingForm}
       style={{
         backgroundColor: '#ffffff',
         padding: '2.5rem',

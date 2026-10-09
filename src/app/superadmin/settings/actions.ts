@@ -5,6 +5,7 @@ import { revalidatePath } from 'next/cache';
 import bcrypt from 'bcryptjs';
 import { getSuperadminUser } from '@/lib/superadmin';
 import { encryptSetting } from '@/lib/secure-settings';
+import { getStripeSecretKey, isStripeConfigured } from '@/lib/stripe-settings';
 
 export async function getSettings() {
   const admin = await getSuperadminUser();
@@ -13,7 +14,7 @@ export async function getSettings() {
   const settingsArray = await prisma.setting.findMany();
   const settings: Record<string, string | boolean> = {};
   for (const s of settingsArray) {
-    if (['smtp2go_api_key', 'stripe_secret_key', 'stripe_webhook_secret'].includes(s.key)) {
+    if (['smtp_pass', 'stripe_secret_key', 'stripe_webhook_secret'].includes(s.key)) {
       settings[`${s.key}_configured`] = Boolean(s.value);
       continue;
     }
@@ -38,11 +39,10 @@ export async function updateSetting(key: string, value: string) {
       'smtp_user',
       'smtp_pass',
       'smtp_from_name',
-      'smtp2go_api_key',
     ];
     if (!allowedKeys.includes(key)) return { success: false, error: 'Invalid setting' };
 
-    const sensitiveKeys = ['smtp2go_api_key', 'stripe_secret_key', 'stripe_webhook_secret'];
+    const sensitiveKeys = ['smtp_pass', 'stripe_secret_key', 'stripe_webhook_secret'];
     if (sensitiveKeys.includes(key) && !value.trim()) return { success: true };
     const storedValue = sensitiveKeys.includes(key) ? await encryptSetting(value.trim()) : value;
     await prisma.setting.upsert({
@@ -74,5 +74,41 @@ export async function updateMasterSecret(newPass: string) {
   } catch (error) {
     console.error('Failed to update master secret:', error);
     return { success: false, error: 'Internal error' };
+  }
+}
+
+export async function testStripeConfiguration() {
+  try {
+    const admin = await getSuperadminUser();
+    if (!admin) return { success: false, error: 'Unauthorized' };
+
+    const [secretKey, publicKeySetting] = await Promise.all([
+      getStripeSecretKey(),
+      prisma.setting.findUnique({ where: { key: 'stripe_public_key' }, select: { value: true } }),
+    ]);
+    if (!isStripeConfigured(secretKey)) return { success: false, error: 'Add and save a Stripe secret key first.' };
+
+    const mode = secretKey.startsWith('sk_live_') ? 'live' : secretKey.startsWith('sk_test_') ? 'test' : 'unknown';
+    const publicKey = publicKeySetting?.value || '';
+    if (mode !== 'unknown' && publicKey && !publicKey.startsWith(`pk_${mode}_`)) {
+      return { success: false, error: 'Publishable and secret keys are from different Stripe modes.' };
+    }
+
+    const response = await fetch('https://api.stripe.com/v1/account', {
+      headers: { Authorization: `Bearer ${secretKey}` },
+      cache: 'no-store',
+    });
+    const result = await response.json() as { charges_enabled?: boolean; details_submitted?: boolean; error?: { message?: string } };
+    if (!response.ok) return { success: false, error: result.error?.message || 'Stripe rejected this key.' };
+
+    return {
+      success: true,
+      mode,
+      chargesEnabled: Boolean(result.charges_enabled),
+      detailsSubmitted: Boolean(result.details_submitted),
+    };
+  } catch (error) {
+    console.error('Stripe configuration test failed:', error);
+    return { success: false, error: 'Unable to reach Stripe. Check the server network connection and try again.' };
   }
 }

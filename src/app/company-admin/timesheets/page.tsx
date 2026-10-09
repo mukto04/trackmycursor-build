@@ -85,9 +85,15 @@ export default async function CompanyAdminTimesheetsPage({
   // Map employee weekly breakdown
   let totalCompanyWeekSeconds = 0;
   const activeUserSet = new Set<string>();
+  const entriesByUser = new Map<string, typeof timeEntries>();
+  for (const entry of timeEntries) {
+    const entries = entriesByUser.get(entry.userId) || [];
+    entries.push(entry);
+    entriesByUser.set(entry.userId, entries);
+  }
 
   const employeeRows = employees.map(emp => {
-    const userEntries = timeEntries.filter(e => e.userId === emp.id);
+    const userEntries = entriesByUser.get(emp.id) || [];
     const daySeconds: number[] = [0, 0, 0, 0, 0, 0, 0];
 
     userEntries.forEach(entry => {

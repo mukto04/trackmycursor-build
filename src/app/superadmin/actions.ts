@@ -140,9 +140,30 @@ export async function recordManualPayment(companyId: string) {
     const now = new Date();
     const nextRenewal = new Date(now);
     nextRenewal.setMonth(nextRenewal.getMonth() + 1);
-    await prisma.payment.update({ where: { id: payment.id }, data: { status: 'Paid', paidAt: now, description: `${payment.description} - Manual payment received` } });
-    await prisma.subscription.update({ where: { id: subscription.id }, data: { status: 'Active', startedAt: now, currentPeriodEnd: nextRenewal } });
-    await prisma.company.update({ where: { id: companyId }, data: { subscriptionStatus: 'Active', purchaseDate: now, renewalDate: nextRenewal } });
+    let targetSeatCount: number | null = null;
+    try {
+      const metadata = JSON.parse(payment.metadata || '{}') as { type?: string; targetSeatCount?: number };
+      if (metadata.type === 'seat_upgrade' && Number.isInteger(metadata.targetSeatCount) && metadata.targetSeatCount! > 0) {
+        targetSeatCount = metadata.targetSeatCount ?? null;
+      }
+    } catch {
+      // Legacy payments have no metadata and activate the subscription normally.
+    }
+    await prisma.$transaction([
+      prisma.payment.update({ where: { id: payment.id }, data: { status: 'Paid', paidAt: now, description: `${payment.description} - Manual payment received` } }),
+      prisma.subscription.update({
+        where: { id: subscription.id },
+        data: targetSeatCount
+          ? { seatCount: targetSeatCount }
+          : { status: 'Active', startedAt: now, currentPeriodEnd: nextRenewal },
+      }),
+      prisma.company.update({
+        where: { id: companyId },
+        data: targetSeatCount
+          ? { paidSeats: targetSeatCount }
+          : { subscriptionStatus: 'Active', purchaseDate: now, renewalDate: nextRenewal },
+      }),
+    ]);
 
     revalidatePath('/superadmin');
     revalidatePath('/company-admin/subscriptions');

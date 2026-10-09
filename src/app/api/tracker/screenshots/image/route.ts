@@ -14,7 +14,7 @@ export async function GET(req: Request) {
       return new NextResponse('Missing file parameter', { status: 400 });
     }
 
-    if (!filename.startsWith('screenshots/')) {
+    if (!/^screenshots\/[A-Za-z0-9_-]+\/[A-Za-z0-9._-]+$/.test(filename)) {
       return new NextResponse('Invalid file parameter', { status: 400 });
     }
 

@@ -13,12 +13,13 @@ function formatDuration(seconds: number) {
   return `${h}h ${m}m ${s}s`;
 }
 
-export default async function TimesheetsPage({ searchParams }: { searchParams: { date?: string } }) {
+export default async function TimesheetsPage({ searchParams }: { searchParams: Promise<{ date?: string }> }) {
+  const params = await searchParams;
   const session = await getSession();
   if (!session?.user?.id) return null;
 
   // Use selected date or default to today
-  const selectedDate = searchParams.date ? new Date(searchParams.date) : new Date();
+  const selectedDate = params.date ? new Date(params.date) : new Date();
   
   const startOfDay = new Date(selectedDate);
   startOfDay.setHours(0, 0, 0, 0);

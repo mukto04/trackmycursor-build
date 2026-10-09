@@ -1,7 +1,7 @@
 'use client'; // HMR trigger
 
 import React, { useState, useTransition } from 'react';
-import { updateSetting, updateMasterSecret } from './actions';
+import { updateSetting, updateMasterSecret, testStripeConfiguration } from './actions';
 
 // Custom reusable inputs to match the sleek dark theme
 const DarkInput = ({ label, type = 'text', value, onChange, placeholder }: any) => (
@@ -117,25 +117,40 @@ export function StripeForm({ initialSettings }: { initialSettings: any }) {
   const [pub, setPub] = useState(initialSettings.stripe_public_key || '');
   const [sec, setSec] = useState('');
   const [webhookSecret, setWebhookSecret] = useState('');
-  const secretConfigured = Boolean(initialSettings.stripe_secret_key_configured);
+  const [secretConfigured, setSecretConfigured] = useState(Boolean(initialSettings.stripe_secret_key_configured));
   const webhookConfigured = Boolean(initialSettings.stripe_webhook_secret_configured);
+  const [status, setStatus] = useState<{ tone: 'success' | 'error'; text: string } | null>(null);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     startTransition(async () => {
-      await updateSetting('stripe_public_key', pub);
+      setStatus(null);
       const results = await Promise.all([
         updateSetting('stripe_public_key', pub),
         sec.trim() ? updateSetting('stripe_secret_key', sec) : Promise.resolve({ success: true }),
         webhookSecret.trim() ? updateSetting('stripe_webhook_secret', webhookSecret) : Promise.resolve({ success: true }),
       ]);
       if (results.every((result) => result.success)) {
+        if (sec.trim()) setSecretConfigured(true);
         setSec('');
         setWebhookSecret('');
-        alert('Payment gateway saved!');
+        setStatus({ tone: 'success', text: 'Stripe configuration saved. Secret values remain hidden for security.' });
       } else {
-        alert('Unable to save payment gateway settings.');
+        setStatus({ tone: 'error', text: 'Unable to save Stripe configuration.' });
       }
+    });
+  };
+
+  const handleTestConnection = () => {
+    startTransition(async () => {
+      setStatus(null);
+      const result = await testStripeConfiguration();
+      if (!result.success) {
+        setStatus({ tone: 'error', text: result.error || 'Stripe connection test failed.' });
+        return;
+      }
+      const readiness = result.chargesEnabled ? 'Charges are enabled.' : 'Stripe is connected, but charges are not enabled on this account yet.';
+      setStatus({ tone: 'success', text: `Stripe ${result.mode} mode verified. ${readiness}` });
     });
   };
 
@@ -144,8 +159,10 @@ export function StripeForm({ initialSettings }: { initialSettings: any }) {
       <DarkInput label="Publishable Key" value={pub} onChange={(e:any) => setPub(e.target.value)} />
       <DarkInput label={secretConfigured ? "Secret Key (configured)" : "Secret Key"} type="password" value={sec} onChange={(e:any) => setSec(e.target.value)} placeholder={secretConfigured ? "Leave blank to keep current key" : "sk_live_..."} />
       <DarkInput label={webhookConfigured ? "Webhook Secret (configured)" : "Webhook Secret"} type="password" value={webhookSecret} onChange={(e:any) => setWebhookSecret(e.target.value)} placeholder={webhookConfigured ? "Leave blank to keep current secret" : "whsec_..."} />
+      {status && <p role="status" style={{ margin: 0, padding: '0.75rem 1rem', borderRadius: '8px', background: status.tone === 'success' ? '#052e16' : '#450a0a', border: `1px solid ${status.tone === 'success' ? '#166534' : '#b91c1c'}`, color: status.tone === 'success' ? '#bbf7d0' : '#fecaca', fontSize: '0.875rem' }}>{status.text}</p>}
       <div style={{ display: 'flex', gap: '1rem' }}>
         <SaveButton label="💾 Save Stripe Configuration" variant="purple" isPending={isPending} />
+        <button type="button" onClick={handleTestConnection} disabled={isPending || !secretConfigured} style={{ minWidth: '190px', borderRadius: '8px', border: '1px solid #475569', background: '#0f172a', color: '#e2e8f0', fontWeight: 700, cursor: isPending || !secretConfigured ? 'not-allowed' : 'pointer', opacity: isPending || !secretConfigured ? 0.55 : 1 }}>Test Stripe Connection</button>
       </div>
     </form>
   );
@@ -153,24 +170,26 @@ export function StripeForm({ initialSettings }: { initialSettings: any }) {
 
 export function EmailGatewayForm({ initialSettings }: { initialSettings: any }) {
   const [isPending, startTransition] = useTransition();
+  const [host, setHost] = useState(initialSettings.smtp_host || '');
+  const [port, setPort] = useState(initialSettings.smtp_port || '587');
   const [user, setUser] = useState(initialSettings.smtp_user || '');
-  const [apiKey, setApiKey] = useState('');
   const [pass, setPass] = useState('');
   const [fromName, setFromName] = useState(initialSettings.smtp_from_name || '');
   const [message, setMessage] = useState('');
-  const isConfigured = Boolean(initialSettings.smtp2go_api_key_configured);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     startTransition(async () => {
       const results = await Promise.all([
+        updateSetting('smtp_host', host.trim()),
+        updateSetting('smtp_port', String(port).trim()),
         updateSetting('smtp_user', user.trim()),
         updateSetting('smtp_from_name', fromName.trim()),
-        apiKey.trim() ? updateSetting('smtp2go_api_key', apiKey.trim()) : Promise.resolve({ success: true }),
+        pass.trim() ? updateSetting('smtp_pass', pass) : Promise.resolve({ success: true }),
       ]);
       if (results.every((result) => result.success)) {
-        setApiKey('');
-        setMessage('Email gateway saved.');
+        setPass('');
+        setMessage('SMTP settings saved.');
       } else {
         setMessage('Unable to save email gateway settings.');
       }
@@ -180,14 +199,31 @@ export function EmailGatewayForm({ initialSettings }: { initialSettings: any }) 
   return (
     <form onSubmit={handleSubmit} style={{ marginTop: '1.5rem', display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
       <div style={{ display: 'flex', gap: '1rem' }}>
-        <DarkInput label="Sender Email" type="email" value={user} onChange={(e:any) => setUser(e.target.value)} placeholder="hello@yourdomain.com" />
-        <DarkInput label={isConfigured ? "SMTP2GO API Key (configured)" : "SMTP2GO API Key"} type="password" value={apiKey} onChange={(e:any) => setApiKey(e.target.value)} placeholder={isConfigured ? "Leave blank to keep current key" : "Enter API key"} />
+        <DarkInput label="SMTP Host" value={host} onChange={(e:any) => setHost(e.target.value)} placeholder="smtp.yourdomain.com" />
+        <DarkInput label="SMTP Port" value={port} onChange={(e:any) => setPort(e.target.value)} placeholder="587" />
       </div>
-      <div style={{ display: 'none' }}>
+      <div style={{ display: 'flex', gap: '1rem' }}>
         <DarkInput label="SMTP User / Email" value={user} onChange={(e:any) => setUser(e.target.value)} placeholder="hello@sigma.com" />
         <DarkInput label="SMTP Password" type="password" value={pass} onChange={(e:any) => setPass(e.target.value)} placeholder="••••••••" />
       </div>
       <DarkInput label="From Name (e.g. Sigma Tracker Support)" value={fromName} onChange={(e:any) => setFromName(e.target.value)} placeholder="Sigma Tracker Support" />
+      {message && (
+        <p
+          role="status"
+          style={{
+            margin: 0,
+            padding: '0.75rem 1rem',
+            borderRadius: '8px',
+            fontSize: '0.875rem',
+            fontWeight: 600,
+            color: message === 'SMTP settings saved.' ? '#bbf7d0' : '#fecaca',
+            background: message === 'SMTP settings saved.' ? '#052e16' : '#450a0a',
+            border: `1px solid ${message === 'SMTP settings saved.' ? '#166534' : '#b91c1c'}`,
+          }}
+        >
+          {message}
+        </p>
+      )}
       <SaveButton label="📧 Save Email Settings" isPending={isPending} />
     </form>
   );

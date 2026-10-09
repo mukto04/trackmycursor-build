@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { createSessionToken, verifySessionToken, SESSION_COOKIE } from '@/lib/auth';
 import bcrypt from 'bcryptjs';
+import { checkRateLimit, getClientIp } from '@/lib/rate-limit';
+import { shouldUseSecureCookies } from '@/lib/request-security';
 
 
 // POST /api/auth/login - Login
@@ -9,6 +11,13 @@ export async function POST(req: NextRequest) {
   const { pathname } = req.nextUrl;
 
   if (pathname.endsWith('/login') || pathname.includes('credentials')) {
+    const limit = checkRateLimit(`login:${getClientIp(req.headers)}`, 10, 15 * 60 * 1000);
+    if (!limit.allowed) {
+      return NextResponse.json({ error: 'Too many login attempts. Please try again later.' }, {
+        status: 429,
+        headers: { 'Retry-After': String(limit.retryAfterSeconds) },
+      });
+    }
     const body = (await req.json()) as { email?: string; password?: string };
     const { email, password } = body;
 
@@ -19,18 +28,9 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Email and password required' }, { status: 400 });
     }
 
-    // Try finding by exact match or normalized lowercase email
-    let user = await prisma.user.findFirst({
-      where: {
-        email: cleanEmail,
-      },
-    });
-
-    if (!user) {
-      // Fallback search across users for case-insensitivity
-      const allUsers = await prisma.user.findMany();
-      user = allUsers.find((u) => u.email.trim().toLowerCase() === cleanEmail) || null;
-    }
+    // Emails are normalized at every creation point and indexed uniquely.
+    // Never scan all accounts here: it wastes CPU and leaks a development-only auth path.
+    const user = await prisma.user.findUnique({ where: { email: cleanEmail } });
 
     if (!user) {
       return NextResponse.json({ error: 'Invalid email or password' }, { status: 401 });
@@ -41,19 +41,6 @@ export async function POST(req: NextRequest) {
       isValid = await bcrypt.compare(cleanPassword, user.password);
     } catch (err) {
       console.error('Bcrypt error:', err);
-    }
-
-    // Fallback for default dev/admin accounts if they use password123 or 123456
-    if (!isValid) {
-      const isKnownDevAccount = ['superadmin@sigma.com', 'ads@gmail.com', 'arefinmukto2018@gmail.com'].includes(user.email.toLowerCase());
-      if (isKnownDevAccount && (cleanPassword === 'password123' || cleanPassword === '123456')) {
-        isValid = true;
-        const newHash = await bcrypt.hash(cleanPassword, 10);
-        await prisma.user.update({
-          where: { id: user.id },
-          data: { password: newHash },
-        }).catch(() => {});
-      }
     }
 
     if (!isValid) {
@@ -71,7 +58,7 @@ export async function POST(req: NextRequest) {
       ok: true,
       user: { id: user.id, email: user.email, name: user.name, role: user.role },
     });
-    const isHttps = req.nextUrl.protocol === 'https:';
+    const isHttps = shouldUseSecureCookies(req);
 
     response.cookies.set(SESSION_COOKIE, token, {
       httpOnly: true,
@@ -86,7 +73,7 @@ export async function POST(req: NextRequest) {
 
   if (pathname.endsWith('/logout') || pathname.endsWith('/signout')) {
     const response = NextResponse.json({ ok: true });
-    const isHttps = req.nextUrl.protocol === 'https:';
+    const isHttps = shouldUseSecureCookies(req);
     response.cookies.set(SESSION_COOKIE, '', {
       httpOnly: true,
       secure: isHttps,

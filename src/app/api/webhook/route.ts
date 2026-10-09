@@ -1,9 +1,10 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import bcrypt from 'bcryptjs';
-import { sendWelcomeEmail } from '@/lib/email';
-import { getStripeWebhookSecret } from '@/lib/stripe-settings';
+import { sendPurchaseAccessEmail } from '@/lib/email';
+import { getStripeSecretKey, getStripeWebhookSecret, isStripeConfigured } from '@/lib/stripe-settings';
 import { getSeatPriceCents } from '@/lib/pricing-settings';
+import { createPasswordSetupUrl } from '@/lib/password-setup';
 
 
 type StripeEvent = {
@@ -13,10 +14,13 @@ type StripeEvent = {
       id?: string;
       customer?: string;
       subscription?: string;
+      payment_status?: string;
       metadata?: {
         companyName?: string;
         email?: string;
         employees?: string;
+        isTrial?: string;
+        trialDays?: string;
         flow?: string;
         companyId?: string;
         subscriptionId?: string;
@@ -37,14 +41,13 @@ function makeTemporaryPassword() {
 async function verifyStripeSignature(body: string, signature: string | null, secret: string) {
   if (!signature) return false;
 
-  const parts = Object.fromEntries(
-    signature.split(',').map((part) => {
-      const [key, value] = part.split('=');
-      return [key, value];
-    })
-  );
+  const parts = signature.split(',').map((part) => part.trim().split('='));
+  const timestamp = parts.find(([key]) => key === 't')?.[1];
+  const signatures = parts.filter(([key]) => key === 'v1').map(([, value]) => value).filter(Boolean);
 
-  if (!parts.t || !parts.v1) return false;
+  if (!timestamp || signatures.length === 0) return false;
+  const timestampSeconds = Number(timestamp);
+  if (!Number.isFinite(timestampSeconds) || Math.abs(Date.now() - timestampSeconds * 1000) > 5 * 60 * 1000) return false;
 
   const key = await crypto.subtle.importKey(
     'raw',
@@ -53,17 +56,55 @@ async function verifyStripeSignature(body: string, signature: string | null, sec
     false,
     ['sign']
   );
-  const digest = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(`${parts.t}.${body}`));
+  const digest = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(`${timestamp}.${body}`));
+  const expected = toHex(digest);
 
-  return toHex(digest) === parts.v1;
+  return signatures.some((candidate) => {
+    if (candidate.length !== expected.length) return false;
+    let diff = 0;
+    for (let index = 0; index < expected.length; index += 1) diff |= expected.charCodeAt(index) ^ candidate.charCodeAt(index);
+    return diff === 0;
+  });
+}
+
+async function syncStripeSeatQuantity(subscriptionId: string, targetSeatCount: number) {
+  const subscription = await prisma.subscription.findUnique({
+    where: { id: subscriptionId },
+    select: { stripeSubscriptionId: true },
+  });
+  if (!subscription?.stripeSubscriptionId) return;
+
+  const stripeKey = await getStripeSecretKey();
+  if (!isStripeConfigured(stripeKey)) throw new Error('Stripe is not configured for seat synchronization.');
+  const details = await fetch(`https://api.stripe.com/v1/subscriptions/${subscription.stripeSubscriptionId}`, {
+    headers: { Authorization: `Bearer ${stripeKey}` },
+  });
+  const detail = (await details.json()) as { items?: { data?: Array<{ id: string }> } };
+  const itemId = detail.items?.data?.[0]?.id;
+  if (!details.ok || !itemId) throw new Error('Unable to retrieve Stripe subscription item.');
+
+  const update = await fetch(`https://api.stripe.com/v1/subscriptions/${subscription.stripeSubscriptionId}`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${stripeKey}`, 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({
+      'items[0][id]': itemId,
+      'items[0][quantity]': String(targetSeatCount),
+      proration_behavior: 'none',
+    }),
+  });
+  if (!update.ok) throw new Error('Unable to synchronize the Stripe subscription quantity.');
 }
 
 export async function POST(req: Request) {
   const webhookSecret = await getStripeWebhookSecret();
   if (!webhookSecret || webhookSecret.includes('12345')) {
-    return NextResponse.json({ received: true, ignored: true });
+    return NextResponse.json({ error: 'Stripe webhook is not configured.' }, { status: 503 });
   }
 
+  const contentLength = Number(req.headers.get('content-length'));
+  if (Number.isFinite(contentLength) && contentLength > 1_000_000) {
+    return NextResponse.json({ error: 'Webhook payload is too large.' }, { status: 413 });
+  }
   const body = await req.text();
   const signature = req.headers.get('stripe-signature');
   const isValid = await verifyStripeSignature(body, signature, webhookSecret);
@@ -72,34 +113,63 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: 'Invalid webhook signature' }, { status: 400 });
   }
 
-  const event = JSON.parse(body) as StripeEvent;
+  let event: StripeEvent;
+  try {
+    event = JSON.parse(body) as StripeEvent;
+  } catch {
+    return NextResponse.json({ error: 'Invalid webhook payload.' }, { status: 400 });
+  }
 
-  if (event.type === 'checkout.session.completed') {
+  if (event.type === 'checkout.session.completed' || event.type === 'checkout.session.async_payment_succeeded') {
     const metadata = event.data?.object?.metadata;
     const sessionObject = event.data?.object;
     if (metadata?.flow === 'manual_subscription_payment' && metadata.companyId && metadata.subscriptionId && metadata.paymentId) {
+      if (sessionObject?.payment_status !== 'paid') {
+        return NextResponse.json({ received: true, pending: true });
+      }
       try {
         const now = new Date();
         const nextRenewal = new Date(now);
         nextRenewal.setMonth(nextRenewal.getMonth() + 1);
-        await prisma.payment.updateMany({
-          where: { id: metadata.paymentId, companyId: metadata.companyId, subscriptionId: metadata.subscriptionId, status: 'Pending' },
-          data: { status: 'Paid', paidAt: now, stripeCheckoutSessionId: sessionObject?.id || undefined },
-        });
-        await prisma.subscription.update({
-          where: { id: metadata.subscriptionId },
-          data: {
-            status: 'Active',
-            stripeCustomerId: sessionObject?.customer || undefined,
-            stripeSubscriptionId: sessionObject?.subscription || undefined,
-            startedAt: now,
-            currentPeriodEnd: nextRenewal,
-          },
-        });
-        await prisma.company.update({
-          where: { id: metadata.companyId },
-          data: { subscriptionStatus: 'Active', purchaseDate: now, renewalDate: nextRenewal },
-        });
+        const payment = await prisma.payment.findUnique({ where: { id: metadata.paymentId }, select: { status: true, metadata: true } });
+        if (!payment || payment.status !== 'Pending') {
+          return NextResponse.json({ received: true, duplicate: true });
+        }
+
+        let targetSeatCount: number | null = null;
+        try {
+          const paymentMetadata = JSON.parse(payment?.metadata || '{}') as { type?: string; targetSeatCount?: number };
+          if (paymentMetadata.type === 'seat_upgrade' && Number.isInteger(paymentMetadata.targetSeatCount) && paymentMetadata.targetSeatCount! > 0) {
+            targetSeatCount = paymentMetadata.targetSeatCount ?? null;
+          }
+        } catch {
+          // Legacy payment records without metadata remain valid subscription payments.
+        }
+
+        if (targetSeatCount) await syncStripeSeatQuantity(metadata.subscriptionId, targetSeatCount);
+
+        await prisma.$transaction([
+          prisma.payment.update({ where: { id: metadata.paymentId }, data: { status: 'Paid', paidAt: now, stripeCheckoutSessionId: sessionObject?.id || undefined } }),
+          prisma.subscription.update({
+            where: { id: metadata.subscriptionId },
+            data: {
+              ...(targetSeatCount ? { seatCount: targetSeatCount } : {}),
+              ...(targetSeatCount ? {} : {
+                status: 'Active',
+                stripeCustomerId: sessionObject?.customer || undefined,
+                stripeSubscriptionId: sessionObject?.subscription || undefined,
+                startedAt: now,
+                currentPeriodEnd: nextRenewal,
+              }),
+            },
+          }),
+          prisma.company.update({
+            where: { id: metadata.companyId },
+            data: targetSeatCount
+              ? { paidSeats: targetSeatCount }
+              : { subscriptionStatus: 'Active', purchaseDate: now, renewalDate: nextRenewal },
+          }),
+        ]);
       } catch (error) {
         console.error('Error activating manual subscription:', error);
         return NextResponse.json({ received: false, error: 'Unable to activate subscription' }, { status: 500 });
@@ -112,22 +182,44 @@ export async function POST(req: Request) {
     const employees = Math.max(1, Math.min(1000, parseInt(metadata?.employees || '1', 10)));
 
     if (companyName && email) {
+      const isTrialCheckout = metadata?.isTrial === 'true';
+      if (!isTrialCheckout && sessionObject?.payment_status !== 'paid') {
+        return NextResponse.json({ received: true, pending: true });
+      }
       try {
-        const existingUser = await prisma.user.findUnique({ where: { email } });
+        const existingUser = await prisma.user.findUnique({
+          where: { email },
+          include: { company: { include: { subscriptions: { orderBy: { createdAt: 'desc' }, take: 1 } } } },
+        });
         if (existingUser) {
-          console.warn(`Stripe webhook skipped provisioning because ${email} already exists.`);
-          return NextResponse.json({ received: true, skipped: 'email_exists' });
+          // Stripe may retry after a connection interruption. Reissue a short-lived
+          // setup link rather than creating a second company for the same purchase.
+          const subscription = existingUser.company.subscriptions[0];
+          const setupUrl = await createPasswordSetupUrl(existingUser.id, process.env.NEXTAUTH_URL || new URL(req.url).origin);
+          const delivery = await sendPurchaseAccessEmail({
+            to: email,
+            companyName: existingUser.company.name,
+            seatCount: subscription?.seatCount || existingUser.company.paidSeats,
+            amountCents: subscription ? subscription.seatCount * subscription.unitAmount : 0,
+            currency: subscription?.currency || 'usd',
+            setupUrl,
+          });
+          if (!delivery.success) return NextResponse.json({ received: false, error: 'Account created but the access email could not be delivered.' }, { status: 500 });
+          return NextResponse.json({ received: true, accessEmail: 'reissued' });
         }
 
         const subscriptionId = crypto.randomUUID();
         const seatPriceCents = await getSeatPriceCents();
         const amount = employees * seatPriceCents;
-        const isTrial = metadata?.isTrial === 'true';
+        const isTrial = isTrialCheckout;
         const trialDays = parseInt(metadata?.trialDays || '14', 10);
         const now = new Date();
         const trialEndsAt = new Date(now.getTime() + trialDays * 24 * 60 * 60 * 1000);
         const renewalDate = isTrial ? trialEndsAt : new Date(new Date().setMonth(new Date().getMonth() + 1));
         const initialStatus = isTrial ? 'Trialing' : 'Active';
+        // A random initial hash satisfies the account model; the buyer chooses their
+        // own password through the one-time setup link below.
+        const initialPasswordHash = await bcrypt.hash(makeTemporaryPassword(), 12);
 
         const newCompany = await prisma.company.create({
           data: {
@@ -163,32 +255,34 @@ export async function POST(req: Request) {
                 stripeCheckoutSessionId: sessionObject?.id || undefined,
               },
             },
+            users: {
+              create: {
+                name: 'Admin',
+                email,
+                password: initialPasswordHash,
+                role: 'ADMIN',
+              },
+            },
           },
+          include: { users: true },
         });
 
-        const tempPassword = makeTemporaryPassword();
-        const hashedPassword = await bcrypt.hash(tempPassword, 10);
-
-        await prisma.user.create({
-          data: {
-            name: 'Admin',
-            email,
-            password: hashedPassword,
-            role: 'ADMIN',
-            companyId: newCompany.id,
-          },
-        });
-
-        const loginUrl = process.env.NEXTAUTH_URL || new URL(req.url).origin;
-        await sendWelcomeEmail({
+        const admin = newCompany.users[0];
+        const setupUrl = await createPasswordSetupUrl(admin.id, process.env.NEXTAUTH_URL || new URL(req.url).origin);
+        const delivery = await sendPurchaseAccessEmail({
           to: email,
-          employeeName: 'Admin',
           companyName,
-          loginUrl,
-          password: tempPassword,
+          seatCount: employees,
+          amountCents: isTrial ? 0 : amount,
+          currency: 'usd',
+          setupUrl,
         });
+        if (!delivery.success) {
+          return NextResponse.json({ received: false, error: 'Payment completed but the access email could not be delivered.' }, { status: 500 });
+        }
       } catch (error) {
         console.error('Error provisioning company from webhook:', error);
+        return NextResponse.json({ received: false, error: 'Unable to provision purchased workspace.' }, { status: 500 });
       }
     }
   }

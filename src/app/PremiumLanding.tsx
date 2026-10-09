@@ -263,8 +263,8 @@ export default function PremiumLanding() {
           <p>Zero complicated onboarding. Here is how simple it is to get your entire remote team tracking.</p>
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '2rem' }}>
-          <div style={{ background: '#ffffff', padding: '2rem', borderRadius: '16px', border: '1px solid #e2e8f0', boxShadow: '0 2px 4px rgba(0,0,0,0.02)' }}>
+        <div className={styles.stepsGrid}>
+          <div className={styles.stepCard}>
             <div style={{ width: '36px', height: '36px', borderRadius: '8px', background: '#2563eb', color: '#fff', display: 'grid', placeItems: 'center', fontWeight: 800, marginBottom: '1.25rem' }}>
               1
             </div>
@@ -274,7 +274,7 @@ export default function PremiumLanding() {
             </p>
           </div>
 
-          <div style={{ background: '#ffffff', padding: '2rem', borderRadius: '16px', border: '1px solid #e2e8f0', boxShadow: '0 2px 4px rgba(0,0,0,0.02)' }}>
+          <div className={styles.stepCard}>
             <div style={{ width: '36px', height: '36px', borderRadius: '8px', background: '#2563eb', color: '#fff', display: 'grid', placeItems: 'center', fontWeight: 800, marginBottom: '1.25rem' }}>
               2
             </div>
@@ -284,7 +284,7 @@ export default function PremiumLanding() {
             </p>
           </div>
 
-          <div style={{ background: '#ffffff', padding: '2rem', borderRadius: '16px', border: '1px solid #e2e8f0', boxShadow: '0 2px 4px rgba(0,0,0,0.02)' }}>
+          <div className={styles.stepCard}>
             <div style={{ width: '36px', height: '36px', borderRadius: '8px', background: '#2563eb', color: '#fff', display: 'grid', placeItems: 'center', fontWeight: 800, marginBottom: '1.25rem' }}>
               3
             </div>

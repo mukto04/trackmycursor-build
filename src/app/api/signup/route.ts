@@ -2,10 +2,16 @@ import { NextResponse } from 'next/server';
 import bcrypt from 'bcryptjs';
 import { prisma } from '@/lib/prisma';
 import { createSessionToken, SESSION_COOKIE } from '@/lib/auth';
+import { getTrialDaysSetting } from '@/lib/subscription-status';
+import { getSeatPriceCents } from '@/lib/pricing-settings';
+import { checkRateLimit, getClientIp } from '@/lib/rate-limit';
+import { shouldUseSecureCookies } from '@/lib/request-security';
 
 
 export async function POST(req: Request) {
   try {
+    const limit = checkRateLimit(`signup:${getClientIp(req.headers)}`, 5, 60 * 60 * 1000);
+    if (!limit.allowed) return NextResponse.json({ error: 'Too many signup attempts. Please try again later.' }, { status: 429, headers: { 'Retry-After': String(limit.retryAfterSeconds) } });
     const body = await req.json() as {
       companyName?: string;
       name?: string;
@@ -27,13 +33,40 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: 'An account already exists for this email' }, { status: 409 });
     }
 
+    const [trialDays, unitAmount] = await Promise.all([getTrialDaysSetting(), getSeatPriceCents()]);
+    const now = new Date();
+    const trialEndsAt = new Date(now.getTime() + trialDays * 24 * 60 * 60 * 1000);
+    const subscriptionId = crypto.randomUUID();
     const hashedPassword = await bcrypt.hash(password, 10);
     const company = await prisma.company.create({
       data: {
         name: companyName,
-        plan: 'FREE',
+        plan: 'PRO',
         paidSeats: 3,
-        subscriptionStatus: 'Trial',
+        subscriptionStatus: 'Trialing',
+        trialEndsAt,
+        renewalDate: trialEndsAt,
+        subscriptions: {
+          create: {
+            id: subscriptionId,
+            plan: 'PRO',
+            seatCount: 3,
+            unitAmount,
+            status: 'Trialing',
+            trialEndsAt,
+            currentPeriodEnd: trialEndsAt,
+          },
+        },
+        payments: {
+          create: {
+            id: crypto.randomUUID(),
+            subscriptionId,
+            amount: 0,
+            status: 'Paid',
+            description: `${trialDays}-day free trial`,
+            paidAt: now,
+          },
+        },
         users: {
           create: {
             name,
@@ -57,7 +90,7 @@ export async function POST(req: Request) {
     const response = NextResponse.json({ ok: true, redirectTo: '/company-admin' });
     response.cookies.set(SESSION_COOKIE, token, {
       httpOnly: true,
-      secure: new URL(req.url).protocol === 'https:',
+      secure: shouldUseSecureCookies(req),
       sameSite: 'lax',
       maxAge: 60 * 60 * 24 * 30,
       path: '/',

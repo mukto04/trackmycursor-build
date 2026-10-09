@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import bcrypt from 'bcryptjs';
+import { checkRateLimit, getClientIp } from '@/lib/rate-limit';
 
 async function hashToken(token: string) {
   const data = new TextEncoder().encode(token);
@@ -9,6 +10,8 @@ async function hashToken(token: string) {
 }
 
 export async function POST(request: NextRequest) {
+  const limit = checkRateLimit(`reset-submit:${getClientIp(request.headers)}`, 10, 15 * 60 * 1000);
+  if (!limit.allowed) return NextResponse.json({ error: 'Too many attempts. Please try again later.' }, { status: 429, headers: { 'Retry-After': String(limit.retryAfterSeconds) } });
   try {
     const { token, password } = await request.json() as { token?: string; password?: string };
     if (!token || !password || password.length < 8) {

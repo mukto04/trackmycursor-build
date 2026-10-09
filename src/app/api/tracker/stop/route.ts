@@ -28,12 +28,16 @@ export async function POST(req: Request) {
     }
 
     const endTime = parseOfflineDate(body.offlineEndTime);
-    const durationInSeconds = Math.floor((endTime.getTime() - timeEntry.startTime.getTime()) / 1000);
+    const rawDurationInSeconds = Math.floor((endTime.getTime() - timeEntry.startTime.getTime()) / 1000);
 
-    if (durationInSeconds <= 0) {
+    if (rawDurationInSeconds <= 0) {
       await prisma.timeEntry.delete({ where: { id: timeEntryId } });
       return NextResponse.json({ success: true, timeEntry: { ...timeEntry, endTime, duration: 0 } });
     }
+
+    // Offline timestamps are accepted for resilience, but a single tracker
+    // session must never be able to inflate timesheets indefinitely.
+    const durationInSeconds = Math.min(rawDurationInSeconds, 16 * 60 * 60);
 
     const updatedEntry = await prisma.timeEntry.update({
       where: { id: timeEntryId },

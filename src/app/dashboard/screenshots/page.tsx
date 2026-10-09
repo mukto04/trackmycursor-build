@@ -6,12 +6,13 @@ import { DatePickerFilter } from '@/components/DatePickerFilter';
 
 import { ScreenshotGrid } from '@/components/ScreenshotGrid';
 
-export default async function ScreenshotsPage({ searchParams }: { searchParams: { date?: string } }) {
+export default async function ScreenshotsPage({ searchParams }: { searchParams: Promise<{ date?: string }> }) {
   const session = await getSession();
   if (!session?.user?.id) return null;
+  const params = await searchParams;
 
   // Use selected date or default to today
-  const selectedDate = searchParams.date ? new Date(searchParams.date) : new Date();
+  const selectedDate = params.date ? new Date(params.date) : new Date();
   
   const startOfDay = new Date(selectedDate);
   startOfDay.setHours(0, 0, 0, 0);

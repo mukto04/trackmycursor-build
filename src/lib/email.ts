@@ -1,8 +1,7 @@
 import { prisma } from '@/lib/prisma';
 import { decryptSetting } from '@/lib/secure-settings';
+import nodemailer from 'nodemailer';
 
-// Edge-compatible email sender using fetch() instead of nodemailer
-// Uses SMTP2GO HTTP API which works in Cloudflare Edge runtime
 async function sendEmailViaApi({
   to,
   from,
@@ -16,43 +15,37 @@ async function sendEmailViaApi({
   subject: string;
   html: string;
 }) {
-  const { apiKey } = await getEmailConfig();
+  const { smtpHost, smtpPort, smtpUser, smtpPassword } = await getEmailConfig();
 
-  // Fallback: if no API key, log and skip (email is non-critical for app function)
-  if (!apiKey) {
-    console.warn('No email API key set (SMTP2GO_API_KEY). Skipping email send.');
-    return;
+  if (!smtpHost || !smtpUser || !smtpPassword) {
+    console.warn('SMTP is not configured. Skipping email send.');
+    return false;
   }
 
-  const response = await fetch('https://api.smtp2go.com/v3/email/send', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      api_key: apiKey,
-      to: [to],
-      sender: `${fromName} <${from}>`,
-      subject,
-      html_body: html,
-    }),
+  const transporter = nodemailer.createTransport({
+    host: smtpHost,
+    port: smtpPort,
+    secure: smtpPort === 465,
+    auth: { user: smtpUser, pass: smtpPassword },
   });
-
-  if (!response.ok) {
-    const text = await response.text();
-    throw new Error(`Email API error: ${text}`);
-  }
+  await transporter.sendMail({ from: `${fromName} <${from}>`, to, subject, html });
+  return true;
 }
 
 async function getEmailConfig() {
   const settings = await prisma.setting.findMany({
-    where: { key: { in: ['smtp_user', 'smtp_from_name', 'smtp2go_api_key'] } }
+    where: { key: { in: ['smtp_host', 'smtp_port', 'smtp_user', 'smtp_pass', 'smtp_from_name'] } }
   });
   const map: Record<string, string> = {};
   settings.forEach((s: { key: string; value: string }) => { map[s.key] = s.value; });
-  const storedApiKey = map.smtp2go_api_key ? await decryptSetting(map.smtp2go_api_key) : '';
+  const storedSmtpPassword = map.smtp_pass ? await decryptSetting(map.smtp_pass) : '';
   return {
     from: map['smtp_user'] || process.env.SMTP_USER || 'noreply@sigmatrack.app',
     fromName: map['smtp_from_name'] || 'SigmaTrack',
-    apiKey: storedApiKey || process.env.SMTP2GO_API_KEY || process.env.EMAIL_API_KEY || '',
+    smtpHost: map.smtp_host || process.env.SMTP_HOST || '',
+    smtpPort: Math.max(1, Math.min(65535, Number(map.smtp_port || process.env.SMTP_PORT || 587))),
+    smtpUser: map.smtp_user || process.env.SMTP_USER || '',
+    smtpPassword: storedSmtpPassword || process.env.SMTP_PASS || '',
   };
 }
 
@@ -71,7 +64,7 @@ export async function sendWelcomeEmail({
 }) {
   try {
     const { from, fromName } = await getEmailConfig();
-    await sendEmailViaApi({
+    const delivered = await sendEmailViaApi({
       to,
       from,
       fromName,
@@ -117,9 +110,60 @@ export async function sendWelcomeEmail({
         </div>
       `,
     });
+    if (!delivered) return { success: false, error: 'Email delivery is not configured.' };
     return { success: true };
   } catch (error) {
     console.error('Failed to send welcome email:', error);
+    return { success: false, error: String(error) };
+  }
+}
+
+export async function sendPurchaseAccessEmail({
+  to,
+  companyName,
+  seatCount,
+  amountCents,
+  currency,
+  setupUrl,
+}: {
+  to: string;
+  companyName: string;
+  seatCount: number;
+  amountCents: number;
+  currency: string;
+  setupUrl: string;
+}) {
+  try {
+    const { from, fromName } = await getEmailConfig();
+    const price = new Intl.NumberFormat('en-US', {
+      style: 'currency',
+      currency: currency.toUpperCase(),
+    }).format(amountCents / 100);
+    const delivered = await sendEmailViaApi({
+      to,
+      from,
+      fromName,
+      subject: `Your SigmaTracker workspace is ready`,
+      html: `
+        <div style="font-family:Arial,sans-serif;max-width:560px;margin:0 auto;padding:32px 16px;color:#172033;">
+          <div style="border:1px solid #dbe4f0;border-radius:12px;padding:32px;">
+            <h1 style="margin:0 0 12px;font-size:24px;">Your workspace is active</h1>
+            <p style="line-height:1.6;">Your payment was confirmed and <strong>${companyName}</strong> is ready to use.</p>
+            <table style="width:100%;border-collapse:collapse;margin:24px 0;background:#f8fafc;">
+              <tr><td style="padding:12px;border-bottom:1px solid #e2e8f0;">Plan</td><td style="padding:12px;border-bottom:1px solid #e2e8f0;text-align:right;"><strong>Pro</strong></td></tr>
+              <tr><td style="padding:12px;border-bottom:1px solid #e2e8f0;">Seats activated</td><td style="padding:12px;border-bottom:1px solid #e2e8f0;text-align:right;"><strong>${seatCount}</strong></td></tr>
+              <tr><td style="padding:12px;">Payment received</td><td style="padding:12px;text-align:right;"><strong>${price}</strong></td></tr>
+            </table>
+            <p style="line-height:1.6;">Use the secure link below to set your administrator password. The link expires in 30 minutes.</p>
+            <p style="margin:28px 0;"><a href="${setupUrl}" style="display:inline-block;background:#2563eb;color:#fff;padding:13px 20px;border-radius:8px;font-weight:700;text-decoration:none;">Set password and sign in</a></p>
+            <p style="font-size:12px;color:#64748b;line-height:1.5;">Sign in with ${to}. If you did not make this purchase, contact SigmaTracker support immediately.</p>
+          </div>
+        </div>`,
+    });
+    if (!delivered) return { success: false, error: 'Email delivery is not configured.' };
+    return { success: true };
+  } catch (error) {
+    console.error('Failed to send purchase access email:', error);
     return { success: false, error: String(error) };
   }
 }

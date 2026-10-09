@@ -149,7 +149,7 @@ export default function SubscriptionsClient() {
       const resData = await res.json() as { success?: boolean; error?: string; message?: string };
       if (res.ok && resData.success) {
         setSeatUpdateMessage({
-          text: `Success! Plan updated to ${targetSeats} seats. New monthly billing is ${money(newTotalAmount, subscription.currency)}/mo.`,
+          text: resData.message || `Plan updated to ${targetSeats} seats. New monthly billing is ${money(newTotalAmount, subscription.currency)}/mo.`,
           type: 'success',
         });
         fetchSubscriptions();
@@ -179,20 +179,12 @@ export default function SubscriptionsClient() {
     try {
       const res = await fetch('/api/company-admin/subscriptions/update-card', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(cardForm),
       });
-      const resData = (await res.json()) as { success?: boolean; error?: string; paymentMethodLabel?: string };
-      if (res.ok && resData.success) {
-        setCardUpdateSuccess(`Card updated successfully to ${resData.paymentMethodLabel}!`);
-        fetchSubscriptions();
-        setTimeout(() => {
-          setIsUpdateCardModalOpen(false);
-          setCardUpdateSuccess('');
-          setCardForm({ cardHolder: '', cardNumber: '', expMonth: '', expYear: '', cvc: '' });
-        }, 1800);
+      const resData = (await res.json()) as { url?: string; error?: string };
+      if (res.ok && resData.url) {
+        window.location.assign(resData.url);
       } else {
-        setCardUpdateError(resData.error || 'Failed to update card.');
+        setCardUpdateError(resData.error || 'Unable to open the secure payment portal.');
       }
     } catch {
       setCardUpdateError('Network error. Please try again.');
@@ -742,7 +734,7 @@ export default function SubscriptionsClient() {
                   Update Payment Method
                 </h3>
                 <p style={{ margin: '0.35rem 0 0', fontSize: '0.875rem', color: '#64748b' }}>
-                  Enter your new card details for automatic renewals.
+                  Card information is collected and protected by Stripe. SigmaTracker never receives card numbers or CVC codes.
                 </p>
               </div>
               <button
@@ -816,7 +808,15 @@ export default function SubscriptionsClient() {
               </div>
             )}
 
-            <form onSubmit={handleUpdateCardSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1.1rem' }}>
+            <button
+              type="button"
+              onClick={() => handleUpdateCardSubmit({ preventDefault: () => undefined } as React.FormEvent)}
+              disabled={isUpdatingCard}
+              style={{ width: '100%', padding: '0.8rem 1rem', borderRadius: '8px', border: 'none', background: '#2563eb', color: '#fff', fontWeight: 800, cursor: isUpdatingCard ? 'not-allowed' : 'pointer', marginBottom: '1rem' }}
+            >
+              {isUpdatingCard ? 'Opening secure Stripe portal...' : 'Continue securely with Stripe'}
+            </button>
+            <form onSubmit={handleUpdateCardSubmit} style={{ display: 'none' }} aria-hidden="true">
               <div>
                 <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: '#334155', marginBottom: '0.35rem' }}>
                   Cardholder Name

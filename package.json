@@ -5,7 +5,8 @@
   "main": "main.js",
   "scripts": {
     "dev": "next dev",
-    "build": "prisma generate && prisma db push && next build",
+    "build": "prisma generate && next build",
+    "db:push": "prisma db push",
     "start": "next start",
     "lint": "eslint",
     "electron:dev": "concurrently -k \"cross-env BROWSER=none npm run dev\" \"wait-on http://localhost:3000 && cross-env NODE_ENV=development electron .\"",
@@ -21,7 +22,8 @@
     "@tauri-apps/plugin-updater": "^2.13.0",
     "bcryptjs": "^3.0.3",
     "jose": "^6.2.10",
-    "next": "^14.2.15",
+    "next": "16.4.0",
+    "nodemailer": "^10.0.16",
     "react": "^18.2.0",
     "react-dom": "^18.2.0",
     "stripe": "^22.6.1"
@@ -30,10 +32,11 @@
     "@tauri-apps/cli": "^2.11.0",
     "@types/bcryptjs": "^2.4.6",
     "@types/node": "^20",
+    "@types/nodemailer": "^8.0.2",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^9",
-    "eslint-config-next": "^14.2.15",
+    "eslint-config-next": "16.4.0",
     "prisma": "^5.22.0",
     "typescript": "^5"
   },

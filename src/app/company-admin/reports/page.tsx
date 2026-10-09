@@ -79,15 +79,30 @@ export default async function ReportsPage({
     take: 1000,
   });
 
-  // Build per-user report rows
+  // Group once so report work remains linear as teams and record volume grow.
+  const entriesByUser = new Map<string, typeof timeEntries>();
+  const activitiesByUser = new Map<string, typeof activities>();
+  const screenshotCountByUser = new Map<string, number>();
+  for (const entry of timeEntries) {
+    const rows = entriesByUser.get(entry.userId) || [];
+    rows.push(entry);
+    entriesByUser.set(entry.userId, rows);
+  }
+  for (const activity of activities) {
+    const rows = activitiesByUser.get(activity.userId) || [];
+    rows.push(activity);
+    activitiesByUser.set(activity.userId, rows);
+  }
+  for (const screenshot of screenshots) {
+    screenshotCountByUser.set(screenshot.userId, (screenshotCountByUser.get(screenshot.userId) || 0) + 1);
+  }
+
   const rows = users.map(user => {
-    const userEntries = timeEntries.filter(e => e.userId === user.id);
+    const userEntries = entriesByUser.get(user.id) || [];
     const totalSeconds = totalTrackedSeconds(userEntries, fromDate, toDate);
-
-    const userActivities = activities.filter(a => a.userId === user.id);
+    const userActivities = activitiesByUser.get(user.id) || [];
     const avgActivity = activityMetrics(userActivities, totalSeconds).averageScore;
-
-    const screenshotCount = screenshots.filter(s => s.userId === user.id).length;
+    const screenshotCount = screenshotCountByUser.get(user.id) || 0;
 
     return {
       user,

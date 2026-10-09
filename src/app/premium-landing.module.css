@@ -558,6 +558,26 @@
 .comparisonBad li { color: #7f1d1d; }
 .comparisonGood li { color: #14532d; font-weight: 600; }
 
+.stepsGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 2rem;
+}
+
+.stepCard {
+  min-width: 0;
+  background: #ffffff;
+  padding: 2rem;
+  border-radius: 8px;
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.02);
+}
+
+.pricingForm {
+  width: min(540px, 100%);
+  box-sizing: border-box;
+}
+
 /* ---------------- DESKTOP CLIENT SECTION ---------------- */
 .desktopSection {
   background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
@@ -776,18 +796,69 @@
 
 /* ---------------- RESPONSIVE BREAKPOINTS ---------------- */
 @media (max-width: 992px) {
+  .header { padding: 0 4vw; }
   .hero { grid-template-columns: 1fr; gap: 3rem; }
+  .heroCopy { max-width: 680px; }
   .featuresGrid { grid-template-columns: 1fr; }
   .comparisonGrid { grid-template-columns: 1fr; }
+  .stepsGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .desktopWrapper { grid-template-columns: 1fr; gap: 2.5rem; }
   .nav { display: none; }
 }
 
+@media (max-width: 768px) {
+  .heroWrapper { padding: 56px 4vw 72px; }
+  .hero { gap: 2.5rem; }
+  .sectionContainer, .comparisonSection, .desktopSection, .faqSection { padding: 72px 4vw; }
+  .sectionHeader { margin-bottom: 2.5rem; }
+  .featureCard, .comparisonBad, .comparisonGood, .stepCard { padding: 1.5rem; }
+  .desktopCard { padding: 1.5rem; }
+  .footerContent { align-items: flex-start; flex-direction: column; }
+  .footerLinks { flex-wrap: wrap; gap: 1rem 1.5rem; }
+}
+
 @media (max-width: 640px) {
   .header { height: 68px; padding: 0 1.25rem; }
+  .header > a:first-child img { width: 142px; height: auto; }
+  .headerActions { gap: 0.65rem; }
+  .headerActions .button { min-height: 40px; padding: 0 0.85rem; font-size: 0.8rem; }
   .heroWrapper { padding: 40px 1.25rem 60px; }
   .sectionContainer, .comparisonSection, .desktopSection, .faqSection { padding: 60px 1.25rem; }
   .hero h1 { font-size: 2.4rem; }
+  .heroSubtitle { font-size: 1rem; }
+  .heroActions { display: grid; grid-template-columns: 1fr; gap: 0.75rem; }
+  .heroActions .button, .heroActions .buttonSecondary { width: 100%; }
+  .socialProof { align-items: flex-start; }
+  .tickerBand { justify-content: flex-start; gap: 0.85rem; padding: 1rem 1.25rem; }
+  .tickerItem { font-size: 0.68rem; letter-spacing: 0; }
+  .stepsGrid { grid-template-columns: 1fr; gap: 1rem; }
+  .comparisonGrid { gap: 1rem; margin-top: 1.5rem; }
+  .comparisonBad, .comparisonGood { padding: 1.25rem; }
+  .comparisonList { gap: 0.75rem; }
+  .comparisonList li { font-size: 0.88rem; }
+  .desktopWrapper { gap: 1.75rem; }
+  .desktopCard { gap: 1rem; align-items: flex-start; }
+  .desktopCard img { width: 56px; height: 56px; }
+  .faqQuestion { padding: 1rem; font-size: 0.95rem; gap: 0.75rem; }
+  .faqAnswer { padding: 0 1rem 1rem; }
+  .footer { padding: 3rem 1.25rem 6rem; }
+  .footerBottom { align-items: flex-start; flex-direction: column; }
   .floatingWhatsApp span { display: none; }
   .floatingWhatsApp { padding: 0.8rem; border-radius: 50%; }
+}
+
+@media (max-width: 430px) {
+  .header > a:first-child img { width: 126px; }
+  .headerActions a:first-child { display: none; }
+  .headerActions .button { padding: 0 0.7rem; font-size: 0.75rem; }
+  .kickerPill { font-size: 0.68rem; }
+  .hero h1 { font-size: 2.05rem; }
+  .sectionHeader h2, .desktopCopy h2 { font-size: 1.9rem; }
+  .featureCard, .stepCard { padding: 1.2rem; }
+  .cardPreviewBox { padding: 0.85rem; }
+  .screenshotBar, .meterRow { gap: 0.5rem; font-size: 0.64rem; }
+  .appName { width: 64px; }
+  .appRow { gap: 0.4rem; }
+  .appTime { width: 38px; font-size: 0.65rem; }
+  .pricingForm { padding: 1.25rem !important; }
 }

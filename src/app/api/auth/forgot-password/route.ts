@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { sendPasswordResetLinkEmail } from '@/lib/email';
+import { checkRateLimit, getClientIp } from '@/lib/rate-limit';
 
 const GENERIC_RESPONSE = { ok: true, message: 'If an account exists for that email, a reset link has been sent.' };
 
@@ -11,6 +12,11 @@ async function hashToken(token: string) {
 }
 
 export async function POST(request: NextRequest) {
+  const limit = checkRateLimit(`password-reset:${getClientIp(request.headers)}`, 5, 15 * 60 * 1000);
+  if (!limit.allowed) {
+    // Keep the response generic to avoid account discovery.
+    return NextResponse.json(GENERIC_RESPONSE, { status: 429, headers: { 'Retry-After': String(limit.retryAfterSeconds) } });
+  }
   try {
     const { email } = await request.json() as { email?: string };
     const normalizedEmail = String(email || '').trim().toLowerCase();

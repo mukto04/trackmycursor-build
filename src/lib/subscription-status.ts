@@ -82,6 +82,20 @@ export async function checkCompanyAccess(companyId: string): Promise<CompanyAcce
     };
   }
 
+  // Manual onboarding creates the workspace before money is collected so the
+  // customer can securely add a card. It must not grant tracker access until
+  // that pending invoice is settled.
+  if (rawStatus === 'Payment Pending' || subscription?.status === 'Payment Pending') {
+    return {
+      isFrozen: true,
+      isTrialing: false,
+      daysLeft: 0,
+      trialEndsAt,
+      reason: 'payment_failed',
+      status: 'Payment Pending',
+    };
+  }
+
   // Check Trialing status
   const isTrial = rawStatus === 'Trialing' || subscription?.status === 'Trialing' || Boolean(trialEndsAt && trialEndsAt > now && rawStatus !== 'Active');
 

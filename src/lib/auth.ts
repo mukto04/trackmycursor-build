@@ -5,6 +5,9 @@ const SESSION_SECRET = process.env.NEXTAUTH_SECRET;
 if (!SESSION_SECRET) {
   throw new Error('NEXTAUTH_SECRET must be configured.');
 }
+if (process.env.NODE_ENV === 'production' && SESSION_SECRET.length < 32) {
+  throw new Error('NEXTAUTH_SECRET must be at least 32 characters in production.');
+}
 const SECRET_KEY = new TextEncoder().encode(SESSION_SECRET);
 
 export const SESSION_COOKIE = 'sigma-session';
@@ -43,7 +46,7 @@ export async function verifySessionToken(token: string): Promise<SessionUser | n
 }
 
 export async function getSession(): Promise<Session | null> {
-  const cookieStore = cookies();
+  const cookieStore = await cookies();
   const token = cookieStore.get(SESSION_COOKIE)?.value;
   if (!token) return null;
   const user = await verifySessionToken(token);

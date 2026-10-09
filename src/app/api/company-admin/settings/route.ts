@@ -1,13 +1,14 @@
 import { NextResponse } from 'next/server';
 import { requireAdminCompany } from '@/lib/company-admin';
 import { prisma } from '@/lib/prisma';
+import { getStripeSecretKey, isStripeConfigured } from '@/lib/stripe-settings';
 
 export const dynamic = 'force-dynamic';
 
 export async function GET() {
   const admin = await requireAdminCompany('/company-admin/settings');
 
-  const [company, stripeSetting, activeEmployeeCount] = await Promise.all([
+  const [company, stripeKey, activeEmployeeCount] = await Promise.all([
     prisma.company.findUnique({
     where: { id: admin.companyId },
     select: {
@@ -49,7 +50,7 @@ export async function GET() {
       },
     },
     }),
-    prisma.setting.findUnique({ where: { key: 'stripe_secret_key' } }),
+    getStripeSecretKey(),
     prisma.user.count({ where: { companyId: admin.companyId, role: 'EMPLOYEE' } }),
   ]);
 
@@ -61,7 +62,7 @@ export async function GET() {
       userId: admin.userId,
       activeEmployeeCount,
       access,
-      billing: { stripeConfigured: Boolean(stripeSetting?.value) },
+      billing: { stripeConfigured: isStripeConfigured(stripeKey) },
       company: company || {
         id: admin.companyId,
         logoUrl: null,
