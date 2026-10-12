@@ -71,7 +71,41 @@ fn get_system_idle_seconds_native() -> u64 {
     }
 }
 
-#[cfg(not(target_os = "windows"))]
+#[cfg(target_os = "macos")]
+fn get_system_idle_seconds_native() -> u64 {
+    // ioreg query on macOS returns HIDIdleTime in nanoseconds
+    let output = std::process::Command::new("ioreg")
+        .args(["-c", "IOHIDSystem"])
+        .output();
+    if let Ok(out) = output {
+        let text = String::from_utf8_lossy(&out.stdout);
+        for line in text.lines() {
+            if line.contains("HIDIdleTime") {
+                if let Some(val_str) = line.split('=').nth(1) {
+                    if let Ok(nanos) = val_str.trim().parse::<u64>() {
+                        return nanos / 1_000_000_000;
+                    }
+                }
+            }
+        }
+    }
+    0
+}
+
+#[cfg(target_os = "linux")]
+fn get_system_idle_seconds_native() -> u64 {
+    let output = std::process::Command::new("xprintidle").output();
+    if let Ok(out) = output {
+        if let Ok(text) = String::from_utf8(out.stdout) {
+            if let Ok(ms) = text.trim().parse::<u64>() {
+                return ms / 1000;
+            }
+        }
+    }
+    0
+}
+
+#[cfg(not(any(target_os = "windows", target_os = "macos", target_os = "linux")))]
 fn get_system_idle_seconds_native() -> u64 {
     0
 }
@@ -125,9 +159,38 @@ fn get_active_app_and_title_native() -> (String, String) {
     }
 }
 
-#[cfg(not(target_os = "windows"))]
+#[cfg(target_os = "macos")]
 fn get_active_app_and_title_native() -> (String, String) {
-    (String::new(), String::new())
+    let script = r#"tell application "System Events" to get name of first application process whose frontmost is true"#;
+    let output = std::process::Command::new("osascript")
+        .args(["-e", script])
+        .output();
+    if let Ok(out) = output {
+        let name = String::from_utf8_lossy(&out.stdout).trim().to_string();
+        if !name.is_empty() {
+            return (name.clone(), format!("Working in {}", name));
+        }
+    }
+    ("Desktop Workspace".to_string(), String::new())
+}
+
+#[cfg(target_os = "linux")]
+fn get_active_app_and_title_native() -> (String, String) {
+    let output = std::process::Command::new("xdotool")
+        .args(["getactivewindow", "getwindowname"])
+        .output();
+    if let Ok(out) = output {
+        let title = String::from_utf8_lossy(&out.stdout).trim().to_string();
+        if !title.is_empty() {
+            return ("Desktop Workspace".to_string(), title);
+        }
+    }
+    ("Desktop Workspace".to_string(), String::new())
+}
+
+#[cfg(not(any(target_os = "windows", target_os = "macos", target_os = "linux")))]
+fn get_active_app_and_title_native() -> (String, String) {
+    ("Desktop Workspace".to_string(), String::new())
 }
 
 /// Returns (keyboard_event_count, mouse_event_count) since last call.
@@ -200,7 +263,12 @@ fn sample_input_events_native(last_cursor: &mut (i32, i32)) -> (u64, u64) {
 
 #[cfg(not(target_os = "windows"))]
 fn sample_input_events_native(_last_cursor: &mut (i32, i32)) -> (u64, u64) {
-    (0, 0)
+    let idle = get_system_idle_seconds_native();
+    if idle < 2 {
+        (1, 1)
+    } else {
+        (0, 0)
+    }
 }
 
 fn capture_primary_screen() -> Option<String> {
