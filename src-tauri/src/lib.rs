@@ -8,6 +8,8 @@ use base64::prelude::*;
 #[derive(serde::Serialize, Clone, Default, Debug)]
 pub struct ActiveApp {
     pub name: String,
+    #[serde(default)]
+    pub title: String,
     pub duration: u64,
 }
 
@@ -25,7 +27,7 @@ pub struct TrackerState {
     pub user_id: Arc<Mutex<String>>,
     pub keystrokes: Arc<AtomicU64>,
     pub mouse_clicks: Arc<AtomicU64>,
-    pub active_apps: Arc<Mutex<HashMap<String, u64>>>,
+    pub active_apps: Arc<Mutex<HashMap<(String, String), u64>>>,
 }
 
 impl Default for TrackerState {
@@ -69,28 +71,38 @@ fn get_system_idle_seconds_native() -> u64 {
 }
 
 #[cfg(target_os = "windows")]
-fn get_active_app_name_native() -> String {
+fn get_active_app_and_title_native() -> (String, String) {
     use windows_sys::Win32::Foundation::CloseHandle;
     use windows_sys::Win32::System::Threading::{
         OpenProcess, QueryFullProcessImageNameW, PROCESS_QUERY_LIMITED_INFORMATION,
     };
     use windows_sys::Win32::UI::WindowsAndMessaging::{
-        GetForegroundWindow, GetWindowThreadProcessId,
+        GetForegroundWindow, GetWindowThreadProcessId, GetWindowTextW,
     };
 
     unsafe {
         let hwnd = GetForegroundWindow();
         if hwnd.is_null() {
-            return String::new();
+            return (String::new(), String::new());
         }
+
+        // Window Title
+        let mut title_buf = [0u16; 1024];
+        let title_len = GetWindowTextW(hwnd, title_buf.as_mut_ptr(), title_buf.len() as i32);
+        let title = if title_len > 0 {
+            String::from_utf16_lossy(&title_buf[..title_len as usize]).trim().to_string()
+        } else {
+            String::new()
+        };
+
         let mut pid = 0;
         GetWindowThreadProcessId(hwnd, &mut pid);
         if pid == 0 {
-            return String::new();
+            return (String::new(), title);
         }
         let handle = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, pid);
         if handle.is_null() {
-            return String::new();
+            return (String::new(), title);
         }
         let mut buf = [0u16; 1024];
         let mut size = buf.len() as u32;
@@ -100,16 +112,16 @@ fn get_active_app_name_native() -> String {
             let path_str = String::from_utf16_lossy(&buf[..size as usize]);
             if let Some(filename) = std::path::Path::new(&path_str).file_name() {
                 let name = filename.to_string_lossy().to_string();
-                return name.trim_end_matches(".exe").to_string();
+                return (name.trim_end_matches(".exe").to_string(), title);
             }
         }
+        (String::new(), title)
     }
-    String::new()
 }
 
 #[cfg(not(target_os = "windows"))]
-fn get_active_app_name_native() -> String {
-    String::new()
+fn get_active_app_and_title_native() -> (String, String) {
+    (String::new(), String::new())
 }
 
 #[cfg(target_os = "windows")]
@@ -213,7 +225,7 @@ mod commands {
         let mut map = state.active_apps.lock().unwrap();
         let active_apps: Vec<ActiveApp> = map
             .drain()
-            .map(|(name, duration)| ActiveApp { name, duration })
+            .map(|((name, title), duration)| ActiveApp { name, title, duration })
             .collect();
 
         ActivityStats {
@@ -266,10 +278,10 @@ mod commands {
                 }
 
                 // The worker runs once per second, so each sample is one second.
-                let app_name = get_active_app_name_native();
+                let (app_name, window_title) = get_active_app_and_title_native();
                 if !app_name.is_empty() {
                     if let Ok(mut map) = active_apps_clone.lock() {
-                        let entry = map.entry(app_name).or_insert(0);
+                        let entry = map.entry((app_name, window_title)).or_insert(0);
                         *entry += 1;
                     }
                 }
