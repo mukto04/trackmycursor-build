@@ -12,7 +12,14 @@ export async function GET(req: Request) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
     const userId = session.user.id;
-    const user = await prisma.user.findUnique({ where: { id: userId } });
+    const user = await prisma.user.findUnique({
+      where: { id: userId },
+      include: { company: true },
+    });
+    const targetSetting = user?.companyId
+      ? await prisma.setting.findUnique({ where: { key: `company_target_hours_${user.companyId}` } })
+      : null;
+    const dailyTargetHours = targetSetting?.value ? Math.max(1, Math.min(24, Number(targetSetting.value) || 8)) : 8;
 
     const { searchParams } = new URL(req.url);
     const dateParam = searchParams.get('date');
@@ -44,10 +51,9 @@ export async function GET(req: Request) {
     // Fetch today's activity logs
     const rawActivityLogs = await prisma.activityLog.findMany({
       where: { userId, createdAt: { gte: targetDate, lte: targetDateEnd } },
-      // A tracker sends a sample every few seconds. Keep summary work bounded
-      // even for unusually long days or clients that retry offline payloads.
+      // Support full working days with 10s polling (up to ~8640 logs/24h)
       orderBy: { createdAt: 'desc' },
-      take: 1500,
+      take: 10000,
     });
     rawActivityLogs.reverse();
 
@@ -57,8 +63,10 @@ export async function GET(req: Request) {
       return timeEntries.some(entry => {
         if (entry.duration === 0) return false;
         const entryStart = new Date(entry.startTime).getTime();
-        const entryEnd = entry.endTime ? new Date(entry.endTime).getTime() : Date.now();
-        return logTime >= (entryStart - 5000) && logTime <= (entryEnd + 5000);
+        const entryEnd = entry.endTime
+          ? new Date(entry.endTime).getTime()
+          : Math.min(Date.now(), targetDateEnd.getTime());
+        return logTime >= (entryStart - 10000) && logTime <= (entryEnd + 10000);
       });
     });
 
@@ -196,17 +204,27 @@ export async function GET(req: Request) {
     };
     const todayLocalStr = getLocalISODate(today);
 
-    const weeklyTotals: { date: string; seconds: number }[] = [];
+    // Fetch weekly activity logs to calculate per-day activity percent for the calendar strip
+    const weekActivityLogs = await prisma.activityLog.findMany({
+      where: { userId, createdAt: { gte: weekStart } },
+      select: { createdAt: true, productivityScore: true },
+      orderBy: { createdAt: 'asc' },
+      take: 5000,
+    });
+
+    const weeklyTotals: { date: string; seconds: number; activityPercent: number }[] = [];
     for (let i = 0; i < 15; i++) {
       const d = new Date(weekStart);
       d.setDate(d.getDate() + i);
       const dateStr = getLocalISODate(d);
       
       let daySeconds = 0;
+      const dayEntries: typeof weekEntries = [];
       weekEntries.forEach(entry => {
         const eStart = new Date(entry.startTime);
         if (getLocalISODate(eStart) === dateStr) {
           daySeconds += entry.duration || 0;
+          dayEntries.push(entry);
           // Add ongoing time if it's today and duration is null
           if (entry.duration === null && dateStr === todayLocalStr) {
              let ongoing = Math.floor((Date.now() - eStart.getTime()) / 1000);
@@ -215,8 +233,26 @@ export async function GET(req: Request) {
           }
         }
       });
-      weeklyTotals.push({ date: dateStr, seconds: daySeconds });
+
+      // Calculate activity percent for this day
+      let activityPercent = 0;
+      if (daySeconds > 0) {
+        const dayStart = new Date(d.getTime() - timezoneOffsetMinutes * 60_000);
+        dayStart.setUTCHours(0, 0, 0, 0);
+        const dayEnd = new Date(dayStart.getTime() + 24 * 60 * 60 * 1000 - 1);
+        const dayLogs = weekActivityLogs.filter(log => log.createdAt >= dayStart && log.createdAt <= dayEnd);
+        if (dayLogs.length > 0) {
+          const metrics = activityMetrics(
+            dayLogs.map(l => ({ createdAt: l.createdAt, productivityScore: l.productivityScore, activeApps: '[]' })),
+            daySeconds
+          );
+          activityPercent = metrics.averageScore;
+        }
+      }
+
+      weeklyTotals.push({ date: dateStr, seconds: daySeconds, activityPercent });
     }
+
 
     return NextResponse.json({
       success: true,
@@ -232,7 +268,9 @@ export async function GET(req: Request) {
         avgActivityScore,
         rollingActivityScore,
         weeklyTotals,
-        avatarUrl: user?.avatarUrl || null
+        avatarUrl: user?.avatarUrl || null,
+        companyName: user?.company?.name || null,
+        dailyTargetHours,
       }
     });
 

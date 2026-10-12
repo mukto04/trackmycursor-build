@@ -185,6 +185,8 @@ export default function DesktopTracker() {
   const [timesheets, setTimesheets] = useState<any[]>([]);
   const [summaryData, setSummaryData] = useState<any>(null);
   const [liveAppUsage, setLiveAppUsage] = useState<Record<string, number>>({});
+  const [liveFocusedApp, setLiveFocusedApp] = useState<{ name: string; title: string }>({ name: '', title: '' });
+  const [recentInputs, setRecentInputs] = useState<{ keys: number; clicks: number }>({ keys: 0, clicks: 0 });
   const [fullScreenImage, setFullScreenImage] = useState<string | null>(null);
   const [hoveredHour, setHoveredHour] = useState<number | null>(null);
   const [hoveredChart, setHoveredChart] = useState<'logged' | 'productivity' | 'apps' | null>(null);
@@ -323,7 +325,17 @@ export default function DesktopTracker() {
           credentials: 'include',
           body: JSON.stringify(item.body),
         });
-        if (!response.ok) throw new Error('API Error during sync');
+        if (!response.ok) {
+          // If permanent client error (e.g. 400 bad request, 404 not found, 401 unauth),
+          // remove the poisoned item from queue so it doesn't block future syncs forever.
+          if (response.status >= 400 && response.status < 500 && response.status !== 429) {
+            console.warn(`Offline sync item rejected (${response.status}), dropping poisoned item:`, item.url);
+            remainingQueue = remainingQueue.filter(q => q.id !== item.id);
+            localStorage.setItem('tracker_offline_queue', JSON.stringify(remainingQueue));
+            continue;
+          }
+          throw new Error(`API Error during sync: ${response.status}`);
+        }
         
         remainingQueue = remainingQueue.filter(q => q.id !== item.id);
         localStorage.setItem('tracker_offline_queue', JSON.stringify(remainingQueue));
@@ -472,12 +484,18 @@ export default function DesktopTracker() {
   const trackingDayRef = React.useRef<number>(new Date().getDate());
   const rolloverInProgressRef = React.useRef(false);
 
-  // Timer interval
+  // Timer interval — runs during TRACKING (active) and AUTO_PAUSED (idle keep-alive).
+  // Keeping the timer alive during AUTO_PAUSED ensures the local clock matches the
+  // server-side wall-time of the open time entry, preventing a timer lag on resume.
   useEffect(() => {
     let interval: NodeJS.Timeout;
-    if (trackingState === 'TRACKING') {
+    if (trackingState === 'TRACKING' || trackingState === 'AUTO_PAUSED') {
+      // Always reset the tick clock when the effect re-runs (state changed),
+      // so diffSecs never spikes after a TRACKING ↔ AUTO_PAUSED transition.
       lastTickTime.current = Date.now();
-      trackingDayRef.current = new Date().getDate(); // init day when tracking starts
+      if (trackingState === 'TRACKING') {
+        trackingDayRef.current = new Date().getDate();
+      }
       
       interval = setInterval(() => {
         const now = Date.now();
@@ -487,7 +505,6 @@ export default function DesktopTracker() {
           rolloverInProgressRef.current = true;
           void (async () => {
             try {
-              // Finish the prior-day entry before a new-day entry is created.
               await stopTrackingLogic(false);
               setSecondsElapsed(0);
               setActivitySeconds(0);
@@ -502,13 +519,17 @@ export default function DesktopTracker() {
               rolloverInProgressRef.current = false;
             }
           })();
-          return; // skip this tick
+          return;
         }
         // ------------------------------------
 
         const diffSecs = Math.floor((now - lastTickTime.current) / 1000);
         if (diffSecs >= 1) {
           setSecondsElapsed((prev) => prev + diffSecs);
+          // During AUTO_PAUSED, the user is idle — accumulate idle seconds only
+          if (trackingState === 'AUTO_PAUSED') {
+            setIdleSeconds((prev) => prev + diffSecs);
+          }
           lastTickTime.current = lastTickTime.current + (diffSecs * 1000);
         }
       }, 1000);
@@ -530,13 +551,39 @@ export default function DesktopTracker() {
 
         if (typeof window !== 'undefined' && (window as any).electronAPI?.getActivityStats) {
           const stats = await (window as any).electronAPI.getActivityStats();
-          // Each score is the share of the interval with actual input. This
-          // matches the per-second model used by established time trackers.
-          const activeInputSeconds = Math.min(
-            diffSecs,
-            Math.max(0, Number(stats.keystrokes) || 0, Number(stats.mouseClicks) || 0)
-          );
-          const intervalScore = Math.round((activeInputSeconds / diffSecs) * 100);
+          const keyCount = Number(stats.keystrokes) || 0;
+          const mouseCount = Number(stats.mouseClicks) || 0;
+          const hadKeyboard = keyCount > 0;
+          const hadMouse = mouseCount > 0;
+          const hadInput = hadKeyboard || hadMouse;
+
+          // Weighted productivity score:
+          // keyboard + mouse = 100% (fully engaged)
+          // keyboard only   = 90%  (reading & typing)
+          // mouse only       = 70%  (browsing / pointing)
+          // nothing          = 0%   (idle)
+          let intervalScore = 0;
+          if (hadKeyboard && hadMouse) intervalScore = 100;
+          else if (hadKeyboard)        intervalScore = 90;
+          else if (hadMouse)           intervalScore = 70;
+
+          // Local active seconds mirrors the server-side weighted calculation:
+          // keyboard + mouse = 100% active, keyboard-only = 90%, mouse-only = 70%, nothing = 0%
+          const activeInputSeconds = hadKeyboard && hadMouse ? diffSecs
+                                   : hadKeyboard             ? Math.round(diffSecs * 0.9)
+                                   : hadMouse                ? Math.round(diffSecs * 0.7)
+                                   : 0;
+
+          if (stats?.currentApp) {
+            setLiveFocusedApp({
+              name: String(stats.currentApp),
+              title: String(stats.currentTitle || ''),
+            });
+          }
+          setRecentInputs({
+            keys: keyCount,
+            clicks: mouseCount,
+          });
 
           const nativeApps = Array.isArray(stats.activeApps) ? stats.activeApps : [];
           if (nativeApps.length > 0) {
@@ -554,7 +601,7 @@ export default function DesktopTracker() {
           setActivitySeconds((prev) => prev + activeForInterval);
           setIdleSeconds((prev) => prev + Math.max(0, diffSecs - activeForInterval));
           
-          // Send to DB
+          // Send to DB every 10s for higher accuracy (less data lost on crash)
           if (realUserId) {
             await fetchWithOfflineQueue('/api/tracker/activity', 'POST', {
               userId: realUserId,
@@ -572,9 +619,7 @@ export default function DesktopTracker() {
             }
           }
         }
-      }, 30000);
-    } else {
-
+      }, 10000);
     }
     return () => clearInterval(activityInterval);
   }, [trackingState]);
@@ -705,6 +750,17 @@ export default function DesktopTracker() {
   const startTrackingLogic = async (isResume = false) => {
     if (!realUserId) return; // Prevent starting without user
 
+    // Auto-resume: reuse the same open time entry instead of creating a new one.
+    // This prevents gaps in the timesheet from short idle breaks.
+    if (isResume && timeEntryId) {
+      setTrackingState('TRACKING');
+      if (typeof window !== 'undefined' && (window as any).electronAPI) {
+        (window as any).electronAPI.startTracking({ userId: realUserId });
+      }
+      notify('Time Tracker Resumed', 'Activity detected. Continuing your session.');
+      return;
+    }
+
     const generatedTimeEntryId = 'c' + Date.now().toString(36) + Math.random().toString(36).substring(2);
 
     try {
@@ -759,12 +815,19 @@ export default function DesktopTracker() {
       (window as any).electronAPI.stopTracking();
     }
 
+    if (!isAutoPause) {
+      setLiveFocusedApp({ name: '', title: '' });
+      setRecentInputs({ keys: 0, clicks: 0 });
+    }
+
     notify(
       isAutoPause ? 'Time Tracker Paused' : 'Time Tracker Stopped',
-      isAutoPause ? 'Paused due to inactivity.' : 'Timer has been stopped manually.'
+      isAutoPause ? 'Paused due to inactivity. Will resume on activity.' : 'Timer has been stopped manually.'
     );
 
-    if (timeEntryId) {
+    // For auto-pause, keep the server entry OPEN so the session continues
+    // seamlessly when the user returns — no gap in the timesheet.
+    if (!isAutoPause && timeEntryId) {
       try {
         await fetchWithOfflineQueue('/api/tracker/stop', 'POST', { 
           timeEntryId,
@@ -815,6 +878,28 @@ export default function DesktopTracker() {
     
     return () => clearInterval(idleCheckInterval);
   }, [trackingState, idleLimit, timeEntryId]);
+
+  // Clean exit: ensure open session and native tracker are stopped on window close
+  useEffect(() => {
+    const handleBeforeUnload = () => {
+      if (trackingStateRef.current === 'TRACKING' && timeEntryId) {
+        if (typeof window !== 'undefined' && (window as any).electronAPI?.stopTracking) {
+          (window as any).electronAPI.stopTracking();
+        }
+        if (navigator.sendBeacon) {
+          const payload = JSON.stringify({
+            timeEntryId,
+            offlineEndTime: new Date().toISOString()
+          });
+          const blob = new Blob([payload], { type: 'application/json' });
+          navigator.sendBeacon('/api/tracker/stop', blob);
+        }
+      }
+    };
+
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    return () => window.removeEventListener('beforeunload', handleBeforeUnload);
+  }, [timeEntryId]);
 
   const scrollRef = React.useRef<HTMLDivElement>(null);
   const [isDragging, setIsDragging] = useState(false);
@@ -1081,15 +1166,95 @@ export default function DesktopTracker() {
         </div>
       </div>
 
-      {/* SUBHEADER: DATE & TIME LOGGED (TRACKABI STYLE) */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0.4rem 1.5rem', fontSize: '13px', color: '#a3a3a3' }}>
-        <div>
-          {(() => {
-            const d = selectedDate ? new Date(selectedDate) : new Date();
-            return d.toLocaleDateString('en-US', { weekday: 'short', month: 'long', day: 'numeric', year: 'numeric' });
-          })()}
-          <span style={{ margin: '0 8px', color: '#525252' }}>|</span>
-          <span style={{ color: '#fff', fontWeight: 500 }}>{formatTime(displayTotalSeconds)}</span>
+      {/* AUTO-PAUSED ALERT BANNER */}
+      {trackingState === 'AUTO_PAUSED' && (
+        <div style={{
+          backgroundColor: '#451a03',
+          borderBottom: '1px solid #78350f',
+          padding: '8px 1.5rem',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          fontSize: '12px',
+          color: '#fef3c7',
+        }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <span style={{ display: 'inline-block', width: '8px', height: '8px', borderRadius: '50%', backgroundColor: '#f59e0b', boxShadow: '0 0 6px #f59e0b' }}></span>
+            <span>
+              <strong>Auto-Paused:</strong> Inactive for {idleLimit || 5}+ minutes. Move mouse or press any key to resume tracking.
+            </span>
+          </div>
+          <button
+            onClick={() => startTrackingLogic(true)}
+            style={{
+              backgroundColor: '#f59e0b',
+              color: '#000',
+              border: 'none',
+              borderRadius: '4px',
+              padding: '3px 10px',
+              fontSize: '11px',
+              fontWeight: 700,
+              cursor: 'pointer'
+            }}
+          >
+            Resume
+          </button>
+        </div>
+      )}
+
+      {/* SUBHEADER: DATE, TIME LOGGED & LIVE FOCUSED APP */}
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0.4rem 1.5rem', fontSize: '12px', color: '#a3a3a3', borderBottom: '1px solid #1a1a1a' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+          <div>
+            {(() => {
+              const d = selectedDate ? new Date(selectedDate) : new Date();
+              return d.toLocaleDateString('en-US', { weekday: 'short', month: 'long', day: 'numeric', year: 'numeric' });
+            })()}
+            <span style={{ margin: '0 8px', color: '#525252' }}>|</span>
+            <span style={{ color: '#fff', fontWeight: 600 }}>{formatTime(displayTotalSeconds)}</span>
+          </div>
+
+          {/* Live Focused App & Input Activity Badge */}
+          {trackingState === 'TRACKING' && (
+            <div style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '6px',
+              backgroundColor: '#052e16',
+              border: '1px solid #14532d',
+              borderRadius: '999px',
+              padding: '2px 8px',
+              color: '#86efac',
+              fontSize: '11px',
+              maxWidth: '320px',
+              overflow: 'hidden',
+              textOverflow: 'ellipsis',
+              whiteSpace: 'nowrap'
+            }}
+            title={liveFocusedApp.title ? `${liveFocusedApp.name}: ${liveFocusedApp.title}` : (liveFocusedApp.name || 'Tracking active')}
+            >
+              <span style={{
+                width: '6px',
+                height: '6px',
+                borderRadius: '50%',
+                backgroundColor: '#22c55e',
+                boxShadow: '0 0 6px #22c55e',
+                flexShrink: 0
+              }}></span>
+              <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                {liveFocusedApp.name ? (
+                  <><strong>{liveFocusedApp.name}</strong>{liveFocusedApp.title ? ` — ${liveFocusedApp.title.substring(0, 25)}` : ''}</>
+                ) : (
+                  'Active'
+                )}
+              </span>
+              {(recentInputs.keys > 0 || recentInputs.clicks > 0) && (
+                <span style={{ color: '#4ade80', opacity: 0.85, borderLeft: '1px solid #166534', paddingLeft: '6px', flexShrink: 0 }}>
+                  ⌨ {recentInputs.keys} 🖱 {recentInputs.clicks}
+                </span>
+              )}
+            </div>
+          )}
         </div>
         <div 
           style={{ color: '#3b82f6', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '4px', fontSize: '12px' }}
@@ -1123,6 +1288,11 @@ export default function DesktopTracker() {
 
           const isSelected = selectedDate ? day.date === selectedDate : isToday;
 
+          const actPct = isToday && trackingState === 'TRACKING'
+            ? (activitySeconds > 0 && secondsElapsed > 0 ? Math.round((activitySeconds / secondsElapsed) * 100) : 0)
+            : (day.activityPercent || 0);
+          const barColor = actPct >= 70 ? '#22c55e' : actPct >= 40 ? '#eab308' : actPct > 0 ? '#ef4444' : '#333';
+
           return (
             <div 
               key={i} 
@@ -1134,8 +1304,14 @@ export default function DesktopTracker() {
               <div className={styles.dayTime} style={{ color: isSelected ? '#22c55e' : undefined, fontWeight: isSelected ? 600 : 400 }}>
                 {formatHourMin(daySeconds)}
               </div>
+              {/* Activity % bar */}
+              {daySeconds > 0 && (
+                <div style={{ width: '100%', height: '3px', background: '#2a2a2a', marginTop: '5px', borderRadius: '2px', overflow: 'hidden' }}>
+                  <div style={{ height: '100%', width: `${actPct}%`, background: barColor, borderRadius: '2px', transition: 'width 0.4s' }} />
+                </div>
+              )}
               {isToday && (
-                <div style={{ fontSize: '10px', color: '#22c55e', marginTop: '4px', fontWeight: 500, textAlign: 'center', width: '100%' }}>Today</div>
+                <div style={{ fontSize: '10px', color: '#22c55e', marginTop: '3px', fontWeight: 500, textAlign: 'center', width: '100%' }}>Today</div>
               )}
             </div>
           );
@@ -1519,17 +1695,31 @@ export default function DesktopTracker() {
               {timesheets.length === 0 ? (
                 <div style={{ textAlign: 'center', color: '#a3a3a3', marginTop: '2rem' }}>No time logs today.</div>
               ) : (
-                timesheets.map(t => (
-                  <div key={t.id} style={{ display: 'flex', justifyContent: 'space-between', padding: '12px', backgroundColor: '#1a1a1a', marginBottom: '8px', borderRadius: '6px' }}>
-                    <div style={{ color: '#fff', fontSize: '14px', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#737373" strokeWidth="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
-                      {new Date(t.startTime).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit', second:'2-digit'})}
+                timesheets.map(t => {
+                  const isRunning = !t.endTime && t.id === timeEntryId;
+                  const isAutoPausedEntry = !t.endTime && t.id === timeEntryId && trackingState === 'AUTO_PAUSED';
+                  return (
+                    <div key={t.id} style={{ padding: '12px', backgroundColor: '#1a1a1a', marginBottom: '8px', borderRadius: '6px', borderLeft: `3px solid ${isRunning ? '#22c55e' : '#333'}` }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
+                        {/* Start → End time */}
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '13px' }}>
+                          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#737373" strokeWidth="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+                          <span style={{ color: '#e5e5e5' }}>{new Date(t.startTime).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}</span>
+                          <span style={{ color: '#525252' }}>→</span>
+                          <span style={{ color: isRunning ? '#22c55e' : '#a3a3a3', fontWeight: isRunning ? 600 : 400 }}>
+                            {isRunning
+                              ? (isAutoPausedEntry ? 'Paused' : 'Running')
+                              : new Date(t.endTime).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}
+                          </span>
+                        </div>
+                        {/* Duration */}
+                        <div style={{ color: '#3b82f6', fontSize: '14px', fontWeight: 600 }}>
+                          {isRunning ? formatTime(secondsElapsed) : formatTime(t.duration || 0)}
+                        </div>
+                      </div>
                     </div>
-                    <div style={{ color: '#3b82f6', fontSize: '14px' }}>
-                      {(!t.endTime && t.id === timeEntryId) ? formatTime(secondsElapsed) : formatTime(t.duration || 0)}
-                    </div>
-                  </div>
-                ))
+                  );
+                })
               )}
             </div>
           )}

@@ -20,6 +20,10 @@ pub struct ActivityStats {
     pub mouse_clicks: u64,
     #[serde(rename = "activeApps")]
     pub active_apps: Vec<ActiveApp>,
+    #[serde(rename = "currentApp")]
+    pub current_app: String,
+    #[serde(rename = "currentTitle")]
+    pub current_title: String,
 }
 
 pub struct TrackerState {
@@ -28,6 +32,7 @@ pub struct TrackerState {
     pub keystrokes: Arc<AtomicU64>,
     pub mouse_clicks: Arc<AtomicU64>,
     pub active_apps: Arc<Mutex<HashMap<(String, String), u64>>>,
+    pub current_window: Arc<Mutex<(String, String)>>,
 }
 
 impl Default for TrackerState {
@@ -38,6 +43,7 @@ impl Default for TrackerState {
             keystrokes: Arc::new(AtomicU64::new(0)),
             mouse_clicks: Arc::new(AtomicU64::new(0)),
             active_apps: Arc::new(Mutex::new(HashMap::new())),
+            current_window: Arc::new(Mutex::new((String::new(), String::new()))),
         }
     }
 }
@@ -157,7 +163,8 @@ fn sample_input_events_native(last_cursor: &mut (i32, i32)) -> (u64, u64) {
     ];
 
     let mut kb_count: u64 = 0;
-    let mut mouse_count: u64 = 0;
+    let mut mouse_button_count: u64 = 0;
+    let mut mouse_moved = false;
 
     unsafe {
         for &vk in ALL_VKS {
@@ -165,24 +172,28 @@ fn sample_input_events_native(last_cursor: &mut (i32, i32)) -> (u64, u64) {
             let state = GetAsyncKeyState(vk);
             if (state & 0x0001) != 0 {
                 if MOUSE_VKS.contains(&vk) {
-                    mouse_count += 1;
+                    mouse_button_count += 1;
                 } else {
                     kb_count += 1;
                 }
             }
         }
 
-        // Also count cursor movement as mouse activity
+        // Track cursor movement as activity signal (not as a click count)
+        // This prevents mouse_count from inflating every second just from movement.
         let mut pt = POINT { x: 0, y: 0 };
         if GetCursorPos(&mut pt) != 0 {
             let moved = (pt.x - last_cursor.0).abs() + (pt.y - last_cursor.1).abs() > 4;
             if moved {
-                mouse_count = mouse_count.saturating_add(1);
+                mouse_moved = true;
                 last_cursor.0 = pt.x;
                 last_cursor.1 = pt.y;
             }
         }
     }
+
+    // mouse_count = actual button clicks + 1 if mouse moved this tick (not cumulative movement)
+    let mouse_count = mouse_button_count + if mouse_moved { 1 } else { 0 };
 
     (kb_count, mouse_count)
 }
@@ -275,10 +286,18 @@ mod commands {
             .map(|((name, title), duration)| ActiveApp { name, title, duration })
             .collect();
 
+        let (current_app, current_title) = state
+            .current_window
+            .lock()
+            .map(|guard| guard.clone())
+            .unwrap_or_default();
+
         ActivityStats {
             keystrokes,
             mouse_clicks,
             active_apps,
+            current_app,
+            current_title,
         }
     }
 
@@ -299,6 +318,7 @@ mod commands {
 
         let is_tracking_clone = state.is_tracking.clone();
         let active_apps_clone = state.active_apps.clone();
+        let current_window_clone = state.current_window.clone();
         let keystrokes_clone = state.keystrokes.clone();
         let mouse_clicks_clone = state.mouse_clicks.clone();
         let app_handle_clone = app.clone();
@@ -307,6 +327,7 @@ mod commands {
         std::thread::spawn(move || {
             let mut last_screenshot = Instant::now();
             let mut last_cursor: (i32, i32) = (0, 0);
+            let mut tick: u64 = 0;
 
             // Capture first screenshot immediately on start
             if let Some(b64) = capture_primary_screen() {
@@ -314,10 +335,13 @@ mod commands {
             }
 
             while is_tracking_clone.load(Ordering::Relaxed) {
-                std::thread::sleep(Duration::from_secs(1));
+                // Poll every 100ms for accurate keystroke & mouse detection.
+                // GetAsyncKeyState's toggle-bit resets on each call, so more
+                // frequent polling means fewer missed rapid keypresses.
+                std::thread::sleep(Duration::from_millis(100));
+                tick += 1;
 
-                // Accurately count keystrokes and mouse clicks using GetAsyncKeyState toggle-bit polling
-                // This only counts actual physical key presses/clicks, NOT passive idle ticks
+                // Sample input events every 100ms
                 let (kb, mc) = sample_input_events_native(&mut last_cursor);
                 if kb > 0 {
                     keystrokes_clone.fetch_add(kb, Ordering::Relaxed);
@@ -326,12 +350,17 @@ mod commands {
                     mouse_clicks_clone.fetch_add(mc, Ordering::Relaxed);
                 }
 
-                // Track which app/window is active
-                let (app_name, window_title) = get_active_app_and_title_native();
-                if !app_name.is_empty() {
-                    if let Ok(mut map) = active_apps_clone.lock() {
-                        let entry = map.entry((app_name, window_title)).or_insert(0);
-                        *entry += 1;
+                // Track which app/window is active every ~1 second (10 ticks × 100ms)
+                if tick % 10 == 0 {
+                    let (app_name, window_title) = get_active_app_and_title_native();
+                    if !app_name.is_empty() {
+                        if let Ok(mut cur) = current_window_clone.lock() {
+                            *cur = (app_name.clone(), window_title.clone());
+                        }
+                        if let Ok(mut map) = active_apps_clone.lock() {
+                            let entry = map.entry((app_name, window_title)).or_insert(0);
+                            *entry += 1;
+                        }
                     }
                 }
 
