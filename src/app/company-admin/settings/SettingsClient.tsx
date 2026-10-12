@@ -4,6 +4,7 @@ import React, { useEffect, useState } from 'react';
 import { IdleTimeoutForm } from '../IdleTimeoutForm';
 import { AddProjectForm } from '../Forms';
 import { ImageUploadForm, ChangePasswordForm } from '@/components/SettingsForms';
+import { StorageRetentionForm } from './StorageRetentionForm';
 
 type SettingsData = {
   userId: string;
@@ -58,6 +59,14 @@ export default function SettingsClient() {
           Set the number of minutes before the tracker automatically marks a session as idle.
         </p>
         <IdleTimeoutForm companyId={company.id} initialValue={company.idleTimeoutMinutes} />
+      </div>
+
+      <div style={cardStyle}>
+        <h2 style={{ fontSize: '1.125rem', fontWeight: 700, color: '#0f172a', marginTop: 0, marginBottom: '0.5rem' }}>Screenshot Storage & Data Retention</h2>
+        <p style={{ color: '#64748b', fontSize: '0.875rem', marginBottom: '1.25rem' }}>
+          Automatically manage server disk space by auto-pruning screenshots and logs older than the retention window.
+        </p>
+        <StorageRetentionForm />
       </div>
 
       <div className="dashboard-columns">

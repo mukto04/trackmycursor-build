@@ -6,7 +6,7 @@ import { checkCompanyAccess } from '@/lib/subscription-status';
 
 export const MAX_SCREENSHOT_BYTES = 450 * 1024;
 export const MAX_SCREENSHOT_REQUEST_BYTES = 650 * 1024;
-export const SCREENSHOT_RETENTION_DAYS = 14;
+export const SCREENSHOT_RETENTION_DAYS = 45; // 45-day automatic rolling data retention
 const screenshotPruneSchedule = new Map<string, number>();
 const SCREENSHOT_PRUNE_INTERVAL_MS = 6 * 60 * 60 * 1000;
 
@@ -105,17 +105,41 @@ export function getScreenshotKeyFromImageUrl(imageUrl: string) {
   return idx >= 0 ? imageUrl.slice(idx) : null;
 }
 
+export async function getCompanyRetentionDays(companyId?: string): Promise<number> {
+  if (!companyId) return SCREENSHOT_RETENTION_DAYS;
+  try {
+    const setting = await prisma.setting.findUnique({
+      where: { key: `company_retention_days_${companyId}` },
+    });
+    if (setting?.value) {
+      const parsed = parseInt(setting.value, 10);
+      if (Number.isFinite(parsed) && parsed >= 7 && parsed <= 365) {
+        return parsed;
+      }
+    }
+  } catch {}
+  return SCREENSHOT_RETENTION_DAYS;
+}
+
 export async function pruneOldScreenshots(userId: string) {
   const now = Date.now();
   const lastPrunedAt = screenshotPruneSchedule.get(userId) ?? 0;
   if (now - lastPrunedAt < SCREENSHOT_PRUNE_INTERVAL_MS) return;
 
   screenshotPruneSchedule.set(userId, now);
-  const cutoff = new Date(Date.now() - SCREENSHOT_RETENTION_DAYS * 24 * 60 * 60 * 1000);
+
+  // Check user company's custom retention policy if configured
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+    select: { companyId: true },
+  });
+  const retentionDays = await getCompanyRetentionDays(user?.companyId);
+
+  const cutoff = new Date(Date.now() - retentionDays * 24 * 60 * 60 * 1000);
   const oldScreenshots = await prisma.screenshot.findMany({
     where: { userId, createdAt: { lt: cutoff } },
     select: { id: true, imageUrl: true },
-    take: 50,
+    take: 200,
   });
 
   if (oldScreenshots.length === 0) return;

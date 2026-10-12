@@ -15,7 +15,10 @@ function initNativeBridge() {
       const event = win.__TAURI__.event;
       win.electronAPI = {
         platform: 'win32',
-        startTracking: (data: any) => core.invoke('start_tracking', { userId: data?.userId || '' }),
+        startTracking: (data: any) => core.invoke('start_tracking', {
+          userId: data?.userId || '',
+          screenshotIntervalSeconds: data?.screenshotIntervalSeconds ? Number(data.screenshotIntervalSeconds) : 180,
+        }),
         stopTracking: () => core.invoke('stop_tracking'),
         onScreenshot: (callback: (b64: string) => void) => {
           event.listen('screenshot-captured', (e: any) => callback(e.payload));
@@ -195,9 +198,12 @@ export default function DesktopTracker() {
   const [updating, setUpdating] = useState(false);
   const lastSummaryRefreshRef = React.useRef(0);
 
-  // --- Offline Sync Engine ---
+  // --- Offline Sync & Project Engine ---
   const [isOffline, setIsOffline] = useState(false);
   const [syncing, setSyncing] = useState(false);
+  const [queuedCount, setQueuedCount] = useState<number>(0);
+  const [projects, setProjects] = useState<{ id: string; name: string }[]>([]);
+  const [selectedProjectId, setSelectedProjectId] = useState<string | null>(null);
 
   const activeTabRef = React.useRef(activeTab);
   useEffect(() => {
@@ -284,6 +290,29 @@ export default function DesktopTracker() {
   };
 
   useEffect(() => {
+    if (authStatus === 'logged_in') {
+      fetch('/api/tracker/projects')
+        .then((res) => res.json())
+        .then((data) => {
+          if (data?.success && Array.isArray(data.projects)) {
+            setProjects(data.projects);
+          }
+        })
+        .catch(() => undefined);
+    }
+  }, [authStatus]);
+
+  useEffect(() => {
+    const updateQueuedCount = () => {
+      try {
+        const q = JSON.parse(localStorage.getItem('tracker_offline_queue') || '[]');
+        setQueuedCount(Array.isArray(q) ? q.length : 0);
+      } catch {
+        setQueuedCount(0);
+      }
+    };
+    updateQueuedCount();
+
     const handleOnline = () => { setIsOffline(false); syncOfflineQueue(); };
     const handleOffline = () => { setIsOffline(true); };
     
@@ -295,6 +324,7 @@ export default function DesktopTracker() {
 
     // Occasional retry
     const syncInterval = setInterval(() => {
+      updateQueuedCount();
       if (navigator.onLine) syncOfflineQueue();
     }, 15000);
 
@@ -308,11 +338,17 @@ export default function DesktopTracker() {
   const syncOfflineQueue = async () => {
     if (syncing || !navigator.onLine) return;
     const queueStr = localStorage.getItem('tracker_offline_queue');
-    if (!queueStr) return;
+    if (!queueStr) {
+      setQueuedCount(0);
+      return;
+    }
     
     let queue: any[] = [];
     try { queue = JSON.parse(queueStr); } catch (e) {}
-    if (queue.length === 0) return;
+    if (queue.length === 0) {
+      setQueuedCount(0);
+      return;
+    }
 
     setSyncing(true);
     let remainingQueue = [...queue];
@@ -339,12 +375,14 @@ export default function DesktopTracker() {
         
         remainingQueue = remainingQueue.filter(q => q.id !== item.id);
         localStorage.setItem('tracker_offline_queue', JSON.stringify(remainingQueue));
+        setQueuedCount(remainingQueue.length);
       } catch (error) {
         console.error('Offline Sync failed for item, stopping sync batch.', error);
         break;
       }
     }
     setSyncing(false);
+    setQueuedCount(remainingQueue.length);
   };
 
   const enqueueRequest = (url: string, method: string, body: any) => {
@@ -370,12 +408,14 @@ export default function DesktopTracker() {
 
     try {
       localStorage.setItem('tracker_offline_queue', JSON.stringify(queue));
+      setQueuedCount(queue.length);
     } catch (quotaError) {
       console.warn('LocalStorage quota reached, pruning older screenshots to save critical timer data...', quotaError);
       // Strip all screenshots from queue and keep timer and activity events
       queue = queue.filter(q => !q.url.includes('/screenshot'));
       try {
         localStorage.setItem('tracker_offline_queue', JSON.stringify(queue));
+        setQueuedCount(queue.length);
       } catch (e) {
         console.error('Failed to write offline queue even after pruning', e);
       }
@@ -422,7 +462,8 @@ export default function DesktopTracker() {
     return await new Promise<string>((resolve) => {
       const img = new Image();
       img.onload = () => {
-        const maxWidth = 1280;
+        // High-definition 1600px width keeps text, code & tabs crisp and legible
+        const maxWidth = 1600;
         const scale = Math.min(1, maxWidth / img.width);
         const canvas = document.createElement('canvas');
         canvas.width = Math.max(1, Math.round(img.width * scale));
@@ -435,7 +476,19 @@ export default function DesktopTracker() {
         }
 
         ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-        resolve(canvas.toDataURL('image/jpeg', 0.58));
+
+        // Modern WebP format at 0.80 quality provides razor-sharp text
+        // while reducing file size by 60-70% compared to JPEG (average ~40-55 KB)
+        try {
+          const webpData = canvas.toDataURL('image/webp', 0.80);
+          if (webpData.startsWith('data:image/webp')) {
+            resolve(webpData);
+            return;
+          }
+        } catch {}
+
+        // Fallback to optimized JPEG if canvas WebP export is not supported
+        resolve(canvas.toDataURL('image/jpeg', 0.65));
       };
       img.onerror = () => resolve(base64Image);
       img.src = base64Image;
@@ -645,6 +698,19 @@ export default function DesktopTracker() {
             console.log('Ignored screenshot because tracker is not active.');
             return;
           }
+
+          // Idle / Away Time Duplicate Screenshot Skip (Storage Killer Prevention):
+          // When the employee has been away or inactive for >= 110s, skip uploading
+          // redundant duplicate screenshots of an inactive desktop or locked screen.
+          if (typeof window !== 'undefined' && (window as any).electronAPI?.getSystemIdleTime) {
+            try {
+              const idleSecs = await (window as any).electronAPI.getSystemIdleTime();
+              if (idleSecs >= 110) {
+                console.log(`Skipped duplicate screenshot: user is away/idle (${idleSecs}s >= 110s). Saving disk storage.`);
+                return;
+              }
+            } catch {}
+          }
           
           let targetUid = realUserIdRef.current;
           if (!targetUid) {
@@ -766,7 +832,7 @@ export default function DesktopTracker() {
     try {
       const data = await fetchWithOfflineQueue('/api/tracker/start', 'POST', {
         userId: realUserId, 
-        projectId: null,
+        projectId: selectedProjectId || null,
         timeEntryId: generatedTimeEntryId,
         offlineStartTime: new Date().toISOString()
       });
@@ -1164,6 +1230,67 @@ export default function DesktopTracker() {
             </button>
           </div>
         </div>
+
+        {/* Header Right: Project Selector & Sync Status Badge */}
+        <div className={styles.headerRight} style={{ WebkitAppRegion: 'no-drag', display: 'flex', alignItems: 'center', gap: '8px' } as any}>
+          {projects.length > 0 && (
+            <select
+              value={selectedProjectId || ''}
+              onChange={async (e) => {
+                const newProj = e.target.value || null;
+                setSelectedProjectId(newProj);
+                if (trackingState === 'TRACKING') {
+                  await stopTrackingLogic(false);
+                  setTimeout(() => startTrackingLogic(false), 250);
+                }
+              }}
+              style={{
+                backgroundColor: '#1c1c1c',
+                color: '#e5e5e5',
+                border: '1px solid #333',
+                borderRadius: '6px',
+                padding: '4px 8px',
+                fontSize: '11px',
+                outline: 'none',
+                cursor: 'pointer',
+                maxWidth: '140px',
+                textOverflow: 'ellipsis',
+              }}
+              title="Assign tracked time to a project"
+            >
+              <option value="">📁 No Project</option>
+              {projects.map((p) => (
+                <option key={p.id} value={p.id}>📁 {p.name}</option>
+              ))}
+            </select>
+          )}
+
+          <div
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '5px',
+              padding: '3px 8px',
+              borderRadius: '999px',
+              fontSize: '11px',
+              fontWeight: 500,
+              backgroundColor: isOffline || queuedCount > 0 ? '#451a03' : '#14532d2b',
+              color: isOffline || queuedCount > 0 ? '#fbbf24' : '#4ade80',
+              border: `1px solid ${isOffline || queuedCount > 0 ? '#b45309' : '#16a34a44'}`,
+            }}
+            title={isOffline ? 'Offline: logs are saved locally' : queuedCount > 0 ? `${queuedCount} items waiting to sync` : 'All logs synced with cloud'}
+          >
+            {syncing ? (
+              <span>🔄 Syncing...</span>
+            ) : isOffline ? (
+              <span>📡 Offline{queuedCount > 0 ? ` (${queuedCount})` : ''}</span>
+            ) : queuedCount > 0 ? (
+              <span>🔄 Queued ({queuedCount})</span>
+            ) : (
+              <span>☁️ Synced</span>
+            )}
+          </div>
+        </div>
       </div>
 
       {/* AUTO-PAUSED ALERT BANNER */}
@@ -1369,13 +1496,25 @@ export default function DesktopTracker() {
             <div style={{ display: 'flex', padding: '1.5rem', height: '100%', overflowY: 'auto' }}>
               {/* LEFT COLUMN */}
               <div style={{ width: '35%', paddingRight: '1.5rem', borderRight: '1px solid #333', display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
-                <div>
-                  <div style={{ color: '#a3a3a3', fontSize: '13px', marginBottom: '4px' }}>Time logged (h)</div>
-                  <div style={{ color: '#fff', fontSize: '28px', fontWeight: 300 }}>{formatTime(displayTotalSeconds)}</div>
-                  <div style={{ height: '4px', background: '#333', marginTop: '8px', borderRadius: '2px' }}>
-                    <div style={{ height: '100%', width: '100%', background: '#404040', borderRadius: '2px' }}></div>
-                  </div>
-                </div>
+                {(() => {
+                  const targetHours = Number(summaryData?.dailyTargetHours) || 8;
+                  const targetSeconds = targetHours * 3600;
+                  const targetPct = targetSeconds > 0 ? Math.min(100, Math.round((displayTotalSeconds / targetSeconds) * 100)) : 0;
+                  return (
+                    <div>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4px' }}>
+                        <div style={{ color: '#a3a3a3', fontSize: '13px' }}>Time logged (h)</div>
+                        <div style={{ color: '#737373', fontSize: '11px' }}>
+                          Target: {targetHours}h ({targetPct}%)
+                        </div>
+                      </div>
+                      <div style={{ color: '#fff', fontSize: '28px', fontWeight: 300 }}>{formatTime(displayTotalSeconds)}</div>
+                      <div style={{ height: '4px', background: '#262626', marginTop: '8px', borderRadius: '2px', overflow: 'hidden' }}>
+                        <div style={{ height: '100%', width: `${targetPct}%`, background: targetPct >= 100 ? '#22c55e' : '#3b82f6', borderRadius: '2px', transition: 'width 0.3s ease' }}></div>
+                      </div>
+                    </div>
+                  );
+                })()}
                 
                 <div>
                   <div style={{ color: '#a3a3a3', fontSize: '13px', marginBottom: '4px' }}>Activity time (h)</div>
@@ -1726,6 +1865,22 @@ export default function DesktopTracker() {
 
           {activeTab === 'screenshots' && (
             <div style={{ padding: '1rem', overflowY: 'auto', height: '100%', display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', alignContent: 'start' }}>
+              <div style={{
+                gridColumn: '1 / -1',
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                padding: '6px 12px',
+                backgroundColor: '#171717',
+                border: '1px solid #2a2a2a',
+                borderRadius: '6px',
+                fontSize: '11px',
+                color: '#a3a3a3',
+                marginBottom: '4px',
+              }}>
+                <span>📸 Today&apos;s captures: <strong style={{ color: '#fff' }}>{screenshots.length} screenshots</strong></span>
+                <span style={{ color: '#737373' }}>⏱ Periodic: ~2 mins interval</span>
+              </div>
               {screenshots.length === 0 ? (
                 <div style={{ gridColumn: '1 / -1', textAlign: 'center', color: '#a3a3a3', marginTop: '2rem' }}>No screenshots today.</div>
               ) : (

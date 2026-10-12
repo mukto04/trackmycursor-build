@@ -306,6 +306,7 @@ mod commands {
         app: AppHandle,
         state: State<'_, TrackerState>,
         user_id: String,
+        screenshot_interval_seconds: Option<u64>,
     ) -> Result<bool, String> {
         if state.is_tracking.load(Ordering::Relaxed) {
             return Ok(true);
@@ -322,6 +323,9 @@ mod commands {
         let keystrokes_clone = state.keystrokes.clone();
         let mouse_clicks_clone = state.mouse_clicks.clone();
         let app_handle_clone = app.clone();
+
+        // Configurable interval: default to 3 minutes (180s) or whatever the company configured
+        let interval_secs = screenshot_interval_seconds.unwrap_or(3 * 60).max(30);
 
         // Spawn background tracker worker thread
         std::thread::spawn(move || {
@@ -364,9 +368,8 @@ mod commands {
                     }
                 }
 
-                // A two-minute cadence keeps monitoring useful while cutting
-                // screenshot storage and upload load in half versus one minute.
-                if last_screenshot.elapsed() >= Duration::from_secs(2 * 60) {
+                // Respect the exact capture interval configured by the company
+                if last_screenshot.elapsed() >= Duration::from_secs(interval_secs) {
                     last_screenshot = Instant::now();
                     if let Some(b64) = capture_primary_screen() {
                         let _ = app_handle_clone.emit("screenshot-captured", b64);
