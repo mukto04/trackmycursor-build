@@ -886,19 +886,28 @@ export default function DesktopTracker() {
 
   const handleDiscardIdleAndResume = async () => {
     setShowIdlePrompt(false);
-    if (timeEntryId && idleStartedAtRef.current) {
+    const idleStart = idleStartedAtRef.current;
+    if (timeEntryId && idleStart) {
       try {
-        await fetchWithOfflineQueue('/api/tracker/stop', 'POST', {
+        await fetchWithOfflineQueue('/api/tracker/idle-purge', 'POST', {
+          userId: realUserId,
           timeEntryId,
-          offlineEndTime: new Date(idleStartedAtRef.current).toISOString(),
+          idleStartedAt: new Date(idleStart).toISOString(),
         });
       } catch (err) {
-        console.error('Error stopping idle session:', err);
+        console.error('Error purging idle session:', err);
       }
     }
+    // Remove idle screenshots from local gallery view
+    if (idleStart) {
+      setScreenshots((prev) => prev.filter((s) => new Date(s.createdAt).getTime() < idleStart));
+    }
+    // Subtract away time from local work timer
+    setSecondsElapsed((prev) => Math.max(0, prev - idleAwaySeconds));
     setTimeEntryId(null);
     await startTrackingLogic(false);
-    notify('Resumed Without Idle', 'Away time was discarded. Started fresh work session.');
+    notify('Away Time Discarded', 'Inactivity time and any idle screenshots were removed. Started fresh session.');
+    refreshData();
   };
 
   const handleKeepIdleAndResume = async () => {
@@ -909,19 +918,25 @@ export default function DesktopTracker() {
 
   const handleDiscardAndStop = async () => {
     setShowIdlePrompt(false);
-    if (timeEntryId && idleStartedAtRef.current) {
+    const idleStart = idleStartedAtRef.current;
+    if (timeEntryId && idleStart) {
       try {
-        await fetchWithOfflineQueue('/api/tracker/stop', 'POST', {
+        await fetchWithOfflineQueue('/api/tracker/idle-purge', 'POST', {
+          userId: realUserId,
           timeEntryId,
-          offlineEndTime: new Date(idleStartedAtRef.current).toISOString(),
+          idleStartedAt: new Date(idleStart).toISOString(),
         });
       } catch (err) {
-        console.error('Error stopping idle session:', err);
+        console.error('Error purging idle session:', err);
       }
     }
+    if (idleStart) {
+      setScreenshots((prev) => prev.filter((s) => new Date(s.createdAt).getTime() < idleStart));
+    }
+    setSecondsElapsed((prev) => Math.max(0, prev - idleAwaySeconds));
     setTimeEntryId(null);
     setTrackingState('STOPPED');
-    notify('Tracker Stopped', 'Away time was discarded and timer is stopped.');
+    notify('Tracker Stopped', 'Away time and any idle screenshots were removed.');
     refreshData();
   };
 
@@ -1079,7 +1094,7 @@ export default function DesktopTracker() {
     }
   };
 
-  const stopTrackingLogic = async (isAutoPause = false) => {
+  const stopTrackingLogic = async (isAutoPause = false, idleSecondsToDeduct = 0) => {
     const nextState = isAutoPause ? 'AUTO_PAUSED' : 'STOPPED';
     setTrackingState(nextState);
     trackingStateRef.current = nextState;
@@ -1092,9 +1107,21 @@ export default function DesktopTracker() {
       setRecentInputs({ keys: 0, clicks: 0 });
     }
 
+    // Retrospective idle deduction: deduct the unworked idle seconds from live counters!
+    if (isAutoPause && idleSecondsToDeduct > 0) {
+      setSecondsElapsed((prev) => Math.max(0, prev - idleSecondsToDeduct));
+      setActivitySeconds((prev) => Math.max(0, prev - idleSecondsToDeduct));
+
+      // Remove any screenshots taken during the inactive idle absence window
+      const cutoffTime = Date.now() - (idleSecondsToDeduct * 1000);
+      setScreenshots((prev) => prev.filter((s) => new Date(s.createdAt).getTime() <= cutoffTime));
+    }
+
     notify(
       isAutoPause ? 'Time Tracker Paused' : 'Time Tracker Stopped',
-      isAutoPause ? 'Paused due to inactivity. Will resume on activity.' : 'Timer has been stopped manually.'
+      isAutoPause
+        ? `Paused due to inactivity. ${Math.round(idleSecondsToDeduct / 60)}m idle time was deducted.`
+        : 'Timer has been stopped manually.'
     );
 
     // For auto-pause, keep the server entry OPEN so the session continues
@@ -1135,7 +1162,7 @@ export default function DesktopTracker() {
             console.log('Idle limit reached. Auto-pausing tracker.');
             idleStartedAtRef.current = Date.now() - (idleLimit * 60 * 1000);
             playChime('pause');
-            stopTrackingLogic(true);
+            stopTrackingLogic(true, systemIdleTimeSecs);
           }
         }
         
@@ -1159,14 +1186,17 @@ export default function DesktopTracker() {
   // Clean exit: ensure open session and native tracker are stopped on window close
   useEffect(() => {
     const handleBeforeUnload = () => {
-      if (trackingStateRef.current === 'TRACKING' && timeEntryId) {
+      if ((trackingStateRef.current === 'TRACKING' || trackingStateRef.current === 'AUTO_PAUSED') && timeEntryId) {
         if (typeof window !== 'undefined' && (window as any).electronAPI?.stopTracking) {
           (window as any).electronAPI.stopTracking();
         }
         if (navigator.sendBeacon) {
+          const effectiveEnd = trackingStateRef.current === 'AUTO_PAUSED' && idleStartedAtRef.current
+            ? new Date(idleStartedAtRef.current).toISOString()
+            : new Date().toISOString();
           const payload = JSON.stringify({
             timeEntryId,
-            offlineEndTime: new Date().toISOString()
+            offlineEndTime: effectiveEnd
           });
           const blob = new Blob([payload], { type: 'application/json' });
           navigator.sendBeacon('/api/tracker/stop', blob);
