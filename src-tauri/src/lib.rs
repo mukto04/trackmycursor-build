@@ -406,13 +406,24 @@ mod commands {
     pub fn open_browser(url: String) -> Result<bool, String> {
         #[cfg(target_os = "windows")]
         {
-            let _ = std::process::Command::new("cmd")
-                .args(["/C", "start", "", &url])
+            let res = std::process::Command::new("rundll32")
+                .args(["url.dll,FileProtocolHandler", &url])
                 .spawn();
+            if res.is_err() {
+                let _ = std::process::Command::new("powershell")
+                    .args(["-NoProfile", "-Command", &format!("Start-Process '{}'", url.replace('\'', "''"))])
+                    .spawn();
+            }
         }
-        #[cfg(not(target_os = "windows"))]
+        #[cfg(target_os = "macos")]
         {
             let _ = std::process::Command::new("open")
+                .arg(&url)
+                .spawn();
+        }
+        #[cfg(all(not(target_os = "windows"), not(target_os = "macos")))]
+        {
+            let _ = std::process::Command::new("xdg-open")
                 .arg(&url)
                 .spawn();
         }
