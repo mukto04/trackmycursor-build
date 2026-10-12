@@ -324,8 +324,10 @@ mod commands {
         let mouse_clicks_clone = state.mouse_clicks.clone();
         let app_handle_clone = app.clone();
 
-        // Configurable interval: default to 3 minutes (180s) or whatever the company configured
-        let interval_secs = screenshot_interval_seconds.unwrap_or(3 * 60).max(30);
+        // Configurable interval: 0 means screenshots disabled by company policy
+        let interval_arg = screenshot_interval_seconds.unwrap_or(3 * 60);
+        let screenshots_enabled = interval_arg > 0;
+        let interval_secs = if screenshots_enabled { interval_arg.max(30) } else { 0 };
 
         // Spawn background tracker worker thread
         std::thread::spawn(move || {
@@ -333,9 +335,11 @@ mod commands {
             let mut last_cursor: (i32, i32) = (0, 0);
             let mut tick: u64 = 0;
 
-            // Capture first screenshot immediately on start
-            if let Some(b64) = capture_primary_screen() {
-                let _ = app_handle_clone.emit("screenshot-captured", b64);
+            // Capture first screenshot immediately on start ONLY if screenshots are enabled
+            if screenshots_enabled {
+                if let Some(b64) = capture_primary_screen() {
+                    let _ = app_handle_clone.emit("screenshot-captured", b64);
+                }
             }
 
             while is_tracking_clone.load(Ordering::Relaxed) {
@@ -368,8 +372,8 @@ mod commands {
                     }
                 }
 
-                // Respect the exact capture interval configured by the company
-                if last_screenshot.elapsed() >= Duration::from_secs(interval_secs) {
+                // Respect the exact capture interval configured by the company (skipped if disabled)
+                if screenshots_enabled && last_screenshot.elapsed() >= Duration::from_secs(interval_secs) {
                     last_screenshot = Instant::now();
                     if let Some(b64) = capture_primary_screen() {
                         let _ = app_handle_clone.emit("screenshot-captured", b64);

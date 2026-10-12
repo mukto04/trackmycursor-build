@@ -75,6 +75,7 @@ export default async function CompanyAdminTimesheetsPage({
       startTime: true,
       endTime: true,
       duration: true,
+      description: true,
       user: { select: { name: true, email: true } },
       project: { select: { name: true } },
     },

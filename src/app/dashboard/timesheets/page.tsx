@@ -32,6 +32,9 @@ export default async function TimesheetsPage({ searchParams }: { searchParams: P
       userId: session.user.id,
       startTime: { gte: startOfDay, lte: endOfDay }
     },
+    include: {
+      project: { select: { name: true } }
+    },
     orderBy: { startTime: 'desc' }
   });
 
@@ -52,6 +55,8 @@ export default async function TimesheetsPage({ searchParams }: { searchParams: P
             <thead style={{ backgroundColor: '#f8fafc', borderBottom: '1px solid #e2e8f0' }}>
               <tr>
                 <th style={{ padding: '1rem', textAlign: 'left', fontSize: '0.75rem', fontWeight: 600, color: '#64748b', textTransform: 'uppercase' }}>Date</th>
+                <th style={{ padding: '1rem', textAlign: 'left', fontSize: '0.75rem', fontWeight: 600, color: '#64748b', textTransform: 'uppercase' }}>Project</th>
+                <th style={{ padding: '1rem', textAlign: 'left', fontSize: '0.75rem', fontWeight: 600, color: '#64748b', textTransform: 'uppercase' }}>Task / Memo</th>
                 <th style={{ padding: '1rem', textAlign: 'left', fontSize: '0.75rem', fontWeight: 600, color: '#64748b', textTransform: 'uppercase' }}>Start Time</th>
                 <th style={{ padding: '1rem', textAlign: 'left', fontSize: '0.75rem', fontWeight: 600, color: '#64748b', textTransform: 'uppercase' }}>End Time</th>
                 <th style={{ padding: '1rem', textAlign: 'right', fontSize: '0.75rem', fontWeight: 600, color: '#64748b', textTransform: 'uppercase' }}>Duration</th>
@@ -61,11 +66,17 @@ export default async function TimesheetsPage({ searchParams }: { searchParams: P
               {timeEntries.map((entry) => (
                 <tr key={entry.id} style={{ borderBottom: '1px solid #f1f5f9' }}>
                   <td style={{ padding: '1rem', fontSize: '0.875rem' }}>{entry.startTime.toLocaleDateString()}</td>
+                  <td style={{ padding: '1rem', fontSize: '0.875rem', color: '#2563eb', fontWeight: 500 }}>
+                    {entry.project?.name ? `📁 ${entry.project.name}` : '—'}
+                  </td>
+                  <td style={{ padding: '1rem', fontSize: '0.875rem', color: '#334155' }}>
+                    {entry.description || <span style={{ color: '#94a3b8' }}>No memo</span>}
+                  </td>
                   <td style={{ padding: '1rem', fontSize: '0.875rem' }}>{entry.startTime.toLocaleTimeString()}</td>
                   <td style={{ padding: '1rem', fontSize: '0.875rem' }}>
-                    {entry.endTime ? entry.endTime.toLocaleTimeString() : <span style={{ color: '#16a34a' }}>Active</span>}
+                    {entry.endTime ? entry.endTime.toLocaleTimeString() : <span style={{ color: '#16a34a', fontWeight: 600 }}>Active</span>}
                   </td>
-                  <td style={{ padding: '1rem', fontSize: '0.875rem', textAlign: 'right', fontWeight: 500 }}>
+                  <td style={{ padding: '1rem', fontSize: '0.875rem', textAlign: 'right', fontWeight: 600 }}>
                     {formatDuration(entry.duration || 0)}
                   </td>
                 </tr>

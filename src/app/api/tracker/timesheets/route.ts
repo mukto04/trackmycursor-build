@@ -31,6 +31,9 @@ export async function GET(req: Request) {
         userId: session.user.id,
         startTime: { gte: targetDate, lte: targetDateEnd }
       },
+      include: {
+        project: { select: { id: true, name: true } }
+      },
       orderBy: { startTime: 'desc' },
       take: limit
     });

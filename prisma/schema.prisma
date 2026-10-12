@@ -37,6 +37,7 @@ model User {
   avatarUrl String?
   password  String
   role      String   @default("EMPLOYEE")
+  screenshotsEnabled Boolean @default(true)
   companyId String
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -68,6 +69,7 @@ model TimeEntry {
   startTime DateTime  @default(now())
   endTime   DateTime?
   duration  Int?      // Duration in seconds
+  description String?   // Task memo / Work description
   userId    String
   projectId String?
   createdAt DateTime  @default(now())

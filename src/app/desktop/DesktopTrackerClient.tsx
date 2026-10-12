@@ -17,7 +17,7 @@ function initNativeBridge() {
         platform: 'win32',
         startTracking: (data: any) => core.invoke('start_tracking', {
           userId: data?.userId || '',
-          screenshotIntervalSeconds: data?.screenshotIntervalSeconds ? Number(data.screenshotIntervalSeconds) : 180,
+          screenshotIntervalSeconds: typeof data?.screenshotIntervalSeconds === 'number' ? data.screenshotIntervalSeconds : 180,
         }),
         stopTracking: () => core.invoke('stop_tracking'),
         onScreenshot: (callback: (b64: string) => void) => {
@@ -204,6 +204,7 @@ export default function DesktopTracker() {
   const [queuedCount, setQueuedCount] = useState<number>(0);
   const [projects, setProjects] = useState<{ id: string; name: string }[]>([]);
   const [selectedProjectId, setSelectedProjectId] = useState<string | null>(null);
+  const [screenshotsEnabled, setScreenshotsEnabled] = useState<boolean>(true);
 
   const activeTabRef = React.useRef(activeTab);
   useEffect(() => {
@@ -510,6 +511,9 @@ export default function DesktopTracker() {
       fetch(`/api/tracker/summary${query}`, { cache: 'no-store' }).then(res => res.json()).then((data: any) => {
         if (data.success) {
           setSummaryData(data.data);
+          if (typeof data.data?.screenshotsEnabled === 'boolean') {
+            setScreenshotsEnabled(data.data.screenshotsEnabled);
+          }
           // Only initialize timers from DB if we haven't started a live session and we are viewing today
           if (!selectedDate || selectedDate === getLocalDateStr(new Date())) {
             setSecondsElapsed((prev) => prev === 0 ? data.data.totalSecondsToday || 0 : prev);
@@ -699,6 +703,12 @@ export default function DesktopTracker() {
             return;
           }
 
+          // Check if company admin disabled screenshots for this account
+          if (!screenshotsEnabled) {
+            console.log('Ignored screenshot: screen capture disabled by company admin.');
+            return;
+          }
+
           // Idle / Away Time Duplicate Screenshot Skip (Storage Killer Prevention):
           // When the employee has been away or inactive for >= 110s, skip uploading
           // redundant duplicate screenshots of an inactive desktop or locked screen.
@@ -821,7 +831,10 @@ export default function DesktopTracker() {
     if (isResume && timeEntryId) {
       setTrackingState('TRACKING');
       if (typeof window !== 'undefined' && (window as any).electronAPI) {
-        (window as any).electronAPI.startTracking({ userId: realUserId });
+        (window as any).electronAPI.startTracking({
+          userId: realUserId,
+          screenshotIntervalSeconds: screenshotsEnabled ? 180 : 0,
+        });
       }
       notify('Time Tracker Resumed', 'Activity detected. Continuing your session.');
       return;
@@ -849,10 +862,18 @@ export default function DesktopTracker() {
       }
 
       if (data && (data.success || data.queued)) {
+        if (typeof data.screenshotsEnabled === 'boolean') {
+          setScreenshotsEnabled(data.screenshotsEnabled);
+        }
         setTimeEntryId(generatedTimeEntryId);
         setTrackingState('TRACKING');
         if (typeof window !== 'undefined' && (window as any).electronAPI) {
-          (window as any).electronAPI.startTracking({ userId: realUserId });
+          const isCapturing = data.screenshotsEnabled !== false && (data as any).enableScreenshots !== false && (data as any).screenshotFrequency !== 0;
+          const freqSecs = (data as any).screenshotFrequency ? (data as any).screenshotFrequency * 60 : 180;
+          (window as any).electronAPI.startTracking({
+            userId: realUserId,
+            screenshotIntervalSeconds: isCapturing ? freqSecs : 0,
+          });
         }
 
         notify(
@@ -1865,6 +1886,26 @@ export default function DesktopTracker() {
 
           {activeTab === 'screenshots' && (
             <div style={{ padding: '1rem', overflowY: 'auto', height: '100%', display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', alignContent: 'start' }}>
+              {!screenshotsEnabled && (
+                <div style={{
+                  gridColumn: '1 / -1',
+                  padding: '1.25rem',
+                  backgroundColor: '#18181b',
+                  border: '1px solid #27272a',
+                  borderRadius: '8px',
+                  textAlign: 'center',
+                  color: '#a1a1aa',
+                  marginBottom: '8px',
+                }}>
+                  <div style={{ fontSize: '1.5rem', marginBottom: '0.25rem' }}>🔒</div>
+                  <div style={{ color: '#fff', fontWeight: 600, fontSize: '13px' }}>
+                    Screenshots Disabled by Company
+                  </div>
+                  <div style={{ fontSize: '11px', color: '#71717a', marginTop: '3px' }}>
+                    Your company administrator has turned off screenshot tracking for your account. Time and activity are still logged normally.
+                  </div>
+                </div>
+              )}
               <div style={{
                 gridColumn: '1 / -1',
                 display: 'flex',
@@ -1879,7 +1920,9 @@ export default function DesktopTracker() {
                 marginBottom: '4px',
               }}>
                 <span>📸 Today&apos;s captures: <strong style={{ color: '#fff' }}>{screenshots.length} screenshots</strong></span>
-                <span style={{ color: '#737373' }}>⏱ Periodic: ~2 mins interval</span>
+                <span style={{ color: '#737373' }}>
+                  {screenshotsEnabled ? '⏱ Periodic: ~3 mins interval' : '🚫 Status: Disabled'}
+                </span>
               </div>
               {screenshots.length === 0 ? (
                 <div style={{ gridColumn: '1 / -1', textAlign: 'center', color: '#a3a3a3', marginTop: '2rem' }}>No screenshots today.</div>

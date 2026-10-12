@@ -2,6 +2,7 @@ import React from 'react';
 import { prisma } from '@/lib/prisma';
 import { AddEmployeeForm } from '../Forms';
 import ResetPasswordButton from './ResetPasswordButton';
+import ScreenshotToggleButton from './ScreenshotToggleButton';
 import { requireAdminCompany } from '@/lib/company-admin';
 
 import Link from 'next/link';
@@ -17,7 +18,7 @@ export default async function EmployeesPage() {
     }),
     prisma.user.findMany({
       where: { companyId: company.companyId, role: 'EMPLOYEE' },
-      select: { id: true, name: true, email: true, role: true, createdAt: true },
+      select: { id: true, name: true, email: true, role: true, screenshotsEnabled: true, createdAt: true },
       orderBy: { createdAt: 'asc' },
       take: 200,
     }),
@@ -141,12 +142,13 @@ export default async function EmployeesPage() {
                 <th style={styles.th}>Employee</th>
                 <th style={styles.th}>Email</th>
                 <th style={styles.th}>Role</th>
+                <th style={styles.th}>Screenshots</th>
                 <th style={styles.th}>Joined</th>
                 <th style={styles.th}>Actions</th>
               </tr>
             </thead>
             <tbody>
-               {employees.map((user: { id: string; name: string | null; email: string; role: string; createdAt: Date }) => (
+               {employees.map((user: { id: string; name: string | null; email: string; role: string; screenshotsEnabled?: boolean | null; createdAt: Date }) => (
                 <tr key={user.id}>
                   <td style={styles.td}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
@@ -160,6 +162,13 @@ export default async function EmployeesPage() {
                   <td style={styles.td}>
                     <span style={styles.roleBadge(user.role)}>{user.role}</span>
                   </td>
+                  <td style={styles.td}>
+                    <ScreenshotToggleButton
+                      userId={user.id}
+                      initialEnabled={user.screenshotsEnabled !== false}
+                      employeeName={user.name || user.email}
+                    />
+                  </td>
                   <td style={{ ...styles.td, color: '#64748b' }}>
                     {new Date(user.createdAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}
                   </td>
@@ -170,7 +179,7 @@ export default async function EmployeesPage() {
               ))}
               {employees.length === 0 && (
                 <tr>
-                  <td colSpan={5} style={{ textAlign: 'center', padding: '3rem', color: '#94a3b8' }}>
+                  <td colSpan={6} style={{ textAlign: 'center', padding: '3rem', color: '#94a3b8' }}>
                     No employees yet. Add your first employee.
                   </td>
                 </tr>

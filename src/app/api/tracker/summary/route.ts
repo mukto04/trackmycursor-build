@@ -271,6 +271,7 @@ export async function GET(req: Request) {
         avatarUrl: user?.avatarUrl || null,
         companyName: user?.company?.name || null,
         dailyTargetHours,
+        screenshotsEnabled: user?.screenshotsEnabled !== false,
       }
     });
 

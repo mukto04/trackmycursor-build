@@ -10,8 +10,9 @@ export async function POST(req: Request) {
       projectId?: string | null;
       timeEntryId?: string;
       offlineStartTime?: string;
+      description?: string | null;
     };
-    const { userId, projectId } = body;
+    const { userId, projectId, description } = body;
 
     if (!userId) {
       return NextResponse.json({ error: 'Missing userId' }, { status: 400 });
@@ -68,6 +69,7 @@ export async function POST(req: Request) {
         ...(body.timeEntryId ? { id: body.timeEntryId } : {}),
         userId: user.id,
         projectId: projectId || null,
+        description: description?.trim() || null,
         startTime: parseOfflineDate(body.offlineStartTime),
       },
     });
@@ -75,7 +77,8 @@ export async function POST(req: Request) {
     return NextResponse.json({ 
       success: true, 
       timeEntry,
-      idleTimeoutMinutes: user.company?.idleTimeoutMinutes || 10
+      idleTimeoutMinutes: user.company?.idleTimeoutMinutes || 10,
+      screenshotsEnabled: user.screenshotsEnabled !== false,
     });
   } catch (error) {
     console.error('Failed to start tracking:', error);

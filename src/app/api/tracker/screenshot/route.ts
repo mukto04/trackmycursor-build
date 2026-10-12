@@ -24,6 +24,15 @@ export async function POST(req: Request) {
     const auth = await requireTrackerUser(userId, req);
     if ('error' in auth) return auth.error;
 
+    // Check if company disabled screen captures for this employee
+    if (auth.user.screenshotsEnabled === false) {
+      return NextResponse.json({
+        success: true,
+        disabled: true,
+        message: 'Screenshots are disabled for this account by company admin.',
+      });
+    }
+
     let finalImageUrl = imageUrl;
 
     if (imageUrl.startsWith('data:image')) {
