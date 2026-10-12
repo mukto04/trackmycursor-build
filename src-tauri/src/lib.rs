@@ -124,25 +124,72 @@ fn get_active_app_and_title_native() -> (String, String) {
     (String::new(), String::new())
 }
 
+/// Returns (keyboard_event_count, mouse_event_count) since last call.
+/// Uses GetAsyncKeyState toggle-bit polling so each physical key press is
+/// counted exactly once per sample, regardless of how long the key is held.
 #[cfg(target_os = "windows")]
-fn check_input_tick_native() -> u32 {
-    use windows_sys::Win32::UI::Input::KeyboardAndMouse::{GetLastInputInfo, LASTINPUTINFO};
+fn sample_input_events_native(last_cursor: &mut (i32, i32)) -> (u64, u64) {
+    use windows_sys::Win32::UI::Input::KeyboardAndMouse::GetAsyncKeyState;
+    use windows_sys::Win32::Foundation::POINT;
+    use windows_sys::Win32::UI::WindowsAndMessaging::GetCursorPos;
+
+    // VK codes for mouse buttons (will be counted as mouse events, not keystrokes)
+    const MOUSE_VKS: &[i32] = &[0x01, 0x02, 0x04]; // LButton, RButton, MButton
+
+    // All VK codes we want to sample
+    const ALL_VKS: &[i32] = &[
+        0x01, 0x02, 0x04, // Mouse: L/R/M button
+        // Keyboard keys
+        0x08, 0x09, 0x0D, 0x10, 0x11, 0x12, 0x1B, 0x20,
+        0x21, 0x22, 0x23, 0x24, 0x25, 0x26, 0x27, 0x28, 0x2E,
+        // 0-9
+        0x30, 0x31, 0x32, 0x33, 0x34, 0x35, 0x36, 0x37, 0x38, 0x39,
+        // A-Z
+        0x41, 0x42, 0x43, 0x44, 0x45, 0x46, 0x47, 0x48, 0x49, 0x4A,
+        0x4B, 0x4C, 0x4D, 0x4E, 0x4F, 0x50, 0x51, 0x52, 0x53, 0x54,
+        0x55, 0x56, 0x57, 0x58, 0x59, 0x5A,
+        // Numpad 0-9
+        0x60, 0x61, 0x62, 0x63, 0x64, 0x65, 0x66, 0x67, 0x68, 0x69,
+        // F1-F12
+        0x70, 0x71, 0x72, 0x73, 0x74, 0x75, 0x76, 0x77, 0x78, 0x79, 0x7A, 0x7B,
+        // OEM punctuation
+        0xBA, 0xBB, 0xBC, 0xBD, 0xBE, 0xBF, 0xC0, 0xDB, 0xDC, 0xDD, 0xDE,
+    ];
+
+    let mut kb_count: u64 = 0;
+    let mut mouse_count: u64 = 0;
+
     unsafe {
-        let mut lii = LASTINPUTINFO {
-            cbSize: std::mem::size_of::<LASTINPUTINFO>() as u32,
-            dwTime: 0,
-        };
-        if GetLastInputInfo(&mut lii) != 0 {
-            lii.dwTime
-        } else {
-            0
+        for &vk in ALL_VKS {
+            // Bit 0 (toggle bit) = key was pressed since last call to GetAsyncKeyState
+            let state = GetAsyncKeyState(vk);
+            if (state & 0x0001) != 0 {
+                if MOUSE_VKS.contains(&vk) {
+                    mouse_count += 1;
+                } else {
+                    kb_count += 1;
+                }
+            }
+        }
+
+        // Also count cursor movement as mouse activity
+        let mut pt = POINT { x: 0, y: 0 };
+        if GetCursorPos(&mut pt) != 0 {
+            let moved = (pt.x - last_cursor.0).abs() + (pt.y - last_cursor.1).abs() > 4;
+            if moved {
+                mouse_count = mouse_count.saturating_add(1);
+                last_cursor.0 = pt.x;
+                last_cursor.1 = pt.y;
+            }
         }
     }
+
+    (kb_count, mouse_count)
 }
 
 #[cfg(not(target_os = "windows"))]
-fn check_input_tick_native() -> u32 {
-    0
+fn sample_input_events_native(_last_cursor: &mut (i32, i32)) -> (u64, u64) {
+    (0, 0)
 }
 
 fn capture_primary_screen() -> Option<String> {
@@ -259,7 +306,7 @@ mod commands {
         // Spawn background tracker worker thread
         std::thread::spawn(move || {
             let mut last_screenshot = Instant::now();
-            let mut last_input_tick = check_input_tick_native();
+            let mut last_cursor: (i32, i32) = (0, 0);
 
             // Capture first screenshot immediately on start
             if let Some(b64) = capture_primary_screen() {
@@ -269,15 +316,17 @@ mod commands {
             while is_tracking_clone.load(Ordering::Relaxed) {
                 std::thread::sleep(Duration::from_secs(1));
 
-                // Check if user input occurred in the last second
-                let current_tick = check_input_tick_native();
-                if current_tick != last_input_tick {
-                    last_input_tick = current_tick;
-                    mouse_clicks_clone.fetch_add(1, Ordering::Relaxed);
-                    keystrokes_clone.fetch_add(1, Ordering::Relaxed);
+                // Accurately count keystrokes and mouse clicks using GetAsyncKeyState toggle-bit polling
+                // This only counts actual physical key presses/clicks, NOT passive idle ticks
+                let (kb, mc) = sample_input_events_native(&mut last_cursor);
+                if kb > 0 {
+                    keystrokes_clone.fetch_add(kb, Ordering::Relaxed);
+                }
+                if mc > 0 {
+                    mouse_clicks_clone.fetch_add(mc, Ordering::Relaxed);
                 }
 
-                // The worker runs once per second, so each sample is one second.
+                // Track which app/window is active
                 let (app_name, window_title) = get_active_app_and_title_native();
                 if !app_name.is_empty() {
                     if let Ok(mut map) = active_apps_clone.lock() {
