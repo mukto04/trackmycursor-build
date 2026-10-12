@@ -206,6 +206,53 @@ export default function DesktopTracker() {
   const [selectedProjectId, setSelectedProjectId] = useState<string | null>(null);
   const [screenshotsEnabled, setScreenshotsEnabled] = useState<boolean>(true);
 
+  // --- Task Memo & Modals & Audio Chime ---
+  const [currentTaskMemo, setCurrentTaskMemo] = useState('');
+  const [showIdlePrompt, setShowIdlePrompt] = useState(false);
+  const [idleAwaySeconds, setIdleAwaySeconds] = useState(0);
+  const idleStartedAtRef = React.useRef<number | null>(null);
+
+  const [showManualModal, setShowManualModal] = useState(false);
+  const [manualForm, setManualForm] = useState({
+    date: new Date().toISOString().split('T')[0],
+    projectId: '',
+    startTime: '09:00',
+    endTime: '10:00',
+    description: '',
+  });
+  const [manualSubmitting, setManualSubmitting] = useState(false);
+  const [manualError, setManualError] = useState('');
+  const [fullScreenImageObj, setFullScreenImageObj] = useState<{ id: string; url: string } | null>(null);
+
+  const playChime = (type: 'pause' | 'resume') => {
+    try {
+      if (typeof window === 'undefined') return;
+      const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
+      if (!AudioCtx) return;
+      const ctx = new AudioCtx();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      const now = ctx.currentTime;
+      if (type === 'pause') {
+        osc.frequency.setValueAtTime(520, now);
+        osc.frequency.exponentialRampToValueAtTime(310, now + 0.28);
+        gain.gain.setValueAtTime(0.12, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+        osc.start(now);
+        osc.stop(now + 0.3);
+      } else {
+        osc.frequency.setValueAtTime(310, now);
+        osc.frequency.exponentialRampToValueAtTime(620, now + 0.22);
+        gain.gain.setValueAtTime(0.12, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+        osc.start(now);
+        osc.stop(now + 0.25);
+      }
+    } catch {}
+  };
+
   const activeTabRef = React.useRef(activeTab);
   useEffect(() => {
     activeTabRef.current = activeTab;
@@ -582,7 +629,9 @@ export default function DesktopTracker() {
 
         const diffSecs = Math.floor((now - lastTickTime.current) / 1000);
         if (diffSecs >= 1) {
-          setSecondsElapsed((prev) => prev + diffSecs);
+          if (trackingState === 'TRACKING') {
+            setSecondsElapsed((prev) => prev + diffSecs);
+          }
           // During AUTO_PAUSED, the user is idle — accumulate idle seconds only
           if (trackingState === 'AUTO_PAUSED') {
             setIdleSeconds((prev) => prev + diffSecs);
@@ -715,8 +764,8 @@ export default function DesktopTracker() {
           if (typeof window !== 'undefined' && (window as any).electronAPI?.getSystemIdleTime) {
             try {
               const idleSecs = await (window as any).electronAPI.getSystemIdleTime();
-              if (idleSecs >= 110) {
-                console.log(`Skipped duplicate screenshot: user is away/idle (${idleSecs}s >= 110s). Saving disk storage.`);
+              if (idleSecs >= 60) {
+                console.log(`Skipped duplicate screenshot: user is away/idle (${idleSecs}s >= 60s). Saving disk storage.`);
                 return;
               }
             } catch {}
@@ -823,6 +872,137 @@ export default function DesktopTracker() {
     });
   };
 
+  const handleUpdateTaskMemo = async (newMemo: string) => {
+    if (!timeEntryId) return;
+    try {
+      await fetchWithOfflineQueue('/api/tracker/entry/update', 'POST', {
+        timeEntryId,
+        description: newMemo?.trim() || '',
+      });
+    } catch (e) {
+      console.error('Failed to update memo:', e);
+    }
+  };
+
+  const handleDiscardIdleAndResume = async () => {
+    setShowIdlePrompt(false);
+    if (timeEntryId && idleStartedAtRef.current) {
+      try {
+        await fetchWithOfflineQueue('/api/tracker/stop', 'POST', {
+          timeEntryId,
+          offlineEndTime: new Date(idleStartedAtRef.current).toISOString(),
+        });
+      } catch (err) {
+        console.error('Error stopping idle session:', err);
+      }
+    }
+    setTimeEntryId(null);
+    await startTrackingLogic(false);
+    notify('Resumed Without Idle', 'Away time was discarded. Started fresh work session.');
+  };
+
+  const handleKeepIdleAndResume = async () => {
+    setShowIdlePrompt(false);
+    await startTrackingLogic(true);
+    notify('Resumed With Idle Time', 'Away time was counted towards your work.');
+  };
+
+  const handleDiscardAndStop = async () => {
+    setShowIdlePrompt(false);
+    if (timeEntryId && idleStartedAtRef.current) {
+      try {
+        await fetchWithOfflineQueue('/api/tracker/stop', 'POST', {
+          timeEntryId,
+          offlineEndTime: new Date(idleStartedAtRef.current).toISOString(),
+        });
+      } catch (err) {
+        console.error('Error stopping idle session:', err);
+      }
+    }
+    setTimeEntryId(null);
+    setTrackingState('STOPPED');
+    notify('Tracker Stopped', 'Away time was discarded and timer is stopped.');
+    refreshData();
+  };
+
+  const handleManualTimeSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setManualError('');
+    setManualSubmitting(true);
+    try {
+      const startDateTime = new Date(`${manualForm.date}T${manualForm.startTime}:00`);
+      const endDateTime = new Date(`${manualForm.date}T${manualForm.endTime}:00`);
+
+      if (isNaN(startDateTime.getTime()) || isNaN(endDateTime.getTime())) {
+        setManualError('Please provide a valid date, start time, and end time.');
+        setManualSubmitting(false);
+        return;
+      }
+
+      if (endDateTime <= startDateTime) {
+        setManualError('End time must be after start time.');
+        setManualSubmitting(false);
+        return;
+      }
+
+      const res = await fetch('/api/tracker/manual', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          projectId: manualForm.projectId || null,
+          startTime: startDateTime.toISOString(),
+          endTime: endDateTime.toISOString(),
+          description: manualForm.description?.trim() || null,
+        }),
+      });
+
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        setManualError(data.error || 'Failed to save manual time entry.');
+        setManualSubmitting(false);
+        return;
+      }
+
+      setShowManualModal(false);
+      setManualForm({
+        date: new Date().toISOString().split('T')[0],
+        projectId: '',
+        startTime: '09:00',
+        endTime: '10:00',
+        description: '',
+      });
+      notify('Manual Time Added', 'Your manual time entry has been logged.');
+      refreshData();
+    } catch (err: any) {
+      setManualError(err.message || 'Something went wrong.');
+    } finally {
+      setManualSubmitting(false);
+    }
+  };
+
+  const handleDeleteScreenshot = async (id: string) => {
+    if (!window.confirm('Delete this screenshot? This permanently frees server storage.')) return;
+    try {
+      const res = await fetch('/api/tracker/screenshot/delete', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ screenshotId: id }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        setScreenshots((prev) => prev.filter((s) => s.id !== id));
+        if (fullScreenImageObj?.id === id) {
+          setFullScreenImageObj(null);
+        }
+        notify('Screenshot Deleted', 'Screenshot removed permanently.');
+      } else {
+        alert(data.error || 'Could not delete screenshot');
+      }
+    } catch (err) {
+      console.error('Failed to delete screenshot:', err);
+    }
+  };
+
   const startTrackingLogic = async (isResume = false) => {
     if (!realUserId) return; // Prevent starting without user
 
@@ -830,6 +1010,7 @@ export default function DesktopTracker() {
     // This prevents gaps in the timesheet from short idle breaks.
     if (isResume && timeEntryId) {
       setTrackingState('TRACKING');
+      trackingStateRef.current = 'TRACKING';
       if (typeof window !== 'undefined' && (window as any).electronAPI) {
         (window as any).electronAPI.startTracking({
           userId: realUserId,
@@ -846,6 +1027,7 @@ export default function DesktopTracker() {
       const data = await fetchWithOfflineQueue('/api/tracker/start', 'POST', {
         userId: realUserId, 
         projectId: selectedProjectId || null,
+        description: currentTaskMemo?.trim() || null,
         timeEntryId: generatedTimeEntryId,
         offlineStartTime: new Date().toISOString()
       });
@@ -867,6 +1049,7 @@ export default function DesktopTracker() {
         }
         setTimeEntryId(generatedTimeEntryId);
         setTrackingState('TRACKING');
+        trackingStateRef.current = 'TRACKING';
         if (typeof window !== 'undefined' && (window as any).electronAPI) {
           const isCapturing = data.screenshotsEnabled !== false && (data as any).enableScreenshots !== false && (data as any).screenshotFrequency !== 0;
           const freqSecs = (data as any).screenshotFrequency ? (data as any).screenshotFrequency * 60 : 180;
@@ -897,7 +1080,9 @@ export default function DesktopTracker() {
   };
 
   const stopTrackingLogic = async (isAutoPause = false) => {
-    setTrackingState(isAutoPause ? 'AUTO_PAUSED' : 'STOPPED');
+    const nextState = isAutoPause ? 'AUTO_PAUSED' : 'STOPPED';
+    setTrackingState(nextState);
+    trackingStateRef.current = nextState;
     if (typeof window !== 'undefined' && (window as any).electronAPI) {
       (window as any).electronAPI.stopTracking();
     }
@@ -948,16 +1133,21 @@ export default function DesktopTracker() {
         if (trackingState === 'TRACKING' && idleLimit > 0) {
           if (systemIdleTimeSecs >= (idleLimit * 60)) {
             console.log('Idle limit reached. Auto-pausing tracker.');
+            idleStartedAtRef.current = Date.now() - (idleLimit * 60 * 1000);
+            playChime('pause');
             stopTrackingLogic(true);
           }
         }
         
-        // AUTO RESUME
+        // AUTO RESUME / IDLE RETURN PROMPT
         if (trackingState === 'AUTO_PAUSED') {
           // If idle drops to near 0, user moved mouse/keyboard
-          if (systemIdleTimeSecs < 2) {
-            console.log('Activity detected. Auto-resuming tracker.');
-            startTrackingLogic(true);
+          if (systemIdleTimeSecs < 2 && !showIdlePrompt) {
+            console.log('Activity detected. Showing idle return prompt.');
+            const awaySecs = Math.max(idleLimit * 60, Math.floor((Date.now() - (idleStartedAtRef.current || (Date.now() - idleLimit * 60 * 1000))) / 1000));
+            setIdleAwaySeconds(awaySecs);
+            setShowIdlePrompt(true);
+            playChime('resume');
           }
         }
       }
@@ -1286,6 +1476,32 @@ export default function DesktopTracker() {
             </select>
           )}
 
+          {/* TASK MEMO INPUT ("What are you working on?") */}
+          <input
+            type="text"
+            placeholder="✏️ What are you working on?"
+            value={currentTaskMemo}
+            onChange={(e) => setCurrentTaskMemo(e.target.value)}
+            onBlur={() => handleUpdateTaskMemo(currentTaskMemo)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                (e.target as HTMLInputElement).blur();
+              }
+            }}
+            style={{
+              backgroundColor: '#1c1c1c',
+              color: '#e5e5e5',
+              border: '1px solid #333',
+              borderRadius: '6px',
+              padding: '4px 8px',
+              fontSize: '11px',
+              outline: 'none',
+              width: '160px',
+              textOverflow: 'ellipsis',
+            }}
+            title="Task / Memo: type what you are working on"
+          />
+
           <div
             style={{
               display: 'inline-flex',
@@ -1473,10 +1689,14 @@ export default function DesktopTracker() {
 
       {/* TABS BAR (TRACKABI STYLE) */}
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 1.5rem', borderBottom: '1px solid #262626' }}>
-        <button style={{ 
-          background: '#1e293b', border: '1px solid #3b82f6', color: '#3b82f6', 
-          borderRadius: '4px', padding: '3px 10px', fontSize: '11px', display: 'flex', alignItems: 'center', gap: '4px', cursor: 'pointer' 
-        }}>
+        <button 
+          onClick={() => setShowManualModal(true)}
+          title="Add manual time entry"
+          style={{ 
+            background: '#1e293b', border: '1px solid #3b82f6', color: '#3b82f6', 
+            borderRadius: '4px', padding: '3px 10px', fontSize: '11px', display: 'flex', alignItems: 'center', gap: '4px', cursor: 'pointer' 
+          }}
+        >
           <span style={{ fontSize: '13px', lineHeight: 1 }}>+</span> Add
         </button>
 
@@ -1877,6 +2097,22 @@ export default function DesktopTracker() {
                           {isRunning ? formatTime(secondsElapsed) : formatTime(t.duration || 0)}
                         </div>
                       </div>
+
+                      {/* Project & Task Memo Badges */}
+                      {(t.project?.name || t.description) && (
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '11px', marginTop: '4px' }}>
+                          {t.project?.name && (
+                            <span style={{ backgroundColor: '#1e293b', color: '#60a5fa', padding: '1px 6px', borderRadius: '4px', fontWeight: 500 }}>
+                              📁 {t.project.name}
+                            </span>
+                          )}
+                          {t.description && (
+                            <span style={{ color: '#d4d4d8', fontStyle: 'italic' }}>
+                              ✏️ {t.description}
+                            </span>
+                          )}
+                        </div>
+                      )}
                     </div>
                   );
                 })
@@ -1930,7 +2166,7 @@ export default function DesktopTracker() {
                 screenshots.map(s => {
                   const displayImage = screenshotImages[s.id] || s.imageUrl;
                   return (
-                  <div key={s.id} onClick={() => setFullScreenImage(displayImage)} style={{ cursor: 'pointer', position: 'relative', borderRadius: '6px', overflow: 'hidden', border: '1px solid #2a2a2a', backgroundColor: '#111', height: '110px' }}>
+                  <div key={s.id} onClick={() => setFullScreenImageObj({ id: s.id, url: displayImage })} style={{ cursor: 'pointer', position: 'relative', borderRadius: '6px', overflow: 'hidden', border: '1px solid #2a2a2a', backgroundColor: '#111', height: '110px' }}>
                     {displayImage ? (
                       <img
                         loading="lazy"
@@ -1947,6 +2183,22 @@ export default function DesktopTracker() {
                     ) : (
                       <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#444', fontSize: '11px' }}>No image</div>
                     )}
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleDeleteScreenshot(s.id);
+                      }}
+                      title="Delete screenshot (permanently removes image and frees storage)"
+                      style={{
+                        position: 'absolute', top: '5px', right: '5px',
+                        background: 'rgba(0,0,0,0.7)', border: '1px solid #444',
+                        color: '#f87171', borderRadius: '4px', padding: '3px 6px',
+                        fontSize: '11px', cursor: 'pointer', zIndex: 10,
+                        lineHeight: 1,
+                      }}
+                    >
+                      🗑️
+                    </button>
                     <div style={{ display: 'none', position: 'absolute', inset: 0, alignItems: 'center', justifyContent: 'center', color: '#737373', fontSize: '11px' }}>Image unavailable</div>
                     <div style={{ position: 'absolute', bottom: 0, left: 0, width: '100%', padding: '4px 8px', background: 'linear-gradient(transparent, rgba(0,0,0,0.85))', color: '#3b82f6', fontSize: '10px', display: 'flex', justifyContent: 'space-between', boxSizing: 'border-box' }}>
                       <span>{new Date(s.createdAt).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit', second:'2-digit'})}</span>
@@ -1961,12 +2213,251 @@ export default function DesktopTracker() {
         </div>
       </div>
       
-      {fullScreenImage && (
-        <div style={{ position: 'fixed', top: 0, left: 0, width: '100%', height: '100%', background: 'rgba(0,0,0,0.9)', zIndex: 9999, display: 'flex', justifyContent: 'center', alignItems: 'center', WebkitAppRegion: 'no-drag' } as any}>
-          <button onClick={() => setFullScreenImage(null)} style={{ position: 'absolute', top: '20px', right: '20px', background: 'none', border: 'none', color: '#fff', cursor: 'pointer', padding: '10px', WebkitAppRegion: 'no-drag' } as any}>
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
-          </button>
-          <img src={fullScreenImage} alt="Fullscreen" style={{ maxWidth: '90%', maxHeight: '90%', objectFit: 'contain' }} />
+      {/* FULLSCREEN IMAGE MODAL WITH DELETE BUTTON */}
+      {(fullScreenImage || fullScreenImageObj) && (
+        <div style={{ position: 'fixed', top: 0, left: 0, width: '100%', height: '100%', background: 'rgba(0,0,0,0.92)', zIndex: 9999, display: 'flex', justifyContent: 'center', alignItems: 'center', WebkitAppRegion: 'no-drag' } as any}>
+          <div style={{ position: 'absolute', top: '20px', right: '20px', display: 'flex', gap: '10px', alignItems: 'center' }}>
+            {fullScreenImageObj && (
+              <button
+                onClick={() => handleDeleteScreenshot(fullScreenImageObj.id)}
+                style={{
+                  background: '#7f1d1d', border: '1px solid #ef4444', color: '#fecaca',
+                  borderRadius: '6px', padding: '6px 12px', fontSize: '12px', fontWeight: 600,
+                  cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '6px'
+                }}
+              >
+                🗑️ Delete Screenshot
+              </button>
+            )}
+            <button
+              onClick={() => {
+                setFullScreenImage(null);
+                setFullScreenImageObj(null);
+              }}
+              style={{ background: 'none', border: 'none', color: '#fff', cursor: 'pointer', padding: '8px' }}
+            >
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+            </button>
+          </div>
+          <img
+            src={fullScreenImageObj?.url || fullScreenImage || ''}
+            alt="Fullscreen"
+            style={{ maxWidth: '90%', maxHeight: '88%', objectFit: 'contain', borderRadius: '4px' }}
+          />
+        </div>
+      )}
+
+      {/* IDLE RETURN MODAL (DISCARD VS KEEP AWAY TIME) */}
+      {showIdlePrompt && (
+        <div style={{
+          position: 'fixed', inset: 0, zIndex: 99999,
+          background: 'rgba(0,0,0,0.75)', backdropFilter: 'blur(4px)',
+          display: 'flex', alignItems: 'center', justifyContent: 'center',
+          WebkitAppRegion: 'no-drag'
+        } as any}>
+          <div style={{
+            background: '#171717', border: '1px solid #262626', borderRadius: '14px',
+            padding: '24px', maxWidth: '440px', width: '90%', boxShadow: '0 20px 40px rgba(0,0,0,0.5)',
+            display: 'flex', flexDirection: 'column', gap: '16px'
+          }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+              <div style={{ fontSize: '28px' }}>⏱️</div>
+              <div>
+                <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 700, color: '#f8fafc' }}>
+                  You were away for {formatMinSec(idleAwaySeconds)}
+                </h3>
+                <p style={{ margin: '4px 0 0', fontSize: '12px', color: '#94a3b8' }}>
+                  Inactivity was detected while tracking. What would you like to do with this idle time?
+                </p>
+              </div>
+            </div>
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+              <button
+                onClick={handleDiscardIdleAndResume}
+                style={{
+                  display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+                  padding: '10px 14px', background: '#1e293b', border: '1px solid #3b82f6',
+                  borderRadius: '8px', color: '#f8fafc', cursor: 'pointer', textAlign: 'left'
+                }}
+              >
+                <div>
+                  <div style={{ fontWeight: 600, fontSize: '13px', color: '#60a5fa' }}>
+                    🗑️ Discard Away Time & Resume
+                  </div>
+                  <div style={{ fontSize: '11px', color: '#94a3b8' }}>
+                    Recommended: do not bill break time. Continue tracking from now.
+                  </div>
+                </div>
+                <span style={{ fontSize: '12px', color: '#60a5fa' }}>→</span>
+              </button>
+
+              <button
+                onClick={handleKeepIdleAndResume}
+                style={{
+                  display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+                  padding: '10px 14px', background: '#18181b', border: '1px solid #27272a',
+                  borderRadius: '8px', color: '#f8fafc', cursor: 'pointer', textAlign: 'left'
+                }}
+              >
+                <div>
+                  <div style={{ fontWeight: 600, fontSize: '13px', color: '#e4e4e7' }}>
+                    ✅ Keep Away Time & Resume
+                  </div>
+                  <div style={{ fontSize: '11px', color: '#71717a' }}>
+                    Count this time (e.g. offline meeting, call, or reading).
+                  </div>
+                </div>
+                <span style={{ fontSize: '12px', color: '#a1a1aa' }}>→</span>
+              </button>
+
+              <button
+                onClick={handleDiscardAndStop}
+                style={{
+                  display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+                  padding: '8px 14px', background: 'transparent', border: '1px solid #ef444433',
+                  borderRadius: '8px', color: '#f87171', cursor: 'pointer', textAlign: 'left'
+                }}
+              >
+                <div style={{ fontSize: '12px', fontWeight: 500 }}>
+                  ⏹️ Discard Away Time & Stop Tracking
+                </div>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* MANUAL TIME MODAL ("+ Add") */}
+      {showManualModal && (
+        <div style={{
+          position: 'fixed', inset: 0, zIndex: 99999,
+          background: 'rgba(0,0,0,0.75)', backdropFilter: 'blur(4px)',
+          display: 'flex', alignItems: 'center', justifyContent: 'center',
+          WebkitAppRegion: 'no-drag'
+        } as any}>
+          <form
+            onSubmit={handleManualTimeSubmit}
+            style={{
+              background: '#171717', border: '1px solid #262626', borderRadius: '14px',
+              padding: '24px', maxWidth: '420px', width: '90%', boxShadow: '0 20px 40px rgba(0,0,0,0.5)',
+              display: 'flex', flexDirection: 'column', gap: '14px'
+            }}
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 700, color: '#f8fafc' }}>
+                ➕ Add Manual Time Entry
+              </h3>
+              <button
+                type="button"
+                onClick={() => setShowManualModal(false)}
+                style={{ background: 'none', border: 'none', color: '#737373', cursor: 'pointer', fontSize: '18px' }}
+              >
+                ✕
+              </button>
+            </div>
+
+            {manualError && (
+              <div style={{ padding: '8px 12px', background: '#451a03', border: '1px solid #b45309', borderRadius: '6px', color: '#fbbf24', fontSize: '12px' }}>
+                {manualError}
+              </div>
+            )}
+
+            <div>
+              <label style={{ display: 'block', fontSize: '11px', color: '#a1a1aa', marginBottom: '4px' }}>Project</label>
+              <select
+                value={manualForm.projectId}
+                onChange={(e) => setManualForm({ ...manualForm, projectId: e.target.value })}
+                style={{
+                  width: '100%', backgroundColor: '#262626', color: '#fff', border: '1px solid #333',
+                  borderRadius: '6px', padding: '8px 10px', fontSize: '13px', outline: 'none'
+                }}
+              >
+                <option value="">📁 No Project</option>
+                {projects.map((p) => (
+                  <option key={p.id} value={p.id}>📁 {p.name}</option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label style={{ display: 'block', fontSize: '11px', color: '#a1a1aa', marginBottom: '4px' }}>Date</label>
+              <input
+                type="date"
+                value={manualForm.date}
+                onChange={(e) => setManualForm({ ...manualForm, date: e.target.value })}
+                style={{
+                  width: '100%', backgroundColor: '#262626', color: '#fff', border: '1px solid #333',
+                  borderRadius: '6px', padding: '8px 10px', fontSize: '13px', outline: 'none'
+                }}
+              />
+            </div>
+
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+              <div>
+                <label style={{ display: 'block', fontSize: '11px', color: '#a1a1aa', marginBottom: '4px' }}>Start Time</label>
+                <input
+                  type="time"
+                  value={manualForm.startTime}
+                  onChange={(e) => setManualForm({ ...manualForm, startTime: e.target.value })}
+                  style={{
+                    width: '100%', backgroundColor: '#262626', color: '#fff', border: '1px solid #333',
+                    borderRadius: '6px', padding: '8px 10px', fontSize: '13px', outline: 'none'
+                  }}
+                />
+              </div>
+              <div>
+                <label style={{ display: 'block', fontSize: '11px', color: '#a1a1aa', marginBottom: '4px' }}>End Time</label>
+                <input
+                  type="time"
+                  value={manualForm.endTime}
+                  onChange={(e) => setManualForm({ ...manualForm, endTime: e.target.value })}
+                  style={{
+                    width: '100%', backgroundColor: '#262626', color: '#fff', border: '1px solid #333',
+                    borderRadius: '6px', padding: '8px 10px', fontSize: '13px', outline: 'none'
+                  }}
+                />
+              </div>
+            </div>
+
+            <div>
+              <label style={{ display: 'block', fontSize: '11px', color: '#a1a1aa', marginBottom: '4px' }}>Task / Reason</label>
+              <input
+                type="text"
+                placeholder="e.g. Offline client call, Architecture planning"
+                value={manualForm.description}
+                onChange={(e) => setManualForm({ ...manualForm, description: e.target.value })}
+                style={{
+                  width: '100%', backgroundColor: '#262626', color: '#fff', border: '1px solid #333',
+                  borderRadius: '6px', padding: '8px 10px', fontSize: '13px', outline: 'none'
+                }}
+              />
+            </div>
+
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', marginTop: '6px' }}>
+              <button
+                type="button"
+                onClick={() => setShowManualModal(false)}
+                style={{
+                  background: '#262626', border: 'none', color: '#a3a3a3',
+                  borderRadius: '6px', padding: '8px 14px', fontSize: '12px', cursor: 'pointer'
+                }}
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={manualSubmitting}
+                style={{
+                  background: '#2563eb', border: 'none', color: '#fff', fontWeight: 600,
+                  borderRadius: '6px', padding: '8px 16px', fontSize: '12px',
+                  cursor: manualSubmitting ? 'not-allowed' : 'pointer', opacity: manualSubmitting ? 0.7 : 1
+                }}
+              >
+                {manualSubmitting ? 'Saving...' : 'Save Time Entry'}
+              </button>
+            </div>
+          </form>
         </div>
       )}
     </div>
