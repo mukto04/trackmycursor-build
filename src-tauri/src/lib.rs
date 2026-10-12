@@ -304,13 +304,29 @@ mod commands {
             .show();
         Ok(true)
     }
+
+    #[tauri::command]
+    pub fn open_browser(url: String) -> Result<bool, String> {
+        #[cfg(target_os = "windows")]
+        {
+            let _ = std::process::Command::new("cmd")
+                .args(["/C", "start", "", &url])
+                .spawn();
+        }
+        #[cfg(not(target_os = "windows"))]
+        {
+            let _ = std::process::Command::new("open")
+                .arg(&url)
+                .spawn();
+        }
+        Ok(true)
+    }
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_notification::init())
-        .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(TrackerState::default())
         .setup(|app| {
             if cfg!(debug_assertions) {
@@ -328,6 +344,7 @@ pub fn run() {
             commands::start_tracking,
             commands::stop_tracking,
             commands::show_notification,
+            commands::open_browser,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
