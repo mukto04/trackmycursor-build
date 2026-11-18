@@ -42,7 +42,7 @@ export default function PremiumLanding() {
       {/* ---------------- NAVIGATION HEADER ---------------- */}
       <header className={styles.header}>
         <Link href="/">
-          <Image src="/logo.png" alt="SigmaTracker" width={175} height={40} priority />
+          <Image src="/logo.png" alt="NextHRMS" width={188} height={40} priority style={{ objectFit: 'contain', width: 'auto', height: '40px' }} />
         </Link>
         <nav className={styles.nav}>
           <a href="#features">Features</a>
@@ -381,7 +381,7 @@ export default function PremiumLanding() {
       <footer className={styles.footer}>
         <div className={styles.footerContent}>
           <div>
-            <Image src="/logo.png" alt="SigmaTracker" width={160} height={36} style={{ filter: 'brightness(0) invert(1)' }} />
+            <Image src="/logo.png" alt="NextHRMS" width={170} height={36} style={{ filter: 'brightness(0) invert(1)', objectFit: 'contain', width: 'auto', height: '36px' }} />
             <p style={{ margin: '0.75rem 0 0', color: '#64748b', fontSize: '0.85rem' }}>
               The modern, privacy-first productivity operating system for remote teams.
             </p>
