@@ -46,6 +46,15 @@ export async function requireTrackerUser(bodyUserId?: string, req?: Request) {
     return { error: NextResponse.json({ error: 'Tracker access is only available for employee accounts' }, { status: 403 }) };
   }
 
+  if (await isUserDisabled(user.id)) {
+    return {
+      error: NextResponse.json(
+        { error: 'Your tracker account has been disabled by your company administrator.', isDisabled: true },
+        { status: 403 }
+      ),
+    };
+  }
+
   const access = await checkCompanyAccess(user.companyId);
   if (access.isFrozen) {
     const msg = access.reason === 'trial_expired'
@@ -108,8 +117,14 @@ export function getScreenshotKeyFromImageUrl(imageUrl: string) {
 export const GLOBAL_RETENTION_SETTING_KEY = 'global_retention_days';
 
 export interface UserTrackerOverride {
+  disabled?: boolean;
   captureIntervalMinutes?: number | null;
   idleTimeoutMinutes?: number | null;
+}
+
+export async function isUserDisabled(userId: string): Promise<boolean> {
+  const pref = await getUserTrackerOverride(userId);
+  return pref.disabled === true;
 }
 
 export async function getCompanyCaptureInterval(companyId?: string | null): Promise<number> {
@@ -136,6 +151,7 @@ export async function getUserTrackerOverride(userId: string): Promise<UserTracke
     if (setting?.value) {
       const parsed = JSON.parse(setting.value) as UserTrackerOverride;
       return {
+        disabled: parsed.disabled === true,
         captureIntervalMinutes:
           typeof parsed.captureIntervalMinutes === 'number' && parsed.captureIntervalMinutes >= 1 && parsed.captureIntervalMinutes <= 60
             ? parsed.captureIntervalMinutes
@@ -147,7 +163,7 @@ export async function getUserTrackerOverride(userId: string): Promise<UserTracke
       };
     }
   } catch {}
-  return { captureIntervalMinutes: null, idleTimeoutMinutes: null };
+  return { disabled: false, captureIntervalMinutes: null, idleTimeoutMinutes: null };
 }
 
 export async function getEffectiveUserTrackerSettings(

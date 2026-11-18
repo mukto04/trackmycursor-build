@@ -45,6 +45,7 @@ export default async function EmployeesPage() {
       name: user.name,
       email: user.email,
       role: user.role,
+      disabled: pref?.disabled === true,
       screenshotsEnabled: user.screenshotsEnabled !== false,
       customCaptureInterval:
         typeof pref?.captureIntervalMinutes === 'number' ? pref.captureIntervalMinutes : null,

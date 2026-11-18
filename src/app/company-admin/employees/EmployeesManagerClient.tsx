@@ -12,6 +12,7 @@ export interface EmployeeRowItem {
   name: string | null;
   email: string;
   role: string;
+  disabled: boolean;
   screenshotsEnabled: boolean;
   customCaptureInterval: number | null;
   customIdleTimeout: number | null;
@@ -37,7 +38,7 @@ export default function EmployeesManagerClient({
 }: EmployeesManagerProps) {
   const router = useRouter();
   const [employees, setEmployees] = useState<EmployeeRowItem[]>(initialEmployees);
-  const [filterTab, setFilterTab] = useState<'all' | 'on' | 'off' | 'custom'>('all');
+  const [filterTab, setFilterTab] = useState<'all' | 'active' | 'disabled' | 'custom'>('all');
   const [search, setSearch] = useState('');
   const [refreshing, setRefreshing] = useState(false);
 
@@ -59,19 +60,19 @@ export default function EmployeesManagerClient({
   const [togglingId, setTogglingId] = useState<string | null>(null);
 
   const counts = useMemo(() => {
-    const on = employees.filter((e) => e.screenshotsEnabled).length;
-    const off = employees.length - on;
+    const active = employees.filter((e) => !e.disabled).length;
+    const disabled = employees.length - active;
     const custom = employees.filter(
       (e) => e.customCaptureInterval !== null || e.customIdleTimeout !== null
     ).length;
-    return { all: employees.length, on, off, custom };
+    return { all: employees.length, active, disabled, custom };
   }, [employees]);
 
   const visibleEmployees = useMemo(() => {
     const q = search.trim().toLowerCase();
     return employees.filter((emp) => {
-      if (filterTab === 'on' && !emp.screenshotsEnabled) return false;
-      if (filterTab === 'off' && emp.screenshotsEnabled) return false;
+      if (filterTab === 'active' && emp.disabled) return false;
+      if (filterTab === 'disabled' && !emp.disabled) return false;
       if (filterTab === 'custom' && emp.customCaptureInterval === null && emp.customIdleTimeout === null) {
         return false;
       }
@@ -144,8 +145,8 @@ export default function EmployeesManagerClient({
     }
   };
 
-  const handleQuickToggleScreenshots = async (emp: EmployeeRowItem) => {
-    const nextEnabled = !emp.screenshotsEnabled;
+  const handleToggleEmployeeAccess = async (emp: EmployeeRowItem) => {
+    const nextDisabled = !emp.disabled;
     setTogglingId(emp.id);
     try {
       const res = await fetch('/api/company-admin/employees/tracker-settings', {
@@ -153,16 +154,14 @@ export default function EmployeesManagerClient({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           userId: emp.id,
-          screenshotsEnabled: nextEnabled,
-          captureIntervalMinutes: emp.customCaptureInterval,
-          idleTimeoutMinutes: emp.customIdleTimeout,
+          disabled: nextDisabled,
         }),
       });
       const data = await res.json();
       if (res.ok && data.success) {
         setEmployees((prev) =>
           prev.map((item) =>
-            item.id === emp.id ? { ...item, screenshotsEnabled: nextEnabled } : item
+            item.id === emp.id ? { ...item, disabled: nextDisabled } : item
           )
         );
         router.refresh();
@@ -188,7 +187,7 @@ export default function EmployeesManagerClient({
     });
   };
 
-  const seatPct = paidSeats > 0 ? Math.min(100, Math.round((employees.length / paidSeats) * 100)) : 0;
+  const seatPct = paidSeats > 0 ? Math.min(100, Math.round((counts.active / paidSeats) * 100)) : 0;
   const formatIdleLabel = (mins: number) => (mins === 0 ? 'Disabled' : `${mins} min${mins === 1 ? '' : 's'}`);
 
   return (
@@ -319,8 +318,8 @@ export default function EmployeesManagerClient({
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginTop: '0.2rem', flexWrap: 'wrap' }}>
               <span style={{ fontSize: '0.8rem', color: '#64748b' }}>
-                <strong style={{ color: '#0f172a' }}>{employees.length}</strong> of{' '}
-                <strong style={{ color: '#0f172a' }}>{paidSeats}</strong> seats active
+                <strong style={{ color: '#0f172a' }}>{counts.active}</strong> active of{' '}
+                <strong style={{ color: '#0f172a' }}>{paidSeats}</strong> seats
               </span>
               <div style={{ width: '110px', height: '6px', backgroundColor: '#e2e8f0', borderRadius: '999px', overflow: 'hidden' }}>
                 <div
@@ -400,8 +399,8 @@ export default function EmployeesManagerClient({
         >
           {[
             { id: 'all' as const, label: `All Employees (${counts.all})` },
-            { id: 'on' as const, label: `● Screenshots ON (${counts.on})` },
-            { id: 'off' as const, label: `Screenshots OFF (${counts.off})` },
+            { id: 'active' as const, label: `● Active / Allowed (${counts.active})` },
+            { id: 'disabled' as const, label: `Disabled (${counts.disabled})` },
             { id: 'custom' as const, label: `Custom Rules (${counts.custom})` },
           ].map((tab) => {
             const active = filterTab === tab.id;
@@ -461,7 +460,7 @@ export default function EmployeesManagerClient({
           <thead>
             <tr style={{ backgroundColor: '#f8fafc', borderBottom: '1px solid #e2e8f0' }}>
               <th style={thStyle}>Employee</th>
-              <th style={thStyle}>Tracker / Screenshots</th>
+              <th style={thStyle}>Tracker Status</th>
               <th style={thStyle}>Capture Interval</th>
               <th style={thStyle}>Idle Timeout</th>
               <th style={thStyle}>Joined</th>
@@ -506,30 +505,46 @@ export default function EmployeesManagerClient({
                   </td>
 
                   <td style={tdStyle}>
-                    <span
-                      style={{
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: '0.4rem',
-                        padding: '0.28rem 0.72rem',
-                        borderRadius: '999px',
-                        fontSize: '0.76rem',
-                        fontWeight: 700,
-                        backgroundColor: emp.screenshotsEnabled ? '#ecfdf5' : '#f1f5f9',
-                        color: emp.screenshotsEnabled ? '#059669' : '#64748b',
-                        border: `1px solid ${emp.screenshotsEnabled ? '#a7f3d0' : '#cbd5e1'}`,
-                      }}
-                    >
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexWrap: 'wrap' }}>
                       <span
                         style={{
-                          width: '6px',
-                          height: '6px',
-                          borderRadius: '50%',
-                          backgroundColor: emp.screenshotsEnabled ? '#10b981' : '#94a3b8',
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '0.4rem',
+                          padding: '0.28rem 0.72rem',
+                          borderRadius: '999px',
+                          fontSize: '0.76rem',
+                          fontWeight: 700,
+                          backgroundColor: !emp.disabled ? '#ecfdf5' : '#f1f5f9',
+                          color: !emp.disabled ? '#059669' : '#64748b',
+                          border: `1px solid ${!emp.disabled ? '#a7f3d0' : '#cbd5e1'}`,
                         }}
-                      />
-                      {emp.screenshotsEnabled ? 'Screenshots ON' : 'Screenshots OFF'}
-                    </span>
+                      >
+                        <span
+                          style={{
+                            width: '6px',
+                            height: '6px',
+                            borderRadius: '50%',
+                            backgroundColor: !emp.disabled ? '#10b981' : '#94a3b8',
+                          }}
+                        />
+                        {!emp.disabled ? 'Active / Allowed' : 'Disabled'}
+                      </span>
+                      {!emp.disabled && !emp.screenshotsEnabled && (
+                        <span
+                          style={{
+                            fontSize: '0.68rem',
+                            fontWeight: 600,
+                            padding: '0.16rem 0.5rem',
+                            borderRadius: '999px',
+                            backgroundColor: '#fef3c7',
+                            color: '#b45309',
+                          }}
+                        >
+                          No Screenshots
+                        </span>
+                      )}
+                    </div>
                   </td>
 
                   <td style={tdStyle}>
@@ -568,20 +583,20 @@ export default function EmployeesManagerClient({
                       <button
                         type="button"
                         disabled={togglingId === emp.id}
-                        onClick={() => handleQuickToggleScreenshots(emp)}
+                        onClick={() => handleToggleEmployeeAccess(emp)}
                         style={{
-                          padding: '0.38rem 0.78rem',
+                          padding: '0.38rem 0.82rem',
                           borderRadius: '8px',
-                          border: emp.screenshotsEnabled ? '1px solid #cbd5e1' : 'none',
-                          backgroundColor: emp.screenshotsEnabled ? '#ffffff' : '#10b981',
-                          color: emp.screenshotsEnabled ? '#334155' : '#ffffff',
+                          border: !emp.disabled ? '1px solid #cbd5e1' : 'none',
+                          backgroundColor: !emp.disabled ? '#ffffff' : '#10b981',
+                          color: !emp.disabled ? '#334155' : '#ffffff',
                           fontSize: '0.78rem',
                           fontWeight: 700,
                           cursor: togglingId === emp.id ? 'wait' : 'pointer',
                         }}
-                        title={emp.screenshotsEnabled ? 'Disable screenshots for this employee' : 'Enable screenshots for this employee'}
+                        title={!emp.disabled ? 'Disable this employee account and stop tracking' : 'Enable this employee account'}
                       >
-                        {emp.screenshotsEnabled ? 'Disable' : 'Enable'}
+                        {togglingId === emp.id ? '...' : !emp.disabled ? 'Disable' : 'Enable'}
                       </button>
 
                       <button

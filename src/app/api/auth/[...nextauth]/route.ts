@@ -4,6 +4,7 @@ import { createSessionToken, verifySessionToken, SESSION_COOKIE } from '@/lib/au
 import bcrypt from 'bcryptjs';
 import { checkRateLimit, getClientIp } from '@/lib/rate-limit';
 import { shouldUseSecureCookies } from '@/lib/request-security';
+import { isUserDisabled } from '@/lib/tracker-api';
 
 
 // POST /api/auth/login - Login
@@ -45,6 +46,13 @@ export async function POST(req: NextRequest) {
 
     if (!isValid) {
       return NextResponse.json({ error: 'Invalid email or password' }, { status: 401 });
+    }
+
+    if (user.role === 'EMPLOYEE' && (await isUserDisabled(user.id))) {
+      return NextResponse.json(
+        { error: 'Your account has been disabled by your company administrator.' },
+        { status: 403 }
+      );
     }
 
     const token = await createSessionToken({
