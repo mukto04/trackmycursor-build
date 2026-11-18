@@ -10,7 +10,7 @@ export default function LoginPage() {
         <div className={styles.header}>
           <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '1.5rem' }}>
             <Link href="/" aria-label="Go to SigmaTracker home" style={{ display: 'inline-flex' }}>
-              <img src="/logo.png" alt="SigmaTracker Logo" style={{ height: '48px', objectFit: 'contain', cursor: 'pointer' }} />
+              <img src="/images/logo.png" alt="SigmaTracker Logo" style={{ height: '48px', objectFit: 'contain', cursor: 'pointer' }} />
             </Link>
           </div>
           <h1 className={styles.title}>Welcome back</h1>

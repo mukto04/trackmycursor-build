@@ -42,7 +42,7 @@ export default function PremiumLanding() {
       {/* ---------------- NAVIGATION HEADER ---------------- */}
       <header className={styles.header}>
         <Link href="/">
-          <Image src="/logo.png" alt="SigmaTracker" width={162} height={40} priority style={{ objectFit: 'contain', width: 'auto', height: '40px' }} />
+          <Image src="/images/logo.png" alt="SigmaTracker" width={162} height={40} priority style={{ objectFit: 'contain', width: 'auto', height: '40px' }} />
         </Link>
         <nav className={styles.nav}>
           <a href="#features">Features</a>
@@ -319,7 +319,7 @@ export default function PremiumLanding() {
           </div>
 
           <div className={styles.desktopCard}>
-            <Image src="/app-icon.png" alt="SigmaTracker Icon" width={72} height={72} />
+            <Image src="/images/app-icon.png" alt="SigmaTracker Icon" width={72} height={72} />
             <div className={styles.desktopCardInfo}>
               <b>SigmaTracker Desktop</b>
               <span>Compatible with Windows 10 & 11 (64-bit)</span>
@@ -381,7 +381,7 @@ export default function PremiumLanding() {
       <footer className={styles.footer}>
         <div className={styles.footerContent}>
           <div>
-            <Image src="/logo.png" alt="SigmaTracker" width={145} height={36} style={{ filter: 'brightness(0) invert(1)', objectFit: 'contain', width: 'auto', height: '36px' }} />
+            <Image src="/images/logo.png" alt="SigmaTracker" width={145} height={36} style={{ filter: 'brightness(0) invert(1)', objectFit: 'contain', width: 'auto', height: '36px' }} />
             <p style={{ margin: '0.75rem 0 0', color: '#64748b', fontSize: '0.85rem' }}>
               The modern, privacy-first productivity operating system for remote teams.
             </p>

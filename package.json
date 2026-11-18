@@ -45,14 +45,14 @@
     "productName": "SigmaTracker",
     "win": {
       "target": "nsis",
-      "icon": "public/app-icon.png"
+      "icon": "public/images/app-icon.png"
     },
     "mac": {
       "target": [
         "dmg",
         "zip"
       ],
-      "icon": "public/app-icon.png",
+      "icon": "public/images/app-icon.png",
       "category": "public.app-category.business"
     },
     "linux": {
@@ -60,7 +60,7 @@
         "AppImage",
         "deb"
       ],
-      "icon": "public/app-icon.png",
+      "icon": "public/images/app-icon.png",
       "category": "Office"
     },
     "compression": "maximum",
@@ -78,8 +78,8 @@
       "main.js",
       "preload.js",
       "package.json",
-      "public/logo.png",
-      "public/app-icon.png",
+      "public/images/logo.png",
+      "public/images/app-icon.png",
       "node_modules/uiohook-napi/**/*",
       "node_modules/node-gyp-build/**/*",
       "!node_modules/@next{,/**/*}",
