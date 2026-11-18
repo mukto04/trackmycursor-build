@@ -1,6 +1,6 @@
 import { cache } from 'react';
 import { redirect } from 'next/navigation';
-import { getSession } from '@/lib/auth';
+import { getCompanyAdminSession } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 
 export type AdminCompanyContext = {
@@ -11,7 +11,7 @@ export type AdminCompanyContext = {
 };
 
 export const requireAdminCompany = cache(async (callbackUrl: string): Promise<AdminCompanyContext> => {
-  const session = await getSession();
+  const session = await getCompanyAdminSession();
   if (!session?.user?.id) redirect(`/login?callbackUrl=${encodeURIComponent(callbackUrl)}`);
 
   const user = await prisma.user.findUnique({

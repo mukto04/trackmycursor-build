@@ -56,3 +56,33 @@ export async function getSession(): Promise<Session | null> {
   if (!user) return null;
   return { user };
 }
+
+/**
+ * Resolves the active session for /company-admin routes.
+ * If a verified SUPERADMIN has an active support-access cookie (`sigma-impersonator`),
+ * returns the target company admin session without disturbing the Superadmin's own session in other tabs.
+ */
+export async function getCompanyAdminSession(): Promise<Session | null> {
+  const cookieStore = await cookies();
+  const baseToken = cookieStore.get(SESSION_COOKIE)?.value;
+  if (!baseToken) return null;
+  const baseUser = await verifySessionToken(baseToken);
+  if (!baseUser) return null;
+
+  if (baseUser.role === 'SUPERADMIN') {
+    const supportToken = cookieStore.get(IMPERSONATOR_COOKIE)?.value;
+    if (supportToken) {
+      const targetUser = await verifySessionToken(supportToken);
+      if (targetUser && targetUser.id) {
+        return {
+          user: {
+            ...targetUser,
+            impersonatedBy: targetUser.impersonatedBy || baseUser.email,
+          },
+        };
+      }
+    }
+  }
+
+  return { user: baseUser };
+}

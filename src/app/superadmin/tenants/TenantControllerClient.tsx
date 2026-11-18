@@ -45,28 +45,6 @@ export default function TenantControllerClient({
 
   // Confirmations
   const [deleteTarget, setDeleteTarget] = useState<TenantRow | null>(null);
-  const [accessingId, setAccessingId] = useState<string | null>(null);
-
-  const handleAccessCompany = async (tenant: TenantRow) => {
-    setAccessingId(tenant.id);
-    try {
-      const res = await fetch('/api/superadmin/impersonate', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ companyId: tenant.id }),
-      });
-      const data = await res.json();
-      if (res.ok && data.redirectTo) {
-        window.location.href = data.redirectTo;
-        return;
-      }
-      alert(data.error || `Unable to access ${tenant.name}.`);
-    } catch {
-      alert('Network error while opening workspace.');
-    } finally {
-      setAccessingId(null);
-    }
-  };
 
   const liveCompanies = useMemo(
     () => companies.filter((c) => c.subscriptionStatus !== 'Deleted'),
@@ -413,11 +391,11 @@ export default function TenantControllerClient({
                         </button>
                       ) : (
                         <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
-                          <button
-                            type="button"
-                            disabled={isPending || accessingId === company.id}
-                            onClick={() => handleAccessCompany(company)}
-                            title={`Open ${company.name} admin dashboard`}
+                          <a
+                            href={`/api/superadmin/impersonate?companyId=${encodeURIComponent(company.id)}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            title={`Open ${company.name} admin dashboard in a new tab`}
                             style={{
                               padding: '0.4rem 0.78rem',
                               borderRadius: '8px',
@@ -426,11 +404,14 @@ export default function TenantControllerClient({
                               color: '#60a5fa',
                               fontSize: '0.78rem',
                               fontWeight: 700,
-                              cursor: accessingId === company.id ? 'wait' : 'pointer',
+                              textDecoration: 'none',
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: '0.3rem',
                             }}
                           >
-                            {accessingId === company.id ? 'Opening...' : '🔑 Access'}
-                          </button>
+                            🔑 Access ↗
+                          </a>
                           <button
                             type="button"
                             disabled={isPending}

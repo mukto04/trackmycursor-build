@@ -1,12 +1,12 @@
 'use server';
 
 import { prisma } from '@/lib/prisma';
-import { getSession } from '@/lib/auth';
+import { getCompanyAdminSession } from '@/lib/auth';
 import { revalidatePath } from 'next/cache';
 import { sendWelcomeEmail, sendPasswordResetEmail } from '@/lib/email';
 
 async function getAdminContext() {
-  const session = await getSession();
+  const session = await getCompanyAdminSession();
   if (!session?.user?.id) return null;
 
   const user = await prisma.user.findUnique({
