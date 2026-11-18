@@ -3,6 +3,8 @@ import Link from 'next/link';
 import { prisma } from '@/lib/prisma';
 import { ScreenshotGrid } from '@/components/ScreenshotGrid';
 import { clampDateRange, requireAdminCompany } from '@/lib/company-admin';
+import { getGlobalRetentionDays } from '@/lib/tracker-api';
+import { RangeQuickNav } from '../../RangeQuickNav';
 
 export const dynamic = 'force-dynamic';
 
@@ -11,6 +13,16 @@ function getLocalDateStr(date: Date = new Date()) {
   const m = String(date.getMonth() + 1).padStart(2, '0');
   const d = String(date.getDate()).padStart(2, '0');
   return `${y}-${m}-${d}`;
+}
+
+function formatDateReadable(iso: string) {
+  const parts = iso.split('-').map(Number);
+  if (parts.length !== 3) return iso;
+  return new Date(parts[0], parts[1] - 1, parts[2]).toLocaleDateString('en-US', {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+  });
 }
 
 function parseRange(fromStr: string, toStr: string) {
@@ -34,7 +46,10 @@ export default async function EmployeeScreenshotsPage({
   const fromStr = query.from || todayStr;
   const toStr = query.to || todayStr;
   const { fromDate, toDate } = parseRange(fromStr, toStr);
-  const company = await requireAdminCompany(`/company-admin/reports/${userId}/screenshots`);
+  const [company, retentionDays] = await Promise.all([
+    requireAdminCompany(`/company-admin/reports/${userId}/screenshots`),
+    getGlobalRetentionDays(),
+  ]);
 
   const user = await prisma.user.findFirst({
     where: { id: userId, companyId: company.companyId },
@@ -43,9 +58,11 @@ export default async function EmployeeScreenshotsPage({
 
   if (!user) {
     return (
-      <div style={{ padding: '2rem', textAlign: 'center' }}>
-        <p>Employee not found.</p>
-        <Link href="/company-admin/reports">Back to Reports</Link>
+      <div style={{ backgroundColor: '#ffffff', borderRadius: '14px', border: '1px solid #e2e8f0', padding: '3rem', textAlign: 'center' }}>
+        <p style={{ color: '#64748b', marginBottom: '1rem' }}>Employee not found.</p>
+        <Link href="/company-admin/reports" style={{ color: '#4f46e5', fontWeight: 700, textDecoration: 'none' }}>
+          ← Back to Reports
+        </Link>
       </div>
     );
   }
@@ -66,28 +83,150 @@ export default async function EmployeeScreenshotsPage({
     return screenshot;
   });
 
+  const rangeLabel =
+    fromStr === toStr
+      ? formatDateReadable(fromStr)
+      : `${formatDateReadable(fromStr)} — ${formatDateReadable(toStr)}`;
+
   return (
-    <div>
-      <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'center', marginBottom: '1.5rem' }}>
-        <Link href={`/company-admin/reports?from=${fromStr}&to=${toStr}`} style={{ color: '#64748b', fontWeight: 700, textDecoration: 'none' }}>
-          Reports Overview
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+      {/* BREADCRUMB */}
+      <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', fontSize: '0.82rem', flexWrap: 'wrap' }}>
+        <Link href={`/company-admin/reports?from=${fromStr}&to=${toStr}`} style={{ color: '#64748b', fontWeight: 600, textDecoration: 'none' }}>
+          ← Reports Overview
         </Link>
         <span style={{ color: '#cbd5e1' }}>/</span>
-        <Link href={`/company-admin/reports/${user.id}?from=${fromStr}&to=${toStr}`} style={{ color: '#2563eb', fontWeight: 700, textDecoration: 'none' }}>
+        <Link href={`/company-admin/reports/${user.id}?from=${fromStr}&to=${toStr}`} style={{ color: '#4f46e5', fontWeight: 600, textDecoration: 'none' }}>
           {user.name || user.email} Details
         </Link>
+        <span style={{ color: '#cbd5e1' }}>/</span>
+        <span style={{ color: '#0f172a', fontWeight: 700 }}>Screenshots</span>
       </div>
 
-      <div style={{ background: 'white', borderRadius: '12px', border: '1px solid #e2e8f0', padding: '1.5rem', marginBottom: '1.5rem' }}>
-        <h1 style={{ fontSize: '1.35rem', fontWeight: 800, color: '#0f172a', margin: 0 }}>
-          {user.name || user.email} Screenshots
-        </h1>
-        <p style={{ color: '#64748b', margin: '0.35rem 0 0' }}>
-          Showing up to 120 screenshots from <strong>{fromStr}</strong> to <strong>{toStr}</strong>
-        </p>
+      {/* GALLERY HEADER CARD */}
+      <div
+        style={{
+          backgroundColor: '#ffffff',
+          borderRadius: '16px',
+          border: '1px solid #e2e8f0',
+          padding: '1.35rem 1.5rem',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          flexWrap: 'wrap',
+          gap: '1rem',
+          boxShadow: '0 1px 2px rgba(15, 23, 42, 0.04)',
+        }}
+      >
+        <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
+          <div
+            style={{
+              width: '48px',
+              height: '48px',
+              borderRadius: '14px',
+              backgroundColor: '#f5f3ff',
+              color: '#7c3aed',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              flexShrink: 0,
+            }}
+          >
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
+              <circle cx="12" cy="13" r="4" />
+            </svg>
+          </div>
+          <div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', flexWrap: 'wrap' }}>
+              <h1 style={{ fontSize: '1.3rem', fontWeight: 800, color: '#0f172a', margin: 0, letterSpacing: '-0.02em' }}>
+                {user.name || user.email} — Screenshots
+              </h1>
+              <span
+                style={{
+                  fontSize: '0.74rem',
+                  fontWeight: 700,
+                  padding: '0.18rem 0.65rem',
+                  borderRadius: '999px',
+                  backgroundColor: normalizedScreenshots.length > 0 ? '#ecfdf5' : '#f1f5f9',
+                  color: normalizedScreenshots.length > 0 ? '#059669' : '#64748b',
+                }}
+              >
+                {normalizedScreenshots.length} captured
+              </span>
+            </div>
+            <p style={{ color: '#64748b', margin: '0.25rem 0 0', fontSize: '0.82rem' }}>
+              {rangeLabel} • Retained for up to {retentionDays} days
+            </p>
+          </div>
+        </div>
+
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.7rem', flexWrap: 'wrap' }}>
+          <RangeQuickNav basePath={`/company-admin/reports/${user.id}/screenshots`} fromStr={fromStr} toStr={toStr} />
+          <Link
+            href={`/company-admin/reports/${user.id}?from=${fromStr}&to=${toStr}`}
+            style={{
+              padding: '0.48rem 0.9rem',
+              borderRadius: '10px',
+              border: '1px solid #e2e8f0',
+              backgroundColor: '#ffffff',
+              color: '#334155',
+              fontSize: '0.8rem',
+              fontWeight: 600,
+              textDecoration: 'none',
+            }}
+          >
+            ← View Report
+          </Link>
+        </div>
       </div>
 
-      <ScreenshotGrid screenshots={normalizedScreenshots} />
+      {/* GALLERY CONTENT */}
+      {normalizedScreenshots.length === 0 ? (
+        <div
+          style={{
+            backgroundColor: '#ffffff',
+            borderRadius: '16px',
+            border: '1px solid #e2e8f0',
+            padding: '4rem 1.5rem',
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            justifyContent: 'center',
+            textAlign: 'center',
+            gap: '0.55rem',
+            boxShadow: '0 1px 2px rgba(15, 23, 42, 0.04)',
+          }}
+        >
+          <div
+            style={{
+              width: '54px',
+              height: '54px',
+              borderRadius: '16px',
+              backgroundColor: '#f1f5f9',
+              color: '#94a3b8',
+              display: 'inline-flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              marginBottom: '0.25rem',
+            }}
+          >
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+              <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
+              <circle cx="8.5" cy="8.5" r="1.5" />
+              <polyline points="21 15 16 10 5 21" />
+            </svg>
+          </div>
+          <div style={{ fontSize: '1rem', fontWeight: 700, color: '#0f172a' }}>
+            No screenshots captured for {rangeLabel}
+          </div>
+          <div style={{ fontSize: '0.84rem', color: '#64748b', maxWidth: '420px' }}>
+            Switch the date filter above to <strong>Last 7 Days</strong> or <strong>Last 30 Days</strong> to browse earlier captures.
+          </div>
+        </div>
+      ) : (
+        <ScreenshotGrid screenshots={normalizedScreenshots} />
+      )}
     </div>
   );
 }
