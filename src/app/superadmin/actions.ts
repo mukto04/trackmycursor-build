@@ -313,9 +313,85 @@ export async function toggleFreezeCompany(companyId: string, freeze: boolean) {
 
     revalidatePath('/superadmin');
     revalidatePath('/superadmin/tenants');
+    revalidatePath('/superadmin/dashboard');
     return { success: true, status: newStatus };
   } catch (error) {
     console.error('Failed to toggle freeze status:', error);
     return { success: false, error: 'Failed to update status' };
+  }
+}
+
+export async function updateWorkspaceOperations(
+  companyId: string,
+  payload: { plan: string; idleTimeoutMinutes: number; subscriptionStatus: string }
+) {
+  try {
+    const unauthorized = await ensureSuperadmin();
+    if (unauthorized) return unauthorized;
+
+    const allowedPlans = new Set(['FREE', 'PRO', 'ENTERPRISE']);
+    const allowedStatuses = new Set(['Active', 'Frozen', 'Terminated']);
+    const cleanPlan = allowedPlans.has(payload.plan) ? payload.plan : 'PRO';
+    const cleanStatus = allowedStatuses.has(payload.subscriptionStatus) ? payload.subscriptionStatus : 'Active';
+    const cleanIdle = Math.max(0, Math.min(60, Math.round(Number(payload.idleTimeoutMinutes) || 0)));
+
+    await prisma.$transaction([
+      prisma.company.update({
+        where: { id: companyId },
+        data: {
+          plan: cleanPlan,
+          idleTimeoutMinutes: cleanIdle,
+          subscriptionStatus: cleanStatus,
+        },
+      }),
+      prisma.subscription.updateMany({
+        where: { companyId },
+        data: {
+          plan: cleanPlan,
+          status: cleanStatus === 'Frozen' ? 'Past Due' : cleanStatus,
+        },
+      }),
+    ]);
+
+    revalidatePath('/superadmin');
+    revalidatePath('/superadmin/tenants');
+    revalidatePath('/superadmin/dashboard');
+    return { success: true };
+  } catch (error) {
+    console.error('Failed to update workspace operations:', error);
+    return { success: false, error: 'Failed to update operational settings' };
+  }
+}
+
+export async function forceStopCompanySessions(companyId: string) {
+  try {
+    const unauthorized = await ensureSuperadmin();
+    if (unauthorized) return unauthorized;
+
+    const openSessions = await prisma.timeEntry.findMany({
+      where: {
+        endTime: null,
+        user: { companyId },
+      },
+      select: { id: true, startTime: true },
+    });
+
+    const now = new Date();
+    await prisma.$transaction(
+      openSessions.map((entry) => {
+        const duration = Math.max(0, Math.floor((now.getTime() - new Date(entry.startTime).getTime()) / 1000));
+        return prisma.timeEntry.update({
+          where: { id: entry.id },
+          data: { endTime: now, duration },
+        });
+      })
+    );
+
+    revalidatePath('/superadmin/tenants');
+    revalidatePath('/superadmin/dashboard');
+    return { success: true, stoppedCount: openSessions.length };
+  } catch (error) {
+    console.error('Failed to stop company sessions:', error);
+    return { success: false, error: 'Failed to stop active sessions' };
   }
 }
