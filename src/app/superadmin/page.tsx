@@ -1,5 +1,6 @@
 import React from 'react';
 import { prisma } from '@/lib/prisma';
+import { decryptSetting } from '@/lib/secure-settings';
 import Link from 'next/link';
 import CreateCompanyForm from './CreateCompanyForm';
 import CompanyActionButtons from './CompanyActionButtons';
@@ -180,18 +181,33 @@ export default async function SuperadminPage({ searchParams }: { searchParams: P
   const resolvedParams = await searchParams;
   const currentTab = resolvedParams?.tab || 'all';
 
-  const allCompanies = await prisma.company.findMany({
-    where: {
-      name: {
-        not: 'Superadmin HQ'
-      }
-    },
-    include: {
-      users: { where: { role: 'ADMIN' }, select: { id: true, name: true, email: true } },
-      subscriptions: { orderBy: { createdAt: 'desc' }, take: 1, select: { unitAmount: true } },
-    },
-    orderBy: { createdAt: 'desc' }
-  });
+  const [allCompanies, savedPasswordSettings] = await Promise.all([
+    prisma.company.findMany({
+      where: {
+        name: {
+          not: 'Superadmin HQ'
+        }
+      },
+      include: {
+        users: { where: { role: 'ADMIN' }, select: { id: true, name: true, email: true } },
+        subscriptions: { orderBy: { createdAt: 'desc' }, take: 1, select: { unitAmount: true } },
+      },
+      orderBy: { createdAt: 'desc' }
+    }),
+    prisma.setting.findMany({
+      where: { key: { startsWith: 'company_admin_pass_' } },
+    }),
+  ]);
+
+  const savedPasswordMap = new Map<string, string>();
+  for (const setting of savedPasswordSettings) {
+    const cid = setting.key.replace('company_admin_pass_', '');
+    try {
+      savedPasswordMap.set(cid, await decryptSetting(setting.value));
+    } catch {
+      // Ignore unreadable encrypted record
+    }
+  }
 
   // Calculate stats
   const activeCount = allCompanies.filter(c => c.subscriptionStatus === 'Active' || c.subscriptionStatus === 'Payment Pending').length;
@@ -357,6 +373,7 @@ export default async function SuperadminPage({ searchParams }: { searchParams: P
                         adminId: adminUser?.id || null,
                         adminName: adminUser?.name || '',
                         adminEmail: adminUser?.email || '',
+                        savedPassword: savedPasswordMap.get(company.id) || '',
                         monthlySeatPrice: company.subscriptions?.[0]?.unitAmount
                           ? company.subscriptions[0].unitAmount / 100
                           : 1,

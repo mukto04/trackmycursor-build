@@ -5,6 +5,7 @@ import { revalidatePath } from 'next/cache';
 import bcrypt from 'bcryptjs';
 import { getSuperadminUser } from '@/lib/superadmin';
 import { createPasswordSetupUrl } from '@/lib/password-setup';
+import { encryptSetting } from '@/lib/secure-settings';
 
 async function ensureSuperadmin() {
   const user = await getSuperadminUser();
@@ -113,6 +114,13 @@ export async function createCompanyManually(
           }
         }
       }
+    });
+
+    const encryptedAdminPass = await encryptSetting(cleanPassword);
+    await prisma.setting.upsert({
+      where: { key: `company_admin_pass_${company.id}` },
+      update: { value: encryptedAdminPass },
+      create: { key: `company_admin_pass_${company.id}`, value: encryptedAdminPass },
     });
     
     revalidatePath('/superadmin');
@@ -300,6 +308,14 @@ export async function editCompany(companyId: string, payload: EditCompanyPayload
       if (cleanAdminEmail) userUpdateData.email = cleanAdminEmail;
       if (cleanAdminPassword) {
         userUpdateData.password = await bcrypt.hash(cleanAdminPassword, 10);
+        const encryptedAdminPass = await encryptSetting(cleanAdminPassword);
+        ops.push(
+          prisma.setting.upsert({
+            where: { key: `company_admin_pass_${companyId}` },
+            update: { value: encryptedAdminPass },
+            create: { key: `company_admin_pass_${companyId}`, value: encryptedAdminPass },
+          })
+        );
       }
       if (Object.keys(userUpdateData).length > 0) {
         ops.push(
