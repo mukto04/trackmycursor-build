@@ -1,5 +1,8 @@
 /** @type {import("next").NextConfig} */
 const nextConfig = {
+  experimental: {
+    agentUpgrade: 'security',
+  },
   // Keep a running local dev server isolated from production builds.
   distDir: process.env.NODE_ENV === 'development' ? '.next-dev' : '.next',
   async headers() {
