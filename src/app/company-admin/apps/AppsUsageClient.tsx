@@ -410,14 +410,17 @@ export default function AppsUsageClient({ range, employees, apps }: AppsUsageCli
             theme="light"
             size="sm"
             fullWidth={false}
+            searchable
+            searchPlaceholder="Search employee..."
             value={selectedUserId}
             onChange={setSelectedUserId}
-            style={{ minWidth: '165px' }}
+            style={{ minWidth: '185px' }}
             options={[
-              { value: 'all', label: 'All Employees' },
+              { value: 'all', label: `All Employees (${employees.length})` },
               ...employees.map((e) => ({
                 value: e.id,
                 label: e.name || e.email,
+                description: e.name ? e.email : undefined,
               })),
             ]}
           />

@@ -1581,6 +1581,8 @@ export default function DesktopTracker() {
               theme="obsidian"
               size="sm"
               fullWidth={false}
+              searchable
+              searchPlaceholder="Search project..."
               value={selectedProjectId || ''}
               onChange={(val) => handleProjectSwitch(val || null, false)}
               style={{ maxWidth: '215px', minWidth: '155px' }}

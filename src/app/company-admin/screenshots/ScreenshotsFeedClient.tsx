@@ -274,14 +274,17 @@ export default function ScreenshotsFeedClient({
             theme="light"
             size="sm"
             fullWidth={false}
+            searchable
+            searchPlaceholder="Search employee..."
             value={selectedUserId}
             onChange={(val) => navigate(range, val)}
-            style={{ minWidth: '190px' }}
+            style={{ minWidth: '205px' }}
             options={[
               { value: '', label: `All Team Members (${employees.length})` },
               ...employees.map((emp) => ({
                 value: emp.id,
                 label: emp.name || emp.email,
+                description: emp.name ? emp.email : undefined,
               })),
             ]}
           />
