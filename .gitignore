@@ -54,4 +54,16 @@ next-env.d.ts
 /src-tauri/target-updater/
 prisma/dev.db
 *.db
-*.db-journal  
+*.db-journal
+
+# AI agent configs (not part of the project)
+.claude/
+.cursor/
+.devin/
+
+# build logs
+*.stderr.log
+*.stdout.log
+
+# wrangler
+.wrangler/  

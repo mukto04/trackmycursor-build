@@ -18,16 +18,16 @@ jobs:
         include:
           - platform: 'macos-latest'
             args: '--target aarch64-apple-darwin'
-            artifact-name: 'NextHRMS-Tracker-macOS-AppleSilicon.dmg'
+            artifact-name: 'SigmaTracker-macOS-AppleSilicon.dmg'
           - platform: 'macos-13'
             args: '--target x86_64-apple-darwin'
-            artifact-name: 'NextHRMS-Tracker-macOS-Intel.dmg'
+            artifact-name: 'SigmaTracker-macOS-Intel.dmg'
           - platform: 'ubuntu-22.04'
             args: ''
-            artifact-name: 'NextHRMS-Tracker-Linux.AppImage'
+            artifact-name: 'SigmaTracker-Linux.AppImage'
           - platform: 'windows-latest'
             args: ''
-            artifact-name: 'NextHRMS-Tracker-Setup.exe'
+            artifact-name: 'SigmaTracker-Setup.exe'
 
     runs-on: ${{ matrix.platform }}
     steps:
@@ -58,8 +58,8 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
           tagName: v__VERSION__
-          releaseName: 'NextHRMS Tracker v__VERSION__'
-          releaseBody: 'NextHRMS Desktop Tracker for Windows (.exe), macOS (.dmg), and Linux (.AppImage, .deb)'
+          releaseName: 'SigmaTracker v__VERSION__'
+          releaseBody: 'SigmaTracker Desktop for Windows (.exe), macOS (.dmg), and Linux (.AppImage, .deb)'
           releaseDraft: false
           prerelease: false
           args: ${{ matrix.args }}
