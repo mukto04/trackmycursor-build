@@ -298,8 +298,7 @@ export default async function SuperadminPage({ searchParams }: { searchParams: P
                         {company.name.substring(0,2).toUpperCase()}
                       </div>
                       <div>
-                        <div style={{ fontWeight: 600, color: 'white', marginBottom: '2px' }}>{company.name}</div>
-                        <div style={{ fontSize: '0.75rem', color: '#64748b' }}>🏢 / {company.name.toLowerCase().replace(/\s/g, '')}-hr</div>
+                        <div style={{ fontWeight: 600, color: 'white' }}>{company.name}</div>
                       </div>
                     </div>
                   </td>

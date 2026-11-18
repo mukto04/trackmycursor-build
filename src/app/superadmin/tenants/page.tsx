@@ -345,7 +345,6 @@ export default async function ServiceControllerPage({ searchParams }: { searchPa
           </thead>
           <tbody>
             {visibleCompanies.map((company, index) => {
-              const slug = '/' + company.name.toLowerCase().replace(/\s+/g, '') + '-hr';
               const isEnterprise = company.paidSeats > 10 || company.name.includes('Themes') || company.name.includes('Devs');
               
               let remainingDays = 30;
@@ -400,15 +399,6 @@ export default async function ServiceControllerPage({ searchParams }: { searchPa
                           <span style={{color: '#94a3b8'}}>ID:</span> {company.id.split('-')[0]}
                         </div>
                       </div>
-                    </div>
-                  </td>
-
-                  <td style={styles.td}>
-                    <div style={{ color: '#e2e8f0', fontSize: '0.875rem', fontFamily: 'monospace' }}>
-                      {slug}
-                    </div>
-                    <div style={{ fontSize: '0.75rem', color: '#3b82f6', marginTop: '2px', cursor: 'pointer' }}>
-                      Open Gateway ↗
                     </div>
                   </td>
 
