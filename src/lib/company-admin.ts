@@ -7,6 +7,7 @@ export type AdminCompanyContext = {
   userId: string;
   companyId: string;
   companyName: string;
+  impersonatedBy: string | null;
 };
 
 export const requireAdminCompany = cache(async (callbackUrl: string): Promise<AdminCompanyContext> => {
@@ -27,9 +28,12 @@ export const requireAdminCompany = cache(async (callbackUrl: string): Promise<Ad
     redirect('/dashboard');
   }
 
+  // Allow Superadmin Support Access to inspect even frozen workspaces without redirect loops
+  const isSupportAccess = Boolean(session.user.impersonatedBy);
+
   // If workspace is frozen and user is attempting to access operational features, redirect to subscriptions
   const isBillingRoute = callbackUrl.startsWith('/company-admin/subscriptions') || callbackUrl.startsWith('/company-admin/settings');
-  if (!isBillingRoute) {
+  if (!isBillingRoute && !isSupportAccess) {
     const { checkCompanyAccess } = await import('@/lib/subscription-status');
     const access = await checkCompanyAccess(user.companyId);
     if (access.isFrozen) {
@@ -41,6 +45,7 @@ export const requireAdminCompany = cache(async (callbackUrl: string): Promise<Ad
     userId: user.id,
     companyId: user.companyId,
     companyName: user.company?.name || 'Sigma Workspace',
+    impersonatedBy: session.user.impersonatedBy || null,
   };
 });
 

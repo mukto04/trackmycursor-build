@@ -2,6 +2,7 @@ import React from 'react';
 import { prisma } from '@/lib/prisma';
 import { AdminSidebar } from './AdminSidebar';
 import { requireAdminCompany } from '@/lib/company-admin';
+import { ImpersonationBanner } from '@/components/ui/ImpersonationBanner';
 
 export const dynamic = 'force-dynamic';
 
@@ -109,6 +110,13 @@ export default async function CompanyAdminLayout({
         <AdminSidebar companyName={company.name} adminName={adminName} adminEmail={adminEmail} logoUrl={company.logoUrl} />
 
         <div className="admin-main-content">
+          {adminContext.impersonatedBy && (
+            <ImpersonationBanner
+              companyName={company.name}
+              adminEmail={adminEmail}
+              impersonatedBy={adminContext.impersonatedBy}
+            />
+          )}
           <div className="admin-header-row">
             <div style={{ fontSize: '1.25rem', fontWeight: 700, color: '#0f172a' }}>Management Console</div>
             <div style={{ display: 'flex', gap: '1rem' }}>

@@ -11,12 +11,14 @@ if (process.env.NODE_ENV === 'production' && SESSION_SECRET.length < 32) {
 const SECRET_KEY = new TextEncoder().encode(SESSION_SECRET);
 
 export const SESSION_COOKIE = 'sigma-session';
+export const IMPERSONATOR_COOKIE = 'sigma-impersonator';
 
 export interface SessionUser {
   id: string;
   email: string;
   name?: string | null;
   role: string;
+  impersonatedBy?: string;
 }
 
 export interface Session {
@@ -39,6 +41,7 @@ export async function verifySessionToken(token: string): Promise<SessionUser | n
       email: payload.email as string,
       name: payload.name as string | null,
       role: payload.role as string,
+      ...(typeof payload.impersonatedBy === 'string' ? { impersonatedBy: payload.impersonatedBy } : {}),
     };
   } catch {
     return null;

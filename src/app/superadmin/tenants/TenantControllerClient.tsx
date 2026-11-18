@@ -45,6 +45,28 @@ export default function TenantControllerClient({
 
   // Confirmations
   const [deleteTarget, setDeleteTarget] = useState<TenantRow | null>(null);
+  const [accessingId, setAccessingId] = useState<string | null>(null);
+
+  const handleAccessCompany = async (tenant: TenantRow) => {
+    setAccessingId(tenant.id);
+    try {
+      const res = await fetch('/api/superadmin/impersonate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ companyId: tenant.id }),
+      });
+      const data = await res.json();
+      if (res.ok && data.redirectTo) {
+        window.location.href = data.redirectTo;
+        return;
+      }
+      alert(data.error || `Unable to access ${tenant.name}.`);
+    } catch {
+      alert('Network error while opening workspace.');
+    } finally {
+      setAccessingId(null);
+    }
+  };
 
   const liveCompanies = useMemo(
     () => companies.filter((c) => c.subscriptionStatus !== 'Deleted'),
@@ -391,6 +413,24 @@ export default function TenantControllerClient({
                         </button>
                       ) : (
                         <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+                          <button
+                            type="button"
+                            disabled={isPending || accessingId === company.id}
+                            onClick={() => handleAccessCompany(company)}
+                            title={`Open ${company.name} admin dashboard`}
+                            style={{
+                              padding: '0.4rem 0.78rem',
+                              borderRadius: '8px',
+                              border: '1px solid rgba(59, 130, 246, 0.45)',
+                              backgroundColor: 'rgba(59, 130, 246, 0.16)',
+                              color: '#60a5fa',
+                              fontSize: '0.78rem',
+                              fontWeight: 700,
+                              cursor: accessingId === company.id ? 'wait' : 'pointer',
+                            }}
+                          >
+                            {accessingId === company.id ? 'Opening...' : '🔑 Access'}
+                          </button>
                           <button
                             type="button"
                             disabled={isPending}
