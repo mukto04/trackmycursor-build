@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/Button';
+import { PremiumSelect } from '@/components/ui/PremiumSelect';
 import styles from './desktop.module.css';
 import './override.css';
 
@@ -1516,35 +1517,26 @@ export default function DesktopTracker() {
         {/* Header Right: Project Selector & Sync Status Badge */}
         <div className={styles.headerRight} style={{ WebkitAppRegion: 'no-drag', display: 'flex', alignItems: 'center', gap: '8px' } as any}>
           {projects.length > 0 && (
-            <select
+            <PremiumSelect
+              theme="obsidian"
+              size="sm"
+              fullWidth={false}
               value={selectedProjectId || ''}
-              onChange={async (e) => {
-                const newProj = e.target.value || null;
+              onChange={async (val) => {
+                const newProj = val || null;
                 setSelectedProjectId(newProj);
                 if (trackingState === 'TRACKING') {
                   await stopTrackingLogic(false);
                   setTimeout(() => startTrackingLogic(false), 250);
                 }
               }}
-              style={{
-                backgroundColor: '#1c1c1c',
-                color: '#e5e5e5',
-                border: '1px solid #333',
-                borderRadius: '6px',
-                padding: '4px 8px',
-                fontSize: '11px',
-                outline: 'none',
-                cursor: 'pointer',
-                maxWidth: '140px',
-                textOverflow: 'ellipsis',
-              }}
+              style={{ maxWidth: '165px', minWidth: '130px' }}
               title="Assign tracked time to a project"
-            >
-              <option value="">📁 No Project</option>
-              {projects.map((p) => (
-                <option key={p.id} value={p.id}>📁 {p.name}</option>
-              ))}
-            </select>
+              options={[
+                { value: '', label: '📁 No Project' },
+                ...projects.map((p) => ({ value: p.id, label: `📁 ${p.name}` })),
+              ]}
+            />
           )}
 
           {/* TASK MEMO INPUT ("What are you working on?") */}
@@ -2436,19 +2428,16 @@ export default function DesktopTracker() {
 
             <div>
               <label style={{ display: 'block', fontSize: '11px', color: '#a1a1aa', marginBottom: '4px' }}>Project</label>
-              <select
+              <PremiumSelect
+                theme="obsidian"
+                size="sm"
                 value={manualForm.projectId}
-                onChange={(e) => setManualForm({ ...manualForm, projectId: e.target.value })}
-                style={{
-                  width: '100%', backgroundColor: '#262626', color: '#fff', border: '1px solid #333',
-                  borderRadius: '6px', padding: '8px 10px', fontSize: '13px', outline: 'none'
-                }}
-              >
-                <option value="">📁 No Project</option>
-                {projects.map((p) => (
-                  <option key={p.id} value={p.id}>📁 {p.name}</option>
-                ))}
-              </select>
+                onChange={(val) => setManualForm({ ...manualForm, projectId: val })}
+                options={[
+                  { value: '', label: '📁 No Project' },
+                  ...projects.map((p) => ({ value: p.id, label: `📁 ${p.name}` })),
+                ]}
+              />
             </div>
 
             <div>

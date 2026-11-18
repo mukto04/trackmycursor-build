@@ -3,6 +3,7 @@
 import React, { useState, useTransition } from 'react';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
+import { PremiumSelect } from '@/components/ui/PremiumSelect';
 import { createCompanyManually } from './actions';
 
 export default function CreateCompanyForm() {
@@ -115,10 +116,15 @@ export default function CreateCompanyForm() {
         </div>
         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
           <label style={{ fontSize: '0.875rem', fontWeight: 500, color: '#94a3b8' }}>Plan</label>
-          <select value={form.plan} onChange={e => setForm({...form, plan: e.target.value})} style={{ padding: '0.75rem 1rem', borderRadius: '8px', border: '1px solid #334155', backgroundColor: '#1e293b', color: '#f8fafc', outline: 'none' }}>
-            <option value="PRO">Pro</option>
-            <option value="ENTERPRISE">Enterprise</option>
-          </select>
+          <PremiumSelect
+            theme="dark"
+            value={form.plan}
+            onChange={(val) => setForm({ ...form, plan: val })}
+            options={[
+              { value: 'PRO', label: 'Pro', badge: 'Standard', description: 'Full team tracking & automated screenshots' },
+              { value: 'ENTERPRISE', label: 'Enterprise', badge: 'Scale', description: 'Priority support & unlimited seats' },
+            ]}
+          />
         </div>
         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
           <label style={{ fontSize: '0.875rem', fontWeight: 500, color: '#94a3b8' }}>Monthly Price Per Seat (USD)</label>

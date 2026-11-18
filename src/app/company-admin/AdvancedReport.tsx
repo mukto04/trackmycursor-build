@@ -1,4 +1,5 @@
 import React from 'react';
+import { PremiumSelect } from '@/components/ui/PremiumSelect';
 
 // Helper to group screenshots by hour (e.g. "9:00 AM - 10:00 AM")
 function groupScreenshotsByHour(screenshots: any[]) {
@@ -58,16 +59,30 @@ export default function AdvancedReport({
       {/* FILTER HEADER (UI Placeholder) */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', backgroundColor: '#f8fafc', padding: '1rem 1.5rem', borderRadius: '12px', border: '1px solid #e2e8f0' }}>
         <h3 style={{ margin: 0, fontSize: '1.25rem', fontWeight: 700, color: '#0f172a' }}>Daily Work Report</h3>
-        <div style={{ display: 'flex', gap: '1rem' }}>
-          <select style={{ padding: '0.5rem 1rem', borderRadius: '8px', border: '1px solid #cbd5e1', backgroundColor: 'white', fontWeight: 600 }}>
-            <option>Today</option>
-            <option>Yesterday</option>
-            <option>This Week</option>
-          </select>
-          <select style={{ padding: '0.5rem 1rem', borderRadius: '8px', border: '1px solid #cbd5e1', backgroundColor: 'white', fontWeight: 600 }}>
-            <option>All Projects</option>
-            <option>Design Update</option>
-          </select>
+        <div style={{ display: 'flex', gap: '0.75rem' }}>
+          <PremiumSelect
+            theme="light"
+            size="sm"
+            fullWidth={false}
+            defaultValue="today"
+            style={{ minWidth: '140px' }}
+            options={[
+              { value: 'today', label: 'Today' },
+              { value: 'yesterday', label: 'Yesterday' },
+              { value: 'this-week', label: 'This Week' },
+            ]}
+          />
+          <PremiumSelect
+            theme="light"
+            size="sm"
+            fullWidth={false}
+            defaultValue="all"
+            style={{ minWidth: '155px' }}
+            options={[
+              { value: 'all', label: 'All Projects' },
+              { value: 'design', label: 'Design Update' },
+            ]}
+          />
         </div>
       </div>
 

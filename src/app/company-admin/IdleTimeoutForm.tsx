@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useTransition } from 'react';
+import { PremiumSelect } from '@/components/ui/PremiumSelect';
 import { updateIdleTimeout } from './actions';
 
 export function IdleTimeoutForm({ companyId, initialValue }: { companyId: string; initialValue: number }) {
@@ -66,12 +67,17 @@ export function IdleTimeoutForm({ companyId, initialValue }: { companyId: string
           <p style={{ fontSize: '0.75rem', color: '#64748b', marginBottom: '1rem' }}>
             Tracker auto-pauses after this many minutes of inactivity (no mouse/keyboard). Set to 0 to disable.
           </p>
-          <select value={idleMinutes} onChange={e => setIdleMinutes(Number(e.target.value))} style={inputStyle}>
-            <option value={0}>Disabled</option>
-            <option value={3}>3 minutes</option>
-            <option value={5}>5 minutes</option>
-            <option value={10}>10 minutes</option>
-          </select>
+          <PremiumSelect
+            theme="light"
+            value={String(idleMinutes)}
+            onChange={(val) => setIdleMinutes(Number(val))}
+            options={[
+              { value: '0', label: 'Disabled', description: 'Never auto-pause on inactivity' },
+              { value: '3', label: '3 minutes', description: 'Strict idle detection' },
+              { value: '5', label: '5 minutes', badge: 'Recommended', description: 'Balanced default for remote teams' },
+              { value: '10', label: '10 minutes', description: 'Relaxed idle detection' },
+            ]}
+          />
         </div>
         <button type="submit" disabled={isPending} style={{ ...btnStyle, opacity: isPending ? 0.7 : 1, cursor: isPending ? 'not-allowed' : 'pointer' }}>
           {isPending ? 'Saving...' : 'Save Idle Timeout'}
@@ -86,12 +92,17 @@ export function IdleTimeoutForm({ companyId, initialValue }: { companyId: string
           <p style={{ fontSize: '0.75rem', color: '#64748b', marginBottom: '1rem' }}>
             How often the desktop agent takes a screenshot during active sessions. Applies to all employees unless screenshots are disabled for a specific user.
           </p>
-          <select value={captureInterval} onChange={e => setCaptureInterval(Number(e.target.value))} style={inputStyle}>
-            <option value={3}>Every 3 minutes</option>
-            <option value={5}>Every 5 minutes</option>
-            <option value={10}>Every 10 minutes</option>
-            <option value={15}>Every 15 minutes</option>
-          </select>
+          <PremiumSelect
+            theme="light"
+            value={String(captureInterval)}
+            onChange={(val) => setCaptureInterval(Number(val))}
+            options={[
+              { value: '3', label: 'Every 3 minutes', description: 'High frequency monitoring' },
+              { value: '5', label: 'Every 5 minutes', badge: 'Recommended', description: 'Standard Trackabi / Hubstaff interval' },
+              { value: '10', label: 'Every 10 minutes', description: 'Light bandwidth & storage' },
+              { value: '15', label: 'Every 15 minutes', description: 'Minimal capture frequency' },
+            ]}
+          />
         </div>
         <button type="submit" disabled={captureLoading} style={{ ...btnStyle, opacity: captureLoading ? 0.7 : 1, cursor: captureLoading ? 'not-allowed' : 'pointer' }}>
           {captureLoading ? 'Saving...' : captureStatus || 'Save Capture Interval'}
