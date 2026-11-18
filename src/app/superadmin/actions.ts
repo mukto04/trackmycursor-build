@@ -4,6 +4,7 @@ import { prisma } from '@/lib/prisma';
 import { revalidatePath } from 'next/cache';
 import bcrypt from 'bcryptjs';
 import { getSuperadminUser } from '@/lib/superadmin';
+import { createPasswordSetupUrl } from '@/lib/password-setup';
 
 async function ensureSuperadmin() {
   const user = await getSuperadminUser();
@@ -461,5 +462,30 @@ export async function forceStopCompanySessions(companyId: string) {
   } catch (error) {
     console.error('Failed to stop company sessions:', error);
     return { success: false, error: 'Failed to stop active sessions' };
+  }
+}
+
+export async function generateAdminResetLink(userId: string, origin: string) {
+  try {
+    const unauthorized = await ensureSuperadmin();
+    if (unauthorized) return unauthorized;
+
+    const user = await prisma.user.findUnique({
+      where: { id: userId },
+      select: { id: true, email: true, role: true },
+    });
+    if (!user || user.role === 'SUPERADMIN') {
+      return { success: false, error: 'Client admin account not found.' };
+    }
+
+    const safeOrigin = /^https?:\/\/[^/\s]+$/i.test(origin)
+      ? origin
+      : process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000';
+
+    const resetUrl = await createPasswordSetupUrl(user.id, safeOrigin);
+    return { success: true, resetUrl, email: user.email };
+  } catch (error) {
+    console.error('Failed to generate reset link:', error);
+    return { success: false, error: 'Failed to generate password reset link.' };
   }
 }

@@ -8,6 +8,7 @@ import {
   recordManualPayment,
   extendTrial,
   toggleFreezeCompany,
+  generateAdminResetLink,
 } from './actions';
 import { Button } from '@/components/ui/Button';
 import { ConfirmationDialog } from '@/components/ui/ConfirmationDialog';
@@ -31,6 +32,10 @@ export default function CompanyActionButtons({ company }: { company: CompanyActi
   const [isEditModalOpen, setEditModalOpen] = useState(false);
   const [confirmation, setConfirmation] = useState<'delete' | 'payment' | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
+  const [showPassword, setShowPassword] = useState(false);
+  const [copiedState, setCopiedState] = useState<'password' | 'link' | null>(null);
+  const [resetLinkNotice, setResetLinkNotice] = useState<string | null>(null);
+  const [generatingLink, setGeneratingLink] = useState(false);
 
   const computeRemainingDays = () => {
     if (!company.endDate) return 30;
@@ -51,6 +56,9 @@ export default function CompanyActionButtons({ company }: { company: CompanyActi
 
   const openEditModal = () => {
     setFormError(null);
+    setShowPassword(false);
+    setCopiedState(null);
+    setResetLinkNotice(null);
     setEditForm({
       companyName: company.name,
       adminName: company.adminName || '',
@@ -62,6 +70,61 @@ export default function CompanyActionButtons({ company }: { company: CompanyActi
       monthlySeatPrice: String(company.monthlySeatPrice ?? 1),
     });
     setEditModalOpen(true);
+  };
+
+  const handleGeneratePassword = () => {
+    const upper = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
+    const lower = 'abcdefghijkmnopqrstuvwxyz';
+    const nums = '23456789';
+    const syms = '@#$%&*';
+    const all = upper + lower + nums + syms;
+    const picks = [
+      upper[Math.floor(Math.random() * upper.length)],
+      lower[Math.floor(Math.random() * lower.length)],
+      nums[Math.floor(Math.random() * nums.length)],
+      syms[Math.floor(Math.random() * syms.length)],
+    ];
+    for (let i = 0; i < 8; i++) {
+      picks.push(all[Math.floor(Math.random() * all.length)]);
+    }
+    const generated = picks.sort(() => Math.random() - 0.5).join('');
+    setEditForm((prev) => ({ ...prev, adminPassword: generated }));
+    setShowPassword(true);
+    setCopiedState(null);
+  };
+
+  const handleCopyPassword = async () => {
+    if (!editForm.adminPassword) return;
+    try {
+      await navigator.clipboard.writeText(editForm.adminPassword);
+      setCopiedState('password');
+      setTimeout(() => setCopiedState(null), 2200);
+    } catch {
+      setFormError('Unable to copy to clipboard. Please copy manually.');
+    }
+  };
+
+  const handleGenerateResetLink = async () => {
+    if (!company.adminId) return;
+    setFormError(null);
+    setGeneratingLink(true);
+    try {
+      const res = await generateAdminResetLink(company.adminId, window.location.origin);
+      if (res.success && 'resetUrl' in res && res.resetUrl) {
+        try {
+          await navigator.clipboard.writeText(res.resetUrl);
+          setCopiedState('link');
+          setTimeout(() => setCopiedState(null), 2600);
+        } catch {
+          // Clipboard may be blocked; link is still displayed below
+        }
+        setResetLinkNotice(res.resetUrl);
+      } else {
+        setFormError(res.error || 'Failed to generate reset link.');
+      }
+    } finally {
+      setGeneratingLink(false);
+    }
   };
 
   const isDeleted = company.subscriptionStatus === 'Deleted';
@@ -355,16 +418,143 @@ export default function CompanyActionButtons({ company }: { company: CompanyActi
               </div>
 
               <div>
-                <label style={labelStyle}>New Password (Optional)</label>
-                <input
-                  type="password"
-                  value={editForm.adminPassword}
-                  onChange={(e) => setEditForm({ ...editForm, adminPassword: e.target.value })}
-                  placeholder="Leave blank to keep current"
-                  disabled={!company.adminId}
-                  style={{ ...inputStyle, opacity: company.adminId ? 1 : 0.5 }}
-                />
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.45rem' }}>
+                  <label style={{ ...labelStyle, marginBottom: 0 }}>New Password (Optional)</label>
+                  {company.adminId && (
+                    <div style={{ display: 'flex', gap: '0.4rem' }}>
+                      <button
+                        type="button"
+                        onClick={handleGeneratePassword}
+                        style={{
+                          fontSize: '0.7rem',
+                          fontWeight: 700,
+                          color: '#60a5fa',
+                          backgroundColor: 'rgba(59, 130, 246, 0.14)',
+                          border: '1px solid rgba(59, 130, 246, 0.3)',
+                          borderRadius: '6px',
+                          padding: '0.15rem 0.48rem',
+                          cursor: 'pointer',
+                        }}
+                      >
+                        ⚡ Generate
+                      </button>
+                      {editForm.adminPassword && (
+                        <button
+                          type="button"
+                          onClick={handleCopyPassword}
+                          style={{
+                            fontSize: '0.7rem',
+                            fontWeight: 700,
+                            color: copiedState === 'password' ? '#34d399' : '#cbd5e1',
+                            backgroundColor: 'rgba(148, 163, 184, 0.12)',
+                            border: '1px solid #334155',
+                            borderRadius: '6px',
+                            padding: '0.15rem 0.48rem',
+                            cursor: 'pointer',
+                          }}
+                        >
+                          {copiedState === 'password' ? '✓ Copied' : '📋 Copy'}
+                        </button>
+                      )}
+                    </div>
+                  )}
+                </div>
+                <div style={{ position: 'relative' }}>
+                  <input
+                    type={showPassword ? 'text' : 'password'}
+                    value={editForm.adminPassword}
+                    onChange={(e) => setEditForm({ ...editForm, adminPassword: e.target.value })}
+                    placeholder="Leave blank to keep current"
+                    disabled={!company.adminId}
+                    style={{ ...inputStyle, paddingRight: '2.5rem', opacity: company.adminId ? 1 : 0.5 }}
+                  />
+                  {company.adminId && (
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword((prev) => !prev)}
+                      title={showPassword ? 'Hide password' : 'Show password'}
+                      style={{
+                        position: 'absolute',
+                        right: '0.6rem',
+                        top: '50%',
+                        transform: 'translateY(-50%)',
+                        background: 'none',
+                        border: 'none',
+                        color: '#94a3b8',
+                        cursor: 'pointer',
+                        fontSize: '0.95rem',
+                        padding: '0.15rem',
+                      }}
+                    >
+                      {showPassword ? '🙈' : '👁'}
+                    </button>
+                  )}
+                </div>
               </div>
+
+              {company.adminId && (
+                <div
+                  style={{
+                    gridColumn: '1 / -1',
+                    padding: '0.75rem 0.95rem',
+                    borderRadius: '10px',
+                    backgroundColor: '#111a2e',
+                    border: '1px solid #1e293b',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: '0.55rem',
+                  }}
+                >
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.75rem', flexWrap: 'wrap' }}>
+                    <div>
+                      <div style={{ fontSize: '0.8rem', fontWeight: 700, color: '#e2e8f0' }}>
+                        Forgot Password Recovery
+                      </div>
+                      <div style={{ fontSize: '0.72rem', color: '#64748b' }}>
+                        Passwords are encrypted with one-way bcrypt. Generate a 30-min reset link to share with the client.
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      disabled={generatingLink}
+                      onClick={handleGenerateResetLink}
+                      style={{
+                        padding: '0.42rem 0.85rem',
+                        borderRadius: '8px',
+                        border: '1px solid rgba(59, 130, 246, 0.35)',
+                        backgroundColor: 'rgba(59, 130, 246, 0.14)',
+                        color: copiedState === 'link' ? '#34d399' : '#60a5fa',
+                        fontSize: '0.76rem',
+                        fontWeight: 700,
+                        cursor: generatingLink ? 'wait' : 'pointer',
+                        whiteSpace: 'nowrap',
+                      }}
+                    >
+                      {generatingLink
+                        ? 'Generating...'
+                        : copiedState === 'link'
+                        ? '✓ Reset Link Copied'
+                        : '🔗 Copy Reset Link'}
+                    </button>
+                  </div>
+                  {resetLinkNotice && (
+                    <div
+                      style={{
+                        fontSize: '0.72rem',
+                        fontFamily: 'monospace',
+                        color: '#93c5fd',
+                        backgroundColor: '#0a0f1c',
+                        border: '1px solid #1e293b',
+                        borderRadius: '6px',
+                        padding: '0.45rem 0.65rem',
+                        wordBreak: 'break-all',
+                      }}
+                    >
+                      {resetLinkNotice}
+                    </div>
+                  )}
+                </div>
+              )}
 
               <div>
                 <label style={labelStyle}>Employee Count (Seats)</label>
