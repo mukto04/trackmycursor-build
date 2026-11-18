@@ -187,7 +187,8 @@ export default async function SuperadminPage({ searchParams }: { searchParams: P
       }
     },
     include: {
-      users: { where: { role: 'ADMIN' } },
+      users: { where: { role: 'ADMIN' }, select: { id: true, name: true, email: true } },
+      subscriptions: { orderBy: { createdAt: 'desc' }, take: 1, select: { unitAmount: true } },
     },
     orderBy: { createdAt: 'desc' }
   });
@@ -345,7 +346,22 @@ export default async function SuperadminPage({ searchParams }: { searchParams: P
                   </td>
 
                   <td style={styles.td}>
-                    <CompanyActionButtons company={company} />
+                    <CompanyActionButtons
+                      company={{
+                        id: company.id,
+                        name: company.name,
+                        plan: company.plan,
+                        paidSeats: company.paidSeats,
+                        endDate: company.endDate ? company.endDate.toISOString() : null,
+                        subscriptionStatus: company.subscriptionStatus,
+                        adminId: adminUser?.id || null,
+                        adminName: adminUser?.name || '',
+                        adminEmail: adminUser?.email || '',
+                        monthlySeatPrice: company.subscriptions?.[0]?.unitAmount
+                          ? company.subscriptions[0].unitAmount / 100
+                          : 1,
+                      }}
+                    />
                   </td>
                 </tr>
               )

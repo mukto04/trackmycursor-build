@@ -224,33 +224,101 @@ export async function hardDeleteCompany(companyId: string) {
   }
 }
 
-export async function editCompany(companyId: string, companyName: string, employeeCount: number, validityDays: number) {
+export interface EditCompanyPayload {
+  companyName: string;
+  adminId?: string | null;
+  adminName?: string;
+  adminEmail?: string;
+  adminPassword?: string;
+  employeeCount: number;
+  validityDays: number;
+  plan: string;
+  monthlySeatPrice: number;
+}
+
+export async function editCompany(companyId: string, payload: EditCompanyPayload) {
   try {
     const unauthorized = await ensureSuperadmin();
     if (unauthorized) return unauthorized;
 
-    const cleanCompanyName = String(companyName || '').trim();
-    const seats = Math.max(1, Math.min(500, Math.round(Number(employeeCount) || 1)));
-    const days = Math.max(1, Math.min(3650, Math.round(Number(validityDays) || 30)));
-    if (!cleanCompanyName) return { success: false, error: 'Company name is required' };
+    const cleanCompanyName = String(payload.companyName || '').trim();
+    const cleanAdminName = String(payload.adminName || '').trim();
+    const cleanAdminEmail = String(payload.adminEmail || '').trim().toLowerCase();
+    const cleanAdminPassword = String(payload.adminPassword || '');
+    const safePlan = ['FREE', 'PRO', 'ENTERPRISE'].includes(String(payload.plan || '').toUpperCase())
+      ? String(payload.plan).toUpperCase()
+      : 'PRO';
+    const seats = Math.max(1, Math.min(500, Math.round(Number(payload.employeeCount) || 1)));
+    const days = Math.max(0, Math.min(3650, Math.round(Number(payload.validityDays) || 0)));
+    const priceUsd = Number(payload.monthlySeatPrice);
+    const unitAmount = Number.isFinite(priceUsd) && priceUsd >= 0 ? Math.round(priceUsd * 100) : 100;
+
+    if (!cleanCompanyName) return { success: false, error: 'Company name is required.' };
+    if (cleanAdminPassword && cleanAdminPassword.length < 6) {
+      return { success: false, error: 'New password must be at least 6 characters.' };
+    }
+
+    // Check email collision if an admin user is being updated
+    if (payload.adminId && cleanAdminEmail) {
+      const existingEmailOwner = await prisma.user.findUnique({
+        where: { email: cleanAdminEmail },
+        select: { id: true },
+      });
+      if (existingEmailOwner && existingEmailOwner.id !== payload.adminId) {
+        return { success: false, error: 'This admin email is already used by another account.' };
+      }
+    }
 
     const endDate = new Date();
     endDate.setDate(endDate.getDate() + days);
 
-    await prisma.company.update({
-      where: { id: companyId },
-      data: {
-        name: cleanCompanyName,
-        paidSeats: seats,
-        endDate: endDate
+    const ops: any[] = [
+      prisma.company.update({
+        where: { id: companyId },
+        data: {
+          name: cleanCompanyName,
+          plan: safePlan,
+          paidSeats: seats,
+          endDate,
+        },
+      }),
+      prisma.subscription.updateMany({
+        where: { companyId },
+        data: {
+          plan: safePlan,
+          seatCount: seats,
+          unitAmount,
+          currentPeriodEnd: endDate,
+        },
+      }),
+    ];
+
+    if (payload.adminId) {
+      const userUpdateData: { name?: string; email?: string; password?: string } = {};
+      if (cleanAdminName) userUpdateData.name = cleanAdminName;
+      if (cleanAdminEmail) userUpdateData.email = cleanAdminEmail;
+      if (cleanAdminPassword) {
+        userUpdateData.password = await bcrypt.hash(cleanAdminPassword, 10);
       }
-    });
+      if (Object.keys(userUpdateData).length > 0) {
+        ops.push(
+          prisma.user.update({
+            where: { id: payload.adminId },
+            data: userUpdateData,
+          })
+        );
+      }
+    }
+
+    await prisma.$transaction(ops);
+
     revalidatePath('/superadmin');
     revalidatePath('/superadmin/tenants');
+    revalidatePath('/superadmin/dashboard');
     return { success: true };
   } catch (error) {
     console.error('Failed to edit company:', error);
-    return { success: false, error: 'Failed to update company details' };
+    return { success: false, error: 'Failed to update company details.' };
   }
 }
 
