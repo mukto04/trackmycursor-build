@@ -1,15 +1,20 @@
 'use client';
 
-import React, { useMemo, useState, useTransition } from 'react';
+import React, { useMemo, useRef, useState, useTransition } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { PremiumSelect } from '@/components/ui/PremiumSelect';
 
-export interface TimesheetWeekDay {
+export type TimesheetMode = 'week' | 'month' | 'custom';
+export type WeekStartKey = 'sat' | 'sun' | 'mon';
+
+export interface TimesheetDayColumn {
   dateStr: string;
   dayName: string;
+  dayNum: number;
   label: string;
   isToday: boolean;
+  isWeekend: boolean;
 }
 
 export interface TimesheetRowItem {
@@ -36,11 +41,13 @@ export interface TimesheetExportItem {
 
 interface TimesheetsClientProps {
   companyName: string;
-  weekOffset: number;
-  weekRangeLabel: string;
-  mondayStr: string;
-  sundayStr: string;
-  weekDays: TimesheetWeekDay[];
+  mode: TimesheetMode;
+  offset: number;
+  weekStart: WeekStartKey;
+  rangeLabel: string;
+  fromStr: string;
+  toStr: string;
+  days: TimesheetDayColumn[];
   rows: TimesheetRowItem[];
   exportData: TimesheetExportItem[];
 }
@@ -61,11 +68,13 @@ function formatHourMin(seconds: number) {
 
 export default function TimesheetsClient({
   companyName,
-  weekOffset,
-  weekRangeLabel,
-  mondayStr,
-  sundayStr,
-  weekDays,
+  mode,
+  offset,
+  weekStart,
+  rangeLabel,
+  fromStr,
+  toStr,
+  days,
   rows,
   exportData,
 }: TimesheetsClientProps) {
@@ -78,10 +87,88 @@ export default function TimesheetsClient({
   const [search, setSearch] = useState('');
   const [sortBy, setSortBy] = useState('hours');
 
-  const goToWeek = (offset: number) => {
+  // Custom date range inputs
+  const [customFrom, setCustomFrom] = useState(fromStr);
+  const [customTo, setCustomTo] = useState(toStr);
+
+  // Horizontal smooth drag-to-scroll for wide Monthly / Custom matrices
+  const tableScrollRef = useRef<HTMLDivElement>(null);
+  const dragState = useRef({ active: false, startX: 0, scrollLeft: 0 });
+  const [isDragging, setIsDragging] = useState(false);
+
+  const isWideMatrix = days.length > 7;
+
+  const navigateParams = (next: {
+    mode?: TimesheetMode;
+    offset?: number;
+    weekStart?: WeekStartKey;
+    from?: string;
+    to?: string;
+  }) => {
+    const targetMode = next.mode ?? mode;
+    const targetWeekStart = next.weekStart ?? weekStart;
+    const qs = new URLSearchParams();
+    qs.set('mode', targetMode);
+    if (targetMode === 'week') {
+      qs.set('weekStart', targetWeekStart);
+      qs.set('offset', String(next.offset ?? offset));
+    } else if (targetMode === 'month') {
+      qs.set('offset', String(next.offset ?? offset));
+    } else {
+      qs.set('from', next.from ?? customFrom);
+      qs.set('to', next.to ?? customTo);
+    }
+
     startTransition(() => {
-      router.push(`/company-admin/timesheets?week=${offset}`);
+      router.push(`/company-admin/timesheets?${qs.toString()}`);
     });
+  };
+
+  const handleMonthPickerChange = (monthValue: string) => {
+    if (!/^\d{4}-\d{2}$/.test(monthValue)) return;
+    const [y, m] = monthValue.split('-').map(Number);
+    const now = new Date();
+    const monthDiff = (y - now.getFullYear()) * 12 + (m - 1 - now.getMonth());
+    navigateParams({ mode: 'month', offset: monthDiff });
+  };
+
+  const handleScrollHorizontal = (delta: number) => {
+    tableScrollRef.current?.scrollBy({ left: delta, behavior: 'smooth' });
+  };
+
+  const scrollToToday = () => {
+    const container = tableScrollRef.current;
+    if (!container) return;
+    const todayEl = container.querySelector('[data-today-col="true"]') as HTMLElement | null;
+    if (todayEl) {
+      const targetLeft = Math.max(0, todayEl.offsetLeft - container.clientWidth / 2);
+      container.scrollTo({ left: targetLeft, behavior: 'smooth' });
+    }
+  };
+
+  const onMouseDownScroll = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (!isWideMatrix || !tableScrollRef.current) return;
+    // Do not hijack link clicks
+    if ((e.target as HTMLElement).closest('a, button')) return;
+    dragState.current = {
+      active: true,
+      startX: e.pageX - tableScrollRef.current.offsetLeft,
+      scrollLeft: tableScrollRef.current.scrollLeft,
+    };
+    setIsDragging(true);
+  };
+
+  const onMouseMoveScroll = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (!dragState.current.active || !tableScrollRef.current) return;
+    e.preventDefault();
+    const x = e.pageX - tableScrollRef.current.offsetLeft;
+    const walk = (x - dragState.current.startX) * 1.25;
+    tableScrollRef.current.scrollLeft = dragState.current.scrollLeft - walk;
+  };
+
+  const stopDragging = () => {
+    dragState.current.active = false;
+    setIsDragging(false);
   };
 
   const handleRefresh = () => {
@@ -114,21 +201,16 @@ export default function TimesheetsClient({
   }, [rows, selectedUserId, filterTab, search, sortBy]);
 
   const stats = useMemo(() => {
-    const totalWeekSeconds = visibleRows.reduce((acc, r) => acc + r.totalSeconds, 0);
+    const totalPeriodSeconds = visibleRows.reduce((acc, r) => acc + r.totalSeconds, 0);
     const activeEmployees = visibleRows.filter((r) => r.totalSeconds > 0).length;
     const totalEntries = visibleRows.reduce((acc, r) => acc + r.entriesCount, 0);
-    const activeDaysCount = weekDays.filter((_, idx) =>
+    const activeDaysCount = days.filter((_, idx) =>
       visibleRows.some((r) => r.daySeconds[idx] > 0)
     ).length;
-    const dailyAvgSeconds = activeDaysCount > 0 ? Math.round(totalWeekSeconds / activeDaysCount) : 0;
+    const dailyAvgSeconds = activeDaysCount > 0 ? Math.round(totalPeriodSeconds / activeDaysCount) : 0;
 
-    return {
-      totalWeekSeconds,
-      activeEmployees,
-      totalEntries,
-      dailyAvgSeconds,
-    };
-  }, [visibleRows, weekDays]);
+    return { totalPeriodSeconds, activeEmployees, totalEntries, dailyAvgSeconds };
+  }, [visibleRows, days]);
 
   const handleExportCsv = () => {
     const visibleIds = new Set(visibleRows.map((r) => r.userId));
@@ -153,7 +235,7 @@ export default function TimesheetsClient({
             [
               `"${(r.name || 'Unnamed').replace(/"/g, '""')}"`,
               `"${r.email}"`,
-              `${mondayStr} to ${sundayStr}`,
+              `${fromStr} to ${toStr}`,
               '-',
               '-',
               `"${formatDuration(r.totalSeconds)}"`,
@@ -166,14 +248,17 @@ export default function TimesheetsClient({
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `timesheet-${mondayStr}-to-${sundayStr}.csv`;
+    a.download = `timesheet-${fromStr}-to-${toStr}.csv`;
     a.click();
     URL.revokeObjectURL(url);
   };
 
+  const hasTodayInView = days.some((d) => d.isToday);
+  const currentMonthInputVal = fromStr.slice(0, 7); // YYYY-MM
+
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '1.35rem' }}>
-      {/* HEADER */}
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+      {/* HEADER ROW */}
       <div
         style={{
           display: 'flex',
@@ -199,59 +284,27 @@ export default function TimesheetsClient({
                 border: '1px solid #c7d2fe',
               }}
             >
-              {weekRangeLabel}
+              {rangeLabel}
+            </span>
+            <span
+              style={{
+                fontSize: '0.72rem',
+                fontWeight: 600,
+                padding: '0.18rem 0.55rem',
+                borderRadius: '999px',
+                backgroundColor: '#f1f5f9',
+                color: '#64748b',
+              }}
+            >
+              {days.length} days
             </span>
           </div>
           <p style={{ color: '#64748b', margin: '0.25rem 0 0', fontSize: '0.875rem' }}>
-            Weekly hours matrix and attendance export for {companyName}
+            Weekly, monthly, and custom attendance timesheets for {companyName}
           </p>
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap' }}>
-          {/* Week Switcher */}
-          <div
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              backgroundColor: '#ffffff',
-              border: '1px solid #e2e8f0',
-              borderRadius: '10px',
-              padding: '0.22rem',
-              opacity: isPending ? 0.7 : 1,
-            }}
-          >
-            <button
-              type="button"
-              onClick={() => goToWeek(weekOffset - 1)}
-              style={weekBtnStyle}
-              title="Previous Week"
-            >
-              ← Prev
-            </button>
-            {weekOffset !== 0 && (
-              <button
-                type="button"
-                onClick={() => goToWeek(0)}
-                style={{
-                  ...weekBtnStyle,
-                  color: '#4f46e5',
-                  backgroundColor: '#eef2ff',
-                  margin: '0 0.15rem',
-                }}
-              >
-                This Week
-              </button>
-            )}
-            <button
-              type="button"
-              onClick={() => goToWeek(weekOffset + 1)}
-              style={weekBtnStyle}
-              title="Next Week"
-            >
-              Next →
-            </button>
-          </div>
-
           <button
             type="button"
             onClick={handleRefresh}
@@ -303,11 +356,176 @@ export default function TimesheetsClient({
         </div>
       </div>
 
+      {/* PERIOD CONTROLLER BAR (WEEKLY / MONTHLY / CUSTOM + WEEK START + DATE PICKER) */}
+      <div
+        style={{
+          backgroundColor: '#ffffff',
+          borderRadius: '14px',
+          border: '1px solid #e2e8f0',
+          padding: '0.8rem 1.15rem',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          flexWrap: 'wrap',
+          gap: '0.85rem',
+          boxShadow: '0 1px 2px rgba(15, 23, 42, 0.04)',
+          opacity: isPending ? 0.75 : 1,
+        }}
+      >
+        {/* View Mode Switcher */}
+        <div
+          style={{
+            display: 'inline-flex',
+            backgroundColor: '#f1f5f9',
+            padding: '0.24rem',
+            borderRadius: '10px',
+            gap: '0.2rem',
+          }}
+        >
+          {[
+            { id: 'week' as const, label: 'Weekly' },
+            { id: 'month' as const, label: 'Monthly' },
+            { id: 'custom' as const, label: 'Custom Range' },
+          ].map((m) => {
+            const active = mode === m.id;
+            return (
+              <button
+                key={m.id}
+                type="button"
+                onClick={() => navigateParams({ mode: m.id, offset: 0 })}
+                style={{
+                  padding: '0.38rem 0.9rem',
+                  borderRadius: '7px',
+                  border: 'none',
+                  backgroundColor: active ? '#ffffff' : 'transparent',
+                  color: active ? '#4f46e5' : '#64748b',
+                  fontSize: '0.8rem',
+                  fontWeight: active ? 700 : 600,
+                  cursor: 'pointer',
+                  boxShadow: active ? '0 1px 3px rgba(15, 23, 42, 0.08)' : 'none',
+                }}
+              >
+                {m.label}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Mode-Specific Controls */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', flexWrap: 'wrap' }}>
+          {mode === 'week' && (
+            <>
+              <PremiumSelect
+                theme="light"
+                size="sm"
+                fullWidth={false}
+                value={weekStart}
+                onChange={(val) => navigateParams({ mode: 'week', weekStart: val as WeekStartKey, offset })}
+                style={{ minWidth: '175px' }}
+                options={[
+                  { value: 'sat', label: 'Week: Sat – Fri' },
+                  { value: 'sun', label: 'Week: Sun – Sat' },
+                  { value: 'mon', label: 'Week: Mon – Sun' },
+                ]}
+              />
+
+              <div style={navPillGroup}>
+                <button type="button" onClick={() => navigateParams({ mode: 'week', offset: offset - 1 })} style={weekBtnStyle}>
+                  ← Prev
+                </button>
+                <button
+                  type="button"
+                  onClick={() => navigateParams({ mode: 'week', offset: 0 })}
+                  style={{
+                    ...weekBtnStyle,
+                    color: offset === 0 ? '#4f46e5' : '#334155',
+                    backgroundColor: offset === 0 ? '#eef2ff' : 'transparent',
+                  }}
+                >
+                  This Week
+                </button>
+                <button type="button" onClick={() => navigateParams({ mode: 'week', offset: offset + 1 })} style={weekBtnStyle}>
+                  Next →
+                </button>
+              </div>
+            </>
+          )}
+
+          {mode === 'month' && (
+            <>
+              <input
+                type="month"
+                value={currentMonthInputVal}
+                onChange={(e) => handleMonthPickerChange(e.target.value)}
+                style={dateInputStyle}
+                title="Pick any month"
+              />
+              <div style={navPillGroup}>
+                <button type="button" onClick={() => navigateParams({ mode: 'month', offset: offset - 1 })} style={weekBtnStyle}>
+                  ← Prev
+                </button>
+                <button
+                  type="button"
+                  onClick={() => navigateParams({ mode: 'month', offset: 0 })}
+                  style={{
+                    ...weekBtnStyle,
+                    color: offset === 0 ? '#4f46e5' : '#334155',
+                    backgroundColor: offset === 0 ? '#eef2ff' : 'transparent',
+                  }}
+                >
+                  This Month
+                </button>
+                <button type="button" onClick={() => navigateParams({ mode: 'month', offset: offset + 1 })} style={weekBtnStyle}>
+                  Next →
+                </button>
+              </div>
+            </>
+          )}
+
+          {mode === 'custom' && (
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexWrap: 'wrap' }}>
+              <input
+                type="date"
+                value={customFrom}
+                onChange={(e) => setCustomFrom(e.target.value)}
+                style={dateInputStyle}
+              />
+              <span style={{ color: '#94a3b8', fontSize: '0.8rem' }}>→</span>
+              <input
+                type="date"
+                value={customTo}
+                onChange={(e) => setCustomTo(e.target.value)}
+                style={dateInputStyle}
+              />
+              <button
+                type="button"
+                disabled={isPending}
+                onClick={() => navigateParams({ mode: 'custom', from: customFrom, to: customTo })}
+                style={{
+                  padding: '0.45rem 0.95rem',
+                  borderRadius: '8px',
+                  border: 'none',
+                  backgroundColor: '#4f46e5',
+                  color: '#ffffff',
+                  fontSize: '0.8rem',
+                  fontWeight: 700,
+                  cursor: isPending ? 'wait' : 'pointer',
+                }}
+              >
+                {isPending ? 'Loading...' : 'Apply'}
+              </button>
+            </div>
+          )}
+        </div>
+      </div>
+
       {/* 4 KPI CARDS */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '1rem' }}>
         <div style={kpiCard}>
           <div style={kpiTop}>
-            <span style={kpiLabel}>TOTAL HOURS THIS WEEK</span>
+            <span style={kpiLabel}>
+              {mode === 'month' ? 'TOTAL HOURS THIS MONTH' : mode === 'custom' ? 'TOTAL HOURS IN RANGE' : 'TOTAL HOURS THIS WEEK'}
+            </span>
             <span style={{ ...kpiIcon, backgroundColor: '#eef2ff', color: '#4f46e5' }}>
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
                 <circle cx="12" cy="12" r="10" />
@@ -315,7 +533,7 @@ export default function TimesheetsClient({
               </svg>
             </span>
           </div>
-          <div style={kpiVal}>{formatDuration(stats.totalWeekSeconds)}</div>
+          <div style={kpiVal}>{formatDuration(stats.totalPeriodSeconds)}</div>
           <div style={kpiSub}>Logged across matching team members</div>
         </div>
 
@@ -335,7 +553,7 @@ export default function TimesheetsClient({
             {stats.activeEmployees}
             <span style={{ fontSize: '0.95rem', fontWeight: 500, color: '#94a3b8' }}> / {visibleRows.length}</span>
           </div>
-          <div style={kpiSub}>Logged at least 1 session this week</div>
+          <div style={kpiSub}>Logged at least 1 session in period</div>
         </div>
 
         <div style={kpiCard}>
@@ -372,7 +590,7 @@ export default function TimesheetsClient({
         </div>
       </div>
 
-      {/* UNIFIED SEARCH & FILTER TOOLBAR */}
+      {/* EMPLOYEE SEARCH & FILTER TOOLBAR */}
       <div
         style={{
           backgroundColor: '#ffffff',
@@ -439,7 +657,7 @@ export default function TimesheetsClient({
               backgroundColor: '#ffffff',
               color: '#0f172a',
               fontSize: '0.81rem',
-              width: '235px',
+              width: '225px',
               maxWidth: '100%',
               outline: 'none',
             }}
@@ -453,7 +671,7 @@ export default function TimesheetsClient({
             searchPlaceholder="Find employee..."
             value={selectedUserId}
             onChange={setSelectedUserId}
-            style={{ minWidth: '175px' }}
+            style={{ minWidth: '170px' }}
             options={[
               { value: 'all', label: `All Team (${rows.length})` },
               ...rows.map((r) => ({
@@ -470,7 +688,7 @@ export default function TimesheetsClient({
             fullWidth={false}
             value={sortBy}
             onChange={setSortBy}
-            style={{ minWidth: '142px' }}
+            style={{ minWidth: '140px' }}
             options={[
               { value: 'hours', label: 'Sort: Most Hours' },
               { value: 'name', label: 'Sort: Name A–Z' },
@@ -479,205 +697,427 @@ export default function TimesheetsClient({
         </div>
       </div>
 
-      {/* TIMESHEET WEEKLY MATRIX TABLE */}
+      {/* TIMESHEET MATRIX WITH FROZEN LEFT/RIGHT COLUMNS & SMOOTH HORIZONTAL SCROLL */}
       <div
         style={{
           backgroundColor: '#ffffff',
           borderRadius: '14px',
           border: '1px solid #e2e8f0',
-          overflowX: 'auto',
           boxShadow: '0 1px 3px rgba(15, 23, 42, 0.06)',
+          overflow: 'hidden',
         }}
       >
-        <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', minWidth: '840px' }}>
-          <thead>
-            <tr style={{ backgroundColor: '#f8fafc', borderBottom: '1px solid #e2e8f0' }}>
-              <th style={{ ...thStyle, minWidth: '210px' }}>Employee</th>
-              {weekDays.map((wd) => (
-                <th
-                  key={wd.dateStr}
+        {/* Scroll Navigation Strip for Monthly / Custom wide matrices */}
+        {isWideMatrix && (
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              padding: '0.65rem 1.15rem',
+              borderBottom: '1px solid #f1f5f9',
+              backgroundColor: '#fafbff',
+              flexWrap: 'wrap',
+              gap: '0.5rem',
+            }}
+          >
+            <div style={{ fontSize: '0.76rem', color: '#64748b', display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
+              <span>↔</span>
+              <span>
+                Drag horizontally or use arrows to browse all <strong>{days.length} days</strong> (Employee &amp; Total stay pinned)
+              </span>
+            </div>
+
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+              {hasTodayInView && (
+                <button
+                  type="button"
+                  onClick={scrollToToday}
                   style={{
-                    padding: '0.85rem 0.65rem',
-                    fontSize: '0.73rem',
+                    padding: '0.3rem 0.7rem',
+                    borderRadius: '7px',
+                    border: '1px solid #c7d2fe',
+                    backgroundColor: '#eef2ff',
+                    color: '#4338ca',
+                    fontSize: '0.74rem',
                     fontWeight: 700,
-                    color: wd.isToday ? '#4338ca' : '#64748b',
-                    textAlign: 'center',
-                    borderLeft: '1px solid #f1f5f9',
-                    backgroundColor: wd.isToday ? '#eef2ff' : 'transparent',
+                    cursor: 'pointer',
                   }}
                 >
-                  <div style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-                    {wd.isToday && (
-                      <span style={{ width: '6px', height: '6px', borderRadius: '50%', backgroundColor: '#4f46e5' }} />
-                    )}
-                    {wd.dayName}
-                  </div>
-                  <div style={{ fontSize: '0.68rem', fontWeight: wd.isToday ? 700 : 500, color: wd.isToday ? '#4f46e5' : '#94a3b8', marginTop: '2px' }}>
-                    {wd.label}
-                  </div>
+                  Jump to Today
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => handleScrollHorizontal(-360)}
+                style={scrollArrowBtn}
+                title="Scroll dates left"
+              >
+                ‹
+              </button>
+              <button
+                type="button"
+                onClick={() => handleScrollHorizontal(360)}
+                style={scrollArrowBtn}
+                title="Scroll dates right"
+              >
+                ›
+              </button>
+            </div>
+          </div>
+        )}
+
+        <div
+          ref={tableScrollRef}
+          onMouseDown={onMouseDownScroll}
+          onMouseMove={onMouseMoveScroll}
+          onMouseUp={stopDragging}
+          onMouseLeave={stopDragging}
+          style={{
+            overflowX: 'auto',
+            cursor: isWideMatrix ? (isDragging ? 'grabbing' : 'grab') : 'default',
+            userSelect: isDragging ? 'none' : 'auto',
+          }}
+        >
+          <table
+            style={{
+              width: '100%',
+              borderCollapse: 'separate',
+              borderSpacing: 0,
+              textAlign: 'left',
+              minWidth: isWideMatrix ? `${340 + days.length * 64}px` : '820px',
+            }}
+          >
+            <thead>
+              <tr>
+                {/* Pinned Left Header */}
+                <th
+                  style={{
+                    ...thStyle,
+                    position: 'sticky',
+                    left: 0,
+                    zIndex: 20,
+                    backgroundColor: '#f8fafc',
+                    minWidth: '215px',
+                    maxWidth: '240px',
+                    borderBottom: '1px solid #e2e8f0',
+                    boxShadow: isWideMatrix ? '4px 0 10px -4px rgba(15, 23, 42, 0.08)' : undefined,
+                  }}
+                >
+                  Employee
                 </th>
-              ))}
-              <th style={{ ...thStyle, textAlign: 'right', borderLeft: '1px solid #e2e8f0', color: '#0f172a' }}>
-                Weekly Total
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {visibleRows.map((row) => (
-              <tr key={row.userId} style={{ borderBottom: '1px solid #f1f5f9' }}>
-                <td style={{ padding: '0.9rem 1.25rem' }}>
-                  <Link
-                    href={`/company-admin/reports/${row.userId}?from=${mondayStr}&to=${sundayStr}`}
-                    style={{ display: 'flex', alignItems: 'center', gap: '0.7rem', textDecoration: 'none' }}
-                    title={`View ${row.name || row.email}'s detailed weekly report`}
+
+                {/* Scrollable Date Columns */}
+                {days.map((wd) => (
+                  <th
+                    key={wd.dateStr}
+                    data-today-col={wd.isToday ? 'true' : undefined}
+                    style={{
+                      padding: isWideMatrix ? '0.75rem 0.4rem' : '0.85rem 0.65rem',
+                      fontSize: '0.72rem',
+                      fontWeight: 700,
+                      color: wd.isToday ? '#4338ca' : wd.isWeekend ? '#94a3b8' : '#64748b',
+                      textAlign: 'center',
+                      borderLeft: '1px solid #f1f5f9',
+                      borderBottom: '1px solid #e2e8f0',
+                      backgroundColor: wd.isToday ? '#eef2ff' : wd.isWeekend ? '#f8fafc' : '#f8fafc',
+                      minWidth: isWideMatrix ? '62px' : '82px',
+                    }}
                   >
-                    <div style={{ position: 'relative', flexShrink: 0 }}>
-                      <div
+                    <div style={{ display: 'inline-flex', alignItems: 'center', gap: '3px' }}>
+                      {wd.isToday && (
+                        <span style={{ width: '6px', height: '6px', borderRadius: '50%', backgroundColor: '#4f46e5' }} />
+                      )}
+                      <span>{wd.dayName}</span>
+                    </div>
+                    <div
+                      style={{
+                        fontSize: '0.68rem',
+                        fontWeight: wd.isToday ? 700 : 500,
+                        color: wd.isToday ? '#4f46e5' : '#94a3b8',
+                        marginTop: '2px',
+                        whiteSpace: 'nowrap',
+                      }}
+                    >
+                      {isWideMatrix ? wd.dayNum : wd.label}
+                    </div>
+                  </th>
+                ))}
+
+                {/* Pinned Right Header */}
+                <th
+                  style={{
+                    ...thStyle,
+                    position: 'sticky',
+                    right: 0,
+                    zIndex: 20,
+                    backgroundColor: '#f8fafc',
+                    textAlign: 'right',
+                    minWidth: '115px',
+                    borderLeft: '1px solid #e2e8f0',
+                    borderBottom: '1px solid #e2e8f0',
+                    color: '#0f172a',
+                    boxShadow: isWideMatrix ? '-4px 0 10px -4px rgba(15, 23, 42, 0.08)' : undefined,
+                  }}
+                >
+                  {mode === 'month' ? 'Month Total' : mode === 'custom' ? 'Total' : 'Weekly Total'}
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {visibleRows.map((row) => (
+                <tr key={row.userId}>
+                  {/* Pinned Left Employee Cell */}
+                  <td
+                    style={{
+                      padding: '0.85rem 1.25rem',
+                      position: 'sticky',
+                      left: 0,
+                      zIndex: 10,
+                      backgroundColor: '#ffffff',
+                      borderBottom: '1px solid #f1f5f9',
+                      boxShadow: isWideMatrix ? '4px 0 10px -4px rgba(15, 23, 42, 0.08)' : undefined,
+                    }}
+                  >
+                    <Link
+                      href={`/company-admin/reports/${row.userId}?from=${fromStr}&to=${toStr}`}
+                      style={{ display: 'flex', alignItems: 'center', gap: '0.7rem', textDecoration: 'none' }}
+                      title={`View ${row.name || row.email}'s detailed report`}
+                    >
+                      <div style={{ position: 'relative', flexShrink: 0 }}>
+                        <div
+                          style={{
+                            width: '34px',
+                            height: '34px',
+                            borderRadius: '50%',
+                            backgroundColor: '#eef2ff',
+                            color: '#4338ca',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            fontWeight: 700,
+                            fontSize: '0.78rem',
+                          }}
+                        >
+                          {(row.name || row.email).substring(0, 2).toUpperCase()}
+                        </div>
+                        {row.isLiveNow && (
+                          <span
+                            title="Tracking live right now"
+                            style={{
+                              position: 'absolute',
+                              right: 0,
+                              bottom: 0,
+                              width: '9px',
+                              height: '9px',
+                              borderRadius: '50%',
+                              backgroundColor: '#10b981',
+                              border: '2px solid #ffffff',
+                            }}
+                          />
+                        )}
+                      </div>
+                      <div style={{ minWidth: 0 }}>
+                        <div style={{ fontWeight: 700, fontSize: '0.86rem', color: '#0f172a', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                          {row.name || 'Unnamed'}
+                        </div>
+                        <div style={{ fontSize: '0.72rem', color: '#64748b', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: '145px' }}>
+                          {row.email}
+                        </div>
+                      </div>
+                    </Link>
+                  </td>
+
+                  {/* Scrollable Day Cells */}
+                  {row.daySeconds.map((secs, idx) => {
+                    const wd = days[idx];
+                    const hasHours = secs > 0;
+                    return (
+                      <td
+                        key={wd.dateStr}
                         style={{
-                          width: '36px',
-                          height: '36px',
-                          borderRadius: '50%',
-                          backgroundColor: '#eef2ff',
-                          color: '#4338ca',
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          fontWeight: 700,
-                          fontSize: '0.8rem',
+                          padding: isWideMatrix ? '0.75rem 0.3rem' : '0.85rem 0.5rem',
+                          textAlign: 'center',
+                          borderLeft: '1px solid #f1f5f9',
+                          borderBottom: '1px solid #f1f5f9',
+                          backgroundColor: wd.isToday
+                            ? hasHours
+                              ? '#ecfdf5'
+                              : '#f5f7ff'
+                            : wd.isWeekend
+                            ? '#fafafa'
+                            : '#ffffff',
                         }}
                       >
-                        {(row.name || row.email).substring(0, 2).toUpperCase()}
-                      </div>
-                      {row.isLiveNow && (
-                        <span
-                          title="Tracking live right now"
-                          style={{
-                            position: 'absolute',
-                            right: 0,
-                            bottom: 0,
-                            width: '9px',
-                            height: '9px',
-                            borderRadius: '50%',
-                            backgroundColor: '#10b981',
-                            border: '2px solid #ffffff',
-                          }}
-                        />
-                      )}
-                    </div>
-                    <div>
-                      <div style={{ fontWeight: 700, fontSize: '0.87rem', color: '#0f172a' }}>
-                        {row.name || 'Unnamed'}
-                      </div>
-                      <div style={{ fontSize: '0.74rem', color: '#64748b' }}>{row.email}</div>
-                    </div>
-                  </Link>
-                </td>
+                        {hasHours ? (
+                          <Link
+                            href={`/company-admin/reports/${row.userId}?from=${wd.dateStr}&to=${wd.dateStr}`}
+                            style={{
+                              display: 'inline-block',
+                              padding: isWideMatrix ? '0.2rem 0.38rem' : '0.24rem 0.55rem',
+                              borderRadius: '6px',
+                              backgroundColor: wd.isToday ? '#d1fae5' : '#eef2ff',
+                              color: wd.isToday ? '#065f46' : '#3730a3',
+                              fontWeight: 700,
+                              fontSize: isWideMatrix ? '0.74rem' : '0.8rem',
+                              textDecoration: 'none',
+                            }}
+                            title={`${wd.label}: ${formatDuration(secs)}`}
+                          >
+                            {formatHourMin(secs)}
+                          </Link>
+                        ) : (
+                          <span style={{ color: '#cbd5e1', fontSize: '0.8rem' }}>—</span>
+                        )}
+                      </td>
+                    );
+                  })}
 
-                {row.daySeconds.map((secs, idx) => {
-                  const wd = weekDays[idx];
-                  const hasHours = secs > 0;
-                  return (
-                    <td
-                      key={wd.dateStr}
-                      style={{
-                        padding: '0.85rem 0.5rem',
-                        textAlign: 'center',
-                        borderLeft: '1px solid #f1f5f9',
-                        backgroundColor: wd.isToday
-                          ? hasHours
-                            ? '#ecfdf5'
-                            : '#f8fafc'
-                          : 'transparent',
-                      }}
-                    >
-                      {hasHours ? (
-                        <Link
-                          href={`/company-admin/reports/${row.userId}?from=${wd.dateStr}&to=${wd.dateStr}`}
-                          style={{
-                            display: 'inline-block',
-                            padding: '0.24rem 0.55rem',
-                            borderRadius: '7px',
-                            backgroundColor: wd.isToday ? '#d1fae5' : '#f1f5f9',
-                            color: wd.isToday ? '#065f46' : '#0f172a',
-                            fontWeight: 700,
-                            fontSize: '0.8rem',
-                            textDecoration: 'none',
-                          }}
-                          title={`Open ${wd.label} details`}
-                        >
-                          {formatHourMin(secs)}
-                        </Link>
-                      ) : (
-                        <span style={{ color: '#cbd5e1', fontSize: '0.82rem' }}>—</span>
-                      )}
-                    </td>
-                  );
-                })}
+                  {/* Pinned Right Total Cell */}
+                  <td
+                    style={{
+                      padding: '0.85rem 1.25rem',
+                      position: 'sticky',
+                      right: 0,
+                      zIndex: 10,
+                      backgroundColor: '#ffffff',
+                      textAlign: 'right',
+                      fontWeight: 800,
+                      fontSize: '0.9rem',
+                      color: row.totalSeconds > 0 ? '#4338ca' : '#94a3b8',
+                      borderLeft: '1px solid #e2e8f0',
+                      borderBottom: '1px solid #f1f5f9',
+                      boxShadow: isWideMatrix ? '-4px 0 10px -4px rgba(15, 23, 42, 0.08)' : undefined,
+                      whiteSpace: 'nowrap',
+                    }}
+                  >
+                    {formatDuration(row.totalSeconds)}
+                  </td>
+                </tr>
+              ))}
 
-                <td
-                  style={{
-                    padding: '0.9rem 1.25rem',
-                    textAlign: 'right',
-                    fontWeight: 800,
-                    fontSize: '0.92rem',
-                    color: row.totalSeconds > 0 ? '#4338ca' : '#94a3b8',
-                    borderLeft: '1px solid #e2e8f0',
-                  }}
-                >
-                  {formatDuration(row.totalSeconds)}
-                </td>
-              </tr>
-            ))}
+              {visibleRows.length === 0 ? (
+                <tr>
+                  <td colSpan={days.length + 2} style={{ textAlign: 'center', padding: '3rem 1.5rem', color: '#94a3b8', fontSize: '0.9rem' }}>
+                    No matching employees found.
+                  </td>
+                </tr>
+              ) : (
+                <tr>
+                  {/* Pinned Left Footer */}
+                  <td
+                    style={{
+                      padding: '0.9rem 1.25rem',
+                      position: 'sticky',
+                      left: 0,
+                      zIndex: 10,
+                      backgroundColor: '#f8fafc',
+                      color: '#0f172a',
+                      fontSize: '0.85rem',
+                      fontWeight: 700,
+                      borderTop: '2px solid #e2e8f0',
+                      boxShadow: isWideMatrix ? '4px 0 10px -4px rgba(15, 23, 42, 0.08)' : undefined,
+                    }}
+                  >
+                    Daily Total
+                  </td>
 
-            {visibleRows.length === 0 ? (
-              <tr>
-                <td colSpan={9} style={{ textAlign: 'center', padding: '3rem 1.5rem', color: '#94a3b8', fontSize: '0.9rem' }}>
-                  No matching employees found.
-                </td>
-              </tr>
-            ) : (
-              <tr style={{ backgroundColor: '#f8fafc', fontWeight: 700, borderTop: '2px solid #e2e8f0' }}>
-                <td style={{ padding: '0.9rem 1.25rem', color: '#0f172a', fontSize: '0.86rem' }}>
-                  Daily Total
-                </td>
-                {weekDays.map((wd, dayIdx) => {
-                  const dayTotal = visibleRows.reduce((acc, row) => acc + row.daySeconds[dayIdx], 0);
-                  return (
-                    <td
-                      key={wd.dateStr}
-                      style={{
-                        padding: '0.9rem 0.5rem',
-                        textAlign: 'center',
-                        fontSize: '0.82rem',
-                        color: dayTotal > 0 ? '#0f172a' : '#94a3b8',
-                        borderLeft: '1px solid #f1f5f9',
-                      }}
-                    >
-                      {formatHourMin(dayTotal)}
-                    </td>
-                  );
-                })}
-                <td style={{ padding: '0.9rem 1.25rem', textAlign: 'right', color: '#0f172a', fontSize: '0.98rem', borderLeft: '1px solid #e2e8f0' }}>
-                  {formatDuration(stats.totalWeekSeconds)}
-                </td>
-              </tr>
-            )}
-          </tbody>
-        </table>
+                  {days.map((wd, dayIdx) => {
+                    const dayTotal = visibleRows.reduce((acc, row) => acc + row.daySeconds[dayIdx], 0);
+                    return (
+                      <td
+                        key={wd.dateStr}
+                        style={{
+                          padding: isWideMatrix ? '0.9rem 0.3rem' : '0.9rem 0.5rem',
+                          textAlign: 'center',
+                          fontSize: isWideMatrix ? '0.75rem' : '0.82rem',
+                          fontWeight: 700,
+                          color: dayTotal > 0 ? '#0f172a' : '#94a3b8',
+                          backgroundColor: wd.isToday ? '#eef2ff' : '#f8fafc',
+                          borderLeft: '1px solid #f1f5f9',
+                          borderTop: '2px solid #e2e8f0',
+                        }}
+                      >
+                        {formatHourMin(dayTotal)}
+                      </td>
+                    );
+                  })}
+
+                  {/* Pinned Right Footer */}
+                  <td
+                    style={{
+                      padding: '0.9rem 1.25rem',
+                      position: 'sticky',
+                      right: 0,
+                      zIndex: 10,
+                      backgroundColor: '#f8fafc',
+                      textAlign: 'right',
+                      color: '#0f172a',
+                      fontSize: '0.96rem',
+                      fontWeight: 800,
+                      borderLeft: '1px solid #e2e8f0',
+                      borderTop: '2px solid #e2e8f0',
+                      boxShadow: isWideMatrix ? '-4px 0 10px -4px rgba(15, 23, 42, 0.08)' : undefined,
+                      whiteSpace: 'nowrap',
+                    }}
+                  >
+                    {formatDuration(stats.totalPeriodSeconds)}
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
       </div>
     </div>
   );
 }
 
+const navPillGroup: React.CSSProperties = {
+  display: 'inline-flex',
+  alignItems: 'center',
+  backgroundColor: '#f8fafc',
+  border: '1px solid #e2e8f0',
+  borderRadius: '10px',
+  padding: '0.2rem',
+  gap: '0.15rem',
+};
+
 const weekBtnStyle: React.CSSProperties = {
-  padding: '0.36rem 0.72rem',
+  padding: '0.35rem 0.72rem',
   borderRadius: '7px',
   border: 'none',
   backgroundColor: 'transparent',
   color: '#334155',
-  fontSize: '0.8rem',
+  fontSize: '0.79rem',
   fontWeight: 600,
   cursor: 'pointer',
+};
+
+const dateInputStyle: React.CSSProperties = {
+  padding: '0.42rem 0.7rem',
+  borderRadius: '9px',
+  border: '1px solid #cbd5e1',
+  fontSize: '0.8rem',
+  color: '#0f172a',
+  backgroundColor: '#ffffff',
+  outline: 'none',
+};
+
+const scrollArrowBtn: React.CSSProperties = {
+  width: '28px',
+  height: '28px',
+  borderRadius: '7px',
+  border: '1px solid #cbd5e1',
+  backgroundColor: '#ffffff',
+  color: '#334155',
+  fontSize: '1rem',
+  fontWeight: 700,
+  display: 'inline-flex',
+  alignItems: 'center',
+  justifyContent: 'center',
+  cursor: 'pointer',
+  lineHeight: 1,
 };
 
 const kpiCard: React.CSSProperties = {

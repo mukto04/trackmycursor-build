@@ -2,9 +2,11 @@ import React from 'react';
 import { prisma } from '@/lib/prisma';
 import { requireAdminCompany } from '@/lib/company-admin';
 import TimesheetsClient, {
+  TimesheetDayColumn,
   TimesheetExportItem,
+  TimesheetMode,
   TimesheetRowItem,
-  TimesheetWeekDay,
+  WeekStartKey,
 } from './TimesheetsClient';
 
 export const dynamic = 'force-dynamic';
@@ -23,14 +25,41 @@ function getLocalDateStr(date: Date) {
   return `${y}-${m}-${d}`;
 }
 
+function parseIsoDate(iso?: string): Date | null {
+  if (!iso || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return null;
+  const [y, m, d] = iso.split('-').map(Number);
+  const dt = new Date(y, m - 1, d, 0, 0, 0, 0);
+  return Number.isNaN(dt.getTime()) ? null : dt;
+}
+
+const WEEK_START_JS_DAY: Record<WeekStartKey, number> = {
+  sun: 0,
+  mon: 1,
+  sat: 6,
+};
+
+const SHORT_DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
 export default async function CompanyAdminTimesheetsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ week?: string }>;
+  searchParams: Promise<{
+    mode?: string;
+    offset?: string;
+    week?: string;
+    weekStart?: string;
+    from?: string;
+    to?: string;
+  }>;
 }) {
   const query = await searchParams;
-  const parsedOffset = parseInt(query.week || '0', 10);
-  const weekOffset = Number.isFinite(parsedOffset) ? parsedOffset : 0;
+  const mode: TimesheetMode =
+    query.mode === 'month' || query.mode === 'custom' ? query.mode : 'week';
+  const weekStart: WeekStartKey =
+    query.weekStart === 'sat' || query.weekStart === 'sun' ? query.weekStart : 'mon';
+
+  const rawOffset = parseInt(query.offset ?? query.week ?? '0', 10);
+  const offset = Number.isFinite(rawOffset) ? rawOffset : 0;
 
   const company = await requireAdminCompany('/company-admin/timesheets');
   const employees = await prisma.user.findMany({
@@ -40,39 +69,85 @@ export default async function CompanyAdminTimesheetsPage({
     take: 200,
   });
 
-  // Compute Monday–Sunday of selected week
   const now = new Date();
-  const currentDayOfWeek = (now.getDay() + 6) % 7;
-  const monday = new Date(
-    now.getFullYear(),
-    now.getMonth(),
-    now.getDate() - currentDayOfWeek + weekOffset * 7,
-    0,
-    0,
-    0,
-    0
-  );
-  const sunday = new Date(
-    monday.getFullYear(),
-    monday.getMonth(),
-    monday.getDate() + 6,
-    23,
-    59,
-    59,
-    999
-  );
-
   const todayStr = getLocalDateStr(now);
-  const weekDays: TimesheetWeekDay[] = Array.from({ length: 7 }, (_, i) => {
-    const d = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + i);
-    const dateStr = getLocalDateStr(d);
-    return {
+
+  let rangeStart: Date;
+  let rangeEnd: Date;
+  let rangeLabel = '';
+
+  if (mode === 'month') {
+    const targetMonth = new Date(now.getFullYear(), now.getMonth() + offset, 1, 0, 0, 0, 0);
+    rangeStart = targetMonth;
+    rangeEnd = new Date(targetMonth.getFullYear(), targetMonth.getMonth() + 1, 0, 23, 59, 59, 999);
+    rangeLabel = targetMonth.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+  } else if (mode === 'custom') {
+    const parsedFrom = parseIsoDate(query.from);
+    const parsedTo = parseIsoDate(query.to);
+    const defaultFrom = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 13, 0, 0, 0, 0);
+    const defaultTo = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59, 999);
+
+    rangeStart = parsedFrom || defaultFrom;
+    rangeEnd = parsedTo
+      ? new Date(parsedTo.getFullYear(), parsedTo.getMonth(), parsedTo.getDate(), 23, 59, 59, 999)
+      : defaultTo;
+
+    if (rangeEnd < rangeStart) {
+      rangeEnd = new Date(rangeStart.getFullYear(), rangeStart.getMonth(), rangeStart.getDate(), 23, 59, 59, 999);
+    }
+
+    // Clamp custom range to max 62 days so matrix stays responsive
+    const maxRangeMs = 61 * 24 * 60 * 60 * 1000;
+    if (rangeEnd.getTime() - rangeStart.getTime() > maxRangeMs) {
+      rangeStart = new Date(rangeEnd.getTime() - maxRangeMs);
+      rangeStart.setHours(0, 0, 0, 0);
+    }
+
+    rangeLabel = `${rangeStart.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} – ${rangeEnd.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}`;
+  } else {
+    // Weekly mode respecting chosen weekStart (Sat / Sun / Mon)
+    const startJsDay = WEEK_START_JS_DAY[weekStart];
+    const diffFromStart = (now.getDay() - startJsDay + 7) % 7;
+    rangeStart = new Date(
+      now.getFullYear(),
+      now.getMonth(),
+      now.getDate() - diffFromStart + offset * 7,
+      0,
+      0,
+      0,
+      0
+    );
+    rangeEnd = new Date(
+      rangeStart.getFullYear(),
+      rangeStart.getMonth(),
+      rangeStart.getDate() + 6,
+      23,
+      59,
+      59,
+      999
+    );
+    rangeLabel = `${rangeStart.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} – ${rangeEnd.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}`;
+  }
+
+  // Build day columns from rangeStart..rangeEnd
+  const days: TimesheetDayColumn[] = [];
+  const cursor = new Date(rangeStart.getFullYear(), rangeStart.getMonth(), rangeStart.getDate(), 0, 0, 0, 0);
+  while (cursor <= rangeEnd && days.length < 62) {
+    const dateStr = getLocalDateStr(cursor);
+    const jsDay = cursor.getDay();
+    days.push({
       dateStr,
-      dayName: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][i],
-      label: d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
+      dayName: SHORT_DAYS[jsDay],
+      dayNum: cursor.getDate(),
+      label: cursor.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
       isToday: dateStr === todayStr,
-    };
-  });
+      isWeekend: weekStart === 'sat' ? jsDay === 5 : jsDay === 0 || jsDay === 6,
+    });
+    cursor.setDate(cursor.getDate() + 1);
+  }
+
+  const dayIndexMap = new Map<string, number>();
+  days.forEach((d, idx) => dayIndexMap.set(d.dateStr, idx));
 
   const employeeIds = employees.map((e) => e.id);
   const timeEntries =
@@ -80,7 +155,7 @@ export default async function CompanyAdminTimesheetsPage({
       ? await prisma.timeEntry.findMany({
           where: {
             userId: { in: employeeIds },
-            startTime: { gte: monday, lte: sunday },
+            startTime: { gte: rangeStart, lte: rangeEnd },
           },
           select: {
             id: true,
@@ -92,7 +167,7 @@ export default async function CompanyAdminTimesheetsPage({
             project: { select: { name: true } },
           },
           orderBy: { startTime: 'asc' },
-          take: 2000,
+          take: 5000,
         })
       : [];
 
@@ -105,18 +180,18 @@ export default async function CompanyAdminTimesheetsPage({
 
   const rows: TimesheetRowItem[] = employees.map((emp) => {
     const userEntries = entriesByUser.get(emp.id) || [];
-    const daySeconds: number[] = [0, 0, 0, 0, 0, 0, 0];
+    const daySeconds = new Array<number>(days.length).fill(0);
 
     for (const entry of userEntries) {
       const entryDateStr = getLocalDateStr(new Date(entry.startTime));
-      const dayIndex = weekDays.findIndex((wd) => wd.dateStr === entryDateStr);
-      if (dayIndex >= 0) {
+      const dayIdx = dayIndexMap.get(entryDateStr);
+      if (dayIdx !== undefined) {
         if (entry.duration !== null) {
-          daySeconds[dayIndex] += entry.duration;
+          daySeconds[dayIdx] += entry.duration;
         } else {
           let ongoing = Math.floor((Date.now() - new Date(entry.startTime).getTime()) / 1000);
           if (ongoing > 24 * 3600) ongoing = 0;
-          daySeconds[dayIndex] += ongoing;
+          daySeconds[dayIdx] += ongoing;
         }
       }
     }
@@ -145,23 +220,16 @@ export default async function CompanyAdminTimesheetsPage({
     projectName: e.project?.name || 'General',
   }));
 
-  const weekRangeLabel = `${monday.toLocaleDateString('en-US', {
-    month: 'short',
-    day: 'numeric',
-  })} – ${sunday.toLocaleDateString('en-US', {
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-  })}`;
-
   return (
     <TimesheetsClient
       companyName={company.companyName}
-      weekOffset={weekOffset}
-      weekRangeLabel={weekRangeLabel}
-      mondayStr={getLocalDateStr(monday)}
-      sundayStr={getLocalDateStr(sunday)}
-      weekDays={weekDays}
+      mode={mode}
+      offset={offset}
+      weekStart={weekStart}
+      rangeLabel={rangeLabel}
+      fromStr={getLocalDateStr(rangeStart)}
+      toStr={getLocalDateStr(rangeEnd)}
+      days={days}
       rows={rows}
       exportData={exportData}
     />
