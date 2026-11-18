@@ -205,6 +205,8 @@ export default function DesktopTracker() {
   const [queuedCount, setQueuedCount] = useState<number>(0);
   const [projects, setProjects] = useState<{ id: string; name: string }[]>([]);
   const [selectedProjectId, setSelectedProjectId] = useState<string | null>(null);
+  const selectedProjectIdRef = React.useRef<string | null>(null);
+  const [projectSecondsMap, setProjectSecondsMap] = useState<Record<string, number>>({});
   const [screenshotsEnabled, setScreenshotsEnabled] = useState<boolean>(true);
   const screenshotsEnabledRef = React.useRef(screenshotsEnabled);
   const [captureIntervalMinutes, setCaptureIntervalMinutes] = useState<number>(5);
@@ -644,6 +646,11 @@ export default function DesktopTracker() {
         if (diffSecs >= 1) {
           if (trackingState === 'TRACKING') {
             setSecondsElapsed((prev) => prev + diffSecs);
+            const projKey = selectedProjectIdRef.current || '__none__';
+            setProjectSecondsMap((prev) => ({
+              ...prev,
+              [projKey]: (prev[projKey] || 0) + diffSecs,
+            }));
           }
           // During AUTO_PAUSED, the user is idle — accumulate idle seconds only
           if (trackingState === 'AUTO_PAUSED') {
@@ -873,8 +880,43 @@ export default function DesktopTracker() {
     return `?${params.toString()}`;
   };
 
+  // Keep ref in sync with selectedProjectId and hydrate per-project seconds from summaryData
+  useEffect(() => {
+    selectedProjectIdRef.current = selectedProjectId;
+  }, [selectedProjectId]);
+
+  useEffect(() => {
+    if (summaryData?.projectSeconds) {
+      setProjectSecondsMap((prev) => {
+        const isViewingToday = !selectedDate || selectedDate === getLocalDateStr(new Date());
+        if (!isViewingToday || trackingStateRef.current !== 'TRACKING') {
+          return { ...summaryData.projectSeconds };
+        }
+        // While tracking today, keep whichever is higher so live ticks never jump backwards
+        const merged: Record<string, number> = { ...summaryData.projectSeconds };
+        const activeKey = selectedProjectIdRef.current || '__none__';
+        if ((prev[activeKey] || 0) > (merged[activeKey] || 0)) {
+          merged[activeKey] = prev[activeKey];
+        }
+        return merged;
+      });
+    }
+    if (summaryData?.activeProjectId && !selectedProjectIdRef.current) {
+      selectedProjectIdRef.current = summaryData.activeProjectId;
+      setSelectedProjectId(summaryData.activeProjectId);
+    }
+  }, [summaryData, selectedDate]);
+
   const refreshData = () => {
     const query = getTrackerQuery();
+    fetch('/api/tracker/projects', { cache: 'no-store' })
+      .then((res) => res.json())
+      .then((data: any) => {
+        if (data?.success && Array.isArray(data.projects)) {
+          setProjects(data.projects);
+        }
+      })
+      .catch(() => undefined);
     fetch(`/api/tracker/screenshots${query}`, { cache: 'no-store' }).then(res => res.json()).then((data: any) => {
       if (data.screenshots) setScreenshots(data.screenshots);
     });
@@ -1021,6 +1063,21 @@ export default function DesktopTracker() {
     }
   };
 
+  const handleProjectSwitch = async (newProj: string | null, autoStart = false) => {
+    const prevProj = selectedProjectIdRef.current;
+    selectedProjectIdRef.current = newProj;
+    setSelectedProjectId(newProj);
+
+    if (trackingStateRef.current === 'TRACKING') {
+      if (prevProj !== newProj) {
+        await stopTrackingLogic(false);
+        setTimeout(() => startTrackingLogic(false, newProj), 200);
+      }
+    } else if (autoStart) {
+      await startTrackingLogic(false, newProj);
+    }
+  };
+
   const handleDeleteScreenshot = async (id: string) => {
     if (!window.confirm('Delete this screenshot? This permanently frees server storage.')) return;
     try {
@@ -1044,8 +1101,11 @@ export default function DesktopTracker() {
     }
   };
 
-  const startTrackingLogic = async (isResume = false) => {
+  const startTrackingLogic = async (isResume = false, overrideProjectId?: string | null) => {
     if (!realUserId) return; // Prevent starting without user
+
+    const targetProjectId =
+      overrideProjectId !== undefined ? overrideProjectId : selectedProjectIdRef.current;
 
     // Auto-resume: reuse the same open time entry instead of creating a new one.
     // This prevents gaps in the timesheet from short idle breaks.
@@ -1069,7 +1129,7 @@ export default function DesktopTracker() {
     try {
       const data = await fetchWithOfflineQueue('/api/tracker/start', 'POST', {
         userId: realUserId, 
-        projectId: selectedProjectId || null,
+        projectId: targetProjectId || null,
         description: currentTaskMemo?.trim() || null,
         timeEntryId: generatedTimeEntryId,
         offlineStartTime: new Date().toISOString()
@@ -1522,19 +1582,20 @@ export default function DesktopTracker() {
               size="sm"
               fullWidth={false}
               value={selectedProjectId || ''}
-              onChange={async (val) => {
-                const newProj = val || null;
-                setSelectedProjectId(newProj);
-                if (trackingState === 'TRACKING') {
-                  await stopTrackingLogic(false);
-                  setTimeout(() => startTrackingLogic(false), 250);
-                }
-              }}
-              style={{ maxWidth: '165px', minWidth: '130px' }}
-              title="Assign tracked time to a project"
+              onChange={(val) => handleProjectSwitch(val || null, false)}
+              style={{ maxWidth: '215px', minWidth: '155px' }}
+              title="Select project to track time on"
               options={[
-                { value: '', label: '📁 No Project' },
-                ...projects.map((p) => ({ value: p.id, label: `📁 ${p.name}` })),
+                {
+                  value: '',
+                  label: '📁 No Project',
+                  badge: projectSecondsMap['__none__'] ? formatTime(projectSecondsMap['__none__']) : undefined,
+                },
+                ...projects.map((p) => ({
+                  value: p.id,
+                  label: `📁 ${p.name}`,
+                  badge: formatTime(projectSecondsMap[p.id] || 0),
+                })),
               ]}
             />
           )}
@@ -1855,6 +1916,131 @@ export default function DesktopTracker() {
                     );
                   })()}
                 </div>
+
+                {/* PROJECTS & LIVE PER-PROJECT TIME COUNTER */}
+                {projects.length > 0 && (
+                  <div>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
+                      <div style={{ color: '#a3a3a3', fontSize: '13px' }}>Projects</div>
+                      <div style={{ color: '#737373', fontSize: '10px' }}>Click to switch</div>
+                    </div>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                      {projects.map((proj) => {
+                        const isSelected = selectedProjectId === proj.id;
+                        const isRunningThis = isSelected && trackingState === 'TRACKING';
+                        const projSecs = projectSecondsMap[proj.id] || 0;
+                        return (
+                          <div
+                            key={proj.id}
+                            onClick={() => handleProjectSwitch(proj.id, false)}
+                            style={{
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'space-between',
+                              gap: '8px',
+                              padding: '7px 10px',
+                              borderRadius: '8px',
+                              backgroundColor: isRunningThis
+                                ? 'rgba(34, 197, 94, 0.12)'
+                                : isSelected
+                                ? '#242424'
+                                : '#181818',
+                              border: `1px solid ${isRunningThis ? 'rgba(34, 197, 94, 0.45)' : isSelected ? '#3b82f6' : '#262626'}`,
+                              cursor: 'pointer',
+                              transition: 'all 0.15s ease',
+                            }}
+                          >
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '7px', minWidth: 0 }}>
+                              <span
+                                style={{
+                                  width: '7px',
+                                  height: '7px',
+                                  borderRadius: '50%',
+                                  backgroundColor: isRunningThis ? '#22c55e' : isSelected ? '#3b82f6' : '#525252',
+                                  boxShadow: isRunningThis ? '0 0 6px #22c55e' : 'none',
+                                  flexShrink: 0,
+                                }}
+                              />
+                              <span
+                                style={{
+                                  color: isSelected ? '#ffffff' : '#d4d4d4',
+                                  fontSize: '12px',
+                                  fontWeight: isSelected ? 600 : 500,
+                                  overflow: 'hidden',
+                                  textOverflow: 'ellipsis',
+                                  whiteSpace: 'nowrap',
+                                }}
+                                title={proj.name}
+                              >
+                                {proj.name}
+                              </span>
+                            </div>
+
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexShrink: 0 }}>
+                              <span
+                                style={{
+                                  fontFamily: 'monospace',
+                                  fontSize: '12px',
+                                  fontWeight: 600,
+                                  color: isRunningThis ? '#4ade80' : projSecs > 0 ? '#e5e5e5' : '#737373',
+                                }}
+                              >
+                                {formatTime(projSecs)}
+                              </span>
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  if (isRunningThis) {
+                                    stopTrackingLogic(false);
+                                  } else {
+                                    handleProjectSwitch(proj.id, true);
+                                  }
+                                }}
+                                title={isRunningThis ? `Stop tracking ${proj.name}` : `Start tracking ${proj.name}`}
+                                style={{
+                                  width: '22px',
+                                  height: '22px',
+                                  borderRadius: '6px',
+                                  border: 'none',
+                                  backgroundColor: isRunningThis ? 'rgba(239, 68, 68, 0.2)' : 'rgba(59, 130, 246, 0.2)',
+                                  color: isRunningThis ? '#f87171' : '#60a5fa',
+                                  fontSize: '10px',
+                                  display: 'inline-flex',
+                                  alignItems: 'center',
+                                  justifyContent: 'center',
+                                  cursor: 'pointer',
+                                }}
+                              >
+                                {isRunningThis ? '■' : '▶'}
+                              </button>
+                            </div>
+                          </div>
+                        );
+                      })}
+                      {(projectSecondsMap['__none__'] || 0) > 0 && (
+                        <div
+                          onClick={() => handleProjectSwitch(null, false)}
+                          style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'space-between',
+                            padding: '6px 10px',
+                            borderRadius: '8px',
+                            backgroundColor: !selectedProjectId ? '#242424' : '#161616',
+                            border: `1px solid ${!selectedProjectId ? '#525252' : '#222'}`,
+                            cursor: 'pointer',
+                          }}
+                        >
+                          <span style={{ color: '#a3a3a3', fontSize: '11px' }}>No Project</span>
+                          <span style={{ fontFamily: 'monospace', fontSize: '11px', color: !selectedProjectId && trackingState === 'TRACKING' ? '#4ade80' : '#a3a3a3' }}>
+                            {formatTime(projectSecondsMap['__none__'] || 0)}
+                          </span>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                )}
 
                 <div>
                   <div style={{ color: '#a3a3a3', fontSize: '13px', marginBottom: '8px' }}>Top active apps</div>

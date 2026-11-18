@@ -265,6 +265,18 @@ export async function GET(req: Request) {
     }
 
 
+    // Compute per-project tracked seconds for the selected day
+    const projectSeconds: Record<string, number> = {};
+    let activeProjectId: string | null = null;
+    for (const entry of timeEntries) {
+      if (entry.endTime === null) {
+        activeProjectId = entry.projectId || null;
+      }
+      const key = entry.projectId || '__none__';
+      const entrySecs = totalTrackedSeconds([entry], today, targetDateEnd);
+      projectSeconds[key] = (projectSeconds[key] || 0) + entrySecs;
+    }
+
     return NextResponse.json({
       success: true,
       data: {
@@ -279,6 +291,8 @@ export async function GET(req: Request) {
         avgActivityScore,
         rollingActivityScore,
         weeklyTotals,
+        projectSeconds,
+        activeProjectId,
         avatarUrl: user?.avatarUrl || null,
         companyName: user?.company?.name || null,
         dailyTargetHours,
