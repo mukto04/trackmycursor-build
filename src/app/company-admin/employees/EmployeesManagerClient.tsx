@@ -637,65 +637,103 @@ export default function EmployeesManagerClient({
       {/* PER-EMPLOYEE TRACKER SETTINGS MODAL */}
       {editingEmp && (
         <div
+          onClick={() => setEditingEmp(null)}
           style={{
             position: 'fixed',
             inset: 0,
-            backgroundColor: 'rgba(15, 23, 42, 0.55)',
-            backdropFilter: 'blur(3px)',
+            backgroundColor: 'rgba(15, 23, 42, 0.45)',
+            backdropFilter: 'blur(4px)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
             zIndex: 1000,
-            padding: '1rem',
+            padding: '1.25rem',
           }}
         >
           <div
+            onClick={(e) => e.stopPropagation()}
             style={{
               backgroundColor: '#ffffff',
-              borderRadius: '18px',
+              borderRadius: '20px',
               width: '100%',
-              maxWidth: '500px',
-              padding: '1.75rem',
-              boxShadow: '0 24px 55px rgba(15, 23, 42, 0.25)',
+              maxWidth: '460px',
+              padding: '2rem',
+              boxShadow: '0 24px 60px -12px rgba(15, 23, 42, 0.28)',
               color: '#0f172a',
             }}
           >
+            {/* Header */}
             <div
               style={{
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'space-between',
-                paddingBottom: '1rem',
-                marginBottom: '1.25rem',
+                paddingBottom: '1.15rem',
+                marginBottom: '1.5rem',
                 borderBottom: '1px solid #f1f5f9',
               }}
             >
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
-                <span style={{ color: '#4f46e5', fontSize: '1.15rem' }}>🎛️</span>
-                <div>
-                  <h3 style={{ margin: 0, fontSize: '1.1rem', fontWeight: 800, color: '#0f172a' }}>
-                    Tracker Settings: {editingEmp.name || editingEmp.email}
-                  </h3>
-                  <div style={{ fontSize: '0.75rem', color: '#64748b' }}>
-                    Override company defaults for this individual employee
-                  </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
+                <div
+                  style={{
+                    width: '34px',
+                    height: '34px',
+                    borderRadius: '10px',
+                    backgroundColor: '#eef2ff',
+                    color: '#4f46e5',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    flexShrink: 0,
+                  }}
+                >
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                    <line x1="4" y1="21" x2="4" y2="14" />
+                    <line x1="4" y1="10" x2="4" y2="3" />
+                    <line x1="12" y1="21" x2="12" y2="12" />
+                    <line x1="12" y1="8" x2="12" y2="3" />
+                    <line x1="20" y1="21" x2="20" y2="16" />
+                    <line x1="20" y1="12" x2="20" y2="3" />
+                    <line x1="1" y1="14" x2="7" y2="14" />
+                    <line x1="9" y1="8" x2="15" y2="8" />
+                    <line x1="17" y1="16" x2="23" y2="16" />
+                  </svg>
                 </div>
+                <h3 style={{ margin: 0, fontSize: '1.08rem', fontWeight: 700, color: '#0f172a', letterSpacing: '-0.01em' }}>
+                  {editingEmp.name || editingEmp.email}
+                </h3>
               </div>
+
               <button
                 type="button"
                 onClick={() => setEditingEmp(null)}
-                style={{ background: 'none', border: 'none', fontSize: '1.15rem', color: '#64748b', cursor: 'pointer' }}
+                aria-label="Close"
+                style={{
+                  width: '30px',
+                  height: '30px',
+                  borderRadius: '8px',
+                  background: 'transparent',
+                  border: 'none',
+                  color: '#94a3b8',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  cursor: 'pointer',
+                }}
               >
-                ✕
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                  <line x1="18" y1="6" x2="6" y2="18" />
+                  <line x1="6" y1="6" x2="18" y2="18" />
+                </svg>
               </button>
             </div>
 
             {modalError && (
               <div
                 style={{
-                  marginBottom: '1rem',
+                  marginBottom: '1.25rem',
                   padding: '0.65rem 0.9rem',
-                  borderRadius: '8px',
+                  borderRadius: '10px',
                   backgroundColor: '#fef2f2',
                   border: '1px solid #fecaca',
                   color: '#dc2626',
@@ -707,158 +745,174 @@ export default function EmployeesManagerClient({
               </div>
             )}
 
-            <form onSubmit={handleSaveSettings} style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
-              {/* Screenshots Monitoring Toggle */}
+            <form onSubmit={handleSaveSettings} style={{ display: 'flex', flexDirection: 'column', gap: '1.4rem' }}>
+              {/* Screenshots Monitoring */}
               <div>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.6rem' }}>
-                  <label style={{ fontSize: '0.85rem', fontWeight: 700, color: '#1e293b' }}>
+                  <label style={{ fontSize: '0.84rem', fontWeight: 600, color: '#334155' }}>
                     Screenshots Monitoring
                   </label>
                   <span
                     style={{
                       fontSize: '0.72rem',
-                      fontWeight: 700,
-                      padding: '0.2rem 0.65rem',
+                      fontWeight: 600,
+                      padding: '0.18rem 0.6rem',
                       borderRadius: '999px',
                       backgroundColor: modalScreenshotsOn ? '#ecfdf5' : '#f1f5f9',
                       color: modalScreenshotsOn ? '#059669' : '#64748b',
-                      border: `1px solid ${modalScreenshotsOn ? '#a7f3d0' : '#cbd5e1'}`,
                     }}
                   >
-                    {modalScreenshotsOn ? 'Screenshots ON' : 'Screenshots OFF'}
+                    {modalScreenshotsOn ? 'Active' : 'Paused'}
                   </span>
                 </div>
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.65rem' }}>
+                <div
+                  style={{
+                    display: 'grid',
+                    gridTemplateColumns: '1fr 1fr',
+                    gap: '0.5rem',
+                    padding: '0.3rem',
+                    backgroundColor: '#f1f5f9',
+                    borderRadius: '12px',
+                  }}
+                >
                   <button
                     type="button"
                     onClick={() => setModalScreenshotsOn(true)}
                     style={{
-                      padding: '0.68rem 1rem',
-                      borderRadius: '10px',
-                      border: modalScreenshotsOn ? 'none' : '1px solid #e2e8f0',
-                      backgroundColor: modalScreenshotsOn ? '#4f46e5' : '#ffffff',
-                      color: modalScreenshotsOn ? '#ffffff' : '#475569',
-                      fontWeight: 700,
+                      padding: '0.6rem 0.9rem',
+                      borderRadius: '9px',
+                      border: 'none',
+                      backgroundColor: modalScreenshotsOn ? '#4f46e5' : 'transparent',
+                      color: modalScreenshotsOn ? '#ffffff' : '#64748b',
+                      fontWeight: 600,
                       fontSize: '0.84rem',
                       cursor: 'pointer',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      gap: '0.45rem',
+                      boxShadow: modalScreenshotsOn ? '0 2px 6px rgba(79, 70, 229, 0.25)' : 'none',
+                      transition: 'all 0.15s ease',
                     }}
                   >
-                    📷 Enabled (On)
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
+                      <circle cx="12" cy="13" r="4" />
+                    </svg>
+                    Enabled
                   </button>
                   <button
                     type="button"
                     onClick={() => setModalScreenshotsOn(false)}
                     style={{
-                      padding: '0.68rem 1rem',
-                      borderRadius: '10px',
-                      border: !modalScreenshotsOn ? 'none' : '1px solid #e2e8f0',
-                      backgroundColor: !modalScreenshotsOn ? '#334155' : '#ffffff',
-                      color: !modalScreenshotsOn ? '#ffffff' : '#475569',
-                      fontWeight: 700,
+                      padding: '0.6rem 0.9rem',
+                      borderRadius: '9px',
+                      border: 'none',
+                      backgroundColor: !modalScreenshotsOn ? '#ffffff' : 'transparent',
+                      color: !modalScreenshotsOn ? '#0f172a' : '#64748b',
+                      fontWeight: 600,
                       fontSize: '0.84rem',
                       cursor: 'pointer',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      gap: '0.45rem',
+                      boxShadow: !modalScreenshotsOn ? '0 1px 4px rgba(15, 23, 42, 0.1)' : 'none',
+                      transition: 'all 0.15s ease',
                     }}
                   >
-                    🚫 Disabled (Off)
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <line x1="1" y1="1" x2="23" y2="23" />
+                      <path d="M21 21H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h3m3-3h6l2 3h4a2 2 0 0 1 2 2v9.34" />
+                    </svg>
+                    Disabled
                   </button>
                 </div>
               </div>
 
               {/* Capture Interval */}
               <div>
-                <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 700, color: '#1e293b', marginBottom: '0.45rem' }}>
-                  Capture Interval (Minutes)
+                <label style={{ display: 'block', fontSize: '0.84rem', fontWeight: 600, color: '#334155', marginBottom: '0.5rem' }}>
+                  Capture Interval
                 </label>
                 <PremiumSelect
                   theme="light"
                   value={modalCapture}
                   onChange={setModalCapture}
                   options={[
-                    {
-                      value: 'default',
-                      label: `Company Default (Every ${companyDefaultCapture} mins)`,
-                      badge: 'Default',
-                      description: 'Inherits global company setting automatically',
-                    },
-                    { value: '3', label: 'Every 3 minutes', description: 'High frequency capture' },
-                    { value: '5', label: 'Every 5 minutes', description: 'Standard interval' },
-                    { value: '10', label: 'Every 10 minutes', description: 'Light capture frequency' },
-                    { value: '15', label: 'Every 15 minutes', description: 'Minimal capture frequency' },
+                    { value: 'default', label: `Company Default (${companyDefaultCapture} mins)` },
+                    { value: '3', label: 'Every 3 minutes' },
+                    { value: '5', label: 'Every 5 minutes' },
+                    { value: '10', label: 'Every 10 minutes' },
+                    { value: '15', label: 'Every 15 minutes' },
                   ]}
                 />
-                <div style={{ fontSize: '0.74rem', color: '#64748b', marginTop: '0.35rem' }}>
-                  Screenshots will be taken at this frequency for this employee.
-                </div>
               </div>
 
-              {/* Idle Detection Timeout */}
+              {/* Idle Timeout */}
               <div>
-                <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 700, color: '#1e293b', marginBottom: '0.45rem' }}>
-                  Idle Detection Timeout (Minutes)
+                <label style={{ display: 'block', fontSize: '0.84rem', fontWeight: 600, color: '#334155', marginBottom: '0.5rem' }}>
+                  Idle Timeout
                 </label>
                 <PremiumSelect
                   theme="light"
                   value={modalIdle}
                   onChange={setModalIdle}
                   options={[
-                    {
-                      value: 'default',
-                      label: `Company Default (${formatIdleLabel(companyDefaultIdle)})`,
-                      badge: 'Default',
-                      description: 'Inherits global company setting automatically',
-                    },
-                    { value: '0', label: 'Disabled (Never auto-pause)', description: 'Do not auto-pause on inactivity' },
-                    { value: '1', label: '1 minute', description: 'Ultra-strict timeout' },
-                    { value: '3', label: '3 minutes', description: 'Strict idle timeout' },
-                    { value: '5', label: '5 minutes', description: 'Balanced default' },
-                    { value: '10', label: '10 minutes', description: 'Relaxed timeout' },
-                    { value: '15', label: '15 minutes', description: 'Extended timeout' },
+                    { value: 'default', label: `Company Default (${formatIdleLabel(companyDefaultIdle)})` },
+                    { value: '0', label: 'Disabled' },
+                    { value: '1', label: '1 minute' },
+                    { value: '3', label: '3 minutes' },
+                    { value: '5', label: '5 minutes' },
+                    { value: '10', label: '10 minutes' },
+                    { value: '15', label: '15 minutes' },
                   ]}
                 />
-                <div style={{ fontSize: '0.74rem', color: '#64748b', marginTop: '0.35rem' }}>
-                  Auto-pause tracker after this many minutes of inactivity.
-                </div>
               </div>
 
+              {/* Footer */}
               <div
                 style={{
                   display: 'flex',
                   alignItems: 'center',
-                  justifyContent: 'space-between',
-                  paddingTop: '1rem',
+                  justifyContent: modalCapture !== 'default' || modalIdle !== 'default' ? 'space-between' : 'flex-end',
+                  paddingTop: '1.15rem',
+                  marginTop: '0.25rem',
                   borderTop: '1px solid #f1f5f9',
                   gap: '0.75rem',
                 }}
               >
-                <button
-                  type="button"
-                  onClick={() => {
-                    setModalCapture('default');
-                    setModalIdle('default');
-                  }}
-                  style={{
-                    background: 'none',
-                    border: 'none',
-                    color: '#4f46e5',
-                    fontSize: '0.78rem',
-                    fontWeight: 600,
-                    cursor: 'pointer',
-                    padding: 0,
-                  }}
-                >
-                  ↺ Reset to Defaults
-                </button>
+                {(modalCapture !== 'default' || modalIdle !== 'default') && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setModalCapture('default');
+                      setModalIdle('default');
+                    }}
+                    style={{
+                      background: 'none',
+                      border: 'none',
+                      color: '#64748b',
+                      fontSize: '0.8rem',
+                      fontWeight: 600,
+                      cursor: 'pointer',
+                      padding: 0,
+                    }}
+                  >
+                    Reset to default
+                  </button>
+                )}
 
                 <div style={{ display: 'flex', gap: '0.6rem' }}>
                   <button
                     type="button"
                     onClick={() => setEditingEmp(null)}
                     style={{
-                      padding: '0.58rem 1.05rem',
+                      padding: '0.6rem 1.1rem',
                       borderRadius: '10px',
-                      border: '1px solid #cbd5e1',
+                      border: '1px solid #e2e8f0',
                       backgroundColor: '#ffffff',
-                      color: '#334155',
+                      color: '#475569',
                       fontSize: '0.84rem',
                       fontWeight: 600,
                       cursor: 'pointer',
@@ -870,14 +924,15 @@ export default function EmployeesManagerClient({
                     type="submit"
                     disabled={savingSettings}
                     style={{
-                      padding: '0.58rem 1.25rem',
+                      padding: '0.6rem 1.3rem',
                       borderRadius: '10px',
                       border: 'none',
                       backgroundColor: '#4f46e5',
                       color: '#ffffff',
                       fontSize: '0.84rem',
-                      fontWeight: 700,
+                      fontWeight: 600,
                       cursor: savingSettings ? 'wait' : 'pointer',
+                      boxShadow: '0 2px 8px rgba(79, 70, 229, 0.25)',
                     }}
                   >
                     {savingSettings ? 'Saving...' : 'Save Settings'}
