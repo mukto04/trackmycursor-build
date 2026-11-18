@@ -33,6 +33,18 @@ export async function POST(req: Request) {
       });
     }
 
+    // Server-side lock: reject if user has no currently RUNNING (open) time entry
+    const activeEntry = await prisma.timeEntry.findFirst({
+      where: { userId: auth.user.id, endTime: null },
+      select: { id: true },
+    });
+    if (!activeEntry) {
+      return NextResponse.json(
+        { success: false, rejected: true, message: 'No active tracking session. Screenshot rejected.' },
+        { status: 400 }
+      );
+    }
+
     let finalImageUrl = imageUrl;
 
     if (imageUrl.startsWith('data:image')) {

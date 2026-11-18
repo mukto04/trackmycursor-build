@@ -2,6 +2,7 @@ import React from 'react';
 import Link from 'next/link';
 import { prisma } from '@/lib/prisma';
 import { clampDateRange, requireAdminCompany } from '@/lib/company-admin';
+import { activityMetrics, totalTrackedSeconds } from '@/lib/tracker-metrics';
 
 export const dynamic = 'force-dynamic';
 
@@ -59,16 +60,20 @@ export default async function EmployeeReportPage({
 
   const [timeEntries, activities, screenshots] = await Promise.all([
     prisma.timeEntry.findMany({
-      where: { userId: user.id, startTime: { gte: fromDate, lte: toDate } },
+      where: {
+        userId: user.id,
+        startTime: { lte: toDate },
+        OR: [{ endTime: null }, { endTime: { gte: fromDate } }],
+      },
       select: { id: true, startTime: true, endTime: true, duration: true },
       orderBy: { startTime: 'desc' },
-      take: 300,
+      take: 500,
     }),
     prisma.activityLog.findMany({
       where: { userId: user.id, createdAt: { gte: fromDate, lte: toDate } },
-      select: { id: true, createdAt: true, productivityScore: true },
+      select: { id: true, createdAt: true, productivityScore: true, activeApps: true },
       orderBy: { createdAt: 'desc' },
-      take: 300,
+      take: 5000,
     }),
     prisma.screenshot.findMany({
       where: { userId: user.id, createdAt: { gte: fromDate, lte: toDate } },
@@ -78,15 +83,8 @@ export default async function EmployeeReportPage({
     }),
   ]);
 
-  const totalSeconds = timeEntries.reduce((total, entry) => {
-    if (entry.duration !== null) return total + entry.duration;
-    const ongoing = Math.floor((Date.now() - new Date(entry.startTime).getTime()) / 1000);
-    return total + (ongoing > 24 * 3600 ? 0 : Math.max(0, ongoing));
-  }, 0);
-
-  const avgActivity = activities.length
-    ? Math.round(activities.reduce((sum, activity) => sum + activity.productivityScore, 0) / activities.length)
-    : 0;
+  const totalSeconds = totalTrackedSeconds(timeEntries, fromDate, toDate);
+  const avgActivity = activityMetrics(activities, totalSeconds).averageScore;
 
   return (
     <div>

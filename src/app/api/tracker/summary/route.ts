@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getSession } from '@/lib/auth';
 import { activityMetrics, aggregateAppUsage, totalTrackedSeconds } from '@/lib/tracker-metrics';
+import { cleanupStaleUserSessions } from '@/lib/tracker-api';
 
 export const dynamic = 'force-dynamic';
 
@@ -44,6 +45,16 @@ export async function GET(req: Request) {
     const today = targetDate; // keeping variable name for compatibility
 
     // Fetch today's time entries
+    // Auto-cleanup stale (abandoned) sessions before reading times
+    await cleanupStaleUserSessions(userId);
+
+    const captureIntervalSetting = user?.companyId
+      ? await prisma.setting.findUnique({ where: { key: `company_capture_interval_${user.companyId}` } })
+      : null;
+    const captureIntervalMinutes = captureIntervalSetting?.value
+      ? Math.max(3, Math.min(15, parseInt(captureIntervalSetting.value, 10) || 5))
+      : 5;
+
     const timeEntries = await prisma.timeEntry.findMany({
       where: { userId, startTime: { lte: targetDateEnd }, OR: [{ endTime: null }, { endTime: { gte: targetDate } }] }
     });
@@ -237,10 +248,10 @@ export async function GET(req: Request) {
       // Calculate activity percent for this day
       let activityPercent = 0;
       if (daySeconds > 0) {
-        const dayStart = new Date(d.getTime() - timezoneOffsetMinutes * 60_000);
-        dayStart.setUTCHours(0, 0, 0, 0);
-        const dayEnd = new Date(dayStart.getTime() + 24 * 60 * 60 * 1000 - 1);
-        const dayLogs = weekActivityLogs.filter(log => log.createdAt >= dayStart && log.createdAt <= dayEnd);
+        // d is weekStart + i days, already in local-midnight-equivalent UTC (same coordinate system as targetDate)
+        const dayStartUTC = d;
+        const dayEndUTC = new Date(d.getTime() + 24 * 60 * 60 * 1000 - 1);
+        const dayLogs = weekActivityLogs.filter(log => log.createdAt >= dayStartUTC && log.createdAt <= dayEndUTC);
         if (dayLogs.length > 0) {
           const metrics = activityMetrics(
             dayLogs.map(l => ({ createdAt: l.createdAt, productivityScore: l.productivityScore, activeApps: '[]' })),
@@ -272,6 +283,7 @@ export async function GET(req: Request) {
         companyName: user?.company?.name || null,
         dailyTargetHours,
         screenshotsEnabled: user?.screenshotsEnabled !== false,
+        captureIntervalMinutes,
       }
     });
 

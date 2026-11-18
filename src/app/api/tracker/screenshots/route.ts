@@ -16,15 +16,21 @@ export async function GET(req: Request) {
     const limit = Math.min(100, Math.max(1, Number.isFinite(rawLimit) ? rawLimit : 20));
 
     const dateParam = searchParams.get('date');
+    const rawOffset = Number(searchParams.get('tzOffset'));
+    const tzOffset = Number.isFinite(rawOffset) && Math.abs(rawOffset) <= 14 * 60 ? rawOffset : 0;
+
     let targetDate = new Date();
     if (dateParam) {
       const parts = dateParam.split('-');
-      targetDate = new Date(parseInt(parts[0]), parseInt(parts[1]) - 1, parseInt(parts[2]), 0, 0, 0, 0);
+      if (parts.length === 3) {
+        targetDate = new Date(Date.UTC(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2])) + tzOffset * 60_000);
+      } else {
+        targetDate.setHours(0, 0, 0, 0);
+      }
     } else {
       targetDate.setHours(0, 0, 0, 0);
     }
-    const targetDateEnd = new Date(targetDate);
-    targetDateEnd.setHours(23, 59, 59, 999);
+    const targetDateEnd = new Date(targetDate.getTime() + 24 * 60 * 60 * 1000 - 1);
 
     let screenshots = await prisma.screenshot.findMany({
       where: {

@@ -54,9 +54,9 @@ export default function SettingsClient() {
       <h1 style={{ fontSize: '1.5rem', fontWeight: 700, color: '#0f172a', marginBottom: '1.5rem' }}>Settings</h1>
 
       <div style={cardStyle}>
-        <h2 style={{ fontSize: '1.125rem', fontWeight: 700, color: '#0f172a', marginTop: 0, marginBottom: '0.5rem' }}>Idle Timeout</h2>
+        <h2 style={{ fontSize: '1.125rem', fontWeight: 700, color: '#0f172a', marginTop: 0, marginBottom: '0.5rem' }}>Idle Timeout & Screenshot Interval</h2>
         <p style={{ color: '#64748b', fontSize: '0.875rem', marginBottom: '1.25rem' }}>
-          Set the number of minutes before the tracker automatically marks a session as idle.
+          Configure auto-pause inactivity limits and periodic screenshot intervals for all tracking agents.
         </p>
         <IdleTimeoutForm companyId={company.id} initialValue={company.idleTimeoutMinutes} />
       </div>

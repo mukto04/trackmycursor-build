@@ -28,7 +28,7 @@ export async function POST(req: Request) {
     const idleScreenshots = await prisma.screenshot.findMany({
       where: {
         userId: user.id,
-        createdAt: { gte: idleStart }
+        createdAt: { gte: idleStart, lte: new Date() }
       }
     });
 
@@ -53,7 +53,7 @@ export async function POST(req: Request) {
     await prisma.activityLog.deleteMany({
       where: {
         userId: user.id,
-        createdAt: { gte: idleStart }
+        createdAt: { gte: idleStart, lte: new Date() }
       }
     });
 

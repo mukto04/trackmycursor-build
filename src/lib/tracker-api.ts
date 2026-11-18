@@ -155,3 +155,34 @@ export async function pruneOldScreenshots(userId: string) {
     where: { id: { in: oldScreenshots.map((s: { id: string; imageUrl: string }) => s.id) } },
   });
 }
+
+export async function cleanupStaleUserSessions(userId: string) {
+  const openEntries = await prisma.timeEntry.findMany({
+    where: { userId, endTime: null },
+  });
+  if (openEntries.length === 0) return;
+
+  const staleCutoff = new Date(Date.now() - 10 * 60 * 1000); // 10 minutes
+
+  for (const entry of openEntries) {
+    const latestLog = await prisma.activityLog.findFirst({
+      where: { userId, createdAt: { gte: entry.startTime } },
+      orderBy: { createdAt: 'desc' },
+    });
+    const lastActivityTime = latestLog?.createdAt ?? entry.startTime;
+    if (lastActivityTime < staleCutoff) {
+      // Session is stale — close it at lastActivityTime + 30s
+      const realEndTime = new Date(lastActivityTime.getTime() + 30_000);
+      const rawDuration = Math.floor((realEndTime.getTime() - entry.startTime.getTime()) / 1000);
+      const duration = Math.max(0, Math.min(rawDuration, 16 * 60 * 60)); // cap at 16h
+      if (duration <= 0) {
+        await prisma.timeEntry.delete({ where: { id: entry.id } });
+      } else {
+        await prisma.timeEntry.update({
+          where: { id: entry.id },
+          data: { endTime: realEndTime, duration },
+        });
+      }
+    }
+  }
+}

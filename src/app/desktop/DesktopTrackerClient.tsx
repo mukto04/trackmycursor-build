@@ -205,6 +205,9 @@ export default function DesktopTracker() {
   const [projects, setProjects] = useState<{ id: string; name: string }[]>([]);
   const [selectedProjectId, setSelectedProjectId] = useState<string | null>(null);
   const [screenshotsEnabled, setScreenshotsEnabled] = useState<boolean>(true);
+  const screenshotsEnabledRef = React.useRef(screenshotsEnabled);
+  const [captureIntervalMinutes, setCaptureIntervalMinutes] = useState<number>(5);
+  const captureIntervalMinutesRef = React.useRef<number>(captureIntervalMinutes);
 
   // --- Task Memo & Modals & Audio Chime ---
   const [currentTaskMemo, setCurrentTaskMemo] = useState('');
@@ -486,7 +489,7 @@ export default function DesktopTracker() {
             errorMessage = errorData?.error || errorMessage;
           } catch {}
 
-          if (response.status === 401 || response.status === 403 || response.status === 404) {
+          if (response.status >= 400 && response.status < 500 && response.status !== 429) {
             return { success: false, status: response.status, error: errorMessage };
           }
 
@@ -528,7 +531,7 @@ export default function DesktopTracker() {
         // Modern WebP format at 0.80 quality provides razor-sharp text
         // while reducing file size by 60-70% compared to JPEG (average ~40-55 KB)
         try {
-          const webpData = canvas.toDataURL('image/webp', 0.80);
+          const webpData = canvas.toDataURL('image/webp', 0.70);
           if (webpData.startsWith('data:image/webp')) {
             resolve(webpData);
             return;
@@ -561,6 +564,9 @@ export default function DesktopTracker() {
           if (typeof data.data?.screenshotsEnabled === 'boolean') {
             setScreenshotsEnabled(data.data.screenshotsEnabled);
           }
+          if (typeof data.data?.captureIntervalMinutes === 'number') {
+            setCaptureIntervalMinutes(data.data.captureIntervalMinutes);
+          }
           // Only initialize timers from DB if we haven't started a live session and we are viewing today
           if (!selectedDate || selectedDate === getLocalDateStr(new Date())) {
             setSecondsElapsed((prev) => prev === 0 ? data.data.totalSecondsToday || 0 : prev);
@@ -577,6 +583,12 @@ export default function DesktopTracker() {
     fetch(`/api/tracker/summary${getTrackerQuery()}`, { cache: 'no-store' }).then(res => res.json()).then((data: any) => {
       if (data.success) {
         setSummaryData(data.data);
+        if (typeof data.data?.screenshotsEnabled === 'boolean') {
+          setScreenshotsEnabled(data.data.screenshotsEnabled);
+        }
+        if (typeof data.data?.captureIntervalMinutes === 'number') {
+          setCaptureIntervalMinutes(data.data.captureIntervalMinutes);
+        }
         setSecondsElapsed((prev) => prev === 0 ? data.data.totalSecondsToday || 0 : prev);
         setActivitySeconds((prev) => prev === 0 ? Math.min(data.data.totalSecondsToday || 0, data.data.totalActivitySecondsToday || 0) : prev);
         setIdleSeconds((prev) => prev === 0 ? data.data.totalIdleSecondsToday || 0 : prev);
@@ -660,24 +672,24 @@ export default function DesktopTracker() {
           const keyCount = Number(stats.keystrokes) || 0;
           const mouseCount = Number(stats.mouseClicks) || 0;
           const hadKeyboard = keyCount > 0;
-          const hadMouse = mouseCount > 0;
+          const hadMouse = mouseCount >= 2; // Minimum 2 clicks to filter single accidental triggers
           const hadInput = hadKeyboard || hadMouse;
 
           // Weighted productivity score:
           // keyboard + mouse = 100% (fully engaged)
           // keyboard only   = 90%  (reading & typing)
-          // mouse only       = 70%  (browsing / pointing)
+          // mouse only       = 60%  (browsing / pointing, reduced from 70 to account for sensor noise)
           // nothing          = 0%   (idle)
           let intervalScore = 0;
           if (hadKeyboard && hadMouse) intervalScore = 100;
           else if (hadKeyboard)        intervalScore = 90;
-          else if (hadMouse)           intervalScore = 70;
+          else if (hadMouse)           intervalScore = 60; // Reduced from 70 to account for sensor noise
 
           // Local active seconds mirrors the server-side weighted calculation:
-          // keyboard + mouse = 100% active, keyboard-only = 90%, mouse-only = 70%, nothing = 0%
+          // keyboard + mouse = 100% active, keyboard-only = 90%, mouse-only = 60%, nothing = 0%
           const activeInputSeconds = hadKeyboard && hadMouse ? diffSecs
                                    : hadKeyboard             ? Math.round(diffSecs * 0.9)
-                                   : hadMouse                ? Math.round(diffSecs * 0.7)
+                                   : hadMouse                ? Math.round(diffSecs * 0.6)
                                    : 0;
 
           if (stats?.currentApp) {
@@ -735,6 +747,14 @@ export default function DesktopTracker() {
     trackingStateRef.current = trackingState;
   }, [trackingState]);
 
+  useEffect(() => {
+    screenshotsEnabledRef.current = screenshotsEnabled;
+  }, [screenshotsEnabled]);
+
+  useEffect(() => {
+    captureIntervalMinutesRef.current = captureIntervalMinutes;
+  }, [captureIntervalMinutes]);
+
   // Sync state on load
   useEffect(() => {
     if (typeof window !== 'undefined' && (window as any).electronAPI) {
@@ -753,7 +773,7 @@ export default function DesktopTracker() {
           }
 
           // Check if company admin disabled screenshots for this account
-          if (!screenshotsEnabled) {
+          if (!screenshotsEnabledRef.current) {
             console.log('Ignored screenshot: screen capture disabled by company admin.');
             return;
           }
@@ -902,8 +922,8 @@ export default function DesktopTracker() {
     if (idleStart) {
       setScreenshots((prev) => prev.filter((s) => new Date(s.createdAt).getTime() < idleStart));
     }
-    // Subtract away time from local work timer
-    setSecondsElapsed((prev) => Math.max(0, prev - idleAwaySeconds));
+    // Note: secondsElapsed was already deducted by idleLimit*60 on auto-pause,
+    // so no further deduction is needed. Start fresh active session.
     setTimeEntryId(null);
     await startTrackingLogic(false);
     notify('Away Time Discarded', 'Inactivity time and any idle screenshots were removed. Started fresh session.');
@@ -912,6 +932,11 @@ export default function DesktopTracker() {
 
   const handleKeepIdleAndResume = async () => {
     setShowIdlePrompt(false);
+    // User chose to keep away time (e.g. offline meeting/call) — restore elapsed time
+    if (idleAwaySeconds > 0) {
+      setSecondsElapsed((prev) => prev + idleAwaySeconds);
+      setActivitySeconds((prev) => prev + idleAwaySeconds);
+    }
     await startTrackingLogic(true);
     notify('Resumed With Idle Time', 'Away time was counted towards your work.');
   };
@@ -933,7 +958,7 @@ export default function DesktopTracker() {
     if (idleStart) {
       setScreenshots((prev) => prev.filter((s) => new Date(s.createdAt).getTime() < idleStart));
     }
-    setSecondsElapsed((prev) => Math.max(0, prev - idleAwaySeconds));
+    // Away time was already deducted at auto-pause
     setTimeEntryId(null);
     setTrackingState('STOPPED');
     notify('Tracker Stopped', 'Away time and any idle screenshots were removed.');
@@ -1027,9 +1052,11 @@ export default function DesktopTracker() {
       setTrackingState('TRACKING');
       trackingStateRef.current = 'TRACKING';
       if (typeof window !== 'undefined' && (window as any).electronAPI) {
+        const isCapturing = screenshotsEnabledRef.current;
+        const freqSecs = (captureIntervalMinutesRef.current || 5) * 60;
         (window as any).electronAPI.startTracking({
           userId: realUserId,
-          screenshotIntervalSeconds: screenshotsEnabled ? 180 : 0,
+          screenshotIntervalSeconds: isCapturing ? freqSecs : 0,
         });
       }
       notify('Time Tracker Resumed', 'Activity detected. Continuing your session.');
@@ -1062,12 +1089,16 @@ export default function DesktopTracker() {
         if (typeof data.screenshotsEnabled === 'boolean') {
           setScreenshotsEnabled(data.screenshotsEnabled);
         }
+        if (typeof data.captureIntervalMinutes === 'number') {
+          setCaptureIntervalMinutes(data.captureIntervalMinutes);
+        }
         setTimeEntryId(generatedTimeEntryId);
         setTrackingState('TRACKING');
         trackingStateRef.current = 'TRACKING';
         if (typeof window !== 'undefined' && (window as any).electronAPI) {
           const isCapturing = data.screenshotsEnabled !== false && (data as any).enableScreenshots !== false && (data as any).screenshotFrequency !== 0;
-          const freqSecs = (data as any).screenshotFrequency ? (data as any).screenshotFrequency * 60 : 180;
+          const dynamicInterval = data.captureIntervalMinutes || (data as any).screenshotFrequency || captureIntervalMinutesRef.current || 5;
+          const freqSecs = dynamicInterval * 60;
           (window as any).electronAPI.startTracking({
             userId: realUserId,
             screenshotIntervalSeconds: isCapturing ? freqSecs : 0,
@@ -1160,9 +1191,19 @@ export default function DesktopTracker() {
         if (trackingState === 'TRACKING' && idleLimit > 0) {
           if (systemIdleTimeSecs >= (idleLimit * 60)) {
             console.log('Idle limit reached. Auto-pausing tracker.');
-            idleStartedAtRef.current = Date.now() - (idleLimit * 60 * 1000);
+            const idleStartTimeMs = Date.now() - (idleLimit * 60 * 1000);
+            idleStartedAtRef.current = idleStartTimeMs;
             playChime('pause');
-            stopTrackingLogic(true, systemIdleTimeSecs);
+            stopTrackingLogic(true, idleLimit * 60);
+
+            // Proactively prune idle screenshots and truncate session on server
+            if (realUserIdRef.current && timeEntryId) {
+              fetchWithOfflineQueue('/api/tracker/idle-purge', 'POST', {
+                userId: realUserIdRef.current,
+                timeEntryId,
+                idleStartedAt: new Date(idleStartTimeMs).toISOString(),
+              }).catch((e) => console.error('Error auto-purging idle time:', e));
+            }
           }
         }
         
@@ -2187,7 +2228,7 @@ export default function DesktopTracker() {
               }}>
                 <span>📸 Today&apos;s captures: <strong style={{ color: '#fff' }}>{screenshots.length} screenshots</strong></span>
                 <span style={{ color: '#737373' }}>
-                  {screenshotsEnabled ? '⏱ Periodic: ~3 mins interval' : '🚫 Status: Disabled'}
+                  {screenshotsEnabled ? `⏱ Periodic: ~${captureIntervalMinutes} mins interval` : '🚫 Status: Disabled'}
                 </span>
               </div>
               {screenshots.length === 0 ? (

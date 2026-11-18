@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
-import { parseOfflineDate, requireTrackerUser } from '@/lib/tracker-api';
+import { cleanupStaleUserSessions, parseOfflineDate, requireTrackerUser } from '@/lib/tracker-api';
 
 
 export async function POST(req: Request) {
@@ -32,36 +32,26 @@ export async function POST(req: Request) {
       }
     }
 
-    // Close any previous orphaned sessions for this user
-    const orphaned = await prisma.timeEntry.findMany({
+    // Close any previous stale or open sessions for this user
+    await cleanupStaleUserSessions(user.id);
+    const remainingOpen = await prisma.timeEntry.findMany({
       where: { userId: user.id, endTime: null }
     });
-    
-    for (const entry of orphaned) {
-      // Find the latest activity log for this session to determine the real end time
+    for (const entry of remainingOpen) {
       const latestLog = await prisma.activityLog.findFirst({
-        where: { 
-          userId: user.id, 
-          createdAt: { gte: entry.startTime }
-        },
+        where: { userId: user.id, createdAt: { gte: entry.startTime } },
         orderBy: { createdAt: 'desc' }
       });
-      
-      let realEndTime = new Date();
-      let duration = 0;
-      
-      if (latestLog) {
-        realEndTime = new Date(latestLog.createdAt.getTime() + 10000); // 10s after last log
-        duration = Math.floor((realEndTime.getTime() - entry.startTime.getTime()) / 1000);
-        if (duration < 0) duration = 0;
+      const realEndTime = latestLog ? new Date(latestLog.createdAt.getTime() + 10000) : entry.startTime;
+      const duration = Math.max(0, Math.floor((realEndTime.getTime() - entry.startTime.getTime()) / 1000));
+      if (duration <= 0) {
+        await prisma.timeEntry.delete({ where: { id: entry.id } });
       } else {
-        realEndTime = entry.startTime;
+        await prisma.timeEntry.update({
+          where: { id: entry.id },
+          data: { endTime: realEndTime, duration }
+        });
       }
-
-      await prisma.timeEntry.update({
-        where: { id: entry.id },
-        data: { endTime: realEndTime, duration }
-      });
     }
 
     const timeEntry = await prisma.timeEntry.create({
@@ -74,11 +64,21 @@ export async function POST(req: Request) {
       },
     });
 
+    // Read capture interval setting for this company
+    const captureIntervalSetting = user.companyId
+      ? await prisma.setting.findUnique({ where: { key: `company_capture_interval_${user.companyId}` } })
+      : null;
+    const captureIntervalMinutes = captureIntervalSetting?.value
+      ? Math.max(3, Math.min(15, parseInt(captureIntervalSetting.value, 10) || 5))
+      : 5;
+
     return NextResponse.json({ 
       success: true, 
       timeEntry,
       idleTimeoutMinutes: user.company?.idleTimeoutMinutes || 10,
       screenshotsEnabled: user.screenshotsEnabled !== false,
+      captureIntervalMinutes,
+      screenshotFrequency: captureIntervalMinutes,
     });
   } catch (error) {
     console.error('Failed to start tracking:', error);

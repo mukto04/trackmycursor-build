@@ -40,7 +40,8 @@ export function activityMetrics(logs: ActivityMetric[], trackedSeconds: number) 
 
   chronological.forEach((log, index) => {
     const seconds = activityIntervalSeconds(log, chronological[index + 1]);
-    const score = Math.max(0, Math.min(100, Number(log.productivityScore) || 0));
+    const rawScore = Math.max(0, Math.min(100, Number(log.productivityScore) || 0));
+    const score = applyUnproductiveAppPenalty(rawScore, log.activeApps);
     sampledSeconds += seconds;
     activeSeconds += seconds * (score / 100);
     weightedScore += seconds * score;
@@ -50,11 +51,17 @@ export function activityMetrics(logs: ActivityMetric[], trackedSeconds: number) 
   const ratio = sampledSeconds > 0 ? cappedSampleSeconds / sampledSeconds : 0;
   const cappedActiveSeconds = Math.round(Math.min(trackedSeconds, activeSeconds * ratio));
 
+  // Industry Formula (Trackabi / Hubstaff Standard):
+  // Activity % = (Actual Active Seconds / Total Logged Seconds) * 100
+  const activityPercentage = trackedSeconds > 0
+    ? Math.min(100, Math.max(0, Math.round((cappedActiveSeconds / trackedSeconds) * 100)))
+    : (sampledSeconds > 0 ? Math.round(weightedScore / sampledSeconds) : 0);
+
   return {
     sampledSeconds: cappedSampleSeconds,
     activeSeconds: cappedActiveSeconds,
     idleSeconds: Math.max(0, trackedSeconds - cappedActiveSeconds),
-    averageScore: sampledSeconds > 0 ? Math.round(weightedScore / sampledSeconds) : 0,
+    averageScore: activityPercentage,
   };
 }
 
@@ -89,4 +96,26 @@ export function aggregateAppUsage(logs: ActivityMetric[]) {
   });
 
   return usage;
+}
+
+const UNPRODUCTIVE_APPS = [
+  'youtube', 'netflix', 'facebook', 'twitter', 'instagram', 'tiktok', 'twitch',
+  'discord', 'steam', 'minecraft', 'fortnite', 'valorant', 'league of legends',
+  'roblox', 'origin', 'epic games', 'battle.net', 'spotify', 'prime video',
+];
+
+export function applyUnproductiveAppPenalty(score: number, activeAppsJson: string): number {
+  try {
+    const apps = parseAppUsage(activeAppsJson);
+    const totalDuration = apps.reduce((s, a) => s + a.duration, 0);
+    if (totalDuration === 0) return score;
+    const unproductiveDuration = apps
+      .filter(a => UNPRODUCTIVE_APPS.some(u => a.name.toLowerCase().includes(u)))
+      .reduce((s, a) => s + a.duration, 0);
+    const unproductiveRatio = unproductiveDuration / totalDuration;
+    // Down-weight by up to 40% based on how much time is unproductive
+    return Math.round(score * (1 - unproductiveRatio * 0.4));
+  } catch {
+    return score;
+  }
 }
