@@ -104,6 +104,11 @@ const UNPRODUCTIVE_APPS = [
   'roblox', 'origin', 'epic games', 'battle.net', 'spotify', 'prime video',
 ];
 
+export function isUnproductiveAppName(name: string): boolean {
+  const lower = String(name || '').toLowerCase();
+  return UNPRODUCTIVE_APPS.some((u) => lower.includes(u));
+}
+
 export function applyUnproductiveAppPenalty(score: number, activeAppsJson: string): number {
   try {
     const apps = parseAppUsage(activeAppsJson);
