@@ -3,10 +3,11 @@
 import { prisma } from '@/lib/prisma';
 import bcrypt from 'bcryptjs';
 import { revalidatePath } from 'next/cache';
-import { getSession } from '@/lib/auth';
+import { getCompanyAdminSession } from '@/lib/auth';
+import { encryptSetting } from '@/lib/secure-settings';
 
 async function getSessionUser() {
-  const session = await getSession();
+  const session = await getCompanyAdminSession();
   if (!session?.user?.id) return null;
 
   return prisma.user.findUnique({
@@ -78,6 +79,15 @@ export async function changePassword(userId: string, oldPass: string, newPass: s
       where: { id: userId },
       data: { password: hashed }
     });
+
+    if (user.role === 'ADMIN' && user.companyId) {
+      const encrypted = await encryptSetting(newPass);
+      await prisma.setting.upsert({
+        where: { key: `company_admin_pass_${user.companyId}` },
+        update: { value: encrypted },
+        create: { key: `company_admin_pass_${user.companyId}`, value: encrypted },
+      });
+    }
     
     return { success: true };
   } catch (error) {

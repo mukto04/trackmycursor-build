@@ -32,19 +32,22 @@ export function AddEmployeeForm({ companyId }: { companyId: string }) {
   );
 }
 
-export function AddProjectForm({ companyId }: { companyId: string }) {
+export function AddProjectForm({ companyId, onCreated }: { companyId: string; onCreated?: () => void }) {
   const [isPending, startTransition] = useTransition();
   const [form, setForm] = useState({ name: '', description: '' });
+  const [status, setStatus] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    setStatus(null);
     startTransition(async () => {
       const res = await addProject(companyId, form.name, form.description);
       if (res.success) {
         setForm({ name: '', description: '' });
-        alert('Project created successfully!');
+        setStatus({ type: 'ok', text: 'Project created successfully!' });
+        onCreated?.();
       } else {
-        alert(res.error);
+        setStatus({ type: 'err', text: res.error || 'Failed to create project.' });
       }
     });
   };
@@ -54,6 +57,11 @@ export function AddProjectForm({ companyId }: { companyId: string }) {
       <Input label="Project Name" value={form.name} onChange={e => setForm({...form, name: e.target.value})} required />
       <Input label="Description (Optional)" value={form.description} onChange={e => setForm({...form, description: e.target.value})} />
       <Button type="submit" disabled={isPending} variant="secondary">{isPending ? 'Creating...' : 'Create Project'}</Button>
+      {status && (
+        <div style={{ fontSize: '0.82rem', fontWeight: 600, color: status.type === 'ok' ? '#16a34a' : '#dc2626' }}>
+          {status.text}
+        </div>
+      )}
     </form>
   );
 }

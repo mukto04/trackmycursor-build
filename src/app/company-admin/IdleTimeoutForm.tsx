@@ -73,9 +73,14 @@ export function IdleTimeoutForm({ companyId, initialValue }: { companyId: string
             onChange={(val) => setIdleMinutes(Number(val))}
             options={[
               { value: '0', label: 'Disabled', description: 'Never auto-pause on inactivity' },
+              { value: '1', label: '1 minute', description: 'Ultra-strict / testing timeout' },
               { value: '3', label: '3 minutes', description: 'Strict idle detection' },
               { value: '5', label: '5 minutes', badge: 'Recommended', description: 'Balanced default for remote teams' },
               { value: '10', label: '10 minutes', description: 'Relaxed idle detection' },
+              { value: '15', label: '15 minutes', description: 'Extended idle window' },
+              ...([0, 1, 3, 5, 10, 15].includes(idleMinutes)
+                ? []
+                : [{ value: String(idleMinutes), label: `${idleMinutes} minutes`, description: 'Current custom value' }]),
             ]}
           />
         </div>

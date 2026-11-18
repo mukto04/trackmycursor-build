@@ -12,10 +12,14 @@ export async function POST(req: Request) {
     const companyId = admin.companyId;
 
     let targetRetentionDays = await getCompanyRetentionDays(companyId);
+    let saveOnly = false;
 
     // Optional override from body
     try {
-      const body = await req.json() as { retentionDays?: number };
+      const body = await req.json() as { retentionDays?: number; saveOnly?: boolean };
+      if (body?.saveOnly === true) {
+        saveOnly = true;
+      }
       if (typeof body?.retentionDays === 'number' && body.retentionDays >= 7 && body.retentionDays <= 365) {
         targetRetentionDays = body.retentionDays;
         // Persist new setting for company
@@ -35,6 +39,25 @@ export async function POST(req: Request) {
       select: { id: true },
     });
     const employeeIds = employees.map(e => e.id);
+
+    // If only saving retention policy, do NOT delete any data — just return updated stats
+    if (saveOnly) {
+      const [totalScreenshots, eligibleForDeletion] =
+        employeeIds.length === 0
+          ? [0, 0]
+          : await Promise.all([
+              prisma.screenshot.count({ where: { userId: { in: employeeIds } } }),
+              prisma.screenshot.count({ where: { userId: { in: employeeIds }, createdAt: { lt: cutoff } } }),
+            ]);
+      return NextResponse.json({
+        success: true,
+        savedOnly: true,
+        retentionDays: targetRetentionDays,
+        totalScreenshots,
+        eligibleForDeletion,
+        estimatedDiskUsageMB: ((totalScreenshots * 50) / 1024).toFixed(2),
+      });
+    }
 
     if (employeeIds.length === 0) {
       return NextResponse.json({

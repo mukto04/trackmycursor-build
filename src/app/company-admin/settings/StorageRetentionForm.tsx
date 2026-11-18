@@ -41,13 +41,15 @@ export function StorageRetentionForm() {
       const res = await fetch('/api/tracker/admin/cleanup', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ retentionDays }),
+        body: JSON.stringify({ retentionDays, saveOnly: true }),
       });
       const data = await res.json();
       if (data?.success) {
         setStatusType('success');
-        setStatusMessage(`Data retention policy updated to ${retentionDays} days.`);
-        loadInfo();
+        setStatusMessage(`Retention policy saved (${retentionDays} days). No files were deleted.`);
+        setTotalScreenshots(data.totalScreenshots ?? totalScreenshots);
+        setEligibleForDeletion(data.eligibleForDeletion ?? eligibleForDeletion);
+        setEstimatedDiskUsageMB(data.estimatedDiskUsageMB ?? estimatedDiskUsageMB);
       } else {
         setStatusType('error');
         setStatusMessage(data?.error || 'Failed to update policy.');
@@ -61,7 +63,7 @@ export function StorageRetentionForm() {
   };
 
   const handleCleanNow = async () => {
-    if (!confirm(`Are you sure you want to delete screenshots and logs older than ${retentionDays} days? This cannot be undone.`)) {
+    if (!confirm(`Are you sure you want to permanently delete screenshots and logs older than ${retentionDays} days? This cannot be undone.`)) {
       return;
     }
     setCleaning(true);
@@ -70,7 +72,7 @@ export function StorageRetentionForm() {
       const res = await fetch('/api/tracker/admin/cleanup', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ retentionDays }),
+        body: JSON.stringify({ retentionDays, saveOnly: false }),
       });
       const data = await res.json();
       if (data?.success) {

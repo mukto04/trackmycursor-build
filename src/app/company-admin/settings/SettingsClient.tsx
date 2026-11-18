@@ -29,20 +29,20 @@ export default function SettingsClient() {
   const [data, setData] = useState<SettingsData | null>(null);
   const [error, setError] = useState('');
 
-  useEffect(() => {
-    let cancelled = false;
-    fetch('/api/company-admin/settings', { cache: 'no-store' })
-      .then((res) => (res.ok ? res.json() : Promise.reject(new Error('Failed to load settings'))))
-      .then((json) => {
-        if (!cancelled) setData(json as SettingsData);
-      })
-      .catch(() => {
-        if (!cancelled) setError('Settings could not be loaded. Please refresh.');
-      });
-    return () => {
-      cancelled = true;
-    };
+  const loadSettings = React.useCallback(async () => {
+    try {
+      const res = await fetch('/api/company-admin/settings', { cache: 'no-store' });
+      if (!res.ok) throw new Error('Failed to load settings');
+      const json = (await res.json()) as SettingsData;
+      setData(json);
+    } catch {
+      setError('Settings could not be loaded. Please refresh.');
+    }
   }, []);
+
+  useEffect(() => {
+    loadSettings();
+  }, [loadSettings]);
 
   if (error) return <div style={cardStyle}>{error}</div>;
   if (!data) return <div style={cardStyle}>Loading settings...</div>;
@@ -84,7 +84,7 @@ export default function SettingsClient() {
           <p style={{ color: '#64748b', fontSize: '0.875rem', marginBottom: '1.25rem' }}>
             Upload a logo to display in the sidebar. Maximum 500KB.
           </p>
-          <ImageUploadForm id={company.id} type="company" currentImage={company.logoUrl} />
+          <ImageUploadForm id={company.id} type="company" currentImage={company.logoUrl} onUploaded={() => loadSettings()} />
         </div>
 
         <div style={cardStyle}>
@@ -116,7 +116,7 @@ export default function SettingsClient() {
 
         <div style={cardStyle}>
           <h2 style={{ fontSize: '1.125rem', fontWeight: 700, color: '#0f172a', marginTop: 0, marginBottom: '1.25rem' }}>Create Project</h2>
-          <AddProjectForm companyId={company.id} />
+          <AddProjectForm companyId={company.id} onCreated={() => loadSettings()} />
         </div>
       </div>
 

@@ -1,19 +1,32 @@
 'use client';
 
 import React, { useState, useRef } from 'react';
+import { useRouter } from 'next/navigation';
 import { updateCompanyLogo, updateUserAvatar, changePassword } from '@/app/actions/settings';
 
-export function ImageUploadForm({ id, type, currentImage }: { id: string, type: 'company' | 'user', currentImage?: string | null }) {
+export function ImageUploadForm({
+  id,
+  type,
+  currentImage,
+  onUploaded,
+}: {
+  id: string;
+  type: 'company' | 'user';
+  currentImage?: string | null;
+  onUploaded?: (base64: string) => void;
+}) {
+  const router = useRouter();
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState('');
+  const [preview, setPreview] = useState<string | null>(currentImage || null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
-    if (file.size > 2 * 1024 * 1024) {
-      setMessage('File too large. Maximum size is 2MB.');
+    if (file.size > 500 * 1024) {
+      setMessage('File too large. Maximum size is 500KB.');
       return;
     }
 
@@ -33,6 +46,9 @@ export function ImageUploadForm({ id, type, currentImage }: { id: string, type: 
       if (res?.error) {
         setMessage(res.error);
       } else {
+        setPreview(base64);
+        onUploaded?.(base64);
+        router.refresh();
         setMessage('Image updated successfully!');
       }
       setLoading(false);
@@ -40,16 +56,18 @@ export function ImageUploadForm({ id, type, currentImage }: { id: string, type: 
     reader.readAsDataURL(file);
   };
 
+  const displayImage = preview || currentImage || null;
+
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: '1.5rem', marginBottom: '1rem' }}>
       <div style={{ 
         width: '80px', height: '80px', borderRadius: type === 'user' ? '50%' : '8px', 
         backgroundColor: '#f1f5f9', border: '1px solid #e2e8f0',
         display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden',
-        backgroundImage: currentImage ? `url(${currentImage})` : 'none',
+        backgroundImage: displayImage ? `url(${displayImage})` : 'none',
         backgroundSize: 'cover', backgroundPosition: 'center'
       }}>
-        {!currentImage && <span style={{ color: '#94a3b8', fontSize: '1.5rem' }}>{type === 'user' ? '👤' : '🏢'}</span>}
+        {!displayImage && <span style={{ color: '#94a3b8', fontSize: '1.5rem' }}>{type === 'user' ? '👤' : '🏢'}</span>}
       </div>
       <div>
         <input 
@@ -111,7 +129,8 @@ export function ChangePasswordForm({ userId }: { userId: string }) {
         <input 
           type="password" 
           required 
-          minLength={6}
+          minLength={8}
+          placeholder="Minimum 8 characters"
           value={newPass} 
           onChange={e => setNewPass(e.target.value)}
           style={{ width: '100%', padding: '0.6rem 0.75rem', borderRadius: '6px', border: '1px solid #cbd5e1' }} 
