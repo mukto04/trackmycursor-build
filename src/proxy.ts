@@ -23,7 +23,7 @@ export async function proxy(req: NextRequest) {
   }
 
   if (path === '/' && user) {
-    if (user.role === 'SUPERADMIN') return NextResponse.redirect(new URL('/superadmin', req.url));
+    if (user.role === 'SUPERADMIN') return NextResponse.redirect(new URL('/superadmin/dashboard', req.url));
     if (user.role === 'ADMIN') return NextResponse.redirect(new URL('/company-admin', req.url));
     if (user.role === 'EMPLOYEE') return NextResponse.redirect(new URL('/dashboard', req.url));
   }

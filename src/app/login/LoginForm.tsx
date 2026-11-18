@@ -36,7 +36,7 @@ export function LoginForm() {
         const data = (await res.json()) as { user?: { role?: string } };
         const callbackUrl = searchParams.get('callbackUrl');
         const role = data.user?.role;
-        const roleHome = role === 'SUPERADMIN' ? '/superadmin' : role === 'ADMIN' ? '/company-admin' : '/dashboard';
+        const roleHome = role === 'SUPERADMIN' ? '/superadmin/dashboard' : role === 'ADMIN' ? '/company-admin' : '/dashboard';
         const allowedCallback =
           callbackUrl &&
           callbackUrl.startsWith('/') &&

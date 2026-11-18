@@ -92,6 +92,12 @@ export default function SuperadminShell({ children, name, email }: { children: R
 
   const navLinks = [
     {
+      href: '/superadmin/dashboard',
+      title: 'Dashboard',
+      subtitle: 'KPIs, revenue & live telemetry',
+      isActive: pathname === '/superadmin/dashboard'
+    },
+    {
       href: '/superadmin/purchases',
       title: 'New Purchases',
       subtitle: 'View recent orders',
