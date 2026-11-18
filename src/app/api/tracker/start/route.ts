@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
-import { cleanupStaleUserSessions, parseOfflineDate, requireTrackerUser } from '@/lib/tracker-api';
+import { cleanupStaleUserSessions, getEffectiveUserTrackerSettings, parseOfflineDate, requireTrackerUser } from '@/lib/tracker-api';
 
 
 export async function POST(req: Request) {
@@ -64,21 +64,20 @@ export async function POST(req: Request) {
       },
     });
 
-    // Read capture interval setting for this company
-    const captureIntervalSetting = user.companyId
-      ? await prisma.setting.findUnique({ where: { key: `company_capture_interval_${user.companyId}` } })
-      : null;
-    const captureIntervalMinutes = captureIntervalSetting?.value
-      ? Math.max(3, Math.min(15, parseInt(captureIntervalSetting.value, 10) || 5))
-      : 5;
+    // Resolve effective settings (per-employee custom override -> company default)
+    const effective = await getEffectiveUserTrackerSettings(
+      user.id,
+      user.companyId,
+      user.company?.idleTimeoutMinutes ?? 10
+    );
 
     return NextResponse.json({ 
       success: true, 
       timeEntry,
-      idleTimeoutMinutes: user.company?.idleTimeoutMinutes || 10,
+      idleTimeoutMinutes: effective.idleTimeoutMinutes,
       screenshotsEnabled: user.screenshotsEnabled !== false,
-      captureIntervalMinutes,
-      screenshotFrequency: captureIntervalMinutes,
+      captureIntervalMinutes: effective.captureIntervalMinutes,
+      screenshotFrequency: effective.captureIntervalMinutes,
     });
   } catch (error) {
     console.error('Failed to start tracking:', error);

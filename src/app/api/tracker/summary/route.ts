@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getSession } from '@/lib/auth';
 import { activityMetrics, aggregateAppUsage, totalTrackedSeconds } from '@/lib/tracker-metrics';
-import { cleanupStaleUserSessions } from '@/lib/tracker-api';
+import { cleanupStaleUserSessions, getEffectiveUserTrackerSettings } from '@/lib/tracker-api';
 
 export const dynamic = 'force-dynamic';
 
@@ -48,12 +48,12 @@ export async function GET(req: Request) {
     // Auto-cleanup stale (abandoned) sessions before reading times
     await cleanupStaleUserSessions(userId);
 
-    const captureIntervalSetting = user?.companyId
-      ? await prisma.setting.findUnique({ where: { key: `company_capture_interval_${user.companyId}` } })
-      : null;
-    const captureIntervalMinutes = captureIntervalSetting?.value
-      ? Math.max(3, Math.min(15, parseInt(captureIntervalSetting.value, 10) || 5))
-      : 5;
+    const effectiveTracker = await getEffectiveUserTrackerSettings(
+      userId,
+      user?.companyId,
+      user?.company?.idleTimeoutMinutes ?? 10
+    );
+    const captureIntervalMinutes = effectiveTracker.captureIntervalMinutes;
 
     const timeEntries = await prisma.timeEntry.findMany({
       where: { userId, startTime: { lte: targetDateEnd }, OR: [{ endTime: null }, { endTime: { gte: targetDate } }] }
@@ -298,6 +298,7 @@ export async function GET(req: Request) {
         dailyTargetHours,
         screenshotsEnabled: user?.screenshotsEnabled !== false,
         captureIntervalMinutes,
+        idleTimeoutMinutes: effectiveTracker.idleTimeoutMinutes,
       }
     });
 

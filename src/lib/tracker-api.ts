@@ -107,6 +107,73 @@ export function getScreenshotKeyFromImageUrl(imageUrl: string) {
 
 export const GLOBAL_RETENTION_SETTING_KEY = 'global_retention_days';
 
+export interface UserTrackerOverride {
+  captureIntervalMinutes?: number | null;
+  idleTimeoutMinutes?: number | null;
+}
+
+export async function getCompanyCaptureInterval(companyId?: string | null): Promise<number> {
+  if (!companyId) return 5;
+  try {
+    const setting = await prisma.setting.findUnique({
+      where: { key: `company_capture_interval_${companyId}` },
+    });
+    if (setting?.value) {
+      const parsed = parseInt(setting.value, 10);
+      if (Number.isFinite(parsed) && parsed >= 1 && parsed <= 60) {
+        return parsed;
+      }
+    }
+  } catch {}
+  return 5;
+}
+
+export async function getUserTrackerOverride(userId: string): Promise<UserTrackerOverride> {
+  try {
+    const setting = await prisma.setting.findUnique({
+      where: { key: `user_tracker_prefs_${userId}` },
+    });
+    if (setting?.value) {
+      const parsed = JSON.parse(setting.value) as UserTrackerOverride;
+      return {
+        captureIntervalMinutes:
+          typeof parsed.captureIntervalMinutes === 'number' && parsed.captureIntervalMinutes >= 1 && parsed.captureIntervalMinutes <= 60
+            ? parsed.captureIntervalMinutes
+            : null,
+        idleTimeoutMinutes:
+          typeof parsed.idleTimeoutMinutes === 'number' && parsed.idleTimeoutMinutes >= 0 && parsed.idleTimeoutMinutes <= 60
+            ? parsed.idleTimeoutMinutes
+            : null,
+      };
+    }
+  } catch {}
+  return { captureIntervalMinutes: null, idleTimeoutMinutes: null };
+}
+
+export async function getEffectiveUserTrackerSettings(
+  userId: string,
+  companyId?: string | null,
+  companyIdleTimeoutMinutes: number = 10
+) {
+  const [companyCaptureInterval, override] = await Promise.all([
+    getCompanyCaptureInterval(companyId),
+    getUserTrackerOverride(userId),
+  ]);
+
+  return {
+    captureIntervalMinutes:
+      override.captureIntervalMinutes !== null && override.captureIntervalMinutes !== undefined
+        ? override.captureIntervalMinutes
+        : companyCaptureInterval,
+    idleTimeoutMinutes:
+      override.idleTimeoutMinutes !== null && override.idleTimeoutMinutes !== undefined
+        ? override.idleTimeoutMinutes
+        : companyIdleTimeoutMinutes,
+    isCustomCapture: override.captureIntervalMinutes !== null && override.captureIntervalMinutes !== undefined,
+    isCustomIdle: override.idleTimeoutMinutes !== null && override.idleTimeoutMinutes !== undefined,
+  };
+}
+
 export async function getGlobalRetentionDays(): Promise<number> {
   try {
     const setting = await prisma.setting.findUnique({
