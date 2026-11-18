@@ -13,7 +13,13 @@ interface ScreenshotItem {
   };
 }
 
-export function UnifiedScreenshotStream({ screenshots }: { screenshots: ScreenshotItem[] }) {
+export function UnifiedScreenshotStream({
+  screenshots,
+  density = 'cozy',
+}: {
+  screenshots: ScreenshotItem[];
+  density?: 'cozy' | 'compact';
+}) {
   const [currentIndex, setCurrentIndex] = useState<number | null>(null);
   const [unavailableImages, setUnavailableImages] = useState<Record<string, boolean>>({});
   const [zoom, setZoom] = useState(1);
@@ -72,7 +78,16 @@ export function UnifiedScreenshotStream({ screenshots }: { screenshots: Screensh
 
   return (
     <>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: '1.25rem' }}>
+      <div
+        style={{
+          display: 'grid',
+          gridTemplateColumns:
+            density === 'compact'
+              ? 'repeat(auto-fill, minmax(215px, 1fr))'
+              : 'repeat(auto-fill, minmax(290px, 1fr))',
+          gap: density === 'compact' ? '0.9rem' : '1.25rem',
+        }}
+      >
         {screenshots.map((item, idx) => (
           <div
             key={item.id}
