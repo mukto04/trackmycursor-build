@@ -105,11 +105,12 @@ export function getScreenshotKeyFromImageUrl(imageUrl: string) {
   return idx >= 0 ? imageUrl.slice(idx) : null;
 }
 
-export async function getCompanyRetentionDays(companyId?: string): Promise<number> {
-  if (!companyId) return SCREENSHOT_RETENTION_DAYS;
+export const GLOBAL_RETENTION_SETTING_KEY = 'global_retention_days';
+
+export async function getGlobalRetentionDays(): Promise<number> {
   try {
     const setting = await prisma.setting.findUnique({
-      where: { key: `company_retention_days_${companyId}` },
+      where: { key: GLOBAL_RETENTION_SETTING_KEY },
     });
     if (setting?.value) {
       const parsed = parseInt(setting.value, 10);
@@ -118,7 +119,12 @@ export async function getCompanyRetentionDays(companyId?: string): Promise<numbe
       }
     }
   } catch {}
-  return SCREENSHOT_RETENTION_DAYS;
+  return SCREENSHOT_RETENTION_DAYS; // Default 45 days
+}
+
+// Always enforces platform-wide Superadmin retention policy (companies cannot override)
+export async function getCompanyRetentionDays(_companyId?: string): Promise<number> {
+  return getGlobalRetentionDays();
 }
 
 export async function pruneOldScreenshots(userId: string) {

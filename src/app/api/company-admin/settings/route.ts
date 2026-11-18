@@ -2,13 +2,14 @@ import { NextResponse } from 'next/server';
 import { requireAdminCompany } from '@/lib/company-admin';
 import { prisma } from '@/lib/prisma';
 import { getStripeSecretKey, isStripeConfigured } from '@/lib/stripe-settings';
+import { getGlobalRetentionDays } from '@/lib/tracker-api';
 
 export const dynamic = 'force-dynamic';
 
 export async function GET() {
   const admin = await requireAdminCompany('/company-admin/settings');
 
-  const [company, stripeKey, activeEmployeeCount] = await Promise.all([
+  const [company, stripeKey, activeEmployeeCount, retentionDays] = await Promise.all([
     prisma.company.findUnique({
     where: { id: admin.companyId },
     select: {
@@ -52,6 +53,7 @@ export async function GET() {
     }),
     getStripeSecretKey(),
     prisma.user.count({ where: { companyId: admin.companyId, role: 'EMPLOYEE' } }),
+    getGlobalRetentionDays(),
   ]);
 
   const { checkCompanyAccess } = await import('@/lib/subscription-status');
@@ -60,6 +62,7 @@ export async function GET() {
   return NextResponse.json(
     {
       userId: admin.userId,
+      retentionDays,
       activeEmployeeCount,
       access,
       billing: { stripeConfigured: isStripeConfigured(stripeKey) },

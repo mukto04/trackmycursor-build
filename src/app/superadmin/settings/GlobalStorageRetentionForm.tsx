@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 
-export function StorageRetentionForm() {
+export function GlobalStorageRetentionForm() {
   const [retentionDays, setRetentionDays] = useState(45);
   const [totalScreenshots, setTotalScreenshots] = useState(0);
   const [eligibleForDeletion, setEligibleForDeletion] = useState(0);
@@ -15,7 +15,7 @@ export function StorageRetentionForm() {
 
   const loadInfo = async () => {
     try {
-      const res = await fetch('/api/tracker/admin/cleanup');
+      const res = await fetch('/api/tracker/admin/cleanup', { cache: 'no-store' });
       const data = await res.json();
       if (data?.success) {
         setRetentionDays(data.retentionDays || 45);
@@ -46,13 +46,13 @@ export function StorageRetentionForm() {
       const data = await res.json();
       if (data?.success) {
         setStatusType('success');
-        setStatusMessage(`Retention policy saved (${retentionDays} days). No files were deleted.`);
+        setStatusMessage(`Global backup limit updated to ${retentionDays} days across all workspaces.`);
         setTotalScreenshots(data.totalScreenshots ?? totalScreenshots);
         setEligibleForDeletion(data.eligibleForDeletion ?? eligibleForDeletion);
         setEstimatedDiskUsageMB(data.estimatedDiskUsageMB ?? estimatedDiskUsageMB);
       } else {
         setStatusType('error');
-        setStatusMessage(data?.error || 'Failed to update policy.');
+        setStatusMessage(data?.error || 'Failed to update retention policy.');
       }
     } catch {
       setStatusType('error');
@@ -63,7 +63,11 @@ export function StorageRetentionForm() {
   };
 
   const handleCleanNow = async () => {
-    if (!confirm(`Are you sure you want to permanently delete screenshots and logs older than ${retentionDays} days? This cannot be undone.`)) {
+    if (
+      !confirm(
+        `Permanently delete screenshots & activity logs older than ${retentionDays} days across ALL companies? This cannot be undone.`
+      )
+    ) {
       return;
     }
     setCleaning(true);
@@ -77,7 +81,9 @@ export function StorageRetentionForm() {
       const data = await res.json();
       if (data?.success) {
         setStatusType('success');
-        setStatusMessage(`Cleaned up ${data.deletedScreenshots} screenshots & ${data.deletedLogs} activity logs (Freed ~${data.freedMB} MB disk space).`);
+        setStatusMessage(
+          `Purged ${data.deletedScreenshots} screenshots & ${data.deletedLogs} logs (Freed ~${data.freedMB} MB).`
+        );
         loadInfo();
       } else {
         setStatusType('error');
@@ -92,100 +98,128 @@ export function StorageRetentionForm() {
   };
 
   return (
-    <div>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: '1rem', marginBottom: '1.25rem' }}>
-        <div style={{ backgroundColor: '#f8fafc', padding: '0.875rem', borderRadius: '8px', border: '1px solid #e2e8f0' }}>
-          <div style={{ fontSize: '0.75rem', color: '#64748b', fontWeight: 600 }}>Total Screenshots</div>
-          <div style={{ fontSize: '1.25rem', fontWeight: 700, color: '#0f172a', marginTop: '0.25rem' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: '1rem' }}>
+        <div style={statBox}>
+          <div style={statLabel}>TOTAL SCREENSHOTS</div>
+          <div style={{ fontSize: '1.35rem', fontWeight: 800, color: '#ffffff', marginTop: '0.25rem' }}>
             {loading ? '...' : totalScreenshots.toLocaleString()}
           </div>
         </div>
-        <div style={{ backgroundColor: '#f8fafc', padding: '0.875rem', borderRadius: '8px', border: '1px solid #e2e8f0' }}>
-          <div style={{ fontSize: '0.75rem', color: '#64748b', fontWeight: 600 }}>Est. Disk Storage</div>
-          <div style={{ fontSize: '1.25rem', fontWeight: 700, color: '#2563eb', marginTop: '0.25rem' }}>
+        <div style={statBox}>
+          <div style={statLabel}>EST. SERVER STORAGE</div>
+          <div style={{ fontSize: '1.35rem', fontWeight: 800, color: '#38bdf8', marginTop: '0.25rem' }}>
             {loading ? '...' : `${estimatedDiskUsageMB} MB`}
           </div>
         </div>
-        <div style={{ backgroundColor: '#f8fafc', padding: '0.875rem', borderRadius: '8px', border: '1px solid #e2e8f0' }}>
-          <div style={{ fontSize: '0.75rem', color: '#64748b', fontWeight: 600 }}>Older than {retentionDays}d</div>
-          <div style={{ fontSize: '1.25rem', fontWeight: 700, color: eligibleForDeletion > 0 ? '#ea580c' : '#16a34a', marginTop: '0.25rem' }}>
+        <div style={statBox}>
+          <div style={statLabel}>OLDER THAN {retentionDays} DAYS</div>
+          <div
+            style={{
+              fontSize: '1.35rem',
+              fontWeight: 800,
+              color: eligibleForDeletion > 0 ? '#fb923c' : '#34d399',
+              marginTop: '0.25rem',
+            }}
+          >
             {loading ? '...' : eligibleForDeletion.toLocaleString()}
           </div>
         </div>
       </div>
 
-      <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', flexWrap: 'wrap', marginBottom: '1rem' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-          <label style={{ fontSize: '0.875rem', fontWeight: 600, color: '#334155' }}>Retention (Days):</label>
+      <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem', flexWrap: 'wrap' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+          <label style={{ fontSize: '0.85rem', fontWeight: 600, color: '#cbd5e1' }}>
+            Max Backup Window (Days):
+          </label>
           <input
             type="number"
             min={7}
             max={365}
             value={retentionDays}
-            onChange={(e) => setRetentionDays(Math.max(7, Math.min(365, parseInt(e.target.value) || 45)))}
+            onChange={(e) => setRetentionDays(Math.max(7, Math.min(365, parseInt(e.target.value, 10) || 45)))}
             style={{
-              width: '80px',
-              padding: '0.5rem 0.65rem',
-              border: '1px solid #cbd5e1',
-              borderRadius: '6px',
-              fontSize: '0.875rem',
+              width: '86px',
+              padding: '0.55rem 0.75rem',
+              backgroundColor: '#1e293b',
+              border: '1px solid #334155',
+              borderRadius: '8px',
+              color: '#ffffff',
+              fontSize: '0.9rem',
+              fontWeight: 700,
               outline: 'none',
             }}
           />
         </div>
 
         <button
+          type="button"
           onClick={handleSavePolicy}
           disabled={saving || cleaning}
           style={{
-            padding: '0.5rem 1rem',
-            backgroundColor: '#0f172a',
+            padding: '0.58rem 1.1rem',
+            backgroundColor: '#3b82f6',
             color: '#ffffff',
             border: 'none',
-            borderRadius: '6px',
-            fontSize: '0.875rem',
-            fontWeight: 600,
+            borderRadius: '8px',
+            fontSize: '0.84rem',
+            fontWeight: 700,
             cursor: saving ? 'not-allowed' : 'pointer',
             opacity: saving ? 0.7 : 1,
           }}
         >
-          {saving ? 'Saving...' : 'Save Policy'}
+          {saving ? 'Saving...' : 'Save Global Policy'}
         </button>
 
         <button
+          type="button"
           onClick={handleCleanNow}
           disabled={cleaning || saving}
           style={{
-            padding: '0.5rem 1rem',
-            backgroundColor: eligibleForDeletion > 0 ? '#dc2626' : '#f1f5f9',
-            color: eligibleForDeletion > 0 ? '#ffffff' : '#64748b',
-            border: 'none',
-            borderRadius: '6px',
-            fontSize: '0.875rem',
-            fontWeight: 600,
+            padding: '0.58rem 1.1rem',
+            backgroundColor: eligibleForDeletion > 0 ? '#dc2626' : '#1e293b',
+            color: eligibleForDeletion > 0 ? '#ffffff' : '#94a3b8',
+            border: eligibleForDeletion > 0 ? 'none' : '1px solid #334155',
+            borderRadius: '8px',
+            fontSize: '0.84rem',
+            fontWeight: 700,
             cursor: cleaning ? 'not-allowed' : 'pointer',
             opacity: cleaning ? 0.7 : 1,
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: '6px',
           }}
         >
-          {cleaning ? 'Cleaning up...' : '🗑 Clean Up Now'}
+          {cleaning ? 'Cleaning up...' : '🗑 Run Global Cleanup'}
         </button>
       </div>
 
       {statusMessage && (
-        <div style={{
-          padding: '0.625rem 0.875rem',
-          borderRadius: '6px',
-          fontSize: '0.875rem',
-          backgroundColor: statusType === 'success' ? '#f0fdf4' : '#fef2f2',
-          color: statusType === 'success' ? '#16a34a' : '#dc2626',
-          border: `1px solid ${statusType === 'success' ? '#bbf7d0' : '#fecaca'}`,
-        }}>
+        <div
+          style={{
+            padding: '0.7rem 0.95rem',
+            borderRadius: '8px',
+            fontSize: '0.84rem',
+            fontWeight: 600,
+            backgroundColor: statusType === 'success' ? 'rgba(16, 185, 129, 0.12)' : 'rgba(239, 68, 68, 0.12)',
+            color: statusType === 'success' ? '#34d399' : '#f87171',
+            border: `1px solid ${statusType === 'success' ? 'rgba(16, 185, 129, 0.3)' : 'rgba(239, 68, 68, 0.3)'}`,
+          }}
+        >
           {statusMessage}
         </div>
       )}
     </div>
   );
 }
+
+const statBox: React.CSSProperties = {
+  backgroundColor: '#0b1222',
+  padding: '0.9rem 1rem',
+  borderRadius: '10px',
+  border: '1px solid #1e293b',
+};
+
+const statLabel: React.CSSProperties = {
+  fontSize: '0.7rem',
+  color: '#64748b',
+  fontWeight: 700,
+  letterSpacing: '0.05em',
+};

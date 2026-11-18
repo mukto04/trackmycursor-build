@@ -3,6 +3,7 @@ import { prisma } from '@/lib/prisma';
 import Link from 'next/link';
 import { UnifiedScreenshotStream } from './UnifiedScreenshotStream';
 import { requireAdminCompany } from '@/lib/company-admin';
+import { getGlobalRetentionDays } from '@/lib/tracker-api';
 
 export const dynamic = 'force-dynamic';
 
@@ -14,7 +15,10 @@ export default async function CompanyAdminScreenshotsPage({
   const query = await searchParams;
   const range = query.range || 'today';
   const selectedUserId = query.userId || '';
-  const company = await requireAdminCompany('/company-admin/screenshots');
+  const [company, retentionDays] = await Promise.all([
+    requireAdminCompany('/company-admin/screenshots'),
+    getGlobalRetentionDays(),
+  ]);
   const employees = await prisma.user.findMany({
     where: { companyId: company.companyId, role: 'EMPLOYEE' },
     select: { id: true, name: true, email: true },
@@ -122,6 +126,27 @@ export default async function CompanyAdminScreenshotsPage({
             </Link>
           ))}
         </div>
+      </div>
+
+      {/* Retention Policy Notice */}
+      <div
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          gap: '0.6rem',
+          padding: '0.65rem 1rem',
+          marginBottom: '1.25rem',
+          borderRadius: '10px',
+          backgroundColor: '#eff6ff',
+          border: '1px solid #bfdbfe',
+          color: '#1e40af',
+          fontSize: '0.82rem',
+        }}
+      >
+        <span>ℹ️</span>
+        <span>
+          <strong>Backup Policy:</strong> Screenshots are retained for up to <strong>{retentionDays} days</strong> and automatically removed afterwards. Download any important captures before they expire.
+        </span>
       </div>
 
       {/* Employee Quick Filter Bar */}

@@ -4,10 +4,10 @@ import React, { useEffect, useState } from 'react';
 import { IdleTimeoutForm } from '../IdleTimeoutForm';
 import { AddProjectForm } from '../Forms';
 import { ImageUploadForm, ChangePasswordForm } from '@/components/SettingsForms';
-import { StorageRetentionForm } from './StorageRetentionForm';
 
 type SettingsData = {
   userId: string;
+  retentionDays?: number;
   company: {
     id: string;
     logoUrl: string | null;
@@ -48,6 +48,7 @@ export default function SettingsClient() {
   if (!data) return <div style={cardStyle}>Loading settings...</div>;
 
   const { company, userId } = data;
+  const retentionDays = data.retentionDays ?? 45;
 
   return (
     <div>
@@ -61,12 +62,28 @@ export default function SettingsClient() {
         <IdleTimeoutForm companyId={company.id} initialValue={company.idleTimeoutMinutes} />
       </div>
 
-      <div style={cardStyle}>
-        <h2 style={{ fontSize: '1.125rem', fontWeight: 700, color: '#0f172a', marginTop: 0, marginBottom: '0.5rem' }}>Screenshot Storage & Data Retention</h2>
-        <p style={{ color: '#64748b', fontSize: '0.875rem', marginBottom: '1.25rem' }}>
-          Automatically manage server disk space by auto-pruning screenshots and logs older than the retention window.
-        </p>
-        <StorageRetentionForm />
+      {/* Read-only Platform Backup & Retention Policy Notice */}
+      <div
+        style={{
+          backgroundColor: '#eff6ff',
+          border: '1px solid #bfdbfe',
+          borderRadius: '12px',
+          padding: '1rem 1.25rem',
+          marginBottom: '1.5rem',
+          display: 'flex',
+          alignItems: 'flex-start',
+          gap: '0.85rem',
+        }}
+      >
+        <span style={{ fontSize: '1.2rem', lineHeight: 1.2 }}>ℹ️</span>
+        <div>
+          <div style={{ fontSize: '0.92rem', fontWeight: 700, color: '#1e3a8a', marginBottom: '0.2rem' }}>
+            Data Backup &amp; Retention Policy ({retentionDays} Days)
+          </div>
+          <p style={{ margin: 0, fontSize: '0.84rem', color: '#1e40af', lineHeight: 1.55 }}>
+            Screenshots and detailed activity logs are securely stored for up to <strong>{retentionDays} days</strong>. Records older than {retentionDays} days are automatically deleted to keep platform performance fast. Please export reports or download important screenshots if you need long-term archives.
+          </p>
+        </div>
       </div>
 
       <div className="dashboard-columns">

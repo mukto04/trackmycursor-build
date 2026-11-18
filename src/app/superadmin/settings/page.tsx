@@ -1,6 +1,7 @@
 import React from 'react'; // HMR trigger
 import { getSettings } from './actions';
 import { BrandingForm, SecurityForm, StripeForm, EmailGatewayForm } from './SettingsForms';
+import { GlobalStorageRetentionForm } from './GlobalStorageRetentionForm';
 
 export const dynamic = 'force-dynamic';
 
@@ -161,6 +162,24 @@ export default async function SettingsPage() {
             <div style={{ color: '#0ea5e9' }}>📘 SMTP Setup</div>
             <div style={{ fontSize: '0.875rem', color: '#94a3b8', lineHeight: 1.5 }}>
               Configure your SMTP provider (e.g. Amazon SES, SendGrid, Mailgun, or standard Gmail/Hostinger SMTP) to enable system-generated emails like invites and password resets.
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* GLOBAL STORAGE & DATA RETENTION */}
+      <div style={styles.section}>
+        <div style={styles.sectionHeader}>
+          <span style={{ color: '#fb923c' }}>🗄️</span> Server Storage &amp; Data Retention Policy
+        </div>
+        <div style={styles.cardRow}>
+          <div style={styles.cardMain}>
+            <GlobalStorageRetentionForm />
+          </div>
+          <div style={styles.cardSide}>
+            <div style={{ color: '#fb923c' }}>🛡️ Platform-Wide Limit (Default 45 Days)</div>
+            <div style={{ fontSize: '0.875rem', color: '#94a3b8', lineHeight: 1.5 }}>
+              Controls how many days of screenshots and activity logs are retained across <strong>all client companies</strong>. Companies cannot override this limit, keeping your server storage predictable.
             </div>
           </div>
         </div>
