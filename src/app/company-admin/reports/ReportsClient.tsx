@@ -1,0 +1,806 @@
+'use client';
+
+import React, { useMemo, useState, useTransition } from 'react';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { PremiumSelect } from '@/components/ui/PremiumSelect';
+
+export interface ReportRowItem {
+  userId: string;
+  name: string | null;
+  email: string;
+  totalSeconds: number;
+  activeSeconds: number;
+  idleSeconds: number;
+  avgActivity: number;
+  screenshotCount: number;
+  isLiveNow: boolean;
+}
+
+interface ReportsClientProps {
+  fromStr: string;
+  toStr: string;
+  rows: ReportRowItem[];
+}
+
+type Preset = 'today' | 'yesterday' | 'last7' | 'last30' | 'custom';
+
+function getLocalDateStr(date: Date = new Date()) {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+function formatDuration(seconds: number) {
+  if (!seconds || seconds <= 0) return '0m';
+  if (seconds < 60) return `${seconds}s`;
+  const h = Math.floor(seconds / 3600);
+  const m = Math.floor((seconds % 3600) / 60);
+  if (h === 0) return `${m}m`;
+  return m > 0 ? `${h}h ${m}m` : `${h}h`;
+}
+
+function formatDateReadable(iso: string) {
+  const parts = iso.split('-').map(Number);
+  if (parts.length !== 3) return iso;
+  const d = new Date(parts[0], parts[1] - 1, parts[2]);
+  return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+}
+
+export default function ReportsClient({ fromStr, toStr, rows }: ReportsClientProps) {
+  const router = useRouter();
+  const [isPending, startTransition] = useTransition();
+  const [search, setSearch] = useState('');
+  const [sortBy, setSortBy] = useState('hours');
+  const [refreshing, setRefreshing] = useState(false);
+
+  const [preset, setPreset] = useState<Preset>(() => {
+    const todayStr = getLocalDateStr(new Date());
+    if (fromStr === todayStr && toStr === todayStr) return 'today';
+    const yest = new Date();
+    yest.setDate(yest.getDate() - 1);
+    if (fromStr === getLocalDateStr(yest) && toStr === getLocalDateStr(yest)) return 'yesterday';
+    const d7 = new Date();
+    d7.setDate(d7.getDate() - 6);
+    if (fromStr === getLocalDateStr(d7) && toStr === todayStr) return 'last7';
+    const d30 = new Date();
+    d30.setDate(d30.getDate() - 29);
+    if (fromStr === getLocalDateStr(d30) && toStr === todayStr) return 'last30';
+    return 'custom';
+  });
+
+  const [customFrom, setCustomFrom] = useState(fromStr);
+  const [customTo, setCustomTo] = useState(toStr);
+
+  const applyPreset = (p: Preset) => {
+    setPreset(p);
+    const today = new Date();
+    const todayStr = getLocalDateStr(today);
+    let nextFrom = todayStr;
+    let nextTo = todayStr;
+
+    if (p === 'yesterday') {
+      const y = new Date(today);
+      y.setDate(y.getDate() - 1);
+      nextFrom = getLocalDateStr(y);
+      nextTo = nextFrom;
+    } else if (p === 'last7') {
+      const d = new Date(today);
+      d.setDate(d.getDate() - 6);
+      nextFrom = getLocalDateStr(d);
+    } else if (p === 'last30') {
+      const d = new Date(today);
+      d.setDate(d.getDate() - 29);
+      nextFrom = getLocalDateStr(d);
+    }
+
+    setCustomFrom(nextFrom);
+    setCustomTo(nextTo);
+
+    if (p !== 'custom') {
+      startTransition(() => {
+        router.push(`/company-admin/reports?from=${nextFrom}&to=${nextTo}`);
+      });
+    }
+  };
+
+  const applyCustomRange = () => {
+    startTransition(() => {
+      router.push(`/company-admin/reports?from=${customFrom}&to=${customTo}`);
+    });
+  };
+
+  const handleRefresh = () => {
+    setRefreshing(true);
+    router.refresh();
+    setTimeout(() => setRefreshing(false), 500);
+  };
+
+  // Summary KPIs
+  const summary = useMemo(() => {
+    const totalSeconds = rows.reduce((acc, r) => acc + r.totalSeconds, 0);
+    const totalActiveSeconds = rows.reduce((acc, r) => acc + r.activeSeconds, 0);
+    const totalIdleSeconds = rows.reduce((acc, r) => acc + r.idleSeconds, 0);
+    const totalScreenshots = rows.reduce((acc, r) => acc + r.screenshotCount, 0);
+    const activeContributors = rows.filter((r) => r.totalSeconds > 0).length;
+    const weightedActivity =
+      totalSeconds > 0
+        ? Math.min(100, Math.round((totalActiveSeconds / totalSeconds) * 100))
+        : 0;
+    const topPerformer = [...rows].sort((a, b) => b.totalSeconds - a.totalSeconds)[0];
+
+    return {
+      totalSeconds,
+      totalActiveSeconds,
+      totalIdleSeconds,
+      totalScreenshots,
+      activeContributors,
+      weightedActivity,
+      topPerformer: topPerformer && topPerformer.totalSeconds > 0 ? topPerformer : null,
+    };
+  }, [rows]);
+
+  const filteredRows = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    const list = rows.filter((r) => {
+      if (!q) return true;
+      return (r.name || '').toLowerCase().includes(q) || r.email.toLowerCase().includes(q);
+    });
+
+    if (sortBy === 'activity') {
+      return [...list].sort((a, b) => b.avgActivity - a.avgActivity || b.totalSeconds - a.totalSeconds);
+    }
+    if (sortBy === 'name') {
+      return [...list].sort((a, b) => (a.name || a.email).localeCompare(b.name || b.email));
+    }
+    return [...list].sort((a, b) => b.totalSeconds - a.totalSeconds);
+  }, [rows, search, sortBy]);
+
+  const handleExportCsv = () => {
+    const header = ['Employee', 'Email', 'Time Logged', 'Active Time', 'Idle Time', 'Avg Activity (%)', 'Screenshots'];
+    const csvRows = [
+      header.join(','),
+      ...filteredRows.map((r) =>
+        [
+          `"${(r.name || '—').replace(/"/g, '""')}"`,
+          `"${r.email}"`,
+          `"${formatDuration(r.totalSeconds)}"`,
+          `"${formatDuration(r.activeSeconds)}"`,
+          `"${formatDuration(r.idleSeconds)}"`,
+          r.avgActivity,
+          r.screenshotCount,
+        ].join(',')
+      ),
+    ];
+    const blob = new Blob([csvRows.join('\n')], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `sigmatracker-report-${fromStr}-to-${toStr}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const rangeLabel =
+    fromStr === toStr
+      ? formatDateReadable(fromStr)
+      : `${formatDateReadable(fromStr)} — ${formatDateReadable(toStr)}`;
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '1.35rem' }}>
+      {/* HEADER */}
+      <div
+        style={{
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          flexWrap: 'wrap',
+          gap: '1rem',
+        }}
+      >
+        <div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', flexWrap: 'wrap' }}>
+            <h1 style={{ fontSize: '1.5rem', fontWeight: 800, color: '#0f172a', margin: 0, letterSpacing: '-0.02em' }}>
+              Productivity Reports
+            </h1>
+            <span
+              style={{
+                fontSize: '0.75rem',
+                fontWeight: 600,
+                padding: '0.22rem 0.7rem',
+                borderRadius: '999px',
+                backgroundColor: '#eef2ff',
+                color: '#4338ca',
+                border: '1px solid #c7d2fe',
+              }}
+            >
+              {rangeLabel}
+            </span>
+          </div>
+          <p style={{ color: '#64748b', fontSize: '0.875rem', margin: '0.25rem 0 0' }}>
+            Analyze employee hours, activity scores, and visual capture logs across any date range.
+          </p>
+        </div>
+
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap' }}>
+          <button
+            type="button"
+            onClick={handleRefresh}
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '0.4rem',
+              padding: '0.55rem 0.95rem',
+              borderRadius: '10px',
+              border: '1px solid #e2e8f0',
+              backgroundColor: '#ffffff',
+              color: '#334155',
+              fontSize: '0.84rem',
+              fontWeight: 600,
+              cursor: 'pointer',
+            }}
+          >
+            <span style={{ display: 'inline-block', transform: refreshing ? 'rotate(180deg)' : 'none', transition: 'transform 0.3s' }}>
+              ↻
+            </span>
+            Refresh
+          </button>
+
+          <button
+            type="button"
+            onClick={handleExportCsv}
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '0.45rem',
+              padding: '0.58rem 1.1rem',
+              borderRadius: '10px',
+              border: 'none',
+              backgroundColor: '#4f46e5',
+              color: '#ffffff',
+              fontSize: '0.84rem',
+              fontWeight: 700,
+              cursor: 'pointer',
+              boxShadow: '0 4px 12px rgba(79, 70, 229, 0.25)',
+            }}
+          >
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+              <polyline points="7 10 12 15 17 10" />
+              <line x1="12" y1="15" x2="12" y2="3" />
+            </svg>
+            Export CSV
+          </button>
+        </div>
+      </div>
+
+      {/* 4 EXECUTIVE KPI CARDS */}
+      <div
+        style={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))',
+          gap: '1rem',
+        }}
+      >
+        {/* Total Time */}
+        <div style={kpiCard}>
+          <div style={kpiHeader}>
+            <span style={kpiLabel}>TOTAL TIME LOGGED</span>
+            <span style={{ ...kpiIcon, backgroundColor: '#eef2ff', color: '#4f46e5' }}>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                <circle cx="12" cy="12" r="10" />
+                <polyline points="12 6 12 12 16 14" />
+              </svg>
+            </span>
+          </div>
+          <div style={kpiValue}>{formatDuration(summary.totalSeconds)}</div>
+          <div style={kpiFoot}>
+            Active {formatDuration(summary.totalActiveSeconds)} • Idle {formatDuration(summary.totalIdleSeconds)}
+          </div>
+        </div>
+
+        {/* Team Avg Activity */}
+        <div style={kpiCard}>
+          <div style={kpiHeader}>
+            <span style={kpiLabel}>TEAM AVG ACTIVITY</span>
+            <span style={{ ...kpiIcon, backgroundColor: '#ecfdf5', color: '#059669' }}>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" />
+              </svg>
+            </span>
+          </div>
+          <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.5rem' }}>
+            <span
+              style={{
+                ...kpiValue,
+                color:
+                  summary.totalSeconds === 0
+                    ? '#94a3b8'
+                    : summary.weightedActivity >= 70
+                    ? '#059669'
+                    : summary.weightedActivity >= 40
+                    ? '#d97706'
+                    : '#dc2626',
+              }}
+            >
+              {summary.weightedActivity}%
+            </span>
+            <span style={{ fontSize: '0.75rem', color: '#64748b', fontWeight: 500 }}>focus score</span>
+          </div>
+          <div style={{ height: '5px', backgroundColor: '#f1f5f9', borderRadius: '999px', overflow: 'hidden', marginTop: '0.2rem' }}>
+            <div
+              style={{
+                width: `${summary.weightedActivity}%`,
+                height: '100%',
+                backgroundColor:
+                  summary.weightedActivity >= 70
+                    ? '#10b981'
+                    : summary.weightedActivity >= 40
+                    ? '#f59e0b'
+                    : '#ef4444',
+                borderRadius: '999px',
+              }}
+            />
+          </div>
+        </div>
+
+        {/* Screenshots Captured */}
+        <div style={kpiCard}>
+          <div style={kpiHeader}>
+            <span style={kpiLabel}>SCREENSHOTS</span>
+            <span style={{ ...kpiIcon, backgroundColor: '#f5f3ff', color: '#7c3aed' }}>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
+                <circle cx="12" cy="13" r="4" />
+              </svg>
+            </span>
+          </div>
+          <div style={kpiValue}>{summary.totalScreenshots.toLocaleString()}</div>
+          <div style={kpiFoot}>Captured within selected range</div>
+        </div>
+
+        {/* Active Contributors */}
+        <div style={kpiCard}>
+          <div style={kpiHeader}>
+            <span style={kpiLabel}>ACTIVE TEAM</span>
+            <span style={{ ...kpiIcon, backgroundColor: '#eff6ff', color: '#2563eb' }}>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+                <circle cx="9" cy="7" r="4" />
+                <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
+                <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+              </svg>
+            </span>
+          </div>
+          <div style={kpiValue}>
+            {summary.activeContributors}
+            <span style={{ fontSize: '0.95rem', fontWeight: 500, color: '#94a3b8' }}> / {rows.length}</span>
+          </div>
+          <div style={kpiFoot}>
+            {summary.topPerformer
+              ? `Top: ${summary.topPerformer.name || summary.topPerformer.email}`
+              : 'No hours logged in range'}
+          </div>
+        </div>
+      </div>
+
+      {/* UNIFIED FILTER, SEARCH & SORT BAR */}
+      <div
+        style={{
+          backgroundColor: '#ffffff',
+          borderRadius: '14px',
+          border: '1px solid #e2e8f0',
+          padding: '0.9rem 1.15rem',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          flexWrap: 'wrap',
+          gap: '0.85rem',
+          boxShadow: '0 1px 2px rgba(15, 23, 42, 0.04)',
+        }}
+      >
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
+          <div
+            style={{
+              display: 'inline-flex',
+              backgroundColor: '#f1f5f9',
+              padding: '0.25rem',
+              borderRadius: '10px',
+              gap: '0.2rem',
+              flexWrap: 'wrap',
+            }}
+          >
+            {[
+              { id: 'today' as const, label: 'Today' },
+              { id: 'yesterday' as const, label: 'Yesterday' },
+              { id: 'last7' as const, label: 'Last 7 Days' },
+              { id: 'last30' as const, label: 'Last 30 Days' },
+              { id: 'custom' as const, label: 'Custom' },
+            ].map((item) => {
+              const active = preset === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => applyPreset(item.id)}
+                  style={{
+                    padding: '0.42rem 0.85rem',
+                    borderRadius: '7px',
+                    border: 'none',
+                    backgroundColor: active ? '#ffffff' : 'transparent',
+                    color: active ? '#4f46e5' : '#64748b',
+                    fontSize: '0.8rem',
+                    fontWeight: active ? 700 : 600,
+                    cursor: 'pointer',
+                    boxShadow: active ? '0 1px 3px rgba(15, 23, 42, 0.08)' : 'none',
+                    transition: 'all 0.15s ease',
+                  }}
+                >
+                  {item.label}
+                </button>
+              );
+            })}
+          </div>
+
+          {preset === 'custom' && (
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexWrap: 'wrap' }}>
+              <input
+                type="date"
+                value={customFrom}
+                onChange={(e) => setCustomFrom(e.target.value)}
+                style={dateInputStyle}
+              />
+              <span style={{ color: '#94a3b8', fontSize: '0.8rem' }}>→</span>
+              <input
+                type="date"
+                value={customTo}
+                onChange={(e) => setCustomTo(e.target.value)}
+                style={dateInputStyle}
+              />
+              <button
+                type="button"
+                disabled={isPending}
+                onClick={applyCustomRange}
+                style={{
+                  padding: '0.45rem 0.9rem',
+                  borderRadius: '8px',
+                  border: 'none',
+                  backgroundColor: '#4f46e5',
+                  color: '#ffffff',
+                  fontSize: '0.8rem',
+                  fontWeight: 700,
+                  cursor: isPending ? 'wait' : 'pointer',
+                }}
+              >
+                {isPending ? 'Loading...' : 'Apply'}
+              </button>
+            </div>
+          )}
+
+          {isPending && preset !== 'custom' && (
+            <span style={{ fontSize: '0.78rem', color: '#64748b', fontWeight: 500 }}>Updating...</span>
+          )}
+        </div>
+
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap' }}>
+          <input
+            type="text"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="🔍 Search employee..."
+            style={{
+              padding: '0.46rem 0.85rem',
+              borderRadius: '9px',
+              border: '1px solid #cbd5e1',
+              backgroundColor: '#ffffff',
+              color: '#0f172a',
+              fontSize: '0.82rem',
+              width: '200px',
+              outline: 'none',
+            }}
+          />
+
+          <PremiumSelect
+            theme="light"
+            size="sm"
+            fullWidth={false}
+            value={sortBy}
+            onChange={setSortBy}
+            style={{ minWidth: '148px' }}
+            options={[
+              { value: 'hours', label: 'Sort: Most Hours' },
+              { value: 'activity', label: 'Sort: Top Activity' },
+              { value: 'name', label: 'Sort: Name A–Z' },
+            ]}
+          />
+        </div>
+      </div>
+
+      {/* EMPLOYEE PERFORMANCE TABLE */}
+      <div
+        style={{
+          backgroundColor: '#ffffff',
+          borderRadius: '14px',
+          border: '1px solid #e2e8f0',
+          boxShadow: '0 1px 3px rgba(15, 23, 42, 0.06)',
+          overflowX: 'auto',
+        }}
+      >
+        <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: '760px' }}>
+          <thead>
+            <tr style={{ backgroundColor: '#f8fafc', borderBottom: '1px solid #e2e8f0' }}>
+              <th style={thStyle}>Employee</th>
+              <th style={thStyle}>Time Logged</th>
+              <th style={thStyle}>Avg Activity</th>
+              <th style={thStyle}>Screenshots</th>
+              <th style={{ ...thStyle, textAlign: 'right' }}>Details</th>
+            </tr>
+          </thead>
+          <tbody>
+            {filteredRows.map((row) => {
+              const hasTime = row.totalSeconds > 0;
+              const actColor = !hasTime
+                ? '#94a3b8'
+                : row.avgActivity >= 70
+                ? '#059669'
+                : row.avgActivity >= 40
+                ? '#d97706'
+                : '#dc2626';
+              const actBg = !hasTime
+                ? '#f1f5f9'
+                : row.avgActivity >= 70
+                ? '#ecfdf5'
+                : row.avgActivity >= 40
+                ? '#fef3c7'
+                : '#fef2f2';
+
+              return (
+                <tr key={row.userId} style={{ borderBottom: '1px solid #f1f5f9' }}>
+                  <td style={tdStyle}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.8rem' }}>
+                      <div style={{ position: 'relative', flexShrink: 0 }}>
+                        <div
+                          style={{
+                            width: '38px',
+                            height: '38px',
+                            borderRadius: '50%',
+                            backgroundColor: '#eef2ff',
+                            color: '#4338ca',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            fontWeight: 700,
+                            fontSize: '0.82rem',
+                          }}
+                        >
+                          {(row.name || row.email).substring(0, 2).toUpperCase()}
+                        </div>
+                        {row.isLiveNow && (
+                          <span
+                            title="Tracking live right now"
+                            style={{
+                              position: 'absolute',
+                              right: 0,
+                              bottom: 0,
+                              width: '10px',
+                              height: '10px',
+                              borderRadius: '50%',
+                              backgroundColor: '#10b981',
+                              border: '2px solid #ffffff',
+                            }}
+                          />
+                        )}
+                      </div>
+                      <div>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
+                          <span style={{ fontWeight: 700, color: '#0f172a', fontSize: '0.88rem' }}>
+                            {row.name || '—'}
+                          </span>
+                          {row.isLiveNow && (
+                            <span
+                              style={{
+                                fontSize: '0.65rem',
+                                fontWeight: 700,
+                                color: '#059669',
+                                backgroundColor: '#ecfdf5',
+                                padding: '0.1rem 0.45rem',
+                                borderRadius: '999px',
+                              }}
+                            >
+                              LIVE
+                            </span>
+                          )}
+                        </div>
+                        <div style={{ fontSize: '0.76rem', color: '#64748b' }}>{row.email}</div>
+                      </div>
+                    </div>
+                  </td>
+
+                  <td style={tdStyle}>
+                    <div style={{ fontWeight: 700, fontSize: '0.95rem', color: hasTime ? '#0f172a' : '#94a3b8' }}>
+                      {formatDuration(row.totalSeconds)}
+                    </div>
+                    {hasTime && (
+                      <div style={{ fontSize: '0.72rem', color: '#64748b', marginTop: '0.12rem' }}>
+                        Active {formatDuration(row.activeSeconds)} • Idle {formatDuration(row.idleSeconds)}
+                      </div>
+                    )}
+                  </td>
+
+                  <td style={tdStyle}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
+                      <div
+                        style={{
+                          height: '7px',
+                          width: '84px',
+                          borderRadius: '999px',
+                          backgroundColor: '#f1f5f9',
+                          overflow: 'hidden',
+                        }}
+                      >
+                        <div
+                          style={{
+                            height: '100%',
+                            width: `${row.avgActivity}%`,
+                            borderRadius: '999px',
+                            backgroundColor: actColor,
+                            transition: 'width 0.3s ease',
+                          }}
+                        />
+                      </div>
+                      <span
+                        style={{
+                          fontSize: '0.76rem',
+                          fontWeight: 700,
+                          color: actColor,
+                          backgroundColor: actBg,
+                          padding: '0.18rem 0.55rem',
+                          borderRadius: '999px',
+                          minWidth: '42px',
+                          textAlign: 'center',
+                        }}
+                      >
+                        {row.avgActivity}%
+                      </span>
+                    </div>
+                  </td>
+
+                  <td style={tdStyle}>
+                    <Link
+                      href={`/company-admin/reports/${row.userId}/screenshots?from=${fromStr}&to=${toStr}`}
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '0.45rem',
+                        padding: '0.38rem 0.78rem',
+                        backgroundColor: row.screenshotCount > 0 ? '#f0fdf4' : '#f8fafc',
+                        color: row.screenshotCount > 0 ? '#15803d' : '#64748b',
+                        border: `1px solid ${row.screenshotCount > 0 ? '#bbf7d0' : '#e2e8f0'}`,
+                        borderRadius: '8px',
+                        fontSize: '0.78rem',
+                        fontWeight: 600,
+                        textDecoration: 'none',
+                      }}
+                    >
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                        <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
+                        <circle cx="8.5" cy="8.5" r="1.5" />
+                        <polyline points="21 15 16 10 5 21" />
+                      </svg>
+                      <span>{row.screenshotCount} taken</span>
+                      <span style={{ opacity: 0.7 }}>→</span>
+                    </Link>
+                  </td>
+
+                  <td style={{ ...tdStyle, textAlign: 'right' }}>
+                    <Link
+                      href={`/company-admin/reports/${row.userId}?from=${fromStr}&to=${toStr}`}
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '0.35rem',
+                        padding: '0.42rem 0.9rem',
+                        backgroundColor: '#eef2ff',
+                        color: '#4338ca',
+                        border: '1px solid #c7d2fe',
+                        borderRadius: '8px',
+                        fontSize: '0.78rem',
+                        fontWeight: 700,
+                        textDecoration: 'none',
+                      }}
+                    >
+                      View Details →
+                    </Link>
+                  </td>
+                </tr>
+              );
+            })}
+
+            {filteredRows.length === 0 && (
+              <tr>
+                <td colSpan={5} style={{ textAlign: 'center', padding: '3rem 1.5rem', color: '#94a3b8', fontSize: '0.9rem' }}>
+                  No matching employees found for this date range.
+                </td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+
+const kpiCard: React.CSSProperties = {
+  backgroundColor: '#ffffff',
+  borderRadius: '14px',
+  border: '1px solid #e2e8f0',
+  padding: '1.15rem 1.25rem',
+  display: 'flex',
+  flexDirection: 'column',
+  gap: '0.45rem',
+  boxShadow: '0 1px 2px rgba(15, 23, 42, 0.04)',
+};
+
+const kpiHeader: React.CSSProperties = {
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'space-between',
+};
+
+const kpiLabel: React.CSSProperties = {
+  fontSize: '0.7rem',
+  fontWeight: 700,
+  color: '#64748b',
+  letterSpacing: '0.05em',
+};
+
+const kpiIcon: React.CSSProperties = {
+  width: '32px',
+  height: '32px',
+  borderRadius: '9px',
+  display: 'inline-flex',
+  alignItems: 'center',
+  justifyContent: 'center',
+};
+
+const kpiValue: React.CSSProperties = {
+  fontSize: '1.65rem',
+  fontWeight: 800,
+  color: '#0f172a',
+  letterSpacing: '-0.02em',
+  lineHeight: 1.15,
+};
+
+const kpiFoot: React.CSSProperties = {
+  fontSize: '0.75rem',
+  color: '#64748b',
+  overflow: 'hidden',
+  textOverflow: 'ellipsis',
+  whiteSpace: 'nowrap',
+};
+
+const dateInputStyle: React.CSSProperties = {
+  padding: '0.42rem 0.65rem',
+  borderRadius: '8px',
+  border: '1px solid #cbd5e1',
+  fontSize: '0.8rem',
+  color: '#0f172a',
+  backgroundColor: '#ffffff',
+  outline: 'none',
+};
+
+const thStyle: React.CSSProperties = {
+  padding: '0.9rem 1.25rem',
+  textAlign: 'left',
+  fontSize: '0.72rem',
+  fontWeight: 700,
+  color: '#64748b',
+  textTransform: 'uppercase',
+  letterSpacing: '0.05em',
+};
+
+const tdStyle: React.CSSProperties = {
+  padding: '1rem 1.25rem',
+  verticalAlign: 'middle',
+};
