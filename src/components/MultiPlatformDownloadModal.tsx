@@ -58,7 +58,7 @@ export function MultiPlatformDownload({
 
   return (
     <>
-      <div style={{ display: 'inline-flex', flexDirection: 'column', gap: '0.4rem', alignItems: 'stretch' }}>
+      <div className="multiplatform-download-box" style={{ display: 'inline-flex', flexDirection: 'column', gap: '0.4rem', alignItems: 'stretch' }}>
         {detectedOS === 'windows' ? (
           <a
             href="/SigmaTracker-setup.exe"

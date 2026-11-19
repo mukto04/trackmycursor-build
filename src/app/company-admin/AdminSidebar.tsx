@@ -69,13 +69,22 @@ export function AdminSidebar({
           }
         }
         .mobile-toggle {
-          display: block;
-          background: none;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          min-width: 42px;
+          min-height: 42px;
+          background: #1e293b;
           border: 1px solid #334155;
           color: white;
           cursor: pointer;
-          padding: 0.5rem 0.75rem;
-          border-radius: 6px;
+          padding: 0.5rem;
+          border-radius: 8px;
+          font-size: 1.1rem;
+          transition: all 0.15s ease;
+        }
+        .mobile-toggle:hover {
+          background: #334155;
         }
         @media (min-width: 768px) {
           .mobile-toggle {

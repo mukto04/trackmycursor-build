@@ -12,6 +12,7 @@ export default function PremiumLanding({ seatPrice = 1 }: { seatPrice?: number }
   const [openFaq, setOpenFaq] = useState<number | null>(0);
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [isPrivacyBlurred, setIsPrivacyBlurred] = useState(false);
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
   const toggleFaq = (index: number) => {
     setOpenFaq(openFaq === index ? null : index);
@@ -78,7 +79,7 @@ export default function PremiumLanding({ seatPrice = 1 }: { seatPrice?: number }
     <main className={styles.page}>
       {/* ---------------- NAVIGATION HEADER ---------------- */}
       <header className={styles.header}>
-        <Link href="/">
+        <Link href="/" onClick={() => setIsMobileMenuOpen(false)}>
           <Image src="/images/logo.png" alt="SigmaTracker" width={162} height={40} priority style={{ objectFit: 'contain', width: 'auto', height: '40px' }} />
         </Link>
         <nav className={styles.nav}>
@@ -90,12 +91,79 @@ export default function PremiumLanding({ seatPrice = 1 }: { seatPrice?: number }
           <a href="#faq">FAQ</a>
         </nav>
         <div className={styles.headerActions}>
-          <Link href="/login">Log in</Link>
-          <a className={styles.button} href="#pricing">
+          <Link href="/login" className={styles.headerLoginLink}>Log in</Link>
+          <a className={`${styles.button} ${styles.headerTrialBtn}`} href="#pricing">
             Start Free Trial
           </a>
+          <button
+            type="button"
+            className={styles.mobileMenuToggle}
+            onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
+            aria-label="Toggle navigation menu"
+            aria-expanded={isMobileMenuOpen}
+          >
+            {isMobileMenuOpen ? (
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                <line x1="18" y1="6" x2="6" y2="18" />
+                <line x1="6" y1="6" x2="18" y2="18" />
+              </svg>
+            ) : (
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                <line x1="3" y1="12" x2="21" y2="12" />
+                <line x1="3" y1="6" x2="21" y2="6" />
+                <line x1="3" y1="18" x2="21" y2="18" />
+              </svg>
+            )}
+          </button>
         </div>
       </header>
+
+      {/* ---------------- MOBILE DRAWER NAVIGATION ---------------- */}
+      {isMobileMenuOpen && (
+        <div className={styles.mobileNavOverlay} onClick={() => setIsMobileMenuOpen(false)}>
+          <div className={styles.mobileNavDrawer} onClick={(e) => e.stopPropagation()}>
+            <div className={styles.mobileNavHeader}>
+              <span className={styles.mobileNavTitle}>Navigation</span>
+              <button
+                type="button"
+                className={styles.mobileNavCloseBtn}
+                onClick={() => setIsMobileMenuOpen(false)}
+                aria-label="Close navigation"
+              >
+                ✕
+              </button>
+            </div>
+            <div className={styles.mobileNavLinks}>
+              <a href="#features" onClick={() => setIsMobileMenuOpen(false)}>
+                <span>✨</span> Features
+              </a>
+              <a href="#comparison" onClick={() => setIsMobileMenuOpen(false)}>
+                <span>⚖️</span> Why Us
+              </a>
+              <a href="#how-it-works" onClick={() => setIsMobileMenuOpen(false)}>
+                <span>🔄</span> How It Works
+              </a>
+              <a href="#desktop-app" onClick={() => setIsMobileMenuOpen(false)}>
+                <span>💻</span> Desktop App
+              </a>
+              <a href="#pricing" onClick={() => setIsMobileMenuOpen(false)}>
+                <span>💎</span> Pricing &amp; Plans
+              </a>
+              <a href="#faq" onClick={() => setIsMobileMenuOpen(false)}>
+                <span>❓</span> FAQ &amp; Support
+              </a>
+            </div>
+            <div className={styles.mobileNavActions}>
+              <Link href="/login" className={styles.mobileNavLogin} onClick={() => setIsMobileMenuOpen(false)}>
+                Log In to Workspace
+              </Link>
+              <a href="#pricing" className={styles.mobileNavTrial} onClick={() => setIsMobileMenuOpen(false)}>
+                Start 14-Day Free Trial →
+              </a>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* ---------------- HERO SECTION ---------------- */}
       <div className={styles.heroWrapper}>

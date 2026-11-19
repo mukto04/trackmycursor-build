@@ -219,8 +219,8 @@ export function UnifiedScreenshotStream({
           display: 'grid',
           gridTemplateColumns:
             density === 'compact'
-              ? 'repeat(auto-fill, minmax(215px, 1fr))'
-              : 'repeat(auto-fill, minmax(290px, 1fr))',
+              ? 'repeat(auto-fill, minmax(min(100%, 215px), 1fr))'
+              : 'repeat(auto-fill, minmax(min(100%, 280px), 1fr))',
           gap: density === 'compact' ? '0.9rem' : '1.25rem',
         }}
       >

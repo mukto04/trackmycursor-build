@@ -69,6 +69,15 @@ export default async function DashboardLayout({
             padding: 2rem;
           }
         }
+        @media (max-width: 640px) {
+          .emp-content-area {
+            padding: 1rem 0.75rem;
+          }
+          .emp-header-row {
+            padding: 0.75rem 1rem;
+            min-height: 56px;
+          }
+        }
       `,
         }}
       />

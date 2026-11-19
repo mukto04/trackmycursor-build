@@ -190,3 +190,38 @@
 .divider:not(:empty)::after {
   margin-left: 1rem;
 }
+
+/* ---------------- RESPONSIVE BREAKPOINTS (MOBILE & TABLET) ---------------- */
+@media (max-width: 480px) {
+  .container {
+    padding: 1.25rem 0.85rem;
+  }
+  .authCard {
+    border-radius: 16px;
+  }
+  .header {
+    padding: 1.75rem 1.25rem 0.75rem;
+  }
+  .title {
+    font-size: 1.45rem;
+  }
+  .subtitle {
+    font-size: 0.875rem;
+  }
+  .form {
+    padding: 0 1.25rem 1.75rem;
+    gap: 1rem;
+  }
+}
+
+@media (max-width: 360px) {
+  .container {
+    padding: 0.85rem 0.5rem;
+  }
+  .header {
+    padding: 1.5rem 1rem 0.65rem;
+  }
+  .form {
+    padding: 0 1rem 1.5rem;
+  }
+}

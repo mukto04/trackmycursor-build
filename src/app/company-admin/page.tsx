@@ -267,7 +267,7 @@ export default async function CompanyAdminDashboard() {
       </div>
 
       {/* 4 EXECUTIVE KPI CARDS */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(215px, 1fr))', gap: '1rem' }}>
+      <div className="admin-kpi-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(215px, 1fr))', gap: '1rem' }}>
         {/* Team & Seats */}
         <div style={kpiCard}>
           <div style={kpiTop}>
@@ -361,6 +361,22 @@ export default async function CompanyAdminDashboard() {
         <style
           dangerouslySetInnerHTML={{
             __html: `
+              .admin-kpi-grid {
+                display: grid;
+                grid-template-columns: repeat(auto-fit, minmax(215px, 1fr));
+                gap: 1rem;
+              }
+              @media (max-width: 640px) {
+                .admin-kpi-grid {
+                  grid-template-columns: 1fr 1fr !important;
+                  gap: 0.75rem !important;
+                }
+              }
+              @media (max-width: 380px) {
+                .admin-kpi-grid {
+                  grid-template-columns: 1fr !important;
+                }
+              }
               .dash-analytics-grid {
                 display: grid;
                 grid-template-columns: 1fr;

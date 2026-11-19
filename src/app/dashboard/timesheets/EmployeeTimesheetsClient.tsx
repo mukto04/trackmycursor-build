@@ -664,8 +664,8 @@ export default function EmployeeTimesheetsClient({
                 </div>
 
                 {/* Day Table */}
-                <div style={{ overflowX: 'auto', marginTop: '0.5rem' }}>
-                  <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '0.85rem' }}>
+                <div style={{ overflowX: 'auto', WebkitOverflowScrolling: 'touch', marginTop: '0.5rem' }}>
+                  <table style={{ width: '100%', minWidth: '580px', borderCollapse: 'collapse', textAlign: 'left', fontSize: '0.85rem' }}>
                     <thead>
                       <tr style={{ color: '#94a3b8', fontSize: '0.72rem', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.04em', borderBottom: '1px solid #f1f5f9' }}>
                         <th style={{ padding: '0.75rem 0.5rem 0.75rem 0' }}>Time Interval</th>

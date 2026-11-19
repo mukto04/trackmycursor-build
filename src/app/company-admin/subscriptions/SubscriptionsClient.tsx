@@ -213,6 +213,28 @@ export default function SubscriptionsClient() {
 
   return (
     <div style={{ width: '100%', color: '#102b4e', fontFamily: 'inherit' }}>
+      <style
+        dangerouslySetInnerHTML={{
+          __html: `
+            .sub-metrics-grid {
+              grid-template-columns: repeat(3, minmax(0, 1fr));
+            }
+            @media (max-width: 768px) {
+              .sub-metrics-grid {
+                grid-template-columns: 1fr !important;
+              }
+              .sub-metrics-grid > div {
+                border-right: none !important;
+                border-bottom: 1px solid #dbe5f1;
+                padding: 1.15rem 1.25rem !important;
+              }
+              .sub-metrics-grid > div:last-child {
+                border-bottom: none;
+              }
+            }
+          `,
+        }}
+      />
       
       {/* HEADER */}
       <header
@@ -221,6 +243,7 @@ export default function SubscriptionsClient() {
           justifyContent: 'space-between',
           gap: '1rem',
           alignItems: 'start',
+          flexWrap: 'wrap',
           borderBottom: '1px solid #dbe5f1',
           paddingBottom: '1.5rem',
           marginBottom: '2.5rem',
@@ -363,9 +386,9 @@ export default function SubscriptionsClient() {
 
         {/* METRICS ROW */}
         <div
+          className="sub-metrics-grid"
           style={{
             display: 'grid',
-            gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
             borderTop: '1px solid #dbe5f1',
             borderBottom: '1px solid #dbe5f1',
           }}

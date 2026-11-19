@@ -88,6 +88,7 @@ const styles = {
 };
 
 export default function SuperadminShell({ children, name, email }: { children: React.ReactNode; name: string; email: string }) {
+  const [isMobileOpen, setIsMobileOpen] = React.useState(false);
   const pathname = usePathname();
 
   const navLinks = [
@@ -130,57 +131,163 @@ export default function SuperadminShell({ children, name, email }: { children: R
   ];
 
   return (
-    <div style={styles.layout}>
+    <div className="sa-layout">
+      <style
+        dangerouslySetInnerHTML={{
+          __html: `
+            .sa-layout {
+              display: flex;
+              flex-direction: column;
+              min-height: 100vh;
+              background-color: #0a0f1c;
+              font-family: "Inter", sans-serif;
+              color: #e2e8f0;
+            }
+            @media (min-width: 900px) {
+              .sa-layout {
+                flex-direction: row;
+              }
+            }
+            .sa-sidebar {
+              width: 100%;
+              background-color: #0f172a;
+              border-bottom: 1px solid #1e293b;
+              flex-shrink: 0;
+            }
+            @media (min-width: 900px) {
+              .sa-sidebar {
+                width: 280px;
+                height: 100vh;
+                position: sticky;
+                top: 0;
+                border-bottom: none;
+                border-right: 1px solid #1e293b;
+                overflow-y: auto;
+              }
+            }
+            .sa-mobile-bar {
+              display: flex;
+              align-items: center;
+              justify-content: space-between;
+              padding: 1rem 1.25rem;
+            }
+            @media (min-width: 900px) {
+              .sa-mobile-bar {
+                display: none;
+              }
+            }
+            .sa-nav-container {
+              display: none;
+              padding: 1.25rem;
+              flex-direction: column;
+            }
+            .sa-nav-container.open {
+              display: flex;
+            }
+            @media (min-width: 900px) {
+              .sa-nav-container {
+                display: flex;
+                padding: 1.5rem;
+                height: 100%;
+              }
+            }
+            .sa-mobile-btn {
+              display: flex;
+              align-items: center;
+              justify-content: center;
+              min-width: 40px;
+              min-height: 40px;
+              border-radius: 8px;
+              border: 1px solid #334155;
+              background: #1e293b;
+              color: #ffffff;
+              cursor: pointer;
+              font-size: 1.1rem;
+            }
+            .sa-main-content {
+              flex: 1;
+              overflow-y: auto;
+              max-width: 100vw;
+              overflow-x: hidden;
+              background-color: #0a0f1c;
+            }
+          `,
+        }}
+      />
       
       {/* SIDEBAR */}
-      <aside style={styles.sidebar}>
+      <aside className="sa-sidebar">
         
-        {/* Brand/Profile */}
-        <div style={styles.brand}>
-          <div style={styles.brandIcon}>
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        {/* Mobile Header Bar */}
+        <div className="sa-mobile-bar">
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+            <div style={styles.brandIcon}>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            </div>
+            <div>
+              <div style={{ fontWeight: 800, color: 'white', fontSize: '1rem' }}>Superadmin Master</div>
+              <div style={{ fontSize: '0.7rem', color: '#3b82f6', fontWeight: 700 }}>Root Console</div>
+            </div>
           </div>
-          <div>
-            <div style={{ fontWeight: 800, color: 'white', fontSize: '1.1rem' }}>Master</div>
-            <div style={{ fontSize: '0.75rem', color: '#3b82f6', fontWeight: 700 }}>Root Access</div>
-            <div title={email} style={{ marginTop: '0.35rem', maxWidth: '170px', fontSize: '0.72rem', color: '#94a3b8', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{name}</div>
-            <div title={email} style={{ maxWidth: '170px', fontSize: '0.68rem', color: '#64748b', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{email}</div>
-          </div>
+          <button
+            type="button"
+            className="sa-mobile-btn"
+            onClick={() => setIsMobileOpen(!isMobileOpen)}
+            aria-label="Toggle Navigation"
+          >
+            {isMobileOpen ? '✕' : '☰'}
+          </button>
         </div>
 
-        {/* Navigation Links */}
-        <nav style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
-          {navLinks.map((link) => (
-            <Link 
-              key={link.href} 
-              href={link.href} 
-              prefetch={false}
-              style={{
-                ...styles.navItem,
-                ...(link.isActive ? styles.navItemActive : styles.navItemInactive)
-              }}
-            >
-              <span style={styles.navTitle}>{link.title}</span>
-              <span style={styles.navSubtitle}>{link.subtitle}</span>
-            </Link>
-          ))}
-        </nav>
+        <div className={`sa-nav-container ${isMobileOpen ? 'open' : ''}`}>
+          {/* Brand/Profile (Desktop) */}
+          <div style={styles.brand}>
+            <div style={styles.brandIcon}>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            </div>
+            <div>
+              <div style={{ fontWeight: 800, color: 'white', fontSize: '1.1rem' }}>Master</div>
+              <div style={{ fontSize: '0.75rem', color: '#3b82f6', fontWeight: 700 }}>Root Access</div>
+              <div title={email} style={{ marginTop: '0.35rem', maxWidth: '170px', fontSize: '0.72rem', color: '#94a3b8', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{name}</div>
+              <div title={email} style={{ maxWidth: '170px', fontSize: '0.68rem', color: '#64748b', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{email}</div>
+            </div>
+          </div>
 
-        {/* Logout */}
-        <button 
-          onClick={async () => {
-            await fetch('/api/auth/logout', { method: 'POST' });
-            window.location.href = '/login';
-          }}
-          style={{ ...styles.logout, background: 'none', border: 'none', width: '100%', textAlign: 'left' }}
-        >
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/></svg>
-          Secure Logout
-        </button>
+          {/* Navigation Links */}
+          <nav style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
+            {navLinks.map((link) => (
+              <Link 
+                key={link.href} 
+                href={link.href} 
+                prefetch={false}
+                onClick={() => setIsMobileOpen(false)}
+                style={{
+                  ...styles.navItem,
+                  ...(link.isActive ? styles.navItemActive : styles.navItemInactive)
+                }}
+              >
+                <span style={styles.navTitle}>{link.title}</span>
+                <span style={styles.navSubtitle}>{link.subtitle}</span>
+              </Link>
+            ))}
+          </nav>
+
+          {/* Logout */}
+          <button 
+            onClick={async () => {
+              await fetch('/api/auth/logout', { method: 'POST' });
+              window.location.href = '/login';
+            }}
+            style={{ ...styles.logout, background: 'none', border: 'none', width: '100%', textAlign: 'left', marginTop: 'auto' }}
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/></svg>
+            Secure Logout
+          </button>
+        </div>
       </aside>
 
       {/* MAIN CONTENT */}
-      <main style={styles.content}>
+      <main className="sa-main-content">
         {children}
       </main>
 

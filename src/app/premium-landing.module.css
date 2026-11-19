@@ -67,7 +67,7 @@
   gap: 1.25rem;
 }
 
-.headerActions a:first-child {
+.headerLoginLink {
   font-size: 0.92rem;
   font-weight: 700;
   color: #334155;
@@ -75,8 +75,179 @@
   transition: color 0.15s ease;
 }
 
-.headerActions a:first-child:hover {
+.headerLoginLink:hover {
   color: #2563eb;
+}
+
+.mobileMenuToggle {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #0f172a;
+  cursor: pointer;
+  padding: 0;
+  transition: all 0.2s ease;
+}
+
+.mobileMenuToggle:hover {
+  background: #f1f5f9;
+  border-color: #94a3b8;
+}
+
+.mobileMenuToggle:active {
+  transform: scale(0.96);
+}
+
+/* Mobile Nav Drawer & Overlay */
+.mobileNavOverlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.6);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  z-index: 999;
+  display: flex;
+  justifyContent: flex-end;
+  animation: fadeIn 0.2s ease-out;
+}
+
+.mobileNavDrawer {
+  width: 100%;
+  max-width: 340px;
+  height: 100%;
+  background: #ffffff;
+  box-shadow: -10px 0 30px rgba(0, 0, 0, 0.15);
+  display: flex;
+  flex-direction: column;
+  padding: 1.5rem;
+  overflow-y: auto;
+  animation: slideDrawer 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.mobileNavHeader {
+  display: flex;
+  align-items: center;
+  justifyContent: space-between;
+  padding-bottom: 1.25rem;
+  border-bottom: 1px solid #e2e8f0;
+  margin-bottom: 1.25rem;
+}
+
+.mobileNavTitle {
+  font-size: 1.1rem;
+  font-weight: 800;
+  color: #0f172a;
+  letter-spacing: -0.01em;
+}
+
+.mobileNavCloseBtn {
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  border: 1px solid #e2e8f0;
+  background: #f8fafc;
+  color: #64748b;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.1rem;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.mobileNavCloseBtn:hover {
+  background: #f1f5f9;
+  color: #0f172a;
+}
+
+.mobileNavLinks {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  flex: 1;
+}
+
+.mobileNavLinks a {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  padding: 0.85rem 1rem;
+  border-radius: 10px;
+  font-size: 0.98rem;
+  font-weight: 700;
+  color: #334155;
+  text-decoration: none;
+  transition: all 0.15s ease;
+}
+
+.mobileNavLinks a:hover {
+  background: #eff6ff;
+  color: #2563eb;
+}
+
+.mobileNavActions {
+  padding-top: 1.5rem;
+  border-top: 1px solid #e2e8f0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin-top: auto;
+}
+
+.mobileNavLogin {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 46px;
+  padding: 0 1.25rem;
+  border-radius: 10px;
+  background: #f8fafc;
+  border: 1px solid #cbd5e1;
+  color: #1e293b;
+  font-size: 0.92rem;
+  font-weight: 700;
+  text-decoration: none;
+  transition: all 0.15s ease;
+}
+
+.mobileNavLogin:hover {
+  background: #f1f5f9;
+  border-color: #94a3b8;
+}
+
+.mobileNavTrial {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 0 1.25rem;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+  color: #ffffff;
+  font-size: 0.92rem;
+  font-weight: 800;
+  text-decoration: none;
+  box-shadow: 0 8px 20px -4px rgba(37, 99, 235, 0.4);
+  transition: all 0.15s ease;
+}
+
+.mobileNavTrial:hover {
+  background: linear-gradient(135deg, #1d4ed8 0%, #1e40af 100%);
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes slideDrawer {
+  from { transform: translateX(100%); }
+  to { transform: translateX(0); }
 }
 
 /* Primary Button with Glow & Shine */
@@ -2540,7 +2711,7 @@
   100% { transform: scaleY(1.1); }
 }
 
-/* ---------------- RESPONSIVE BREAKPOINTS ---------------- */
+/* ---------------- RESPONSIVE BREAKPOINTS (ALL SCREENS & MOBILE-FIRST) ---------------- */
 @media (max-width: 1024px) {
   .hero { grid-template-columns: 1fr; gap: 3.5rem; }
   .bentoGrid { grid-template-columns: 1fr; }
@@ -2556,25 +2727,77 @@
   .footerCtaCard { margin-top: -30px; padding: 3rem 2rem; }
   .floatingTelemetryBadge1, .floatingTelemetryBadge2 { display: none; }
   .nav { display: none; }
+  .mobileMenuToggle { display: inline-flex; }
+}
+
+@media (max-width: 768px) {
+  .header { padding: 0 1.5rem; height: 72px; }
+  .hero { gap: 2.5rem; }
+  .sectionContainer, .comparisonSection, .desktopShowcaseSection, .faqSection { padding: 70px 1.5rem; }
+  .comparisonBad, .comparisonGood { padding: 2rem 1.5rem; }
 }
 
 @media (max-width: 640px) {
-  .hero h1 { font-size: 2.4rem; }
-  .heroSubtitle { font-size: 1rem; }
-  .sectionHeader h2, .desktopShowcaseContent h2 { font-size: 2rem; }
-  .bentoCard { padding: 1.5rem; }
+  .hero h1 { font-size: clamp(2rem, 7vw, 2.5rem); line-height: 1.2; }
+  .heroSubtitle { font-size: 0.98rem; }
+  .heroActions {
+    flex-direction: column;
+    width: 100%;
+    gap: 0.85rem;
+  }
+  .heroActions :global(.multiplatform-download-box) {
+    width: 100% !important;
+  }
+  .heroActions > *,
+  .heroActions a,
+  .heroActions button,
+  .heroActions div {
+    width: 100% !important;
+    text-align: center;
+    justify-content: center;
+  }
+  .sectionHeader h2, .desktopShowcaseContent h2 { font-size: clamp(1.75rem, 6vw, 2.15rem); }
+  .bentoCard { padding: 1.35rem 1.15rem; }
   .dualScreenWrapper { grid-template-columns: 1fr; }
   .platformButtonsRow { grid-template-columns: 1fr; }
-  .header { padding: 0 1.25rem; height: 70px; }
-  .sectionContainer, .comparisonSection, .desktopShowcaseSection, .faqSection { padding: 60px 1.25rem; }
-  .pricingConfigCard, .pricingSummaryCard { padding: 1.75rem 1.25rem; }
+  .header { padding: 0 1.25rem; height: 68px; }
+  .sectionContainer, .comparisonSection, .desktopShowcaseSection, .faqSection { padding: 55px 1.15rem; }
+  .pricingConfigCard, .pricingSummaryCard { padding: 1.6rem 1.15rem; }
   .pricingModeToggle { grid-template-columns: 1fr; }
+  .pricingSliderHeader { flex-wrap: wrap; gap: 0.65rem; }
   .summaryPriceRow { flex-direction: column; gap: 0.35rem; }
   .summaryPriceNumber { font-size: 2.75rem; }
+  .comparisonBad, .comparisonGood { padding: 1.6rem 1.15rem; border-radius: 18px; }
   .footerMainGrid { grid-template-columns: 1fr; gap: 2.25rem; }
   .footerColBrand { grid-column: span 1; }
-  .footerCtaCard { padding: 2.25rem 1.25rem; margin-top: 0; border-radius: 20px; }
+  .footerCtaCard { padding: 2.25rem 1.15rem; margin-top: 0; border-radius: 20px; }
   .footerCtaActions { flex-direction: column; width: 100%; }
   .footerCtaBtnPrimary, .footerCtaBtnSecondary { width: 100%; justify-content: center; }
-  .footerBottomBar { flex-direction: column; align-items: flex-start; }
+  .footerBottomBar { flex-direction: column; align-items: flex-start; gap: 0.85rem; }
+}
+
+@media (max-width: 480px) {
+  .header { padding: 0 1rem; height: 64px; }
+  .headerActions { gap: 0.75rem; }
+  .headerTrialBtn { display: none; }
+  .headerLoginLink { font-size: 0.88rem; font-weight: 700; }
+  .mobileMenuToggle { width: 40px; height: 40px; }
+  .hero h1 { font-size: clamp(1.85rem, 8vw, 2.3rem); line-height: 1.18; }
+  .kickerPill { font-size: 0.72rem; padding: 0.35rem 0.65rem; }
+  .socialProof { margin-top: 1.5rem; flex-direction: column; align-items: flex-start; gap: 0.75rem; }
+  .stepperBtn { width: 36px; height: 36px; font-size: 1.1rem; }
+  .stepperInput { width: 52px; height: 36px; font-size: 0.95rem; }
+  .pricingPresetPills { gap: 0.4rem; }
+  .presetPill { padding: 0.4rem 0.65rem; font-size: 0.78rem; }
+  .faqItem { padding: 1.15rem 0.95rem; }
+  .faqQuestion { font-size: 0.95rem; }
+  .sectionContainer, .comparisonSection, .desktopShowcaseSection, .faqSection { padding: 45px 0.85rem; }
+  .pricingConfigCard, .pricingSummaryCard { padding: 1.35rem 0.95rem; }
+}
+
+@media (max-width: 360px) {
+  .hero h1 { font-size: 1.75rem; }
+  .heroSubtitle { font-size: 0.9rem; }
+  .header { padding: 0 0.75rem; }
+  .button, .buttonSecondary { min-height: 44px; padding: 0 1.25rem; font-size: 0.88rem; }
 }

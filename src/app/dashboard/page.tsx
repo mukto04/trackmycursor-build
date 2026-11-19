@@ -364,6 +364,17 @@ export default async function EmployeeDashboardPage() {
             grid-template-columns: 1fr !important;
           }
         }
+        @media (max-width: 640px) {
+          .emp-kpi-grid {
+            grid-template-columns: 1fr 1fr !important;
+            gap: 0.75rem !important;
+          }
+        }
+        @media (max-width: 380px) {
+          .emp-kpi-grid {
+            grid-template-columns: 1fr !important;
+          }
+        }
       `,
         }}
       />
@@ -373,7 +384,7 @@ export default async function EmployeeDashboardPage() {
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem' }}>
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', flexWrap: 'wrap', marginBottom: '0.35rem' }}>
-              <h1 style={{ fontSize: '1.65rem', fontWeight: 800, color: '#0f172a', margin: 0, letterSpacing: '-0.02em' }}>
+              <h1 style={{ fontSize: 'clamp(1.25rem, 5vw, 1.65rem)', fontWeight: 800, color: '#0f172a', margin: 0, letterSpacing: '-0.02em' }}>
                 Welcome back, {employeeName} 👋
               </h1>
               {activeSession ? (
@@ -435,7 +446,7 @@ export default async function EmployeeDashboardPage() {
       </div>
 
       {/* 4 EMPLOYEE-CENTRIC KPI CARDS */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(230px, 1fr))', gap: '1rem' }}>
+      <div className="emp-kpi-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(230px, 1fr))', gap: '1rem' }}>
         {/* Card 1: Time Logged Today */}
         <div style={kpiCard}>
           <div style={kpiTop}>
@@ -834,8 +845,8 @@ export default async function EmployeeDashboardPage() {
               </p>
             </div>
           ) : (
-            <div style={{ overflowX: 'auto' }}>
-              <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '0.85rem' }}>
+            <div style={{ overflowX: 'auto', WebkitOverflowScrolling: 'touch' }}>
+              <table style={{ width: '100%', minWidth: '480px', borderCollapse: 'collapse', textAlign: 'left', fontSize: '0.85rem' }}>
                 <thead>
                   <tr style={{ borderBottom: '1px solid #e2e8f0', color: '#64748b', fontSize: '0.72rem', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.04em' }}>
                     <th style={{ paddingBottom: '0.75rem' }}>Time Interval</th>

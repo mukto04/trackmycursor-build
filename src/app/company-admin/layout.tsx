@@ -106,6 +106,15 @@ export default async function CompanyAdminLayout({
             padding: 2rem;
           }
         }
+        @media (max-width: 640px) {
+          .admin-content-area {
+            padding: 1rem 0.75rem;
+          }
+          .admin-header-row {
+            padding: 0.75rem 1rem;
+            min-height: 56px;
+          }
+        }
       `,
         }}
       />
