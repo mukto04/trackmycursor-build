@@ -3,6 +3,7 @@
 import React, { useMemo, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
+import { PremiumSelect, SelectOption } from '@/components/ui/PremiumSelect';
 
 export interface TimesheetEntryItem {
   id: string;
@@ -175,6 +176,24 @@ export default function EmployeeTimesheetsClient({
   };
 
   // Filter entries
+  const projectOptions: SelectOption[] = useMemo(() => {
+    return [
+      {
+        value: 'ALL',
+        label: `All Projects (${entries.length})`,
+        description: 'View entries across all workspace projects',
+      },
+      ...allProjects.map((p) => {
+        const count = entries.filter((e) => e.project?.id === p.id).length;
+        return {
+          value: p.id,
+          label: p.name,
+          badge: `${count} session${count === 1 ? '' : 's'}`,
+        };
+      }),
+    ];
+  }, [entries, allProjects]);
+
   const filteredEntries = useMemo(() => {
     return entries.filter((entry) => {
       if (selectedProjectId !== 'ALL') {
@@ -563,28 +582,20 @@ export default function EmployeeTimesheetsClient({
               />
             </div>
 
-            {/* Project Filter */}
-            <select
-              value={selectedProjectId}
-              onChange={(e) => setSelectedProjectId(e.target.value)}
-              style={{
-                padding: '0.5rem 0.85rem',
-                borderRadius: '8px',
-                border: '1px solid #cbd5e1',
-                fontSize: '0.825rem',
-                backgroundColor: '#ffffff',
-                color: '#334155',
-                outline: 'none',
-                cursor: 'pointer',
-              }}
-            >
-              <option value="ALL">All Projects ({entries.length})</option>
-              {allProjects.map((p) => (
-                <option key={p.id} value={p.id}>
-                  📁 {p.name}
-                </option>
-              ))}
-            </select>
+            {/* Project Filter (PremiumSelect) */}
+            <div style={{ minWidth: '220px', maxWidth: '280px' }}>
+              <PremiumSelect
+                options={projectOptions}
+                value={selectedProjectId}
+                onChange={(val) => setSelectedProjectId(val)}
+                theme="light"
+                size="sm"
+                searchable={true}
+                searchPlaceholder="Search project..."
+                placeholder="Filter by project"
+                fullWidth={true}
+              />
+            </div>
           </div>
 
           <div style={{ fontSize: '0.8rem', fontWeight: 600, color: '#64748b' }}>
