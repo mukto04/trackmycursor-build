@@ -294,7 +294,7 @@ export default async function EmployeeDashboardPage() {
   const companyName = user.company?.name || 'Workspace';
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '1.35rem', maxWidth: '1400px', margin: '0 auto', paddingBottom: '3rem' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '1.35rem', width: '100%', paddingBottom: '3rem' }}>
       <style
         dangerouslySetInnerHTML={{
           __html: `
