@@ -15,7 +15,7 @@
     "electron:build:mac": "npm run build && electron-builder --mac",
     "electron:build:linux": "npm run build && electron-builder --linux",
     "tauri:build": "cargo build --release --manifest-path src-tauri/Cargo.toml && powershell -Command \"Copy-Item -Path src-tauri/target/release/app.exe -Destination public/SigmaTracker.exe\"",
-    "postinstall": "prisma generate"
+    "postinstall": "npx prisma generate || true"
   },
   "dependencies": {
     "@prisma/client": "^5.22.0",
@@ -24,6 +24,7 @@
     "jose": "^6.2.10",
     "next": "^16.4.6",
     "nodemailer": "^10.0.16",
+    "prisma": "^5.22.0",
     "react": "^18.2.0",
     "react-dom": "^18.2.0",
     "stripe": "^22.6.1"
@@ -37,7 +38,6 @@
     "@types/react-dom": "^19",
     "eslint": "^9",
     "eslint-config-next": "^16.4.6",
-    "prisma": "^5.22.0",
     "typescript": "^5"
   },
   "build": {
