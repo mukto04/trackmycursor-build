@@ -13,7 +13,6 @@ jobs:
     name: Build Next.js Web App
     runs-on: ubuntu-latest
     env:
-      NODE_ENV: production
       DATABASE_URL: "file:./dev.db"
       NEXTAUTH_SECRET: "ci-build-secret-key-12345"
       NEXTAUTH_URL: "http://localhost:3000"
@@ -28,7 +27,7 @@ jobs:
           cache: 'npm'
 
       - name: Install Dependencies
-        run: npm install --ignore-scripts
+        run: npm install --include=dev --ignore-scripts
 
       - name: Generate Prisma Client
         run: npx prisma generate

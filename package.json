@@ -20,6 +20,9 @@
   "dependencies": {
     "@prisma/client": "^5.22.0",
     "@tauri-apps/plugin-updater": "^2.13.0",
+    "@types/node": "^20",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
     "bcryptjs": "^3.0.3",
     "jose": "^6.2.10",
     "next": "^16.4.6",
@@ -27,18 +30,15 @@
     "prisma": "^5.22.0",
     "react": "^18.2.0",
     "react-dom": "^18.2.0",
-    "stripe": "^22.6.1"
+    "stripe": "^22.6.1",
+    "typescript": "^5"
   },
   "devDependencies": {
     "@tauri-apps/cli": "^2.11.0",
     "@types/bcryptjs": "^2.4.6",
-    "@types/node": "^20",
     "@types/nodemailer": "^8.0.2",
-    "@types/react": "^19",
-    "@types/react-dom": "^19",
     "eslint": "^9",
-    "eslint-config-next": "^16.4.6",
-    "typescript": "^5"
+    "eslint-config-next": "^16.4.6"
   },
   "build": {
     "appId": "com.sigmatracker.app",
