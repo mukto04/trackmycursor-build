@@ -109,6 +109,8 @@ export async function POST(req: Request) {
     }
 
     revalidatePath('/company-admin/employees');
+    revalidatePath('/dashboard');
+    revalidatePath('/dashboard/settings');
     return NextResponse.json({
       success: true,
       disabled: nextDisabled,

@@ -14,6 +14,14 @@ interface EmployeeSettingsClientProps {
     companyName: string;
     createdAt: string;
   };
+  trackingRules?: {
+    idleTimeoutMinutes: number;
+    isCustomIdle: boolean;
+    captureIntervalMinutes: number;
+    isCustomCapture: boolean;
+    screenshotsEnabled: boolean;
+    isUserDisabled: boolean;
+  };
 }
 
 const cardStyle: React.CSSProperties = {
@@ -24,9 +32,45 @@ const cardStyle: React.CSSProperties = {
   padding: '1.5rem',
 };
 
-export default function EmployeeSettingsClient({ user }: EmployeeSettingsClientProps) {
+export default function EmployeeSettingsClient({ user, trackingRules }: EmployeeSettingsClientProps) {
   const router = useRouter();
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  // Dynamic tracking policies from company / admin
+  const idleTimeout = trackingRules?.idleTimeoutMinutes ?? 10;
+  const isCustomIdle = trackingRules?.isCustomIdle ?? false;
+  const captureInterval = trackingRules?.captureIntervalMinutes ?? 5;
+  const isCustomCapture = trackingRules?.isCustomCapture ?? false;
+  const screenshotsEnabled = (trackingRules?.screenshotsEnabled ?? true) && !trackingRules?.isUserDisabled;
+  const isTrackingSuspended = trackingRules?.isUserDisabled ?? false;
+
+  let idleDisplay = `${idleTimeout} Minutes`;
+  let idleSubtext = `Automatic idle deduction after ${idleTimeout}m inactivity`;
+  if (idleTimeout === 0) {
+    idleDisplay = 'Disabled';
+    idleSubtext = 'Never auto-pause on inactivity';
+  } else if (idleTimeout === 1) {
+    idleDisplay = '1 Minute';
+    idleSubtext = 'Automatic idle deduction after 1m inactivity';
+  }
+
+  let captureDisplay = `Every ${captureInterval} Mins`;
+  let captureSubtext = 'Periodic background screen sync';
+  if (!screenshotsEnabled) {
+    captureDisplay = 'Disabled';
+    captureSubtext = 'Screenshots turned off by administrator';
+  } else if (captureInterval === 1) {
+    captureDisplay = 'Every 1 Min';
+  }
+
+  let activityDisplay = 'Active While Working';
+  let activityColor = '#16a34a';
+  let activitySubtext = 'Stops immediately on pause / stop';
+  if (isTrackingSuspended) {
+    activityDisplay = 'Suspended';
+    activityColor = '#ef4444';
+    activitySubtext = 'Tracking disabled by administrator';
+  }
 
   // Avatar states
   const [avatarPreview, setAvatarPreview] = useState<string | null>(user.avatarUrl);
@@ -347,10 +391,18 @@ export default function EmployeeSettingsClient({ user }: EmployeeSettingsClientP
                 {new Date(user.createdAt).toLocaleDateString('en-US', { month: 'short', year: 'numeric' })}
               </div>
             </div>
-            <div style={{ padding: '0.65rem 1rem', borderRadius: '10px', backgroundColor: '#eff6ff', border: '1px solid #bfdbfe', fontSize: '0.78rem' }}>
-              <div style={{ color: '#1d4ed8' }}>Desktop Sync</div>
-              <div style={{ fontWeight: 700, color: '#1e40af', marginTop: '0.15rem' }}>
-                ✓ Ready to Track
+            <div
+              style={{
+                padding: '0.65rem 1rem',
+                borderRadius: '10px',
+                backgroundColor: isTrackingSuspended ? '#fef2f2' : '#eff6ff',
+                border: `1px solid ${isTrackingSuspended ? '#fecaca' : '#bfdbfe'}`,
+                fontSize: '0.78rem',
+              }}
+            >
+              <div style={{ color: isTrackingSuspended ? '#dc2626' : '#1d4ed8' }}>Desktop Sync</div>
+              <div style={{ fontWeight: 700, color: isTrackingSuspended ? '#991b1b' : '#1e40af', marginTop: '0.15rem' }}>
+                {isTrackingSuspended ? '⏸️ Access Paused' : '✓ Ready to Track'}
               </div>
             </div>
           </div>
@@ -652,22 +704,82 @@ export default function EmployeeSettingsClient({ user }: EmployeeSettingsClientP
         </div>
 
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '1rem' }}>
+          {/* CARD 1: IDLE AUTO-PAUSE */}
           <div style={{ padding: '0.9rem 1rem', borderRadius: '10px', backgroundColor: '#f8fafc', border: '1px solid #e2e8f0' }}>
-            <div style={{ fontSize: '0.72rem', fontWeight: 800, textTransform: 'uppercase', color: '#64748b' }}>Idle Auto-Pause</div>
-            <div style={{ fontSize: '1.15rem', fontWeight: 800, color: '#0f172a', marginTop: '0.25rem' }}>1 Minute</div>
-            <div style={{ fontSize: '0.75rem', color: '#64748b', marginTop: '0.2rem' }}>Automatic idle deduction when away</div>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem' }}>
+              <div style={{ fontSize: '0.72rem', fontWeight: 800, textTransform: 'uppercase', color: '#64748b' }}>Idle Auto-Pause</div>
+              <span
+                style={{
+                  fontSize: '0.68rem',
+                  fontWeight: 700,
+                  padding: '0.15rem 0.5rem',
+                  borderRadius: '999px',
+                  backgroundColor: isCustomIdle ? '#eff6ff' : '#f1f5f9',
+                  color: isCustomIdle ? '#2563eb' : '#64748b',
+                  border: `1px solid ${isCustomIdle ? '#bfdbfe' : '#e2e8f0'}`,
+                }}
+              >
+                {isCustomIdle ? 'Customized' : 'Company Policy'}
+              </span>
+            </div>
+            <div style={{ fontSize: '1.15rem', fontWeight: 800, color: idleTimeout === 0 ? '#64748b' : '#0f172a', marginTop: '0.25rem' }}>
+              {idleDisplay}
+            </div>
+            <div style={{ fontSize: '0.75rem', color: '#64748b', marginTop: '0.2rem' }}>
+              {idleSubtext}
+            </div>
           </div>
 
+          {/* CARD 2: SCREENSHOT INTERVAL */}
           <div style={{ padding: '0.9rem 1rem', borderRadius: '10px', backgroundColor: '#f8fafc', border: '1px solid #e2e8f0' }}>
-            <div style={{ fontSize: '0.72rem', fontWeight: 800, textTransform: 'uppercase', color: '#64748b' }}>Screenshot Interval</div>
-            <div style={{ fontSize: '1.15rem', fontWeight: 800, color: '#0f172a', marginTop: '0.25rem' }}>Every 5 Mins</div>
-            <div style={{ fontSize: '0.75rem', color: '#64748b', marginTop: '0.2rem' }}>Periodic background screen sync</div>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem' }}>
+              <div style={{ fontSize: '0.72rem', fontWeight: 800, textTransform: 'uppercase', color: '#64748b' }}>Screenshot Interval</div>
+              <span
+                style={{
+                  fontSize: '0.68rem',
+                  fontWeight: 700,
+                  padding: '0.15rem 0.5rem',
+                  borderRadius: '999px',
+                  backgroundColor: !screenshotsEnabled ? '#fef2f2' : isCustomCapture ? '#eff6ff' : '#f1f5f9',
+                  color: !screenshotsEnabled ? '#dc2626' : isCustomCapture ? '#2563eb' : '#64748b',
+                  border: `1px solid ${!screenshotsEnabled ? '#fecaca' : isCustomCapture ? '#bfdbfe' : '#e2e8f0'}`,
+                }}
+              >
+                {!screenshotsEnabled ? 'Off' : isCustomCapture ? 'Customized' : 'Company Policy'}
+              </span>
+            </div>
+            <div style={{ fontSize: '1.15rem', fontWeight: 800, color: !screenshotsEnabled ? '#ef4444' : '#0f172a', marginTop: '0.25rem' }}>
+              {captureDisplay}
+            </div>
+            <div style={{ fontSize: '0.75rem', color: '#64748b', marginTop: '0.2rem' }}>
+              {captureSubtext}
+            </div>
           </div>
 
+          {/* CARD 3: ACTIVITY MONITORING */}
           <div style={{ padding: '0.9rem 1rem', borderRadius: '10px', backgroundColor: '#f8fafc', border: '1px solid #e2e8f0' }}>
-            <div style={{ fontSize: '0.72rem', fontWeight: 800, textTransform: 'uppercase', color: '#64748b' }}>Activity Monitoring</div>
-            <div style={{ fontSize: '1.15rem', fontWeight: 800, color: '#16a34a', marginTop: '0.25rem' }}>Active While Working</div>
-            <div style={{ fontSize: '0.75rem', color: '#64748b', marginTop: '0.2rem' }}>Stops immediately on pause / stop</div>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem' }}>
+              <div style={{ fontSize: '0.72rem', fontWeight: 800, textTransform: 'uppercase', color: '#64748b' }}>Activity Monitoring</div>
+              <span
+                style={{
+                  fontSize: '0.68rem',
+                  fontWeight: 700,
+                  padding: '0.15rem 0.5rem',
+                  borderRadius: '999px',
+                  backgroundColor: isTrackingSuspended ? '#fef2f2' : '#ecfdf5',
+                  color: isTrackingSuspended ? '#dc2626' : '#059669',
+                  border: `1px solid ${isTrackingSuspended ? '#fecaca' : '#a7f3d0'}`,
+                }}
+              >
+                {isTrackingSuspended ? 'Suspended' : 'Live Sync'}
+              </span>
+            </div>
+            <div style={{ fontSize: '1.15rem', fontWeight: 800, color: activityColor, marginTop: '0.25rem' }}>
+              {activityDisplay}
+            </div>
+            <div style={{ fontSize: '0.75rem', color: '#64748b', marginTop: '0.2rem' }}>
+              {activitySubtext}
+            </div>
           </div>
         </div>
       </div>

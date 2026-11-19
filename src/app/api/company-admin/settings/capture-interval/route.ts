@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { revalidatePath } from 'next/cache';
 import { requireAdminCompany } from '@/lib/company-admin';
 import { prisma } from '@/lib/prisma';
 
@@ -12,6 +13,9 @@ export async function POST(req: Request) {
       create: { key: `company_capture_interval_${admin.companyId}`, value: String(minutes) },
       update: { value: String(minutes) },
     });
+    revalidatePath('/company-admin/settings');
+    revalidatePath('/dashboard');
+    revalidatePath('/dashboard/settings');
     return NextResponse.json({ success: true, captureIntervalMinutes: minutes });
   } catch (error) {
     console.error('Failed to save capture interval:', error);

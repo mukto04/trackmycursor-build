@@ -94,6 +94,8 @@ export async function updateIdleTimeout(companyId: string, minutes: number) {
     });
     revalidatePath('/company-admin');
     revalidatePath('/company-admin/settings');
+    revalidatePath('/dashboard');
+    revalidatePath('/dashboard/settings');
     return { success: true };
   } catch (error) {
     console.error('Error updating timeout:', error);
@@ -122,6 +124,8 @@ export async function addProject(companyId: string, name: string, description: s
 
     revalidatePath('/company-admin');
     revalidatePath('/company-admin/settings');
+    revalidatePath('/dashboard');
+    revalidatePath('/dashboard/settings');
     return { success: true };
   } catch (error) {
     console.error('Failed to add project:', error);
