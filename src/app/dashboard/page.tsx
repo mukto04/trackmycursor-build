@@ -45,12 +45,12 @@ const kpiCard: React.CSSProperties = {
   borderRadius: '16px',
   border: '1px solid #e2e8f0',
   boxShadow: '0 1px 3px rgba(15, 23, 42, 0.04)',
-  padding: '1.15rem 1.3rem',
+  padding: '1.25rem 1.4rem',
   display: 'flex',
   flexDirection: 'column',
   justifyContent: 'space-between',
-  gap: '0.65rem',
-  transition: 'transform 0.15s ease, box-shadow 0.15s ease',
+  gap: '0.75rem',
+  minHeight: '140px',
 };
 
 const kpiTop: React.CSSProperties = {
@@ -76,8 +76,8 @@ const kpiVal: React.CSSProperties = {
 };
 
 const kpiIcon: React.CSSProperties = {
-  width: '34px',
-  height: '34px',
+  width: '36px',
+  height: '36px',
   borderRadius: '10px',
   display: 'flex',
   alignItems: 'center',
@@ -104,8 +104,6 @@ export default async function EmployeeDashboardPage() {
         select: {
           id: true,
           name: true,
-          plan: true,
-          paidSeats: true,
           logoUrl: true,
         },
       },
@@ -131,11 +129,11 @@ export default async function EmployeeDashboardPage() {
         </h2>
         <p style={{ color: '#475569', fontSize: '0.9rem', lineHeight: 1.6, margin: '0 0 1.5rem' }}>
           {access.reason === 'trial_expired'
-            ? `Your company (${user.company?.name || 'Workspace'})'s 14-day free trial has ended. Time tracking and reports are currently paused.`
-            : `Your company (${user.company?.name || 'Workspace'})'s account is temporarily frozen due to a pending subscription payment.`}
+            ? `Your workspace free trial has ended. Time tracking is currently paused.`
+            : `Your workspace is temporarily paused due to a pending account renewal.`}
         </p>
         <div style={{ backgroundColor: '#fef2f2', border: '1px solid #fecaca', borderRadius: '10px', padding: '0.85rem 1rem', color: '#b91c1c', fontSize: '0.85rem', fontWeight: 600 }}>
-          Please contact your company administrator to reactivate your workspace.
+          Please contact your company administrator to reactivate the workspace.
         </div>
       </div>
     );
@@ -146,17 +144,18 @@ export default async function EmployeeDashboardPage() {
   const todayEnd = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59, 999);
   const sevenDaysAgo = new Date(todayStart);
   sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 6);
+  const monthStart = new Date(now.getFullYear(), now.getMonth(), 1, 0, 0, 0, 0);
 
-  // Parallel data fetching for instant response
+  // Parallel data fetching
   const [
     todayEntries,
     sevenDaysEntries,
+    monthEntries,
     recentEntries,
     activeSession,
     todayActivities,
     todayScreenshotsCount,
     recentScreenshots,
-    projects,
   ] = await Promise.all([
     prisma.timeEntry.findMany({
       where: {
@@ -172,6 +171,17 @@ export default async function EmployeeDashboardPage() {
       where: {
         userId: user.id,
         startTime: { gte: sevenDaysAgo },
+      },
+      select: {
+        startTime: true,
+        endTime: true,
+        duration: true,
+      },
+    }),
+    prisma.timeEntry.findMany({
+      where: {
+        userId: user.id,
+        startTime: { gte: monthStart },
       },
       select: {
         startTime: true,
@@ -229,16 +239,6 @@ export default async function EmployeeDashboardPage() {
       orderBy: { createdAt: 'desc' },
       take: 4,
     }),
-    prisma.project.findMany({
-      where: {
-        companyId: user.companyId,
-      },
-      select: {
-        id: true,
-        name: true,
-      },
-      orderBy: { name: 'asc' },
-    }),
   ]);
 
   // Aggregate today's metrics
@@ -249,8 +249,11 @@ export default async function EmployeeDashboardPage() {
   const focusMetrics = activityMetrics(todayActivities, totalSecondsToday);
   const avgActivity = focusMetrics.averageScore;
 
-  // Aggregate 7 days total metrics
+  // Aggregate 7 days & Month metrics
   const totalSecondsSevenDays = totalTrackedSeconds(sevenDaysEntries, sevenDaysAgo, todayEnd);
+  const totalSecondsMonth = totalTrackedSeconds(monthEntries, monthStart, todayEnd);
+
+  const monthName = now.toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
 
   // 7-day daily breakdown for bar chart
   const dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -272,7 +275,7 @@ export default async function EmployeeDashboardPage() {
     };
   });
 
-  const maxDailySeconds = Math.max(28800, ...dailyBreakdown.map((d) => d.seconds)); // Minimum 8 hours benchmark
+  const maxDailySeconds = Math.max(28800, ...dailyBreakdown.map((d) => d.seconds)); // 8h scale minimum
 
   // Aggregate Top Apps
   const appUsageMap = aggregateAppUsage(todayActivities);
@@ -291,7 +294,6 @@ export default async function EmployeeDashboardPage() {
     .slice(0, 5);
 
   const employeeName = user.name || user.email.split('@')[0];
-  const companyName = user.company?.name || 'Workspace';
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '1.35rem', width: '100%', paddingBottom: '3rem' }}>
@@ -402,7 +404,7 @@ export default async function EmployeeDashboardPage() {
               )}
             </div>
             <p style={{ color: '#64748b', margin: 0, fontSize: '0.875rem' }}>
-              Here is your personal attendance, tracking, and productivity overview for{' '}
+              Here is your personal attendance, work hours, and productivity overview for{' '}
               <span style={{ fontWeight: 600, color: '#334155' }}>
                 {now.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}
               </span>
@@ -417,21 +419,25 @@ export default async function EmployeeDashboardPage() {
             <Link href="/dashboard/screenshots" prefetch={false} className="emp-btn-secondary">
               <span>📸</span> My Screenshots
             </Link>
-            <a href="/desktop" target="_blank" rel="noreferrer" className="emp-btn-primary">
-              <span>🚀</span> Launch Web Tracker ↗
+            <a
+              href="/SigmaTracker-setup.exe"
+              download="SigmaTracker.exe"
+              className="emp-btn-primary"
+            >
+              <span>⬇️</span> Download Desktop App
             </a>
           </div>
         </div>
       </div>
 
-      {/* 4 EXECUTIVE KPI CARDS */}
+      {/* 4 EMPLOYEE-CENTRIC KPI CARDS */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(230px, 1fr))', gap: '1rem' }}>
         {/* Card 1: Time Logged Today */}
         <div style={kpiCard}>
           <div style={kpiTop}>
-            <span style={kpiLabel}>Time Logged Today</span>
+            <span style={kpiLabel}>Today&apos;s Work Time</span>
             <div style={{ ...kpiIcon, backgroundColor: '#eff6ff', color: '#2563eb' }}>
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
                 <circle cx="12" cy="12" r="10" />
                 <polyline points="12 6 12 12 16 14" />
               </svg>
@@ -444,21 +450,47 @@ export default async function EmployeeDashboardPage() {
                 {totalSecondsToday % 60}s
               </span>
             </div>
-            <div style={{ marginTop: '0.5rem', display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
+            <div style={{ marginTop: '0.45rem', display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
               <span style={{ display: 'inline-flex', padding: '0.15rem 0.5rem', borderRadius: '6px', fontSize: '0.72rem', fontWeight: 700, backgroundColor: '#eff6ff', color: '#1d4ed8', border: '1px solid #bfdbfe' }}>
-                {formatDuration(totalSecondsSevenDays)} this week
+                {formatDuration(totalSecondsSevenDays)}
               </span>
-              <span style={{ fontSize: '0.75rem', color: '#94a3b8' }}>7-day total</span>
+              <span style={{ fontSize: '0.75rem', color: '#94a3b8' }}>logged this week</span>
             </div>
           </div>
         </div>
 
-        {/* Card 2: Activity Score */}
+        {/* Card 2: This Month's Work Time */}
         <div style={kpiCard}>
           <div style={kpiTop}>
-            <span style={kpiLabel}>Activity Score (Today)</span>
+            <span style={kpiLabel}>Monthly Work ({monthName})</span>
+            <div style={{ ...kpiIcon, backgroundColor: '#f5f3ff', color: '#7c3aed' }}>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
+                <line x1="16" y1="2" x2="16" y2="6" />
+                <line x1="8" y1="2" x2="8" y2="6" />
+                <line x1="3" y1="10" x2="21" y2="10" />
+              </svg>
+            </div>
+          </div>
+          <div>
+            <div style={kpiVal}>
+              {formatDuration(totalSecondsMonth)}
+            </div>
+            <div style={{ marginTop: '0.45rem', display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
+              <span style={{ display: 'inline-flex', padding: '0.15rem 0.5rem', borderRadius: '6px', fontSize: '0.72rem', fontWeight: 700, backgroundColor: '#f5f3ff', color: '#6d28d9', border: '1px solid #ddd6fe' }}>
+                Month-to-Date
+              </span>
+              <span style={{ fontSize: '0.75rem', color: '#94a3b8' }}>total attendance</span>
+            </div>
+          </div>
+        </div>
+
+        {/* Card 3: Today's Focus & Activity */}
+        <div style={kpiCard}>
+          <div style={kpiTop}>
+            <span style={kpiLabel}>Focus &amp; Activity (Today)</span>
             <div style={{ ...kpiIcon, backgroundColor: '#ecfdf5', color: '#059669' }}>
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M22 12h-4l-3 9L9 3l-3 9H2" />
               </svg>
             </div>
@@ -468,7 +500,7 @@ export default async function EmployeeDashboardPage() {
               <div style={kpiVal}>{avgActivity}%</div>
               {totalSecondsToday === 0 ? (
                 <span style={{ fontSize: '0.72rem', fontWeight: 600, color: '#64748b', backgroundColor: '#f1f5f9', padding: '0.15rem 0.5rem', borderRadius: '6px' }}>
-                  No sessions
+                  No sessions yet
                 </span>
               ) : avgActivity >= 75 ? (
                 <span style={{ fontSize: '0.72rem', fontWeight: 700, color: '#059669', backgroundColor: '#ecfdf5', border: '1px solid #a7f3d0', padding: '0.15rem 0.5rem', borderRadius: '6px' }}>
@@ -476,7 +508,7 @@ export default async function EmployeeDashboardPage() {
                 </span>
               ) : avgActivity >= 50 ? (
                 <span style={{ fontSize: '0.72rem', fontWeight: 700, color: '#d97706', backgroundColor: '#fffbeb', border: '1px solid #fde68a', padding: '0.15rem 0.5rem', borderRadius: '6px' }}>
-                  Moderate
+                  Moderate Focus
                 </span>
               ) : (
                 <span style={{ fontSize: '0.72rem', fontWeight: 700, color: '#e11d48', backgroundColor: '#fff1f2', border: '1px solid #fecdd3', padding: '0.15rem 0.5rem', borderRadius: '6px' }}>
@@ -498,35 +530,12 @@ export default async function EmployeeDashboardPage() {
           </div>
         </div>
 
-        {/* Card 3: Workspace & Project */}
-        <div style={kpiCard}>
-          <div style={kpiTop}>
-            <span style={kpiLabel}>Workspace &amp; Projects</span>
-            <div style={{ ...kpiIcon, backgroundColor: '#f5f3ff', color: '#7c3aed' }}>
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" />
-              </svg>
-            </div>
-          </div>
-          <div>
-            <div style={{ fontSize: '1.35rem', fontWeight: 800, color: '#0f172a', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }} title={companyName}>
-              {companyName}
-            </div>
-            <div style={{ marginTop: '0.5rem', display: 'flex', alignItems: 'center', gap: '0.45rem', flexWrap: 'wrap' }}>
-              <span style={{ display: 'inline-flex', padding: '0.15rem 0.5rem', borderRadius: '6px', fontSize: '0.72rem', fontWeight: 700, backgroundColor: '#f5f3ff', color: '#6d28d9', border: '1px solid #ddd6fe' }}>
-                {projects.length} Workspace Projects
-              </span>
-              <span style={{ fontSize: '0.75rem', color: '#94a3b8' }}>{user.company?.plan || 'PRO'} Plan</span>
-            </div>
-          </div>
-        </div>
-
         {/* Card 4: Screenshots Today */}
         <div style={kpiCard}>
           <div style={kpiTop}>
-            <span style={kpiLabel}>Screenshots Today</span>
+            <span style={kpiLabel}>Screenshots (Today)</span>
             <div style={{ ...kpiIcon, backgroundColor: '#f0f9ff', color: '#0284c7' }}>
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
                 <circle cx="12" cy="13" r="4" />
               </svg>
@@ -537,9 +546,8 @@ export default async function EmployeeDashboardPage() {
               {todayScreenshotsCount}{' '}
               <span style={{ fontSize: '0.9rem', fontWeight: 600, color: '#94a3b8' }}>captures</span>
             </div>
-            <div style={{ marginTop: '0.5rem', display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.75rem', color: '#64748b' }}>
-              <span style={{ color: '#0284c7', fontWeight: 700 }}>🔒 45-Day Retention</span>
-              <span>• Auto-backup</span>
+            <div style={{ marginTop: '0.45rem', display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.75rem', color: '#64748b' }}>
+              <span style={{ color: '#0284c7', fontWeight: 600 }}>Recorded during active work hours</span>
             </div>
           </div>
         </div>
@@ -670,26 +678,26 @@ export default async function EmployeeDashboardPage() {
                 💻
               </div>
               <span style={{ fontSize: '0.7rem', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.05em', padding: '0.2rem 0.6rem', borderRadius: '6px', backgroundColor: 'rgba(59, 130, 246, 0.2)', color: '#60a5fa', border: '1px solid rgba(59, 130, 246, 0.3)' }}>
-                v0.1.5 Client
+                Desktop Client
               </span>
             </div>
 
             <h3 style={{ fontSize: '1.15rem', fontWeight: 800, color: '#ffffff', margin: '0 0 0.4rem' }}>
-              SigmaTracker Desktop Agent
+              SigmaTracker Desktop App
             </h3>
             <p style={{ fontSize: '0.8rem', color: '#cbd5e1', lineHeight: 1.5, margin: '0 0 1rem' }}>
-              Download our official desktop agent to start automated work interval logging, active application tracking, and periodic screenshot sync.
+              Install the official desktop application to track your working hours, assign tasks to projects, and automatically sync your work history.
             </p>
 
             <div style={{ backgroundColor: 'rgba(255, 255, 255, 0.05)', borderRadius: '12px', padding: '0.85rem 1rem', border: '1px solid rgba(255, 255, 255, 0.08)', display: 'flex', flexDirection: 'column', gap: '0.5rem', fontSize: '0.76rem', color: '#cbd5e1' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                <span style={{ color: '#34d399', fontWeight: 800 }}>✓</span> Automatic 1-minute idle deduction
+                <span style={{ color: '#34d399', fontWeight: 800 }}>✓</span> Start &amp; pause tracking anytime with one click
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                <span style={{ color: '#34d399', fontWeight: 800 }}>✓</span> Lightweight WebP capture engine
+                <span style={{ color: '#34d399', fontWeight: 800 }}>✓</span> Select and switch your assigned work projects
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                <span style={{ color: '#34d399', fontWeight: 800 }}>✓</span> Live project switching &amp; sync
+                <span style={{ color: '#34d399', fontWeight: 800 }}>✓</span> Automatically records your attendance &amp; hours
               </div>
             </div>
           </div>
@@ -701,7 +709,7 @@ export default async function EmployeeDashboardPage() {
               style={{
                 display: 'block',
                 width: '100%',
-                padding: '0.7rem 1rem',
+                padding: '0.75rem 1rem',
                 backgroundColor: '#2563eb',
                 color: '#ffffff',
                 borderRadius: '10px',
@@ -746,14 +754,14 @@ export default async function EmployeeDashboardPage() {
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.15rem' }}>
             <div>
               <h2 style={{ fontSize: '1.05rem', fontWeight: 800, color: '#0f172a', margin: 0 }}>
-                Recent Tracking Sessions
+                My Recent Tracking Sessions
               </h2>
               <p style={{ fontSize: '0.78rem', color: '#64748b', margin: '0.2rem 0 0' }}>
-                Your latest logged work intervals and timers
+                Your personal logged work intervals and timers
               </p>
             </div>
             <Link href="/dashboard/timesheets" prefetch={false} style={{ fontSize: '0.78rem', fontWeight: 700, color: '#2563eb', textDecoration: 'none' }}>
-              View All Timesheets →
+              View My Timesheets →
             </Link>
           </div>
 
@@ -764,7 +772,7 @@ export default async function EmployeeDashboardPage() {
               </div>
               <div style={{ fontSize: '0.925rem', fontWeight: 700, color: '#334155' }}>No Tracking Sessions Recorded Yet</div>
               <p style={{ fontSize: '0.8rem', color: '#94a3b8', marginTop: '0.35rem', maxWidth: '340px', margin: '0.35rem auto 0' }}>
-                Launch the desktop tracker or click &quot;Launch Web Tracker&quot; above to record your first work interval.
+                Launch the desktop tracker to record your work hours for today.
               </p>
             </div>
           ) : (
