@@ -621,9 +621,8 @@ export default function EmployeeTimesheetsClient({
               <span>📅</span> View Last 30 Days Records
             </button>
             <a
-              href="/desktop"
-              target="_blank"
-              rel="noreferrer"
+              href="/SigmaTracker-setup.exe"
+              download="SigmaTracker-setup.exe"
               style={{
                 padding: '0.5rem 1rem',
                 backgroundColor: '#f8fafc',
@@ -635,7 +634,7 @@ export default function EmployeeTimesheetsClient({
                 border: '1px solid #cbd5e1',
               }}
             >
-              Launch Web Tracker ↗
+              💻 Download Desktop App
             </a>
           </div>
         </div>

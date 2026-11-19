@@ -268,13 +268,37 @@ export async function GET(req: Request) {
     // Compute per-project tracked seconds for the selected day
     const projectSeconds: Record<string, number> = {};
     let activeProjectId: string | null = null;
+    let activeTimeEntry: { id: string; startTime: string; projectId: string | null; description: string | null } | null = null;
     for (const entry of timeEntries) {
       if (entry.endTime === null) {
         activeProjectId = entry.projectId || null;
+        activeTimeEntry = {
+          id: entry.id,
+          startTime: entry.startTime.toISOString(),
+          projectId: entry.projectId || null,
+          description: entry.description || null,
+        };
       }
       const key = entry.projectId || '__none__';
       const entrySecs = totalTrackedSeconds([entry], today, targetDateEnd);
       projectSeconds[key] = (projectSeconds[key] || 0) + entrySecs;
+    }
+
+    // Safety fallback: if targetDate was in the past but user has an open active session right now
+    if (!activeTimeEntry) {
+      const liveActiveEntry = await prisma.timeEntry.findFirst({
+        where: { userId, endTime: null },
+        orderBy: { startTime: 'desc' },
+      });
+      if (liveActiveEntry) {
+        activeProjectId = liveActiveEntry.projectId || null;
+        activeTimeEntry = {
+          id: liveActiveEntry.id,
+          startTime: liveActiveEntry.startTime.toISOString(),
+          projectId: liveActiveEntry.projectId || null,
+          description: liveActiveEntry.description || null,
+        };
+      }
     }
 
     return NextResponse.json({
@@ -293,6 +317,7 @@ export async function GET(req: Request) {
         weeklyTotals,
         projectSeconds,
         activeProjectId,
+        activeTimeEntry,
         avatarUrl: user?.avatarUrl || null,
         companyName: user?.company?.name || null,
         dailyTargetHours,

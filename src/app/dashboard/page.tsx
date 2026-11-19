@@ -430,13 +430,6 @@ export default async function EmployeeDashboardPage() {
             <Link href="/dashboard/screenshots" prefetch={false} className="emp-btn-secondary">
               <span>📸</span> My Screenshots
             </Link>
-            <a
-              href="/SigmaTracker-setup.exe"
-              download="SigmaTracker.exe"
-              className="emp-btn-primary"
-            >
-              <span>⬇️</span> Download Desktop App
-            </a>
           </div>
         </div>
       </div>
@@ -726,47 +719,88 @@ export default async function EmployeeDashboardPage() {
             </div>
           </div>
 
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem', marginTop: '0.5rem' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem', marginTop: '0.75rem' }}>
+            {/* Windows 64-bit Direct Download */}
             <a
               href="/SigmaTracker-setup.exe"
-              download="SigmaTracker.exe"
+              download="SigmaTracker-setup.exe"
               style={{
-                display: 'block',
-                width: '100%',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
                 padding: '0.75rem 1rem',
                 backgroundColor: '#2563eb',
                 color: '#ffffff',
                 borderRadius: '10px',
-                fontSize: '0.85rem',
+                fontSize: '0.84rem',
                 fontWeight: 700,
-                textAlign: 'center',
                 textDecoration: 'none',
                 boxShadow: '0 4px 10px rgba(37, 99, 235, 0.35)',
-                transition: 'background-color 0.15s ease',
+                transition: 'all 0.15s ease',
               }}
             >
-              ⬇️ Download Windows Client (.EXE)
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+                <span style={{ fontSize: '1.15rem' }}>🪟</span>
+                <span style={{ textAlign: 'left' }}>
+                  <div style={{ lineHeight: 1.2 }}>Download for Windows</div>
+                  <div style={{ fontSize: '0.68rem', color: '#bfdbfe', fontWeight: 500 }}>Windows 10 / 11 (64-bit .EXE)</div>
+                </span>
+              </div>
+              <span style={{ fontSize: '0.95rem' }}>⬇️</span>
             </a>
-            <a
-              href="/desktop"
-              target="_blank"
-              rel="noreferrer"
-              style={{
-                display: 'block',
-                width: '100%',
-                padding: '0.55rem 1rem',
-                backgroundColor: 'rgba(255, 255, 255, 0.08)',
-                color: '#e2e8f0',
-                borderRadius: '10px',
-                fontSize: '0.78rem',
-                fontWeight: 600,
-                textAlign: 'center',
-                textDecoration: 'none',
-                border: '1px solid rgba(255, 255, 255, 0.12)',
-              }}
-            >
-              Or Launch Web Tracker in Browser ↗
-            </a>
+
+            {/* macOS & Linux Direct Buttons */}
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.65rem' }}>
+              <a
+                href="https://github.com/mukto04/tracker/releases/latest"
+                target="_blank"
+                rel="noreferrer"
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: '0.45rem',
+                  padding: '0.7rem 0.65rem',
+                  backgroundColor: 'rgba(255, 255, 255, 0.08)',
+                  color: '#f8fafc',
+                  borderRadius: '10px',
+                  fontSize: '0.8rem',
+                  fontWeight: 600,
+                  textDecoration: 'none',
+                  border: '1px solid rgba(255, 255, 255, 0.12)',
+                  transition: 'all 0.15s ease',
+                  textAlign: 'center',
+                }}
+              >
+                <span style={{ fontSize: '1.05rem' }}>🍏</span>
+                <span>macOS (.DMG)</span>
+              </a>
+
+              <a
+                href="https://github.com/mukto04/tracker/releases/latest"
+                target="_blank"
+                rel="noreferrer"
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: '0.45rem',
+                  padding: '0.7rem 0.65rem',
+                  backgroundColor: 'rgba(255, 255, 255, 0.08)',
+                  color: '#f8fafc',
+                  borderRadius: '10px',
+                  fontSize: '0.8rem',
+                  fontWeight: 600,
+                  textDecoration: 'none',
+                  border: '1px solid rgba(255, 255, 255, 0.12)',
+                  transition: 'all 0.15s ease',
+                  textAlign: 'center',
+                }}
+              >
+                <span style={{ fontSize: '1.05rem' }}>🐧</span>
+                <span>Linux (.AppImage)</span>
+              </a>
+            </div>
           </div>
         </div>
       </div>

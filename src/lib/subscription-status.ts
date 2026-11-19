@@ -163,6 +163,43 @@ export async function checkCompanyAccess(companyId: string): Promise<CompanyAcce
     };
   }
 
+  // Automatic Renewal Expiration Guard:
+  // If the company's renewal date has passed by > 24 hours without a renewal payment,
+  // automatically transition the workspace to Frozen so operational access is paused.
+  const renewalDate = company.renewalDate || subscription?.currentPeriodEnd || null;
+  if (rawStatus === 'Active' && renewalDate && now > renewalDate) {
+    const gracePeriodMs = 24 * 60 * 60 * 1000; // 24 hours grace
+    if (now.getTime() - renewalDate.getTime() > gracePeriodMs) {
+      try {
+        await prisma.$transaction([
+          prisma.company.update({
+            where: { id: companyId },
+            data: { subscriptionStatus: 'Frozen' },
+          }),
+          ...(subscription
+            ? [
+                prisma.subscription.update({
+                  where: { id: subscription.id },
+                  data: { status: 'Past Due' },
+                }),
+              ]
+            : []),
+        ]);
+      } catch (err) {
+        console.error('Error auto-freezing company on renewal expiration:', err);
+      }
+
+      return {
+        isFrozen: true,
+        isTrialing: false,
+        daysLeft: 0,
+        trialEndsAt,
+        reason: 'payment_failed',
+        status: 'Past Due',
+      };
+    }
+  }
+
   // Active workspace with normal access
   return {
     isFrozen: false,

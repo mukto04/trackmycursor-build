@@ -47,7 +47,7 @@ export function PricingForm() {
           isTrial: checkoutMode === 'trial',
         }),
       });
-      const data = await response.json() as { url?: string; error?: string };
+      const data = (await response.json()) as { url?: string; error?: string };
 
       if (data.url) {
         window.location.href = data.url; // Redirect to Stripe Checkout
@@ -63,357 +63,262 @@ export function PricingForm() {
 
   const calculatedTotal = Math.max(1, employees) * pricePerSeat;
   const totalPriceFormatted = calculatedTotal % 1 === 0 ? String(calculatedTotal) : calculatedTotal.toFixed(2);
+  const estimatedLegacyPrice = Math.max(1, employees) * 10;
+  const estimatedSavings = estimatedLegacyPrice - calculatedTotal;
 
   return (
-    <div
-      className={styles.pricingForm}
-      style={{
-        backgroundColor: '#ffffff',
-        padding: '2.5rem',
-        borderRadius: '20px',
-        border: '1px solid #e2e8f0',
-        boxShadow: '0 20px 50px -15px rgba(15, 23, 42, 0.08), 0 0 0 1px rgba(15, 23, 42, 0.04)',
-        maxWidth: '540px',
-        margin: '0 auto',
-        textAlign: 'left',
-      }}
-    >
-      <div style={{ textAlign: 'center', marginBottom: '1.75rem' }}>
-        <div
-          style={{
-            display: 'inline-block',
-            padding: '0.35rem 0.85rem',
-            borderRadius: '99px',
-            background: '#eff6ff',
-            color: '#2563eb',
-            fontSize: '0.75rem',
-            fontWeight: 700,
-            marginBottom: '0.75rem',
-            letterSpacing: '0.04em',
-          }}
-        >
-          SIMPLE & TRANSPARENT PRICING
-        </div>
-        <h3 style={{ fontSize: '1.75rem', fontWeight: 800, color: '#0f172a', margin: '0 0 0.5rem', letterSpacing: '-0.02em' }}>
-          Calculate Your Workspace Plan
-        </h3>
-        <p style={{ color: '#64748b', fontSize: '0.95rem', margin: 0 }}>
-          Just <strong>${pricePerSeat} per team member / month</strong>. No hidden fees or contracts.
+    <div className={styles.pricingSectionWrapper}>
+      {/* Section Header */}
+      <div className={styles.sectionHeader}>
+        <span className={styles.kicker}>FLEXIBLE &amp; TRANSPARENT PRICING</span>
+        <h2>Calculate Your Workspace Plan</h2>
+        <p>
+          Pay only for active seats. Just <strong>${pricePerSeat} per team member / month</strong> flat with zero hidden setup fees.
         </p>
       </div>
 
-      {/* PLAN / TRIAL TOGGLE SWITCH */}
-      <div
-        style={{
-          display: 'grid',
-          gridTemplateColumns: '1fr 1fr',
-          gap: '0.5rem',
-          background: '#f1f5f9',
-          padding: '0.35rem',
-          borderRadius: '12px',
-          marginBottom: '1.75rem',
-        }}
-      >
-        <button
-          type="button"
-          onClick={() => setCheckoutMode('trial')}
-          style={{
-            padding: '0.65rem 0.75rem',
-            borderRadius: '9px',
-            border: 'none',
-            background: checkoutMode === 'trial' ? '#ffffff' : 'transparent',
-            color: checkoutMode === 'trial' ? '#2563eb' : '#64748b',
-            fontWeight: 700,
-            fontSize: '0.85rem',
-            cursor: 'pointer',
-            boxShadow: checkoutMode === 'trial' ? '0 2px 6px rgba(0,0,0,0.06)' : 'none',
-            transition: 'all 0.15s ease',
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'center',
-            gap: '0.15rem',
-          }}
-        >
-          <span>🎁 14-Day Free Trial</span>
-          <small style={{ fontSize: '0.7rem', opacity: 0.85, fontWeight: 600 }}>$0.00 Today</small>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setCheckoutMode('direct')}
-          style={{
-            padding: '0.65rem 0.75rem',
-            borderRadius: '9px',
-            border: 'none',
-            background: checkoutMode === 'direct' ? '#ffffff' : 'transparent',
-            color: checkoutMode === 'direct' ? '#0f172a' : '#64748b',
-            fontWeight: 700,
-            fontSize: '0.85rem',
-            cursor: 'pointer',
-            boxShadow: checkoutMode === 'direct' ? '0 2px 6px rgba(0,0,0,0.06)' : 'none',
-            transition: 'all 0.15s ease',
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'center',
-            gap: '0.15rem',
-          }}
-        >
-          <span>⚡ Direct Subscription</span>
-          <small style={{ fontSize: '0.7rem', opacity: 0.85, fontWeight: 600 }}>Instant Activation</small>
-        </button>
-      </div>
-
-      <div
-        style={{
-          backgroundColor: '#f8fafc',
-          borderRadius: '14px',
-          padding: '1.5rem',
-          border: '1px solid #e2e8f0',
-          marginBottom: '1.75rem',
-        }}
-      >
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
-          <span style={{ fontSize: '0.9rem', fontWeight: 700, color: '#334155' }}>Team Size:</span>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-            <input
-              type="number"
-              min="1"
-              max="1000"
-              value={employees}
-              onChange={(e) => {
-                const val = parseInt(e.target.value, 10);
-                setEmployees(isNaN(val) ? 1 : Math.max(1, Math.min(1000, val)));
-              }}
-              style={{
-                width: '76px',
-                padding: '0.2rem 0.4rem',
-                fontSize: '1.25rem',
-                fontWeight: 800,
-                color: '#2563eb',
-                border: '1px solid #bfdbfe',
-                borderRadius: '8px',
-                textAlign: 'center',
-                background: '#ffffff',
-                outline: 'none',
-              }}
-            />
-            <span style={{ fontSize: '1.15rem', fontWeight: 800, color: '#2563eb' }}>
-              {employees === 1 ? 'Employee' : 'Employees'}
-            </span>
-          </div>
-        </div>
-
-        <input
-          type="range"
-          min="1"
-          max="1000"
-          value={employees}
-          onChange={(e) => setEmployees(parseInt(e.target.value, 10))}
-          style={{
-            width: '100%',
-            height: '8px',
-            borderRadius: '99px',
-            accentColor: '#2563eb',
-            cursor: 'pointer',
-            marginBottom: '1.25rem',
-          }}
-        />
-
-        {/* Quick select pills */}
-        <div style={{ display: 'flex', gap: '0.45rem', flexWrap: 'wrap', justifyContent: 'center' }}>
-          {[5, 10, 25, 50, 100, 250, 500, 1000].map((count) => (
-            <button
-              key={count}
-              type="button"
-              onClick={() => setEmployees(count)}
-              style={{
-                padding: '0.3rem 0.65rem',
-                borderRadius: '6px',
-                border: '1px solid',
-                borderColor: employees === count ? '#2563eb' : '#cbd5e1',
-                background: employees === count ? '#eff6ff' : '#ffffff',
-                color: employees === count ? '#2563eb' : '#475569',
-                fontSize: '0.75rem',
-                fontWeight: 700,
-                cursor: 'pointer',
-                transition: 'all 0.15s ease',
-              }}
-            >
-              {count} Seats
-            </button>
-          ))}
-        </div>
-
-        <div
-          style={{
-            marginTop: '1.5rem',
-            paddingTop: '1.25rem',
-            borderTop: '1px solid #e2e8f0',
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-          }}
-        >
-          <div>
-            <span style={{ display: 'block', fontSize: '0.75rem', color: '#64748b', fontWeight: 700, textTransform: 'uppercase' }}>
-              {checkoutMode === 'trial' ? 'Amount Due Today' : 'Total Monthly Price'}
-            </span>
-            <span style={{ fontSize: '0.8rem', color: checkoutMode === 'trial' ? '#10b981' : '#2563eb', fontWeight: 600 }}>
-              {checkoutMode === 'trial' ? '✓ 14-Day Free Trial Active' : '⚡ Billed Monthly'}
-            </span>
-          </div>
-
-          <div style={{ textAlign: 'right' }}>
-            <div style={{ fontSize: '2.5rem', fontWeight: 900, color: '#0f172a', letterSpacing: '-0.03em', lineHeight: 1 }}>
-              {checkoutMode === 'trial' ? (
-                <>
-                  $0<span style={{ fontSize: '0.9rem', color: '#64748b', fontWeight: 500 }}> today</span>
-                </>
-              ) : (
-                <>
-                  ${totalPriceFormatted}
-                  <span style={{ fontSize: '1rem', color: '#64748b', fontWeight: 500 }}>/mo</span>
-                </>
-              )}
-            </div>
-            {checkoutMode === 'trial' && (
-              <div style={{ fontSize: '0.75rem', color: '#64748b', marginTop: '0.35rem' }}>
-                Then ${totalPriceFormatted}/mo after 14 days
-              </div>
-            )}
-          </div>
-        </div>
-      </div>
-
-      <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1.15rem' }}>
-        <div>
-          <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 700, color: '#334155', marginBottom: '0.4rem' }}>
-            Company or Organization Name
-          </label>
-          <input
-            type="text"
-            placeholder="e.g. Acme Studio"
-            value={companyName}
-            onChange={(e) => setCompanyName(e.target.value)}
-            required
-            style={{
-              width: '100%',
-              padding: '0.75rem 1rem',
-              borderRadius: '8px',
-              border: '1px solid #cbd5e1',
-              fontSize: '0.92rem',
-              color: '#0f172a',
-              outline: 'none',
-              boxSizing: 'border-box',
-            }}
-          />
-        </div>
-
-        <div>
-          <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 700, color: '#334155', marginBottom: '0.4rem' }}>
-            Admin Account Email
-          </label>
-          <input
-            type="email"
-            placeholder="admin@yourcompany.com"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            required
-            style={{
-              width: '100%',
-              padding: '0.75rem 1rem',
-              borderRadius: '8px',
-              border: '1px solid #cbd5e1',
-              fontSize: '0.92rem',
-              color: '#0f172a',
-              outline: 'none',
-              boxSizing: 'border-box',
-            }}
-          />
-        </div>
-
-        {/* Feature inclusions */}
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: '1fr 1fr',
-            gap: '0.5rem',
-            margin: '0.5rem 0',
-            fontSize: '0.78rem',
-            color: '#475569',
-            fontWeight: 600,
-          }}
-        >
-          <div>✓ Unlimited Screenshots</div>
-          <div>✓ Native Activity Tracking</div>
-          <div>✓ Verified Timesheet Reports</div>
-          <div>✓ Windows Desktop App</div>
-        </div>
-
-        <button
-          type="submit"
-          disabled={isLoading}
-          style={{
-            marginTop: '0.5rem',
-            padding: '1rem',
-            borderRadius: '10px',
-            background: checkoutMode === 'trial' ? 'linear-gradient(135deg, #2563eb, #1d4ed8)' : 'linear-gradient(135deg, #0f172a, #1e293b)',
-            color: '#ffffff',
-            border: 'none',
-            fontSize: '1rem',
-            fontWeight: 800,
-            cursor: isLoading ? 'not-allowed' : 'pointer',
-            boxShadow: checkoutMode === 'trial' ? '0 10px 25px -5px rgba(37, 99, 235, 0.4)' : '0 10px 25px -5px rgba(15, 23, 42, 0.4)',
-            transition: 'transform 0.2s ease, box-shadow 0.2s ease',
-            width: '100%',
-          }}
-        >
-          {isLoading
-            ? 'Setting Up Your Workspace...'
-            : checkoutMode === 'trial'
-            ? '🚀 Start 14-Day Free Trial ($0 Today) →'
-            : `💳 Pay $${totalPriceFormatted}/mo & Subscribe Now →`}
-        </button>
-
-        <p style={{ textAlign: 'center', margin: '0.4rem 0 0', fontSize: '0.75rem', color: '#94a3b8' }}>
-          🔒 Secure 256-bit encrypted checkout via Stripe. Cancel anytime with 1 click.
-        </p>
-
-        {/* Mode switcher helper link */}
-        <div style={{ textAlign: 'center', marginTop: '0.2rem' }}>
-          {checkoutMode === 'trial' ? (
-            <button
-              type="button"
-              onClick={() => setCheckoutMode('direct')}
-              style={{
-                background: 'none',
-                border: 'none',
-                color: '#2563eb',
-                fontSize: '0.8rem',
-                fontWeight: 600,
-                cursor: 'pointer',
-              }}
-            >
-              Prefer to pay immediately? <u>Switch to Direct Subscription ($ {totalPriceFormatted}/mo)</u>
-            </button>
-          ) : (
+      <div className={styles.pricingSplitGrid}>
+        {/* Left Column: Interactive Workspace Configurator */}
+        <div className={styles.pricingConfigCard}>
+          {/* Mode Switcher */}
+          <div className={styles.pricingModeToggle}>
             <button
               type="button"
               onClick={() => setCheckoutMode('trial')}
-              style={{
-                background: 'none',
-                border: 'none',
-                color: '#2563eb',
-                fontSize: '0.8rem',
-                fontWeight: 600,
-                cursor: 'pointer',
-              }}
+              className={`${styles.pricingModeBtn} ${checkoutMode === 'trial' ? styles.pricingModeBtnActive : ''}`}
             >
-              Want to try first? <u>Switch to 14-Day Free Trial ($0 today)</u>
+              <span className={styles.modeIcon}>🎁</span>
+              <div>
+                <div className={styles.modeTitle}>14-Day Free Trial</div>
+                <div className={styles.modeSubtitle}>$0.00 Today • 100% Risk Free</div>
+              </div>
             </button>
-          )}
+
+            <button
+              type="button"
+              onClick={() => setCheckoutMode('direct')}
+              className={`${styles.pricingModeBtn} ${checkoutMode === 'direct' ? styles.pricingModeBtnActive : ''}`}
+            >
+              <span className={styles.modeIcon}>⚡</span>
+              <div>
+                <div className={styles.modeTitle}>Direct Subscription</div>
+                <div className={styles.modeSubtitle}>Instant Workspace Activation</div>
+              </div>
+            </button>
+          </div>
+
+          {/* Team Size Slider & Stepper */}
+          <div className={styles.pricingSliderBox}>
+            <div className={styles.pricingSliderHeader}>
+              <span className={styles.pricingFieldLabel}>Team Size:</span>
+              <div className={styles.pricingStepperGroup}>
+                <button
+                  type="button"
+                  onClick={() => setEmployees(Math.max(1, employees - 1))}
+                  className={styles.stepperBtn}
+                  title="Decrease seats"
+                >
+                  −
+                </button>
+                <input
+                  type="number"
+                  min="1"
+                  max="1000"
+                  value={employees}
+                  onChange={(e) => {
+                    const val = parseInt(e.target.value, 10);
+                    setEmployees(isNaN(val) ? 1 : Math.max(1, Math.min(1000, val)));
+                  }}
+                  className={styles.stepperInput}
+                />
+                <button
+                  type="button"
+                  onClick={() => setEmployees(Math.min(1000, employees + 1))}
+                  className={styles.stepperBtn}
+                  title="Increase seats"
+                >
+                  +
+                </button>
+                <span className={styles.stepperUnit}>{employees === 1 ? 'Seat' : 'Seats'}</span>
+              </div>
+            </div>
+
+            <input
+              type="range"
+              min="1"
+              max="250"
+              value={employees}
+              onChange={(e) => setEmployees(parseInt(e.target.value, 10))}
+              className={styles.pricingRangeSlider}
+            />
+
+            {/* Quick select pills */}
+            <div className={styles.pricingPresetPills}>
+              {[5, 10, 25, 50, 100, 250].map((count) => (
+                <button
+                  key={count}
+                  type="button"
+                  onClick={() => setEmployees(count)}
+                  className={`${styles.presetPill} ${employees === count ? styles.presetPillActive : ''}`}
+                >
+                  {count} Seats
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Form Fields */}
+          <form onSubmit={handleSubmit} className={styles.pricingFormFields}>
+            <div className={styles.formGroup}>
+              <label className={styles.formLabel}>
+                Company or Workspace Name
+              </label>
+              <div className={styles.inputWrapper}>
+                <span className={styles.inputIcon}>🏢</span>
+                <input
+                  type="text"
+                  placeholder="e.g. Acme Studio or Engineering Team"
+                  value={companyName}
+                  onChange={(e) => setCompanyName(e.target.value)}
+                  required
+                  className={styles.formInput}
+                />
+              </div>
+            </div>
+
+            <div className={styles.formGroup}>
+              <label className={styles.formLabel}>
+                Admin Work Email
+              </label>
+              <div className={styles.inputWrapper}>
+                <span className={styles.inputIcon}>✉️</span>
+                <input
+                  type="email"
+                  placeholder="admin@yourcompany.com"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  required
+                  className={styles.formInput}
+                />
+              </div>
+            </div>
+
+            <button
+              type="submit"
+              disabled={isLoading}
+              className={styles.pricingSubmitBtn}
+            >
+              {isLoading ? (
+                'Provisioning Workspace...'
+              ) : checkoutMode === 'trial' ? (
+                '🚀 Start 14-Day Free Trial ($0 Today) →'
+              ) : (
+                `💳 Subscribe for $${totalPriceFormatted}/mo & Launch →`
+              )}
+            </button>
+
+            <div className={styles.pricingFormFooterNotes}>
+              <span>🔒 256-Bit SSL Encrypted checkout via Stripe</span>
+              <span>•</span>
+              <span>Cancel or adjust seats anytime</span>
+            </div>
+          </form>
         </div>
-      </form>
+
+        {/* Right Column: Live Executive Plan Summary Card */}
+        <div className={styles.pricingSummaryCard}>
+          <div>
+            <div className={styles.summaryBadgeRow}>
+              <span className={styles.planKicker}>CONFIGURED WORKSPACE PLAN</span>
+              <span className={styles.planSeatsPill}>
+                {employees} {employees === 1 ? 'Seat' : 'Seats'}
+              </span>
+            </div>
+
+            {/* Dynamic Price Box */}
+            <div className={styles.summaryPriceBox} style={{ marginTop: '1.25rem' }}>
+              <div className={styles.summaryPriceRow}>
+                <span className={styles.summaryPriceNumber}>
+                  {checkoutMode === 'trial' ? '$0' : `$${totalPriceFormatted}`}
+                </span>
+                <div className={styles.summaryPriceDetails}>
+                  <span className={styles.summaryDueTag}>
+                    {checkoutMode === 'trial' ? 'Due Today (14-Day Trial)' : '/ month flat'}
+                  </span>
+                  <span className={styles.summaryRateNote}>
+                    ${pricePerSeat}/seat/mo • Transparent pricing
+                  </span>
+                </div>
+              </div>
+              {checkoutMode === 'trial' && (
+                <div className={styles.trialBillingNote}>
+                  Then <strong>${totalPriceFormatted}/month</strong> for {employees} seats after your 14-day trial ends.
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* ROI / Savings Banner */}
+          <div className={styles.savingsBanner}>
+            <span className={styles.savingsIcon}>💡</span>
+            <div className={styles.savingsText}>
+              <strong>Save ~${estimatedSavings > 0 ? estimatedSavings : 90}/month:</strong> Legacy tools like Hubstaff &amp; TimeDoctor charge $7–$15/user for identical features.
+            </div>
+          </div>
+
+          {/* Everything Included Checklist */}
+          <div className={styles.includedSection}>
+            <div className={styles.includedTitle}>EVERYTHING INCLUDED IN EVERY SEAT:</div>
+            <div className={styles.includedGrid}>
+              <div className={styles.includedItem}>
+                <span className={styles.checkIcon}>✓</span>
+                <span>Automatic multi-monitor dual screen panoramic capture</span>
+              </div>
+              <div className={styles.includedItem}>
+                <span className={styles.checkIcon}>✓</span>
+                <span>Ultra-lightweight native Rust client (&lt;15MB RAM, 0% CPU)</span>
+              </div>
+              <div className={styles.includedItem}>
+                <span className={styles.checkIcon}>✓</span>
+                <span>Zero-keylogging privacy shield (no keystrokes or passwords)</span>
+              </div>
+              <div className={styles.includedItem}>
+                <span className={styles.checkIcon}>✓</span>
+                <span>100% offline time tracking &amp; seamless cloud sync</span>
+              </div>
+              <div className={styles.includedItem}>
+                <span className={styles.checkIcon}>✓</span>
+                <span>Smart auto-idle detection &amp; inactive time purge</span>
+              </div>
+              <div className={styles.includedItem}>
+                <span className={styles.checkIcon}>✓</span>
+                <span>1-Click verified timesheets &amp; CSV payroll export</span>
+              </div>
+              <div className={styles.includedItem}>
+                <span className={styles.checkIcon}>✓</span>
+                <span>Silent background auto-updates with zero data loss</span>
+              </div>
+              <div className={styles.includedItem}>
+                <span className={styles.checkIcon}>✓</span>
+                <span>Dedicated personal dashboard for every team member</span>
+              </div>
+            </div>
+          </div>
+
+          {/* Priority Support Help Note */}
+          <div className={styles.pricingHelpBox}>
+            <span>Need custom seat sizing, annual PO, or VAT invoicing?</span>
+            <a
+              href="https://wa.me/447882760266"
+              target="_blank"
+              rel="noreferrer"
+              className={styles.pricingHelpLink}
+            >
+              💬 Chat on WhatsApp →
+            </a>
+          </div>
+        </div>
+      </div>
     </div>
   );
 }

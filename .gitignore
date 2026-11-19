@@ -66,4 +66,8 @@ prisma/dev.db
 *.stdout.log
 
 # wrangler
-.wrangler/  
+.wrangler/
+
+# local storage
+storage/
+  

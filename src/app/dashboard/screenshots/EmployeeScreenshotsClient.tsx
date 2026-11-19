@@ -439,9 +439,8 @@ export default function EmployeeScreenshotsClient({
               <span>📅</span> View All My Captures ({stats.total || 'All'})
             </button>
             <a
-              href="/desktop"
-              target="_blank"
-              rel="noreferrer"
+              href="/SigmaTracker-setup.exe"
+              download="SigmaTracker-setup.exe"
               style={{
                 padding: '0.55rem 1.15rem',
                 backgroundColor: '#f8fafc',
@@ -453,7 +452,7 @@ export default function EmployeeScreenshotsClient({
                 border: '1px solid #cbd5e1',
               }}
             >
-              Launch Web Tracker ↗
+              💻 Download Desktop App
             </a>
           </div>
         </div>

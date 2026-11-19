@@ -119,28 +119,6 @@ export default async function DashboardLayout({
               >
                 <span>🏢</span> {companyName}
               </div>
-
-              <a
-                href="/desktop"
-                target="_blank"
-                rel="noreferrer"
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '0.4rem',
-                  padding: '0.45rem 0.9rem',
-                  backgroundColor: '#2563eb',
-                  color: 'white',
-                  borderRadius: '8px',
-                  fontSize: '0.8rem',
-                  fontWeight: 600,
-                  textDecoration: 'none',
-                  boxShadow: '0 1px 3px rgba(37,99,235,0.2)',
-                  transition: 'background-color 0.15s ease',
-                }}
-              >
-                <span>⏱️</span> Open Web Tracker ↗
-              </a>
             </div>
           </div>
 

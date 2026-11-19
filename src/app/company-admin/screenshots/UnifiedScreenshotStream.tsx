@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 
 interface ScreenshotItem {
   id: string;
@@ -23,27 +23,63 @@ export function UnifiedScreenshotStream({
   const [currentIndex, setCurrentIndex] = useState<number | null>(null);
   const [unavailableImages, setUnavailableImages] = useState<Record<string, boolean>>({});
   const [zoom, setZoom] = useState(1);
+  const [pan, setPan] = useState({ x: 0, y: 0 });
+  const [isDragging, setIsDragging] = useState(false);
+
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const dragStartRef = useRef<{ startX: number; startY: number; initialPanX: number; initialPanY: number } | null>(null);
+
+  const resetZoom = useCallback(() => {
+    setZoom(1);
+    setPan({ x: 0, y: 0 });
+  }, []);
 
   const updateZoom = useCallback((amount: number) => {
-    setZoom((current) => Math.max(1, Math.min(4, Math.round((current + amount) * 100) / 100)));
+    setZoom((current) => {
+      const next = Math.max(1, Math.min(4, Math.round((current + amount) * 100) / 100));
+      if (next === 1) {
+        setPan({ x: 0, y: 0 });
+      }
+      return next;
+    });
+  }, []);
+
+  const setZoomLevel = useCallback((level: number) => {
+    const clamped = Math.max(1, Math.min(4, level));
+    setZoom(clamped);
+    if (clamped === 1) {
+      setPan({ x: 0, y: 0 });
+    }
   }, []);
 
   const handleNext = useCallback((e?: React.MouseEvent | KeyboardEvent) => {
     e?.stopPropagation?.();
     if (currentIndex !== null && currentIndex < screenshots.length - 1) {
       setCurrentIndex(currentIndex + 1);
-      setZoom(1);
+      resetZoom();
     }
-  }, [currentIndex, screenshots.length]);
+  }, [currentIndex, screenshots.length, resetZoom]);
 
   const handlePrev = useCallback((e?: React.MouseEvent | KeyboardEvent) => {
     e?.stopPropagation?.();
     if (currentIndex !== null && currentIndex > 0) {
       setCurrentIndex(currentIndex - 1);
-      setZoom(1);
+      resetZoom();
+    }
+  }, [currentIndex, resetZoom]);
+
+  // Lock body scroll when lightbox is active
+  useEffect(() => {
+    if (currentIndex !== null) {
+      const orig = document.body.style.overflow;
+      document.body.style.overflow = 'hidden';
+      return () => {
+        document.body.style.overflow = orig;
+      };
     }
   }, [currentIndex]);
 
+  // Keyboard navigation
   useEffect(() => {
     if (currentIndex === null) return;
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -52,11 +88,111 @@ export function UnifiedScreenshotStream({
       if (e.key === 'Escape') setCurrentIndex(null);
       if (e.key === '+' || e.key === '=') updateZoom(0.25);
       if (e.key === '-') updateZoom(-0.25);
-      if (e.key === '0') setZoom(1);
+      if (e.key === '0') resetZoom();
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [currentIndex, handleNext, handlePrev, updateZoom]);
+  }, [currentIndex, handleNext, handlePrev, updateZoom, resetZoom]);
+
+  // Smooth wheel zoom with non-passive listener
+  useEffect(() => {
+    if (currentIndex === null) return;
+    const container = containerRef.current;
+    if (!container) return;
+
+    const onWheel = (e: WheelEvent) => {
+      e.preventDefault();
+      e.stopPropagation();
+      const delta = e.deltaY < 0 ? 0.25 : -0.25;
+      updateZoom(delta);
+    };
+
+    container.addEventListener('wheel', onWheel, { passive: false });
+    return () => {
+      container.removeEventListener('wheel', onWheel);
+    };
+  }, [currentIndex, updateZoom]);
+
+  // Drag-to-pan handlers
+  const handleMouseDown = (e: React.MouseEvent) => {
+    if (e.button !== 0 || zoom <= 1) return;
+    e.preventDefault();
+    setIsDragging(true);
+    dragStartRef.current = {
+      startX: e.clientX,
+      startY: e.clientY,
+      initialPanX: pan.x,
+      initialPanY: pan.y,
+    };
+  };
+
+  useEffect(() => {
+    if (!isDragging) return;
+
+    const onGlobalMouseMove = (e: MouseEvent) => {
+      if (!dragStartRef.current) return;
+      const dx = e.clientX - dragStartRef.current.startX;
+      const dy = e.clientY - dragStartRef.current.startY;
+      const container = containerRef.current;
+      const maxPanX = container ? (container.clientWidth * (zoom - 0.75)) / 2 : 1200;
+      const maxPanY = container ? (container.clientHeight * (zoom - 0.75)) / 2 : 1200;
+
+      setPan({
+        x: Math.max(-maxPanX, Math.min(maxPanX, dragStartRef.current.initialPanX + dx)),
+        y: Math.max(-maxPanY, Math.min(maxPanY, dragStartRef.current.initialPanY + dy)),
+      });
+    };
+
+    const onGlobalMouseUp = () => {
+      setIsDragging(false);
+      dragStartRef.current = null;
+    };
+
+    window.addEventListener('mousemove', onGlobalMouseMove);
+    window.addEventListener('mouseup', onGlobalMouseUp);
+    return () => {
+      window.removeEventListener('mousemove', onGlobalMouseMove);
+      window.removeEventListener('mouseup', onGlobalMouseUp);
+    };
+  }, [isDragging, zoom]);
+
+  // Touch handlers for touchscreen displays
+  const handleTouchStart = (e: React.TouchEvent) => {
+    if (e.touches.length !== 1 || zoom <= 1) return;
+    const touch = e.touches[0];
+    setIsDragging(true);
+    dragStartRef.current = {
+      startX: touch.clientX,
+      startY: touch.clientY,
+      initialPanX: pan.x,
+      initialPanY: pan.y,
+    };
+  };
+
+  const handleTouchMove = (e: React.TouchEvent) => {
+    if (!isDragging || !dragStartRef.current || e.touches.length !== 1) return;
+    const touch = e.touches[0];
+    const dx = touch.clientX - dragStartRef.current.startX;
+    const dy = touch.clientY - dragStartRef.current.startY;
+    setPan({
+      x: dragStartRef.current.initialPanX + dx,
+      y: dragStartRef.current.initialPanY + dy,
+    });
+  };
+
+  const handleTouchEnd = () => {
+    setIsDragging(false);
+    dragStartRef.current = null;
+  };
+
+  const handleDoubleClick = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (zoom > 1) {
+      resetZoom();
+    } else {
+      setZoomLevel(2);
+    }
+  };
 
   useEffect(() => {
     // Let the browser lazily request each thumbnail as it enters the viewport.
@@ -195,54 +331,231 @@ export function UnifiedScreenshotStream({
             left: 0,
             right: 0,
             bottom: 0,
-            backgroundColor: 'rgba(0, 0, 0, 0.92)',
+            backgroundColor: 'rgba(5, 10, 20, 0.94)',
+            backdropFilter: 'blur(8px)',
             zIndex: 99999,
             display: 'flex',
             flexDirection: 'column',
-            justifyContent: 'center',
+            justifyContent: 'space-between',
             alignItems: 'center',
-            padding: '1.5rem',
+            padding: '1rem 1.5rem',
+            userSelect: 'none',
           }}
-          onClick={() => setCurrentIndex(null)}
+          onClick={() => {
+            if (!isDragging) {
+              setCurrentIndex(null);
+            }
+          }}
         >
           {/* Top Bar inside Lightbox */}
           <div
             style={{
-              position: 'absolute',
-              top: '1rem',
-              left: '1.5rem',
-              right: '1.5rem',
+              width: '100%',
+              maxWidth: '1400px',
               display: 'flex',
               justifyContent: 'space-between',
               alignItems: 'center',
               color: 'white',
               zIndex: 100000,
+              gap: '1rem',
+              flexWrap: 'wrap',
             }}
             onClick={(e) => e.stopPropagation()}
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-              <div style={{ width: '32px', height: '32px', borderRadius: '50%', backgroundColor: '#2563eb', color: 'white', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, fontSize: '0.8125rem' }}>
+              <div
+                style={{
+                  width: '34px',
+                  height: '34px',
+                  borderRadius: '50%',
+                  backgroundColor: '#2563eb',
+                  color: 'white',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  fontWeight: 700,
+                  fontSize: '0.8125rem',
+                  boxShadow: '0 2px 6px rgba(37, 99, 235, 0.4)',
+                }}
+              >
                 {(activeItem.user?.name || activeItem.user?.email || 'User').substring(0, 2).toUpperCase()}
               </div>
               <div>
-                <div style={{ fontWeight: 600, fontSize: '0.9375rem' }}>{activeItem.user?.name || activeItem.user?.email || 'User'}</div>
+                <div style={{ fontWeight: 600, fontSize: '0.9375rem', color: '#f8fafc' }}>
+                  {activeItem.user?.name || activeItem.user?.email || 'User'}
+                </div>
                 <div style={{ fontSize: '0.75rem', color: '#94a3b8' }}>
                   Captured at: {new Date(activeItem.createdAt).toLocaleString()}
                 </div>
               </div>
             </div>
 
-            <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'center' }}>
-              <span style={{ fontSize: '0.8125rem', color: '#94a3b8' }}>
+            <div style={{ display: 'flex', gap: '0.65rem', alignItems: 'center' }}>
+              <span style={{ fontSize: '0.8125rem', color: '#94a3b8', marginRight: '0.25rem' }}>
                 {currentIndex! + 1} of {screenshots.length}
               </span>
-              <button onClick={() => updateZoom(-0.25)} disabled={zoom <= 1} title="Zoom out" aria-label="Zoom out" style={{ background: 'rgba(255, 255, 255, 0.2)', border: 'none', color: 'white', width: '32px', height: '32px', borderRadius: '50%', cursor: zoom <= 1 ? 'not-allowed' : 'pointer', opacity: zoom <= 1 ? 0.45 : 1 }}>-</button>
-              <button onClick={() => setZoom(1)} title="Reset zoom" aria-label="Reset zoom" style={{ background: 'transparent', border: '1px solid rgba(255,255,255,0.35)', color: 'white', borderRadius: '5px', padding: '0.35rem 0.45rem', cursor: 'pointer', fontSize: '0.75rem' }}>{Math.round(zoom * 100)}%</button>
-              <button onClick={() => updateZoom(0.25)} disabled={zoom >= 4} title="Zoom in" aria-label="Zoom in" style={{ background: 'rgba(255, 255, 255, 0.2)', border: 'none', color: 'white', width: '32px', height: '32px', borderRadius: '50%', cursor: zoom >= 4 ? 'not-allowed' : 'pointer', opacity: zoom >= 4 ? 0.45 : 1 }}>+</button>
+
+              {/* Zoom Controls Pill */}
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  backgroundColor: 'rgba(255, 255, 255, 0.12)',
+                  borderRadius: '8px',
+                  border: '1px solid rgba(255, 255, 255, 0.2)',
+                  padding: '2px',
+                  gap: '2px',
+                }}
+              >
+                <button
+                  onClick={() => updateZoom(-0.25)}
+                  disabled={zoom <= 1}
+                  title="Zoom out (-)"
+                  aria-label="Zoom out"
+                  style={{
+                    background: 'transparent',
+                    border: 'none',
+                    color: 'white',
+                    width: '30px',
+                    height: '30px',
+                    borderRadius: '6px',
+                    cursor: zoom <= 1 ? 'not-allowed' : 'pointer',
+                    opacity: zoom <= 1 ? 0.35 : 1,
+                    fontSize: '1.1rem',
+                    fontWeight: 700,
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  }}
+                >
+                  −
+                </button>
+                <button
+                  onClick={() => (zoom > 1 ? resetZoom() : setZoomLevel(2))}
+                  title={zoom > 1 ? 'Click to reset to Fit (0)' : 'Click to zoom 200%'}
+                  aria-label="Toggle zoom"
+                  style={{
+                    background: zoom > 1 ? 'rgba(37, 99, 235, 0.6)' : 'transparent',
+                    border: 'none',
+                    color: 'white',
+                    borderRadius: '6px',
+                    padding: '0 0.55rem',
+                    height: '30px',
+                    cursor: 'pointer',
+                    fontSize: '0.78rem',
+                    fontWeight: 600,
+                    minWidth: '52px',
+                    textAlign: 'center',
+                  }}
+                >
+                  {Math.round(zoom * 100)}%
+                </button>
+                <button
+                  onClick={() => updateZoom(0.25)}
+                  disabled={zoom >= 4}
+                  title="Zoom in (+)"
+                  aria-label="Zoom in"
+                  style={{
+                    background: 'transparent',
+                    border: 'none',
+                    color: 'white',
+                    width: '30px',
+                    height: '30px',
+                    borderRadius: '6px',
+                    cursor: zoom >= 4 ? 'not-allowed' : 'pointer',
+                    opacity: zoom >= 4 ? 0.35 : 1,
+                    fontSize: '1.1rem',
+                    fontWeight: 700,
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  }}
+                >
+                  +
+                </button>
+              </div>
+
+              {/* Quick Presets */}
+              <div style={{ display: 'flex', gap: '4px' }}>
+                <button
+                  onClick={resetZoom}
+                  title="Fit to screen (0)"
+                  style={{
+                    background: zoom === 1 ? 'rgba(255, 255, 255, 0.25)' : 'rgba(255, 255, 255, 0.08)',
+                    border: '1px solid rgba(255, 255, 255, 0.15)',
+                    color: 'white',
+                    borderRadius: '6px',
+                    padding: '0.35rem 0.6rem',
+                    fontSize: '0.75rem',
+                    fontWeight: 600,
+                    cursor: 'pointer',
+                  }}
+                >
+                  Fit
+                </button>
+                <button
+                  onClick={() => setZoomLevel(2)}
+                  title="Zoom 200%"
+                  style={{
+                    background: zoom === 2 ? 'rgba(37, 99, 235, 0.7)' : 'rgba(255, 255, 255, 0.08)',
+                    border: '1px solid rgba(255, 255, 255, 0.15)',
+                    color: 'white',
+                    borderRadius: '6px',
+                    padding: '0.35rem 0.6rem',
+                    fontSize: '0.75rem',
+                    fontWeight: 600,
+                    cursor: 'pointer',
+                  }}
+                >
+                  200%
+                </button>
+                <button
+                  onClick={() => setZoomLevel(4)}
+                  title="Zoom 400%"
+                  style={{
+                    background: zoom === 4 ? 'rgba(37, 99, 235, 0.7)' : 'rgba(255, 255, 255, 0.08)',
+                    border: '1px solid rgba(255, 255, 255, 0.15)',
+                    color: 'white',
+                    borderRadius: '6px',
+                    padding: '0.35rem 0.6rem',
+                    fontSize: '0.75rem',
+                    fontWeight: 600,
+                    cursor: 'pointer',
+                  }}
+                >
+                  400%
+                </button>
+              </div>
+
+              {/* Open in new tab / Full size */}
+              <a
+                href={activeItem.imageUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                title="Open full size image in new tab"
+                style={{
+                  background: 'rgba(255, 255, 255, 0.12)',
+                  border: '1px solid rgba(255, 255, 255, 0.2)',
+                  color: 'white',
+                  width: '34px',
+                  height: '34px',
+                  borderRadius: '50%',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  textDecoration: 'none',
+                  fontSize: '0.9rem',
+                }}
+              >
+                ↗
+              </a>
+
+              {/* Close Button */}
               <button
                 onClick={() => setCurrentIndex(null)}
+                title="Close (Esc)"
                 style={{
-                  background: 'rgba(255, 255, 255, 0.2)',
+                  background: 'rgba(255, 255, 255, 0.15)',
                   border: 'none',
                   color: 'white',
                   width: '36px',
@@ -264,22 +577,30 @@ export function UnifiedScreenshotStream({
           {currentIndex! > 0 && (
             <button
               onClick={handlePrev}
+              title="Previous Screenshot (Arrow Left)"
               style={{
                 position: 'absolute',
                 left: '1.5rem',
-                background: 'rgba(255, 255, 255, 0.2)',
-                border: 'none',
+                top: '50%',
+                transform: 'translateY(-50%)',
+                background: 'rgba(20, 25, 35, 0.65)',
+                border: '1px solid rgba(255, 255, 255, 0.2)',
+                backdropFilter: 'blur(4px)',
                 color: 'white',
-                fontSize: '24px',
+                fontSize: '22px',
                 cursor: 'pointer',
-                width: '48px',
-                height: '48px',
+                width: '46px',
+                height: '46px',
                 borderRadius: '50%',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
                 zIndex: 100000,
+                boxShadow: '0 4px 12px rgba(0, 0, 0, 0.4)',
+                transition: 'background 0.15s ease',
               }}
+              onMouseEnter={(e) => (e.currentTarget.style.background = 'rgba(37, 99, 235, 0.8)')}
+              onMouseLeave={(e) => (e.currentTarget.style.background = 'rgba(20, 25, 35, 0.65)')}
             >
               ❮
             </button>
@@ -288,41 +609,124 @@ export function UnifiedScreenshotStream({
           {currentIndex! < screenshots.length - 1 && (
             <button
               onClick={handleNext}
+              title="Next Screenshot (Arrow Right)"
               style={{
                 position: 'absolute',
                 right: '1.5rem',
-                background: 'rgba(255, 255, 255, 0.2)',
-                border: 'none',
+                top: '50%',
+                transform: 'translateY(-50%)',
+                background: 'rgba(20, 25, 35, 0.65)',
+                border: '1px solid rgba(255, 255, 255, 0.2)',
+                backdropFilter: 'blur(4px)',
                 color: 'white',
-                fontSize: '24px',
+                fontSize: '22px',
                 cursor: 'pointer',
-                width: '48px',
-                height: '48px',
+                width: '46px',
+                height: '46px',
                 borderRadius: '50%',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
                 zIndex: 100000,
+                boxShadow: '0 4px 12px rgba(0, 0, 0, 0.4)',
+                transition: 'background 0.15s ease',
               }}
+              onMouseEnter={(e) => (e.currentTarget.style.background = 'rgba(37, 99, 235, 0.8)')}
+              onMouseLeave={(e) => (e.currentTarget.style.background = 'rgba(20, 25, 35, 0.65)')}
             >
               ❯
             </button>
           )}
 
-          {/* Full Screen Image */}
-          <div onWheel={(event) => { event.preventDefault(); updateZoom(event.deltaY < 0 ? 0.25 : -0.25); }} style={{ maxWidth: '90vw', maxHeight: '80vh', display: 'flex', alignItems: 'flex-start', justifyContent: 'flex-start', overflow: 'auto', cursor: zoom > 1 ? 'zoom-out' : 'zoom-in' }}>
+          {/* Full Screen Image Viewport */}
+          <div
+            ref={containerRef}
+            style={{
+              position: 'relative',
+              width: '100%',
+              height: 'calc(100vh - 150px)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              overflow: 'hidden',
+              cursor: zoom > 1 ? (isDragging ? 'grabbing' : 'grab') : 'zoom-in',
+              userSelect: 'none',
+              touchAction: 'none',
+            }}
+            onMouseDown={handleMouseDown}
+            onTouchStart={handleTouchStart}
+            onTouchMove={handleTouchMove}
+            onTouchEnd={handleTouchEnd}
+            onDoubleClick={handleDoubleClick}
+            onClick={(e) => e.stopPropagation()}
+          >
             <img
               src={activeItem.imageUrl}
               alt="Screenshot Full"
+              draggable={false}
               style={{
-                width: `${zoom * 100}%`,
-                maxWidth: 'none',
+                maxWidth: '92vw',
+                maxHeight: '76vh',
+                width: 'auto',
                 height: 'auto',
+                objectFit: 'contain',
+                transform: `translate3d(${pan.x}px, ${pan.y}px, 0px) scale(${zoom})`,
+                transformOrigin: 'center center',
+                transition: isDragging ? 'none' : 'transform 0.15s cubic-bezier(0.2, 0, 0, 1)',
                 borderRadius: '8px',
-                boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.5)',
+                boxShadow: '0 25px 60px -15px rgba(0, 0, 0, 0.75)',
+                pointerEvents: 'auto',
+                userSelect: 'none',
+                willChange: 'transform',
               }}
-              onClick={(e) => e.stopPropagation()}
+              onError={() => setUnavailableImages((current) => ({ ...current, [activeItem.id]: true }))}
             />
+          </div>
+
+          {/* Bottom Bar: Quick Hint */}
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '0.85rem',
+              backgroundColor: 'rgba(15, 23, 42, 0.75)',
+              backdropFilter: 'blur(6px)',
+              padding: '0.4rem 1.1rem',
+              borderRadius: '999px',
+              border: '1px solid rgba(255, 255, 255, 0.15)',
+              color: '#cbd5e1',
+              fontSize: '0.75rem',
+              zIndex: 100000,
+              boxShadow: '0 4px 12px rgba(0, 0, 0, 0.3)',
+            }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            {zoom > 1 ? (
+              <span>
+                🔍 <strong>{Math.round(zoom * 100)}%</strong> • Drag with mouse to pan • Mouse wheel to zoom • Double-click to reset
+              </span>
+            ) : (
+              <span>
+                💡 Double-click or mouse wheel to zoom • Arrow keys (❮ ❯) to switch • Esc to close
+              </span>
+            )}
+            {zoom > 1 && (
+              <button
+                onClick={resetZoom}
+                style={{
+                  background: 'rgba(255, 255, 255, 0.2)',
+                  border: 'none',
+                  color: 'white',
+                  borderRadius: '4px',
+                  padding: '2px 8px',
+                  fontSize: '0.7rem',
+                  cursor: 'pointer',
+                  fontWeight: 600,
+                }}
+              >
+                Reset to Fit
+              </button>
+            )}
           </div>
         </div>
       )}

@@ -204,7 +204,16 @@ export default function DesktopTracker() {
   const [syncing, setSyncing] = useState(false);
   const [queuedCount, setQueuedCount] = useState<number>(0);
   const [projects, setProjects] = useState<{ id: string; name: string }[]>([]);
-  const [selectedProjectId, setSelectedProjectId] = useState<string | null>(null);
+  const [selectedProjectId, setSelectedProjectId] = useState<string | null>(() => {
+    if (typeof window !== 'undefined') {
+      try {
+        return localStorage.getItem('tracker_selected_project_id') || null;
+      } catch {
+        return null;
+      }
+    }
+    return null;
+  });
   const selectedProjectIdRef = React.useRef<string | null>(null);
   const [projectSecondsMap, setProjectSecondsMap] = useState<Record<string, number>>({});
   const [screenshotsEnabled, setScreenshotsEnabled] = useState<boolean>(true);
@@ -217,6 +226,10 @@ export default function DesktopTracker() {
   const [showIdlePrompt, setShowIdlePrompt] = useState(false);
   const [idleAwaySeconds, setIdleAwaySeconds] = useState(0);
   const idleStartedAtRef = React.useRef<number | null>(null);
+
+  // --- Native Desktop Engine ---
+  const [isNativeApp, setIsNativeApp] = useState(false);
+  const [isCheckingNative, setIsCheckingNative] = useState(true);
 
   const [showManualModal, setShowManualModal] = useState(false);
   const [manualForm, setManualForm] = useState({
@@ -263,6 +276,15 @@ export default function DesktopTracker() {
   useEffect(() => {
     activeTabRef.current = activeTab;
   }, [activeTab]);
+
+  // Detect whether running inside native Tauri desktop app or regular browser
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      const isNative = Boolean((window as any).electronAPI || (window as any).__TAURI__);
+      setIsNativeApp(isNative);
+      setIsCheckingNative(false);
+    }
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -549,6 +571,65 @@ export default function DesktopTracker() {
     });
   };
 
+  const applySummaryData = (data: any) => {
+    if (!data) return;
+    setSummaryData(data);
+    if (typeof data.screenshotsEnabled === 'boolean') {
+      setScreenshotsEnabled(data.screenshotsEnabled);
+    }
+    if (typeof data.captureIntervalMinutes === 'number') {
+      setCaptureIntervalMinutes(data.captureIntervalMinutes);
+    }
+    if (typeof data.idleTimeoutMinutes === 'number') {
+      setIdleLimit(data.idleTimeoutMinutes);
+    }
+
+    // Rehydrate active time entry if running on server (persists across page reloads)
+    if (data.activeTimeEntry) {
+      const active = data.activeTimeEntry;
+      setTimeEntryId(active.id);
+      setTrackingState('TRACKING');
+      trackingStateRef.current = 'TRACKING';
+
+      const activeProj = active.projectId || data.activeProjectId;
+      if (activeProj) {
+        setSelectedProjectId(activeProj);
+        selectedProjectIdRef.current = activeProj;
+        try {
+          localStorage.setItem('tracker_selected_project_id', activeProj);
+        } catch {}
+      }
+
+      if (active.description) {
+        setCurrentTaskMemo(active.description);
+      }
+
+      // If running in native desktop client, ensure background hooks are active
+      if (typeof window !== 'undefined' && (window as any).electronAPI?.startTracking) {
+        const isCapturing = data.screenshotsEnabled !== false;
+        const dynamicInterval = data.captureIntervalMinutes || 5;
+        (window as any).electronAPI.startTracking({
+          userId: realUserIdRef.current,
+          screenshotIntervalSeconds: isCapturing ? dynamicInterval * 60 : 0,
+        });
+      }
+    }
+
+    // Synchronize timer seconds without jumping backwards
+    const isToday = !selectedDate || selectedDate === getLocalDateStr(new Date());
+    if (isToday) {
+      if (data.activeTimeEntry) {
+        setSecondsElapsed((prev) => Math.max(prev, data.totalSecondsToday || 0));
+        setActivitySeconds((prev) => Math.max(prev, Math.min(data.totalSecondsToday || 0, data.totalActivitySecondsToday || 0)));
+        setIdleSeconds((prev) => Math.max(prev, data.totalIdleSecondsToday || 0));
+      } else if (trackingStateRef.current === 'STOPPED') {
+        setSecondsElapsed((prev) => prev === 0 ? (data.totalSecondsToday || 0) : prev);
+        setActivitySeconds((prev) => prev === 0 ? Math.min(data.totalSecondsToday || 0, data.totalActivitySecondsToday || 0) : prev);
+        setIdleSeconds((prev) => prev === 0 ? (data.totalIdleSecondsToday || 0) : prev);
+      }
+    }
+  };
+
   // Fetch data when switching tabs or changing date
   useEffect(() => {
     const query = getTrackerQuery();
@@ -563,19 +644,7 @@ export default function DesktopTracker() {
     } else if (activeTab === 'summary') {
       fetch(`/api/tracker/summary${query}`, { cache: 'no-store' }).then(res => res.json()).then((data: any) => {
         if (data.success) {
-          setSummaryData(data.data);
-          if (typeof data.data?.screenshotsEnabled === 'boolean') {
-            setScreenshotsEnabled(data.data.screenshotsEnabled);
-          }
-          if (typeof data.data?.captureIntervalMinutes === 'number') {
-            setCaptureIntervalMinutes(data.data.captureIntervalMinutes);
-          }
-          // Only initialize timers from DB if we haven't started a live session and we are viewing today
-          if (!selectedDate || selectedDate === getLocalDateStr(new Date())) {
-            setSecondsElapsed((prev) => prev === 0 ? data.data.totalSecondsToday || 0 : prev);
-            setActivitySeconds((prev) => prev === 0 ? Math.min(data.data.totalSecondsToday || 0, data.data.totalActivitySecondsToday || 0) : prev);
-            setIdleSeconds((prev) => prev === 0 ? data.data.totalIdleSecondsToday || 0 : prev);
-          }
+          applySummaryData(data.data);
         }
       });
     }
@@ -585,16 +654,7 @@ export default function DesktopTracker() {
   useEffect(() => {
     fetch(`/api/tracker/summary${getTrackerQuery()}`, { cache: 'no-store' }).then(res => res.json()).then((data: any) => {
       if (data.success) {
-        setSummaryData(data.data);
-        if (typeof data.data?.screenshotsEnabled === 'boolean') {
-          setScreenshotsEnabled(data.data.screenshotsEnabled);
-        }
-        if (typeof data.data?.captureIntervalMinutes === 'number') {
-          setCaptureIntervalMinutes(data.data.captureIntervalMinutes);
-        }
-        setSecondsElapsed((prev) => prev === 0 ? data.data.totalSecondsToday || 0 : prev);
-        setActivitySeconds((prev) => prev === 0 ? Math.min(data.data.totalSecondsToday || 0, data.data.totalActivitySecondsToday || 0) : prev);
-        setIdleSeconds((prev) => prev === 0 ? data.data.totalIdleSecondsToday || 0 : prev);
+        applySummaryData(data.data);
       }
     });
   }, []);
@@ -675,74 +735,91 @@ export default function DesktopTracker() {
         const diffSecs = Math.max(1, Math.round((now - lastActivitySync) / 1000));
         lastActivitySync = now;
 
+        let keyCount = 0;
+        let mouseCount = 0;
+        let nativeApps: any[] = [];
+
         if (typeof window !== 'undefined' && (window as any).electronAPI?.getActivityStats) {
           const stats = await (window as any).electronAPI.getActivityStats();
-          const keyCount = Number(stats.keystrokes) || 0;
-          const mouseCount = Number(stats.mouseClicks) || 0;
-          const hadKeyboard = keyCount > 0;
-          const hadMouse = mouseCount >= 2; // Minimum 2 clicks to filter single accidental triggers
-          const hadInput = hadKeyboard || hadMouse;
-
-          // Weighted productivity score:
-          // keyboard + mouse = 100% (fully engaged)
-          // keyboard only   = 90%  (reading & typing)
-          // mouse only       = 60%  (browsing / pointing, reduced from 70 to account for sensor noise)
-          // nothing          = 0%   (idle)
-          let intervalScore = 0;
-          if (hadKeyboard && hadMouse) intervalScore = 100;
-          else if (hadKeyboard)        intervalScore = 90;
-          else if (hadMouse)           intervalScore = 60; // Reduced from 70 to account for sensor noise
-
-          // Local active seconds mirrors the server-side weighted calculation:
-          // keyboard + mouse = 100% active, keyboard-only = 90%, mouse-only = 60%, nothing = 0%
-          const activeInputSeconds = hadKeyboard && hadMouse ? diffSecs
-                                   : hadKeyboard             ? Math.round(diffSecs * 0.9)
-                                   : hadMouse                ? Math.round(diffSecs * 0.6)
-                                   : 0;
-
+          keyCount = Number(stats.keystrokes) || 0;
+          mouseCount = Number(stats.mouseClicks) || 0;
           if (stats?.currentApp) {
             setLiveFocusedApp({
               name: String(stats.currentApp),
               title: String(stats.currentTitle || ''),
             });
           }
-          setRecentInputs({
-            keys: keyCount,
-            clicks: mouseCount,
-          });
+          nativeApps = Array.isArray(stats.activeApps) ? stats.activeApps : [];
+        }
 
-          const nativeApps = Array.isArray(stats.activeApps) ? stats.activeApps : [];
-          if (nativeApps.length > 0) {
-            setLiveAppUsage((previous) => {
-              const next = { ...previous };
-              nativeApps.forEach((app: { name?: string; duration?: number }) => {
-                if (!app?.name || !Number.isFinite(app.duration)) return;
-                next[app.name] = (next[app.name] || 0) + Math.max(0, Number(app.duration));
-              });
-              return next;
+        const hadKeyboard = keyCount > 0;
+        const hadMouse = mouseCount >= 2; // Minimum 2 clicks to filter single accidental triggers
+
+        // Weighted productivity score:
+        // keyboard + mouse = 100% (fully engaged)
+        // keyboard only   = 90%  (reading & typing)
+        // mouse only       = 60%  (browsing / pointing, reduced from 70 to account for sensor noise)
+        // nothing          = 0%   (idle)
+        let intervalScore = 0;
+        if (hadKeyboard && hadMouse) intervalScore = 100;
+        else if (hadKeyboard)        intervalScore = 90;
+        else if (hadMouse)           intervalScore = 60; // Reduced from 70 to account for sensor noise
+        else if (keyCount > 0 || mouseCount > 0) intervalScore = 50;
+
+        // Local active seconds mirrors the server-side weighted calculation:
+        // keyboard + mouse = 100% active, keyboard-only = 90%, mouse-only = 60%, nothing = 0%
+        const activeInputSeconds = hadKeyboard && hadMouse ? diffSecs
+                                 : hadKeyboard             ? Math.round(diffSecs * 0.9)
+                                 : hadMouse                ? Math.round(diffSecs * 0.6)
+                                 : (keyCount > 0 || mouseCount > 0) ? Math.round(diffSecs * 0.5)
+                                 : 0;
+
+        setRecentInputs({
+          keys: keyCount,
+          clicks: mouseCount,
+        });
+
+        if (nativeApps.length > 0) {
+          setLiveAppUsage((previous) => {
+            const next = { ...previous };
+            nativeApps.forEach((app: { name?: string; duration?: number }) => {
+              if (!app?.name || !Number.isFinite(app.duration)) return;
+              next[app.name] = (next[app.name] || 0) + Math.max(0, Number(app.duration));
             });
-          }
-          
-          const activeForInterval = activeInputSeconds;
-          setActivitySeconds((prev) => prev + activeForInterval);
-          setIdleSeconds((prev) => prev + Math.max(0, diffSecs - activeForInterval));
-          
-          // Send to DB every 10s for higher accuracy (less data lost on crash)
-          if (realUserId) {
-            await fetchWithOfflineQueue('/api/tracker/activity', 'POST', {
-              userId: realUserId,
-              productivityScore: intervalScore,
-              activeApps: JSON.stringify(nativeApps),
-              offlineCreatedAt: new Date().toISOString()
-            });
-            // Local counters update immediately. A full-day summary is much
-            // heavier than an activity write, so refresh it at most once a minute.
-            if (now - lastSummaryRefreshRef.current >= 60_000) {
-              lastSummaryRefreshRef.current = now;
-              fetch(`/api/tracker/summary${getTrackerQuery()}`, { cache: 'no-store' }).then(res => res.json()).then((data: any) => {
-                if (data.success) setSummaryData(data.data);
-              }).catch(() => undefined);
-            }
+            return next;
+          });
+        }
+        
+        const activeForInterval = activeInputSeconds;
+        setActivitySeconds((prev) => prev + activeForInterval);
+        setIdleSeconds((prev) => prev + Math.max(0, diffSecs - activeForInterval));
+        
+        // Send to DB every 10s for higher accuracy (less data lost on crash)
+        if (realUserId) {
+          await fetchWithOfflineQueue('/api/tracker/activity', 'POST', {
+            userId: realUserId,
+            productivityScore: intervalScore,
+            activeApps: JSON.stringify(nativeApps),
+            offlineCreatedAt: new Date().toISOString()
+          });
+          // Local counters update immediately. A full-day summary is much
+          // heavier than an activity write, so refresh it at most once a minute.
+          if (now - lastSummaryRefreshRef.current >= 60_000) {
+            lastSummaryRefreshRef.current = now;
+            fetch(`/api/tracker/summary${getTrackerQuery()}`, { cache: 'no-store' }).then(res => res.json()).then((data: any) => {
+              if (data.success) {
+                setSummaryData(data.data);
+                if (typeof data.data?.idleTimeoutMinutes === 'number') {
+                  setIdleLimit(data.data.idleTimeoutMinutes);
+                }
+                if (typeof data.data?.screenshotsEnabled === 'boolean') {
+                  setScreenshotsEnabled(data.data.screenshotsEnabled);
+                }
+                if (typeof data.data?.captureIntervalMinutes === 'number') {
+                  setCaptureIntervalMinutes(data.data.captureIntervalMinutes);
+                }
+              }
+            }).catch(() => undefined);
           }
         }
       }, 10000);
@@ -763,84 +840,81 @@ export default function DesktopTracker() {
     captureIntervalMinutesRef.current = captureIntervalMinutes;
   }, [captureIntervalMinutes]);
 
-  // Sync state on load
-  useEffect(() => {
-    if (typeof window !== 'undefined' && (window as any).electronAPI) {
-      (window as any).electronAPI.stopTracking(); // Ensure backend is stopped on reload
-    }
-  }, []);
 
-  // Screenshot listener
+  // Centralized screenshot persistence (used by both native Tauri and web browser capture)
+  const saveScreenshotToDb = async (base64Image: string) => {
+    try {
+      if (trackingStateRef.current !== 'TRACKING') {
+        console.log('Ignored screenshot because tracker is not active.');
+        return;
+      }
+
+      // Check if company admin disabled screenshots for this account
+      if (!screenshotsEnabledRef.current) {
+        console.log('Ignored screenshot: screen capture disabled by company admin.');
+        return;
+      }
+
+      // Idle / Away Time Duplicate Screenshot Skip (Storage Killer Prevention):
+      if (typeof window !== 'undefined' && (window as any).electronAPI?.getSystemIdleTime) {
+        try {
+          const idleSecs = await (window as any).electronAPI.getSystemIdleTime();
+          if (idleSecs >= 60) {
+            console.log(`Skipped duplicate screenshot: user is away/idle (${idleSecs}s >= 60s). Saving disk storage.`);
+            return;
+          }
+        } catch {}
+      }
+      
+      let targetUid = realUserIdRef.current;
+      if (!targetUid) {
+        await loadSession();
+        targetUid = realUserIdRef.current;
+      }
+      if (!targetUid) {
+        try {
+          const cached = JSON.parse(localStorage.getItem('tracker_cached_user') || '{}');
+          if (cached?.id) targetUid = cached.id;
+        } catch (e) {}
+      }
+      if (!targetUid) return;
+
+      const imageUrl = await compressScreenshot(base64Image);
+      const saved = await fetchWithOfflineQueue('/api/tracker/screenshot', 'POST', {
+        userId: targetUid,
+        imageUrl,
+        offlineCreatedAt: new Date().toISOString()
+      });
+      if (saved?.success && saved.screenshot) {
+        setScreenshots((prev) => {
+          if (prev.some((item) => item.id === saved.screenshot.id)) return prev;
+          return [saved.screenshot, ...prev].slice(0, 100);
+        });
+      } else if (saved?.queued) {
+        setScreenshots((prev) => [
+          {
+            id: `local-${Date.now()}`,
+            imageUrl,
+            createdAt: new Date().toISOString(),
+          },
+          ...prev,
+        ].slice(0, 100));
+      }
+      console.log('Screenshot saved to DB.');
+      if (activeTabRef.current === 'screenshots') {
+        refreshData();
+      }
+      notify('Screenshot Taken', 'A periodic screenshot has been captured.');
+    } catch (error) {
+      console.error('Failed to save screenshot:', error);
+    }
+  };
+
+  // Screenshot listener for native Tauri
   useEffect(() => {
     if (typeof window !== 'undefined' && (window as any).electronAPI?.onScreenshot) {
-      (window as any).electronAPI.onScreenshot(async (base64Image: string) => {
-        try {
-          if (trackingStateRef.current !== 'TRACKING') {
-            console.log('Ignored screenshot because tracker is not active.');
-            return;
-          }
-
-          // Check if company admin disabled screenshots for this account
-          if (!screenshotsEnabledRef.current) {
-            console.log('Ignored screenshot: screen capture disabled by company admin.');
-            return;
-          }
-
-          // Idle / Away Time Duplicate Screenshot Skip (Storage Killer Prevention):
-          // When the employee has been away or inactive for >= 110s, skip uploading
-          // redundant duplicate screenshots of an inactive desktop or locked screen.
-          if (typeof window !== 'undefined' && (window as any).electronAPI?.getSystemIdleTime) {
-            try {
-              const idleSecs = await (window as any).electronAPI.getSystemIdleTime();
-              if (idleSecs >= 60) {
-                console.log(`Skipped duplicate screenshot: user is away/idle (${idleSecs}s >= 60s). Saving disk storage.`);
-                return;
-              }
-            } catch {}
-          }
-          
-          let targetUid = realUserIdRef.current;
-          if (!targetUid) {
-            await loadSession();
-            targetUid = realUserIdRef.current;
-          }
-          if (!targetUid) {
-            try {
-              const cached = JSON.parse(localStorage.getItem('tracker_cached_user') || '{}');
-              if (cached?.id) targetUid = cached.id;
-            } catch (e) {}
-          }
-          if (!targetUid) return;
-
-          const imageUrl = await compressScreenshot(base64Image);
-          const saved = await fetchWithOfflineQueue('/api/tracker/screenshot', 'POST', {
-            userId: targetUid,
-            imageUrl,
-            offlineCreatedAt: new Date().toISOString()
-          });
-          if (saved?.success && saved.screenshot) {
-            setScreenshots((prev) => {
-              if (prev.some((item) => item.id === saved.screenshot.id)) return prev;
-              return [saved.screenshot, ...prev].slice(0, 100);
-            });
-          } else if (saved?.queued) {
-            setScreenshots((prev) => [
-              {
-                id: `local-${Date.now()}`,
-                imageUrl,
-                createdAt: new Date().toISOString(),
-              },
-              ...prev,
-            ].slice(0, 100));
-          }
-          console.log('Screenshot saved to DB.');
-          if (activeTabRef.current === 'screenshots') {
-            refreshData();
-          }
-          notify('Screenshot Taken', 'A periodic screenshot has been captured.');
-        } catch (error) {
-          console.error('Failed to save screenshot:', error);
-        }
+      (window as any).electronAPI.onScreenshot((base64Image: string) => {
+        saveScreenshotToDb(base64Image);
       });
     }
   }, []);
@@ -925,12 +999,7 @@ export default function DesktopTracker() {
     });
     fetch(`/api/tracker/summary${query}`, { cache: 'no-store' }).then(res => res.json()).then((data: any) => {
       if (data.success) {
-        setSummaryData(data.data);
-        if (trackingStateRef.current === 'STOPPED' && (!selectedDate || selectedDate === getLocalDateStr(new Date()))) {
-          setSecondsElapsed(data.data.totalSecondsToday || 0);
-          setActivitySeconds(data.data.totalActivitySecondsToday || 0);
-          setIdleSeconds(data.data.totalIdleSecondsToday || 0);
-        }
+        applySummaryData(data.data);
       }
     });
   };
@@ -1067,6 +1136,13 @@ export default function DesktopTracker() {
     const prevProj = selectedProjectIdRef.current;
     selectedProjectIdRef.current = newProj;
     setSelectedProjectId(newProj);
+    try {
+      if (newProj) {
+        localStorage.setItem('tracker_selected_project_id', newProj);
+      } else {
+        localStorage.removeItem('tracker_selected_project_id');
+      }
+    } catch {}
 
     if (trackingStateRef.current === 'TRACKING') {
       if (prevProj !== newProj) {
@@ -1100,6 +1176,8 @@ export default function DesktopTracker() {
       console.error('Failed to delete screenshot:', err);
     }
   };
+
+
 
   const startTrackingLogic = async (isResume = false, overrideProjectId?: string | null) => {
     if (!realUserId) return; // Prevent starting without user
@@ -1171,7 +1249,7 @@ export default function DesktopTracker() {
           data.queued ? 'Time will sync when the server connection is back.' : (isResume ? 'Welcome back! Resuming timer.' : 'Timer has been started manually.')
         );
 
-        if (data.idleTimeoutMinutes) {
+        if (typeof data.idleTimeoutMinutes === 'number') {
           setIdleLimit(data.idleTimeoutMinutes);
         }
         refreshData();
@@ -1245,12 +1323,14 @@ export default function DesktopTracker() {
     let idleCheckInterval: NodeJS.Timeout;
     
     idleCheckInterval = setInterval(async () => {
+      let systemIdleTimeSecs = 0;
       if (typeof window !== 'undefined' && (window as any).electronAPI?.getSystemIdleTime) {
-        const systemIdleTimeSecs = await (window as any).electronAPI.getSystemIdleTime();
+        systemIdleTimeSecs = await (window as any).electronAPI.getSystemIdleTime();
+      }
         
-        // AUTO PAUSE
-        if (trackingState === 'TRACKING' && idleLimit > 0) {
-          if (systemIdleTimeSecs >= (idleLimit * 60)) {
+      // AUTO PAUSE
+      if (trackingState === 'TRACKING' && idleLimit > 0) {
+        if (systemIdleTimeSecs >= (idleLimit * 60)) {
             console.log('Idle limit reached. Auto-pausing tracker.');
             const idleStartTimeMs = Date.now() - (idleLimit * 60 * 1000);
             idleStartedAtRef.current = idleStartTimeMs;
@@ -1279,36 +1359,12 @@ export default function DesktopTracker() {
             playChime('resume');
           }
         }
-      }
-    }, 2000); // Check every 2 seconds for responsiveness
+      }, 2000); // Check every 2 seconds for responsiveness
     
     return () => clearInterval(idleCheckInterval);
   }, [trackingState, idleLimit, timeEntryId]);
 
-  // Clean exit: ensure open session and native tracker are stopped on window close
-  useEffect(() => {
-    const handleBeforeUnload = () => {
-      if ((trackingStateRef.current === 'TRACKING' || trackingStateRef.current === 'AUTO_PAUSED') && timeEntryId) {
-        if (typeof window !== 'undefined' && (window as any).electronAPI?.stopTracking) {
-          (window as any).electronAPI.stopTracking();
-        }
-        if (navigator.sendBeacon) {
-          const effectiveEnd = trackingStateRef.current === 'AUTO_PAUSED' && idleStartedAtRef.current
-            ? new Date(idleStartedAtRef.current).toISOString()
-            : new Date().toISOString();
-          const payload = JSON.stringify({
-            timeEntryId,
-            offlineEndTime: effectiveEnd
-          });
-          const blob = new Blob([payload], { type: 'application/json' });
-          navigator.sendBeacon('/api/tracker/stop', blob);
-        }
-      }
-    };
 
-    window.addEventListener('beforeunload', handleBeforeUnload);
-    return () => window.removeEventListener('beforeunload', handleBeforeUnload);
-  }, [timeEntryId]);
 
   const scrollRef = React.useRef<HTMLDivElement>(null);
   const [isDragging, setIsDragging] = useState(false);
@@ -1380,6 +1436,150 @@ export default function DesktopTracker() {
     .slice(0, 5);
   const displayTopApps = summaryData?.topApps?.length ? summaryData.topApps : liveTopApps;
   const isMacClient = typeof window !== 'undefined' && (window as any).electronAPI?.platform === 'darwin';
+
+  // Checking native environment
+  if (isCheckingNative) {
+    return (
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100vh', backgroundColor: '#0a0a0a' }}>
+        <div style={{ color: '#64748b', fontSize: '14px' }}>Loading SigmaTracker...</div>
+      </div>
+    );
+  }
+
+  // BROWSER ACCESS BLOCKED: Tracking is exclusively available via the Desktop App
+  if (!isNativeApp) {
+    return (
+      <div style={{
+        minHeight: '100vh',
+        backgroundColor: '#0a0d14',
+        color: '#f8fafc',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        padding: '2rem',
+        fontFamily: 'system-ui, -apple-system, sans-serif'
+      }}>
+        <div style={{
+          maxWidth: '540px',
+          width: '100%',
+          backgroundColor: '#0f172a',
+          border: '1px solid #1e293b',
+          borderRadius: '20px',
+          padding: '2.5rem 2rem',
+          textAlign: 'center',
+          boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.7)',
+        }}>
+          <div style={{
+            width: '68px',
+            height: '68px',
+            margin: '0 auto 1.5rem',
+            borderRadius: '16px',
+            backgroundColor: 'rgba(37, 99, 235, 0.15)',
+            border: '1px solid rgba(37, 99, 235, 0.3)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            fontSize: '34px'
+          }}>
+            💻
+          </div>
+
+          <h1 style={{ fontSize: '1.45rem', fontWeight: 800, margin: '0 0 0.5rem', color: '#ffffff' }}>
+            Desktop Application Required
+          </h1>
+          <p style={{ fontSize: '0.88rem', color: '#94a3b8', lineHeight: 1.6, margin: '0 0 2rem' }}>
+            To guarantee multi-monitor capture, stealth background screenshots, and active software tracking, browser-based tracking has been disabled.
+            <br /><br />
+            Please download and run the official <strong>SigmaTracker Desktop App</strong> on your computer.
+          </p>
+
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', marginBottom: '2rem' }}>
+            <a
+              href="/SigmaTracker-setup.exe"
+              download="SigmaTracker-setup.exe"
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: '0.6rem',
+                padding: '0.95rem 1.25rem',
+                backgroundColor: '#2563eb',
+                color: '#ffffff',
+                borderRadius: '12px',
+                fontWeight: 700,
+                fontSize: '0.95rem',
+                textDecoration: 'none',
+                boxShadow: '0 4px 14px rgba(37, 99, 235, 0.4)',
+                transition: 'all 0.15s ease'
+              }}
+            >
+              <span>🪟</span> Download for Windows (.EXE)
+            </a>
+
+            <div style={{ display: 'flex', gap: '0.75rem' }}>
+              <a
+                href="/SigmaTracker-setup.exe"
+                style={{
+                  flex: 1,
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: '0.4rem',
+                  padding: '0.75rem 1rem',
+                  backgroundColor: '#1e293b',
+                  color: '#cbd5e1',
+                  borderRadius: '10px',
+                  fontWeight: 600,
+                  fontSize: '0.82rem',
+                  textDecoration: 'none',
+                  border: '1px solid #334155'
+                }}
+              >
+                <span>🍏</span> macOS (.DMG)
+              </a>
+              <a
+                href="/SigmaTracker-setup.exe"
+                style={{
+                  flex: 1,
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: '0.4rem',
+                  padding: '0.75rem 1rem',
+                  backgroundColor: '#1e293b',
+                  color: '#cbd5e1',
+                  borderRadius: '10px',
+                  fontWeight: 600,
+                  fontSize: '0.82rem',
+                  textDecoration: 'none',
+                  border: '1px solid #334155'
+                }}
+              >
+                <span>🐧</span> Linux (.AppImage)
+              </a>
+            </div>
+          </div>
+
+          <div style={{ borderTop: '1px solid #1e293b', paddingTop: '1.25rem' }}>
+            <a
+              href="/dashboard"
+              style={{
+                color: '#60a5fa',
+                fontSize: '0.85rem',
+                fontWeight: 600,
+                textDecoration: 'none',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '0.4rem'
+              }}
+            >
+              ← Back to Employee Dashboard
+            </a>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   // Show loading screen while checking session
   if (authStatus === 'checking') {
@@ -1576,6 +1776,25 @@ export default function DesktopTracker() {
 
         {/* Header Right: Project Selector & Sync Status Badge */}
         <div className={styles.headerRight} style={{ WebkitAppRegion: 'no-drag', display: 'flex', alignItems: 'center', gap: '8px' } as any}>
+          <span
+            style={{
+              fontSize: '0.72rem',
+              padding: '0.2rem 0.55rem',
+              borderRadius: '6px',
+              background: 'rgba(34, 197, 94, 0.12)',
+              color: '#4ade80',
+              border: '1px solid rgba(34, 197, 94, 0.25)',
+              fontWeight: 600,
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '4px',
+              whiteSpace: 'nowrap',
+            }}
+            title="Running in Native Desktop Client with silent multi-monitor capture and active app tracking"
+          >
+            <span>💻</span>
+            <span>Native App</span>
+          </span>
           {projects.length > 0 && (
             <PremiumSelect
               theme="obsidian"
@@ -1897,7 +2116,9 @@ export default function DesktopTracker() {
                             {formatTime(displayActive)}
                           </div>
                           <div style={{ color: '#a3a3a3', fontSize: '14px' }}>
-                            {summaryData?.rollingActivityScore ?? activePct}%
+                            {(summaryData?.rollingActivityScore !== undefined && summaryData.rollingActivityScore > 0)
+                              ? summaryData.rollingActivityScore
+                              : activePct}%
                           </div>
                         </div>
                         <div style={{ height: '4px', background: '#333', marginTop: '8px', borderRadius: '2px', display: 'flex', overflow: 'hidden' }}>
@@ -2046,31 +2267,39 @@ export default function DesktopTracker() {
 
                 <div>
                   <div style={{ color: '#a3a3a3', fontSize: '13px', marginBottom: '8px' }}>Top active apps</div>
-                  <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
-                    {displayTopApps.map((app: any, i: number) => (
-                      <div key={i} style={{ textAlign: 'center', position: 'relative' }}
-                        onMouseEnter={(e) => {
-                          const tip = e.currentTarget.querySelector('.app-tooltip') as HTMLElement;
-                          if (tip) tip.style.display = 'block';
-                        }}
-                        onMouseLeave={(e) => {
-                          const tip = e.currentTarget.querySelector('.app-tooltip') as HTMLElement;
-                          if (tip) tip.style.display = 'none';
-                        }}
-                      >
-                        <div style={{ width: '36px', height: '36px', background: app.color, borderRadius: '8px', marginBottom: '4px', display: 'flex', alignItems: 'center', justifyContent: 'center', color: app.textColor, fontWeight: 'bold', fontSize: '11px', cursor: 'default' }}>{app.name}</div>
-                        <div style={{ color: '#a3a3a3', fontSize: '10px' }}>{app.percent}%</div>
-                        <div className="app-tooltip" style={{
-                          display: 'none', position: 'absolute', bottom: '110%', left: '50%', transform: 'translateX(-50%)',
-                          backgroundColor: '#1e1e1e', border: '1px solid #444', borderRadius: '6px',
-                          padding: '4px 8px', fontSize: '11px', color: '#fff', whiteSpace: 'nowrap',
-                          zIndex: 99999, boxShadow: '0 4px 12px rgba(0,0,0,0.6)', pointerEvents: 'none'
-                        }}>
-                          {app.fullName || app.name}
+                  {displayTopApps.length > 0 ? (
+                    <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
+                      {displayTopApps.map((app: any, i: number) => (
+                        <div key={i} style={{ textAlign: 'center', position: 'relative' }}
+                          onMouseEnter={(e) => {
+                            const tip = e.currentTarget.querySelector('.app-tooltip') as HTMLElement;
+                            if (tip) tip.style.display = 'block';
+                          }}
+                          onMouseLeave={(e) => {
+                            const tip = e.currentTarget.querySelector('.app-tooltip') as HTMLElement;
+                            if (tip) tip.style.display = 'none';
+                          }}
+                        >
+                          <div style={{ width: '36px', height: '36px', background: app.color, borderRadius: '8px', marginBottom: '4px', display: 'flex', alignItems: 'center', justifyContent: 'center', color: app.textColor, fontWeight: 'bold', fontSize: '11px', cursor: 'default' }}>{app.name}</div>
+                          <div style={{ color: '#a3a3a3', fontSize: '10px' }}>{app.percent}%</div>
+                          <div className="app-tooltip" style={{
+                            display: 'none', position: 'absolute', bottom: '110%', left: '50%', transform: 'translateX(-50%)',
+                            backgroundColor: '#1e1e1e', border: '1px solid #444', borderRadius: '6px',
+                            padding: '4px 8px', fontSize: '11px', color: '#fff', whiteSpace: 'nowrap',
+                            zIndex: 99999, boxShadow: '0 4px 12px rgba(0,0,0,0.6)', pointerEvents: 'none'
+                          }}>
+                            {app.fullName || app.name}
+                          </div>
                         </div>
-                      </div>
-                    ))}
-                  </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <div style={{ fontSize: '11px', color: '#737373', fontStyle: 'italic', padding: '6px 0', lineHeight: 1.5 }}>
+                      {isNativeApp
+                        ? 'Monitoring foreground windows. Active apps will appear here shortly.'
+                        : 'Web Tracker Mode: Active in browser tab. In Desktop App, system windows (VS Code, Excel, Chrome) are tracked automatically.'}
+                    </div>
+                  )}
                 </div>
               </div>
 
@@ -2110,11 +2339,27 @@ export default function DesktopTracker() {
                         </div>
                         <div style={{ display: 'flex', alignItems: 'flex-end', height: '55px', gap: '4px', borderBottom: '1px solid #333', position: 'relative' }}>
                           {displayHours.map((h, idx) => {
-                            const timePercent = localTimeLogged?.[h] || 0;
+                            const isLiveHour = isTodaySelected && trackingState === 'TRACKING' && h === new Date().getHours();
+                            const rawSecs = localHourlyDetails?.[h]?.loggedSeconds || 0;
+                            const currentHourLiveSecs = isLiveHour ? Math.max(rawSecs, displayTotalSeconds) : rawSecs;
+                            const timePercent = isLiveHour && (localTimeLogged?.[h] || 0) === 0
+                              ? Math.min(100, Math.floor((currentHourLiveSecs / 3600) * 100))
+                              : (localTimeLogged?.[h] || 0);
                             return (
                               <div 
                                 key={idx} 
-                                style={{ flex: 1, background: hoveredHour === h && hoveredChart === 'logged' ? '#3b82f6' : '#525252', height: `${timePercent}%`, transition: 'background-color 0.15s, height 0.2s', cursor: 'pointer', borderRadius: '2px 2px 0 0' }}
+                                style={{
+                                  flex: 1,
+                                  background: hoveredHour === h && hoveredChart === 'logged'
+                                    ? '#3b82f6'
+                                    : isLiveHour
+                                    ? '#3b82f6'
+                                    : '#525252',
+                                  height: `${Math.max(timePercent, isLiveHour && currentHourLiveSecs > 0 ? 8 : 0)}%`,
+                                  transition: 'background-color 0.15s, height 0.2s',
+                                  cursor: 'pointer',
+                                  borderRadius: '2px 2px 0 0',
+                                }}
                                 onMouseEnter={() => { setHoveredHour(h); setHoveredChart('logged'); }}
                                 onMouseLeave={() => { setHoveredHour(null); setHoveredChart(null); }}
                               ></div>
@@ -2251,23 +2496,29 @@ export default function DesktopTracker() {
                             </div>
                           ))}
                         </div>
-                        <div style={{ display: 'flex', alignItems: 'flex-end', height: '55px', gap: '4px', borderBottom: '1px solid #333', position: 'relative' }}>
-                          {displayHours.map((h, idx) => {
-                            const apps = localHourlyApps?.[h] || [];
-                            return (
-                              <div 
-                                key={idx} 
-                                style={{ flex: 1, height: '100%', display: 'flex', flexDirection: 'column-reverse', justifyContent: 'flex-start', cursor: 'pointer', opacity: hoveredHour === h && hoveredChart === 'apps' ? 0.85 : 1 }}
-                                onMouseEnter={() => { setHoveredHour(h); setHoveredChart('apps'); }}
-                                onMouseLeave={() => { setHoveredHour(null); setHoveredChart(null); }}
-                              >
-                                {apps.map((app: any, j: number) => (
-                                   <div key={j} style={{ background: app.color, height: `${app.p}%`, width: '100%' }}></div>
-                                ))}
-                              </div>
-                            );
-                          })}
-                        </div>
+                        {displayHours.some((h) => (localHourlyApps?.[h] || []).length > 0) ? (
+                          <div style={{ display: 'flex', alignItems: 'flex-end', height: '55px', gap: '4px', borderBottom: '1px solid #333', position: 'relative' }}>
+                            {displayHours.map((h, idx) => {
+                              const apps = localHourlyApps?.[h] || [];
+                              return (
+                                <div 
+                                  key={idx} 
+                                  style={{ flex: 1, height: '100%', display: 'flex', flexDirection: 'column-reverse', justifyContent: 'flex-start', cursor: 'pointer', opacity: hoveredHour === h && hoveredChart === 'apps' ? 0.85 : 1 }}
+                                  onMouseEnter={() => { setHoveredHour(h); setHoveredChart('apps'); }}
+                                  onMouseLeave={() => { setHoveredHour(null); setHoveredChart(null); }}
+                                >
+                                  {apps.map((app: any, j: number) => (
+                                     <div key={j} style={{ background: app.color, height: `${app.p}%`, width: '100%' }}></div>
+                                  ))}
+                                </div>
+                              );
+                            })}
+                          </div>
+                        ) : (
+                          <div style={{ height: '55px', display: 'flex', alignItems: 'center', justifyContent: 'center', borderBottom: '1px solid #333', color: '#525252', fontSize: '11px', fontStyle: 'italic' }}>
+                            {isNativeApp ? 'No foreground app activity logged yet today' : 'Desktop app automatically categorizes apps (Chrome, VS Code, Excel, etc.)'}
+                          </div>
+                        )}
 
                         {/* TOOLTIP POPUP FOR ACTIVE APPS */}
                         {hoveredChart === 'apps' && hoveredHour !== null && (
@@ -2497,6 +2748,7 @@ export default function DesktopTracker() {
           />
         </div>
       )}
+
 
       {/* IDLE RETURN MODAL (DISCARD VS KEEP AWAY TIME) */}
       {showIdlePrompt && (

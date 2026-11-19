@@ -380,5 +380,34 @@ export async function POST(req: Request) {
     return NextResponse.json({ received: true });
   }
 
+  // Handle subscription cancellation in Stripe
+  if (event.type === 'customer.subscription.deleted') {
+    const subObj = (event.data?.object || {}) as { id?: string; customer?: string };
+    const stripeSubId = subObj.id;
+    const stripeCustId = subObj.customer;
+    if (stripeSubId || stripeCustId) {
+      try {
+        const sub = await prisma.subscription.findFirst({
+          where: stripeSubId ? { stripeSubscriptionId: stripeSubId } : { stripeCustomerId: stripeCustId },
+        });
+        if (sub) {
+          await prisma.$transaction([
+            prisma.subscription.update({
+              where: { id: sub.id },
+              data: { status: 'Cancelled' },
+            }),
+            prisma.company.update({
+              where: { id: sub.companyId },
+              data: { subscriptionStatus: 'Frozen' },
+            }),
+          ]);
+        }
+      } catch (err) {
+        console.error('Error handling customer.subscription.deleted:', err);
+      }
+    }
+    return NextResponse.json({ received: true });
+  }
+
   return NextResponse.json({ received: true });
 }

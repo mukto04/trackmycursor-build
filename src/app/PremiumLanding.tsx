@@ -3,12 +3,15 @@
 import React, { useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
+import { MultiPlatformDownload } from '@/components/MultiPlatformDownloadModal';
 import { PricingForm } from './PricingForm';
 import { CompanyDashboardHero } from './CompanyDashboardHero';
 import styles from './premium-landing.module.css';
 
 export default function PremiumLanding({ seatPrice = 1 }: { seatPrice?: number }) {
   const [openFaq, setOpenFaq] = useState<number | null>(0);
+  const [selectedCategory, setSelectedCategory] = useState<string>('all');
+  const [isPrivacyBlurred, setIsPrivacyBlurred] = useState(false);
 
   const toggleFaq = (index: number) => {
     setOpenFaq(openFaq === index ? null : index);
@@ -16,26 +19,60 @@ export default function PremiumLanding({ seatPrice = 1 }: { seatPrice?: number }
 
   const faqs = [
     {
-      q: 'Does SigmaTracker record sensitive keystrokes or passwords?',
-      a: 'No, absolutely not. SigmaTracker strictly measures the frequency and rhythm of activity (number of mouse clicks and key events per minute) to compute a focus score. It never logs actual keystrokes, clipboard text, or passwords.'
+      q: 'Does SigmaTracker record sensitive passwords or keystrokes?',
+      a: 'No, absolutely not. SigmaTracker strictly measures the frequency and rhythm of activity (number of mouse clicks and key events per minute) to compute a focus score. It never logs actual keystrokes, clipboard text, or passwords.',
+      category: 'PRIVACY & SECURITY',
+      icon: '🔒',
+      filter: 'privacy'
+    },
+    {
+      q: 'Does the desktop app capture multiple monitors (dual screens)?',
+      a: 'Yes, 100%! The native desktop client automatically detects all connected monitors (Screen 1, Screen 2, etc.) and stitches them into a high-res panoramic capture without any awkward screen-share prompts.',
+      category: 'SCREEN CAPTURE',
+      icon: '📸',
+      filter: 'screen'
     },
     {
       q: 'Can employees see their own tracked hours and screenshots?',
-      a: 'Yes! We believe in transparent, trust-first monitoring. Every employee has their own dedicated dashboard where they can see their logged hours, timesheets, and captured screenshots.'
+      a: 'Yes! We believe in transparent, trust-first monitoring. Every employee has their own dedicated dashboard where they can see their logged hours, timesheets, and captured screenshots.',
+      category: 'TRANSPARENCY',
+      icon: '👥',
+      filter: 'privacy'
     },
     {
       q: `How does the $${seatPrice} per seat monthly pricing work?`,
-      a: `It is simple and completely transparent. You only pay $${seatPrice} per team member each month. There are no setup fees, no tiers, and no annual contracts. You can add or remove seats at any time.`
+      a: `It is simple and completely transparent. You only pay $${seatPrice} per team member each month. There are no setup fees, no tiers, and no annual contracts. You can add or remove seats at any time.`,
+      category: 'PRICING & SEATS',
+      icon: '💎',
+      filter: 'pricing'
+    },
+    {
+      q: 'Will the desktop app auto-update when new features arrive?',
+      a: 'Yes! Running desktop apps receive seamless in-app update notifications with 1-click upgrade. Your login sessions, tracked history, and settings are 100% preserved.',
+      category: 'DESKTOP APP',
+      icon: '⚡',
+      filter: 'app'
     },
     {
       q: 'Does the desktop app track offline when internet drops?',
-      a: 'Yes. If a team member temporarily loses internet connection, the native desktop client securely buffers their time and activity locally and automatically synchronizes when connection is restored.'
-    },
-    {
-      q: 'How long does it take to onboard our team?',
-      a: 'Less than 3 minutes. Once you subscribe, you can invite your team members by email from your admin console. They download the small Windows app (under 25MB), sign in, and click Start.'
+      a: 'Yes. If a team member temporarily loses internet connection, the native desktop client securely buffers their time and activity locally and automatically synchronizes when connection is restored.',
+      category: 'OFFLINE SYNC',
+      icon: '📶',
+      filter: 'app'
     }
   ];
+
+  const categories = [
+    { id: 'all', label: 'All Questions' },
+    { id: 'privacy', label: '🔒 Privacy & Security' },
+    { id: 'screen', label: '📸 Multi-Screen' },
+    { id: 'pricing', label: '💎 Pricing & Seats' },
+    { id: 'app', label: '⚡ Desktop App' },
+  ];
+
+  const filteredFaqs = selectedCategory === 'all'
+    ? faqs
+    : faqs.filter(f => f.filter === selectedCategory);
 
   return (
     <main className={styles.page}>
@@ -46,8 +83,9 @@ export default function PremiumLanding({ seatPrice = 1 }: { seatPrice?: number }
         </Link>
         <nav className={styles.nav}>
           <a href="#features">Features</a>
-          <a href="#how-it-works">How It Works</a>
           <a href="#comparison">Why Us</a>
+          <a href="#how-it-works">How It Works</a>
+          <a href="#desktop-app">Desktop App</a>
           <a href="#pricing">Pricing</a>
           <a href="#faq">FAQ</a>
         </nav>
@@ -62,25 +100,26 @@ export default function PremiumLanding({ seatPrice = 1 }: { seatPrice?: number }
       {/* ---------------- HERO SECTION ---------------- */}
       <div className={styles.heroWrapper}>
         <div className={styles.heroBackgroundGlow} />
+        <div className={styles.heroGridPattern} />
+        
         <section className={styles.hero}>
           <div className={styles.heroCopy}>
             <div className={styles.kickerPill}>
-              ✨ Next-Gen Workforce Intelligence • v2.0
+              <span className={styles.pulseDot} />
+              <span>Next-Gen Workforce Operating System • v2.0</span>
             </div>
             <h1>
               Make every working hour{' '}
-              <span className={styles.gradientText}>visible, honest & productive.</span>
+              <span className={styles.gradientText}>visible, honest &amp; productive.</span>
             </h1>
             <p className={styles.heroSubtitle}>
-              The modern productivity operating system for remote & hybrid teams. Automated smart screenshots, native activity intelligence, and 1-click timesheet reports — at just ${seatPrice}/seat/month.
+              The modern productivity operating system for remote &amp; hybrid teams. Automated dual-screen captures, native activity intelligence, and 1-click timesheet reports — at just ${seatPrice}/seat/month.
             </p>
             <div className={styles.heroActions}>
               <a className={styles.button} href="#pricing">
                 Start 14-Day Free Trial →
               </a>
-              <a className={styles.buttonSecondary} href="/SigmaTracker-setup.exe" download="SigmaTracker.exe">
-                Download Windows App 💻
-              </a>
+              <MultiPlatformDownload buttonClassName={styles.buttonSecondary} showAllPlatformsLink={false} />
             </div>
 
             <div className={styles.socialProof}>
@@ -92,238 +131,701 @@ export default function PremiumLanding({ seatPrice = 1 }: { seatPrice?: number }
               </div>
               <div className={styles.proofText}>
                 <div className={styles.stars}>★★★★★</div>
-                Trusted by 150+ teams across 20+ countries
+                Trusted by 150+ teams across 20+ countries • 99.8% Reliability
               </div>
             </div>
           </div>
 
-          <CompanyDashboardHero />
+          <div className={styles.heroConsoleContainer}>
+            {/* Floating Telemetry Badges */}
+            <div className={styles.floatingTelemetryBadge1}>
+              <span className={styles.pulseDot} />
+              <span>📸 Dual-Screen Capture • 2 Displays Live</span>
+            </div>
+            <div className={styles.floatingTelemetryBadge2}>
+              <span style={{ color: '#2563eb', fontSize: '1.1rem' }}>⚡</span>
+              <div>
+                <div style={{ color: '#0f172a', fontWeight: 800 }}>Rust Native Engine</div>
+                <div style={{ fontSize: '0.7rem', color: '#64748b', fontWeight: 500 }}>&lt; 15MB RAM • 0% CPU Overhead</div>
+              </div>
+            </div>
+
+            <CompanyDashboardHero />
+          </div>
         </section>
       </div>
 
-      {/* ---------------- CAPABILITIES TICKER BAND ---------------- */}
-      <section className={styles.tickerBand}>
-        <div className={styles.tickerItem}>⚡ LIGHTWEIGHT C++ DESKTOP ENGINE</div>
-        <div className={styles.tickerItem}>🔒 PRIVACY-FIRST ARCHITECTURE</div>
-        <div className={styles.tickerItem}>📸 RANDOMIZED SMART SCREENSHOTS</div>
-        <div className={styles.tickerItem}>⌨️ MOUSE & KEYSTROKE ACTIVITY</div>
-        <div className={styles.tickerItem}>📊 1-CLICK TIMESHEET EXPORTS</div>
-        <div className={styles.tickerItem}>🕒 SMART AUTO-IDLE DETECTION</div>
+      {/* ---------------- CONTINUOUS MARQUEE BAND ---------------- */}
+      <section className={styles.marqueeContainer}>
+        <div className={styles.marqueeTrack}>
+          <div className={styles.marqueeItem}>
+            <span>⚡</span> <strong>100% Rust &amp; Tauri Native Engine</strong>
+          </div>
+          <div className={styles.marqueeItem}>
+            <span>📸</span> <strong>Dual &amp; Multi-Screen Auto-Stitch</strong>
+          </div>
+          <div className={styles.marqueeItem}>
+            <span>🔒</span> <strong>Zero-Keylogging Privacy Shield</strong>
+          </div>
+          <div className={styles.marqueeItem}>
+            <span>📊</span> <strong>1-Click Verified CSV Payroll</strong>
+          </div>
+          <div className={styles.marqueeItem}>
+            <span>📶</span> <strong>Offline Workspace Buffering</strong>
+          </div>
+          <div className={styles.marqueeItem}>
+            <span>💻</span> <strong>Cross-Platform: Windows, macOS &amp; Linux</strong>
+          </div>
+          <div className={styles.marqueeItem}>
+            <span>⏱️</span> <strong>Smart Auto-Idle Detection</strong>
+          </div>
+
+          {/* Repeat for seamless infinite loop */}
+          <div className={styles.marqueeItem}>
+            <span>⚡</span> <strong>100% Rust &amp; Tauri Native Engine</strong>
+          </div>
+          <div className={styles.marqueeItem}>
+            <span>📸</span> <strong>Dual &amp; Multi-Screen Auto-Stitch</strong>
+          </div>
+          <div className={styles.marqueeItem}>
+            <span>🔒</span> <strong>Zero-Keylogging Privacy Shield</strong>
+          </div>
+          <div className={styles.marqueeItem}>
+            <span>📊</span> <strong>1-Click Verified CSV Payroll</strong>
+          </div>
+          <div className={styles.marqueeItem}>
+            <span>📶</span> <strong>Offline Workspace Buffering</strong>
+          </div>
+          <div className={styles.marqueeItem}>
+            <span>💻</span> <strong>Cross-Platform: Windows, macOS &amp; Linux</strong>
+          </div>
+          <div className={styles.marqueeItem}>
+            <span>⏱️</span> <strong>Smart Auto-Idle Detection</strong>
+          </div>
+        </div>
       </section>
 
-      {/* ---------------- PLATFORM FEATURES SECTION ---------------- */}
+      {/* ---------------- BENTO GRID PLATFORM FEATURES ---------------- */}
       <section id="features" className={styles.sectionContainer}>
         <div className={styles.sectionHeader}>
-          <span className={styles.kicker}>ONE COMPLETE OPERATING SYSTEM</span>
+          <span className={styles.kicker}>FLAGSHIP CAPABILITIES</span>
           <h2>Stop guessing how work moves forward.</h2>
           <p>
-            SigmaTracker delivers actionable clarity for founders, project managers, and remote workers without invasive micromanagement.
+            SigmaTracker delivers actionable clarity for founders, project managers, and remote teams without invasive micromanagement.
           </p>
         </div>
 
-        <div className={styles.featuresGrid}>
-          {/* Feature 1 */}
-          <article className={styles.featureCard}>
-            <div className={styles.cardIcon}>📸</div>
-            <h3>Smart Randomized Screenshots</h3>
-            <p>
-              Capture authentic proof of work at configurable intervals. Optional privacy blur keeps confidential customer data and passwords safe while proving progress.
-            </p>
-            <div className={styles.cardPreviewBox}>
-              <div className={styles.screenshotMock}>
-                <div className={styles.screenshotBar}>
-                  <span>Captured 10:42 AM</span>
-                  <span style={{ color: '#10b981' }}>● Status: In Focus</span>
-                </div>
-                <div className={styles.screenshotImage}>
-                  <span>[ Active Workspace: VS Code ]</span>
-                  <div className={styles.privacyBadge}>🔒 Privacy Shield Active</div>
-                </div>
+        <div className={styles.bentoGrid}>
+          {/* Bento Card 1: Dual-Screen Smart Capture (Span 7) */}
+          <article className={`${styles.bentoCard} ${styles.bentoCardCol7}`}>
+            <div className={styles.bentoHeader}>
+              <div className={styles.bentoIcon}>📸</div>
+              <div className={styles.bentoTitle}>
+                <h3>Dual &amp; Multi-Monitor Smart Capture</h3>
+                <p>
+                  Silently records high-res proof of work across all connected displays simultaneously. Automatically stitches multiple monitors into one panoramic preview with optional privacy blur.
+                </p>
               </div>
             </div>
-          </article>
 
-          {/* Feature 2 */}
-          <article className={styles.featureCard}>
-            <div className={styles.cardIcon}>⌨️</div>
-            <h3>Native Focus & Activity Metrics</h3>
-            <p>
-              A lightweight C++ background worker measures real-time mouse movement and keyboard interaction to detect focused work vs idle browsing with zero battery drain.
-            </p>
-            <div className={styles.cardPreviewBox}>
-              <div className={styles.activityMeterMock}>
-                <div className={styles.meterRow}>
-                  <span>Overall Team Focus Today</span>
-                  <span style={{ color: '#10b981' }}>94% Active</span>
+            <div className={styles.dualMonitorMock}>
+              <div className={styles.dualTopBar}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                  <span className={styles.pulseDot} />
+                  <span>2 Active Displays (3840 × 1080)</span>
                 </div>
-                <div className={styles.meterBarBg}>
-                  <div className={styles.meterBarFill} style={{ width: '94%' }} />
+                <span>Captured: Today, 2:32 PM</span>
+              </div>
+
+              <div className={styles.dualScreenWrapper}>
+                {/* Screen 1 */}
+                <div className={`${styles.screenMock} ${isPrivacyBlurred ? styles.blurredContent : ''}`}>
+                  <div className={styles.screenMockHeader}>
+                    <span>Display 1 • VS Code</span>
+                    <span style={{ color: '#10b981' }}>● In Focus</span>
+                  </div>
+                  <div className={styles.screenContentSim}>
+                    <div className={styles.codeLine} style={{ width: '85%' }} />
+                    <div className={styles.codeLine} style={{ width: '60%' }} />
+                    <div className={styles.codeLine} style={{ width: '75%', background: '#3b82f6' }} />
+                    <div className={styles.codeLine} style={{ width: '45%' }} />
+                  </div>
                 </div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.7rem', color: '#64748b' }}>
-                  <span>0% (Idle)</span>
-                  <span>50% (Normal)</span>
-                  <span>100% (High Focus)</span>
+
+                {/* Screen 2 */}
+                <div className={`${styles.screenMock} ${isPrivacyBlurred ? styles.blurredContent : ''}`}>
+                  <div className={styles.screenMockHeader}>
+                    <span>Display 2 • Team Dashboard</span>
+                    <span style={{ color: '#60a5fa' }}>● Chrome</span>
+                  </div>
+                  <div className={styles.screenContentSim}>
+                    <div className={styles.codeLine} style={{ width: '90%' }} />
+                    <div className={styles.codeLine} style={{ width: '40%', background: '#10b981' }} />
+                    <div className={styles.codeLine} style={{ width: '70%' }} />
+                  </div>
+                  {isPrivacyBlurred && <span className={styles.privacyBlurTag}>🔒 Privacy Shield Active</span>}
                 </div>
               </div>
-            </div>
-          </article>
 
-          {/* Feature 3 */}
-          <article className={styles.featureCard}>
-            <div className={styles.cardIcon}>💻</div>
-            <h3>Application & URL Intelligence</h3>
-            <p>
-              Understand exactly how your team spends their working hours across coding editors, design software, communication tools, and web browsers.
-            </p>
-            <div className={styles.cardPreviewBox}>
-              <div className={styles.appUsageMock}>
-                <div className={styles.appRow}>
-                  <span className={styles.appName}>VS Code</span>
-                  <div className={styles.appBar}><div className={styles.appBarFill} style={{ width: '85%' }} /></div>
-                  <span className={styles.appTime}>4h 12m</span>
-                </div>
-                <div className={styles.appRow}>
-                  <span className={styles.appName}>Figma</span>
-                  <div className={styles.appBar}><div className={styles.appBarFill} style={{ width: '60%', background: '#8b5cf6' }} /></div>
-                  <span className={styles.appTime}>2h 45m</span>
-                </div>
-                <div className={styles.appRow}>
-                  <span className={styles.appName}>Chrome</span>
-                  <div className={styles.appBar}><div className={styles.appBarFill} style={{ width: '35%', background: '#10b981' }} /></div>
-                  <span className={styles.appTime}>1h 15m</span>
-                </div>
-              </div>
-            </div>
-          </article>
-
-          {/* Feature 4 */}
-          <article className={styles.featureCard}>
-            <div className={styles.cardIcon}>📊</div>
-            <h3>1-Click Verified Timesheet Reports</h3>
-            <p>
-              Track exact start times, end times, and total active duration for every employee. Export verified weekly timesheets to CSV in one click to monitor team attendance and real work hours.
-            </p>
-            <div className={styles.cardPreviewBox}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: '#ffffff', padding: '0.75rem 1rem', borderRadius: '8px', border: '1px solid #e2e8f0' }}>
-                <div>
-                  <b style={{ display: 'block', fontSize: '0.8rem', color: '#0f172a' }}>Timesheet_Report_Week1.csv</b>
-                  <small style={{ color: '#64748b', fontSize: '0.7rem' }}>22 Employees • 100% Verified Work Hours</small>
-                </div>
-                <span style={{ padding: '0.3rem 0.65rem', borderRadius: '4px', background: '#eff6ff', color: '#2563eb', fontSize: '0.75rem', fontWeight: 700 }}>
-                  ✓ Download Ready
+              <div className={styles.dualControlRow}>
+                <span style={{ color: '#94a3b8' }}>
+                  Status: {isPrivacyBlurred ? 'Confidential client data blurred' : 'Crisp high-resolution capture'}
                 </span>
+                <button
+                  type="button"
+                  className={styles.privacyToggleBtn}
+                  onClick={() => setIsPrivacyBlurred(!isPrivacyBlurred)}
+                >
+                  {isPrivacyBlurred ? '👁️ Disable Blur' : '🔒 Preview Privacy Blur'}
+                </button>
+              </div>
+            </div>
+          </article>
+
+          {/* Bento Card 2: Activity Rhythm Wave (Span 5) */}
+          <article className={`${styles.bentoCard} ${styles.bentoCardCol5}`}>
+            <div className={styles.bentoHeader}>
+              <div className={styles.bentoIcon}>⚡</div>
+              <div className={styles.bentoTitle}>
+                <h3>Focus Velocity &amp; Rhythm</h3>
+                <p>
+                  Zero keylogging. Analyzes input momentum to detect authentic productive flow vs idle time with 0% CPU impact.
+                </p>
+              </div>
+            </div>
+
+            <div className={styles.activityWaveMock}>
+              <div className={styles.waveScoreHeader}>
+                <div>
+                  <small style={{ fontSize: '0.72rem', color: '#64748b', fontWeight: 700, textTransform: 'uppercase' }}>Focus Score</small>
+                  <strong>94% Velocity</strong>
+                </div>
+                <span>● Productive Zone</span>
+              </div>
+
+              <div className={styles.waveBarsContainer}>
+                {[35, 55, 75, 90, 85, 94, 78, 88, 92, 80, 85, 95].map((val, i) => (
+                  <div key={i} className={styles.waveBar} style={{ height: `${val}%`, animationDelay: `${i * 0.15}s` }} />
+                ))}
+              </div>
+
+              <div className={styles.waveStatsRow}>
+                <div>
+                  <b>84 keys/min</b>
+                  <span>Typing Rhythm</span>
+                </div>
+                <div>
+                  <b>36 clicks/min</b>
+                  <span>Mouse Precision</span>
+                </div>
+              </div>
+            </div>
+          </article>
+
+          {/* Bento Card 3: App & URL Intelligence (Span 5) */}
+          <article className={`${styles.bentoCard} ${styles.bentoCardCol5}`}>
+            <div className={styles.bentoHeader}>
+              <div className={styles.bentoIcon}>💻</div>
+              <div className={styles.bentoTitle}>
+                <h3>Workspace App Intelligence</h3>
+                <p>
+                  Automatically classifies time spent across code editors, design tools, communications, and research.
+                </p>
+              </div>
+            </div>
+
+            <div className={styles.appBreakdownMock}>
+              <div className={styles.appItemCard}>
+                <div className={styles.appItemIcon} style={{ background: '#eff6ff', color: '#2563eb' }}>💻</div>
+                <div className={styles.appItemDetails}>
+                  <div className={styles.appItemHeader}>
+                    <span>VS Code</span>
+                    <span style={{ color: '#2563eb' }}>4h 18m (82%)</span>
+                  </div>
+                  <div className={styles.appMeterBg}>
+                    <div className={styles.appMeterFill} style={{ width: '82%', background: '#2563eb' }} />
+                  </div>
+                </div>
+              </div>
+
+              <div className={styles.appItemCard}>
+                <div className={styles.appItemIcon} style={{ background: '#f5f3ff', color: '#7c3aed' }}>🎨</div>
+                <div className={styles.appItemDetails}>
+                  <div className={styles.appItemHeader}>
+                    <span>Figma UI</span>
+                    <span style={{ color: '#7c3aed' }}>2h 30m (58%)</span>
+                  </div>
+                  <div className={styles.appMeterBg}>
+                    <div className={styles.appMeterFill} style={{ width: '58%', background: '#7c3aed' }} />
+                  </div>
+                </div>
+              </div>
+
+              <div className={styles.appItemCard}>
+                <div className={styles.appItemIcon} style={{ background: '#ecfdf5', color: '#059669' }}>🌐</div>
+                <div className={styles.appItemDetails}>
+                  <div className={styles.appItemHeader}>
+                    <span>Chrome Browser</span>
+                    <span style={{ color: '#059669' }}>1h 12m (28%)</span>
+                  </div>
+                  <div className={styles.appMeterBg}>
+                    <div className={styles.appMeterFill} style={{ width: '28%', background: '#10b981' }} />
+                  </div>
+                </div>
+              </div>
+            </div>
+          </article>
+
+          {/* Bento Card 4: Verified Timesheets Table (Span 7) */}
+          <article className={`${styles.bentoCard} ${styles.bentoCardCol7}`}>
+            <div className={styles.bentoHeader}>
+              <div className={styles.bentoIcon}>📊</div>
+              <div className={styles.bentoTitle}>
+                <h3>1-Click Verified Timesheet &amp; Payroll</h3>
+                <p>
+                  Zero manual logs. Computes exact start, end, active duration, and attendance accuracy for every employee ready for 1-click CSV export.
+                </p>
+              </div>
+            </div>
+
+            <div className={styles.timesheetTableMock}>
+              <div className={styles.timesheetRow} style={{ background: '#f8fafc', fontWeight: 800, color: '#475569', fontSize: '0.74rem' }}>
+                <span>EMPLOYEE</span>
+                <span>LOGGED</span>
+                <span>FOCUS</span>
+                <span>STATUS</span>
+              </div>
+
+              <div className={styles.timesheetRow}>
+                <div className={styles.timesheetUser}>
+                  <div className={styles.timesheetAvatar}>AM</div>
+                  <span>Alex Morgan</span>
+                </div>
+                <span style={{ fontWeight: 700 }}>8h 15m</span>
+                <span style={{ color: '#10b981', fontWeight: 700 }}>96%</span>
+                <span className={styles.verifiedChip}>✓ Verified</span>
+              </div>
+
+              <div className={styles.timesheetRow}>
+                <div className={styles.timesheetUser}>
+                  <div className={styles.timesheetAvatar} style={{ background: '#fdf2f8', color: '#db2777' }}>RW</div>
+                  <span>Riley Wong</span>
+                </div>
+                <span style={{ fontWeight: 700 }}>7h 45m</span>
+                <span style={{ color: '#10b981', fontWeight: 700 }}>92%</span>
+                <span className={styles.verifiedChip}>✓ Verified</span>
+              </div>
+
+              <div className={styles.timesheetRow}>
+                <div className={styles.timesheetUser}>
+                  <div className={styles.timesheetAvatar} style={{ background: '#f0fdf4', color: '#16a34a' }}>JS</div>
+                  <span>Jordan Smith</span>
+                </div>
+                <span style={{ fontWeight: 700 }}>6h 50m</span>
+                <span style={{ color: '#10b981', fontWeight: 700 }}>94%</span>
+                <span className={styles.verifiedChip}>✓ Verified</span>
               </div>
             </div>
           </article>
         </div>
       </section>
 
-      {/* ---------------- COMPARISON SECTION ---------------- */}
+      {/* ---------------- HIGH-CONTRAST COMPARISON MATRIX ---------------- */}
       <section id="comparison" className={styles.comparisonSection}>
+        <div className={styles.comparisonGlow} />
         <div className={styles.comparisonWrapper}>
           <div className={styles.sectionHeader}>
-            <span className={styles.kicker}>THE FAIR ALTERNATIVE</span>
-            <h2>Why modern teams switch to SigmaTracker.</h2>
-            <p>
-              Old-school trackers feel like invasive surveillance that ruins team trust. SigmaTracker is built for transparency, privacy, and high performance.
+            <span className={styles.kicker} style={{ color: '#60a5fa' }}>THE FAIR ALTERNATIVE</span>
+            <h2 style={{ color: '#ffffff' }}>Why modern teams switch to SigmaTracker.</h2>
+            <p style={{ color: '#94a3b8' }}>
+              Old-school trackers feel like invasive surveillance that ruins team trust. SigmaTracker replaces bloated spyware with lightweight intelligence and team transparency.
             </p>
           </div>
 
           <div className={styles.comparisonGrid}>
+            {/* Legacy Trackers */}
             <div className={styles.comparisonBad}>
-              <h3>❌ Legacy Spyware Trackers</h3>
-              <ul className={styles.comparisonList}>
-                <li>✖ Expensive: $7 to $15 per user every month</li>
-                <li>✖ Invasive keylogging that captures passwords & private chats</li>
-                <li>✖ Clunky, heavy Electron apps that slow down computers</li>
-                <li>✖ Secret tracking that damages employee morale & trust</li>
-                <li>✖ Complicated enterprise tiers and hidden renewal contracts</li>
-              </ul>
+              <div className={styles.comparisonBadHeader}>
+                <div className={styles.compareIconBad}>✕</div>
+                <div>
+                  <h3>Legacy Spyware Trackers</h3>
+                  <p>Hubstaff, Time Doctor, Teramind, etc.</p>
+                </div>
+              </div>
+
+              <div className={styles.comparisonRowsList}>
+                <div className={styles.comparisonRowItem}>
+                  <div className={styles.rowIconBad}>✕</div>
+                  <div className={`${styles.rowText} ${styles.rowTextBad}`}>
+                    <span className={styles.rowCategory}>PRICING &amp; MARKUP</span>
+                    <div className={styles.rowTitle}>$7 to $15 per user / month</div>
+                    <span className={styles.rowDesc}>High seat markups, hidden addon tiers, and steep price hikes.</span>
+                  </div>
+                </div>
+
+                <div className={styles.comparisonRowItem}>
+                  <div className={styles.rowIconBad}>✕</div>
+                  <div className={`${styles.rowText} ${styles.rowTextBad}`}>
+                    <span className={styles.rowCategory}>PRIVACY &amp; SECURITY</span>
+                    <div className={styles.rowTitle}>Invasive Keylogging</div>
+                    <span className={styles.rowDesc}>Records sensitive employee passwords, private messages, and clipboard text.</span>
+                  </div>
+                </div>
+
+                <div className={styles.comparisonRowItem}>
+                  <div className={styles.rowIconBad}>✕</div>
+                  <div className={`${styles.rowText} ${styles.rowTextBad}`}>
+                    <span className={styles.rowCategory}>SYSTEM IMPACT</span>
+                    <div className={styles.rowTitle}>500MB+ RAM Consumption</div>
+                    <span className={styles.rowDesc}>Bloated Electron wrapper that overheats laptops and drains battery life.</span>
+                  </div>
+                </div>
+
+                <div className={styles.comparisonRowItem}>
+                  <div className={styles.rowIconBad}>✕</div>
+                  <div className={`${styles.rowText} ${styles.rowTextBad}`}>
+                    <span className={styles.rowCategory}>MULTI-MONITOR SUPPORT</span>
+                    <div className={styles.rowTitle}>Single Screen Only</div>
+                    <span className={styles.rowDesc}>Fails to capture dual monitors or requires awkward browser screen-sharing.</span>
+                  </div>
+                </div>
+
+                <div className={styles.comparisonRowItem}>
+                  <div className={styles.rowIconBad}>✕</div>
+                  <div className={`${styles.rowText} ${styles.rowTextBad}`}>
+                    <span className={styles.rowCategory}>TEAM CULTURE</span>
+                    <div className={styles.rowTitle}>Stealth Surveillance</div>
+                    <span className={styles.rowDesc}>Secret spying breeds deep resentment, micromanagement, and high turnover.</span>
+                  </div>
+                </div>
+
+                <div className={styles.comparisonRowItem}>
+                  <div className={styles.rowIconBad}>✕</div>
+                  <div className={`${styles.rowText} ${styles.rowTextBad}`}>
+                    <span className={styles.rowCategory}>FLEXIBILITY</span>
+                    <div className={styles.rowTitle}>Locked Annual Contracts</div>
+                    <span className={styles.rowDesc}>Complex sales cycles, cancellation penalties, and rigid billing lock-ins.</span>
+                  </div>
+                </div>
+              </div>
             </div>
 
+            {/* SigmaTracker Standard */}
             <div className={styles.comparisonGood}>
-              <h3>✅ SigmaTracker Experience</h3>
-              <ul className={styles.comparisonList}>
-                <li>✔ Just ${seatPrice} per user per month (100% flat and honest)</li>
-                <li>✔ Transparent: Employees see their own logged data and timers</li>
-                <li>✔ Ultra-lightweight native client (&lt; 1% CPU and RAM usage)</li>
-                <li>✔ Configurable privacy blur to protect sensitive client information</li>
-                <li>✔ Zero contracts: Add or remove seats anytime with 1 click</li>
-              </ul>
-            </div>
-          </div>
-        </div>
-      </section>
+              <span className={styles.comparisonGoodBadge}>✨ THE MODERN STANDARD</span>
+              <div className={styles.comparisonGoodHeader}>
+                <div className={styles.compareIconGood}>⚡</div>
+                <div>
+                  <h3>SigmaTracker Experience</h3>
+                  <p>Engineered for high-trust, high-performance teams</p>
+                </div>
+              </div>
 
-      {/* ---------------- HOW IT WORKS SECTION ---------------- */}
-      <section id="how-it-works" className={styles.sectionContainer}>
-        <div className={styles.sectionHeader}>
-          <span className={styles.kicker}>EFFORTLESS SETUP</span>
-          <h2>Live in less than 3 minutes.</h2>
-          <p>Zero complicated onboarding. Here is how simple it is to get your entire remote team tracking.</p>
-        </div>
+              <div className={styles.comparisonRowsList}>
+                <div className={styles.comparisonRowItem}>
+                  <div className={styles.rowIconGood}>✓</div>
+                  <div className={`${styles.rowText} ${styles.rowTextGood}`}>
+                    <span className={styles.rowCategory}>PRICING &amp; VALUE</span>
+                    <div className={styles.rowTitle}>
+                      <span>Just ${seatPrice} / seat / month</span>
+                      <span className={styles.saveBadge}>Save 85%</span>
+                    </div>
+                    <span className={styles.rowDesc}>Flat, honest pricing with zero tiers, zero hidden setup fees, and zero addons.</span>
+                  </div>
+                </div>
 
-        <div className={styles.stepsGrid}>
-          <div className={styles.stepCard}>
-            <div style={{ width: '36px', height: '36px', borderRadius: '8px', background: '#2563eb', color: '#fff', display: 'grid', placeItems: 'center', fontWeight: 800, marginBottom: '1.25rem' }}>
-              1
-            </div>
-            <h3 style={{ fontSize: '1.2rem', fontWeight: 800, color: '#0f172a', margin: '0 0 0.5rem' }}>Provision Workspace</h3>
-            <p style={{ color: '#64748b', fontSize: '0.9rem', lineHeight: 1.6, margin: 0 }}>
-              Pick your team size on the calculator and create your company portal via Stripe in 30 seconds.
-            </p>
-          </div>
+                <div className={styles.comparisonRowItem}>
+                  <div className={styles.rowIconGood}>✓</div>
+                  <div className={`${styles.rowText} ${styles.rowTextGood}`}>
+                    <span className={styles.rowCategory}>PRIVACY &amp; COMPLIANCE</span>
+                    <div className={styles.rowTitle}>
+                      <span>Focus Velocity &amp; Rhythm</span>
+                      <span className={styles.highlightPill}>Zero Keylogging</span>
+                    </div>
+                    <span className={styles.rowDesc}>Measures input rhythm and focus velocity without capturing actual keys or text.</span>
+                  </div>
+                </div>
 
-          <div className={styles.stepCard}>
-            <div style={{ width: '36px', height: '36px', borderRadius: '8px', background: '#2563eb', color: '#fff', display: 'grid', placeItems: 'center', fontWeight: 800, marginBottom: '1.25rem' }}>
-              2
-            </div>
-            <h3 style={{ fontSize: '1.2rem', fontWeight: 800, color: '#0f172a', margin: '0 0 0.5rem' }}>Invite Employees</h3>
-            <p style={{ color: '#64748b', fontSize: '0.9rem', lineHeight: 1.6, margin: 0 }}>
-              Add employee emails from your admin dashboard. They receive instant login credentials and app links.
-            </p>
-          </div>
+                <div className={styles.comparisonRowItem}>
+                  <div className={styles.rowIconGood}>✓</div>
+                  <div className={`${styles.rowText} ${styles.rowTextGood}`}>
+                    <span className={styles.rowCategory}>NATIVE PERFORMANCE</span>
+                    <div className={styles.rowTitle}>
+                      <span>&lt; 15MB RAM • 0% CPU Overhead</span>
+                      <span className={styles.highlightPill}>Rust Native</span>
+                    </div>
+                    <span className={styles.rowDesc}>Built with Rust &amp; Tauri. Runs silent in the background with zero laptop lag.</span>
+                  </div>
+                </div>
 
-          <div className={styles.stepCard}>
-            <div style={{ width: '36px', height: '36px', borderRadius: '8px', background: '#2563eb', color: '#fff', display: 'grid', placeItems: 'center', fontWeight: 800, marginBottom: '1.25rem' }}>
-              3
-            </div>
-            <h3 style={{ fontSize: '1.2rem', fontWeight: 800, color: '#0f172a', margin: '0 0 0.5rem' }}>Track & Export</h3>
-            <p style={{ color: '#64748b', fontSize: '0.9rem', lineHeight: 1.6, margin: 0 }}>
-              Employees click &quot;Start&quot; on the desktop app. Timesheets and focus analytics stream live to your admin dashboard.
-            </p>
-          </div>
-        </div>
-      </section>
+                <div className={styles.comparisonRowItem}>
+                  <div className={styles.rowIconGood}>✓</div>
+                  <div className={`${styles.rowText} ${styles.rowTextGood}`}>
+                    <span className={styles.rowCategory}>DISPLAY INTELLIGENCE</span>
+                    <div className={styles.rowTitle}>
+                      <span>Automatic Dual &amp; Multi-Screen</span>
+                      <span className={styles.highlightPill}>Panoramic</span>
+                    </div>
+                    <span className={styles.rowDesc}>Detects all active monitors and auto-stitches them into high-res captures.</span>
+                  </div>
+                </div>
 
-      {/* ---------------- DESKTOP CLIENT SHOWCASE ---------------- */}
-      <section className={styles.desktopSection}>
-        <div className={styles.desktopWrapper}>
-          <div className={styles.desktopCopy}>
-            <span style={{ color: '#60a5fa', fontSize: '0.75rem', fontWeight: 800, letterSpacing: '0.1em', textTransform: 'uppercase' }}>
-              NATIVE HIGH-PERFORMANCE APP
-            </span>
-            <h2>Designed to stay quiet & reliable.</h2>
-            <p>
-              Unlike bulky web wrappers, the SigmaTracker desktop app is built with native code. It consumes less than 15MB of RAM, supports full offline tracking, and auto-detects idle breaks.
-            </p>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', alignItems: 'flex-start' }}>
-              <a className={styles.button} href="/SigmaTracker-setup.exe" download="SigmaTracker.exe">
-                ⬇ Download Windows Client (.EXE)
-              </a>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', fontSize: '0.8rem', color: '#94a3b8' }}>
-                <span style={{ color: '#10b981', fontWeight: 700 }}>● Auto-Update Enabled</span>
-                <span>• Windows 10 &amp; 11 (64-bit)</span>
+                <div className={styles.comparisonRowItem}>
+                  <div className={styles.rowIconGood}>✓</div>
+                  <div className={`${styles.rowText} ${styles.rowTextGood}`}>
+                    <span className={styles.rowCategory}>TRANSPARENCY &amp; TRUST</span>
+                    <div className={styles.rowTitle}>
+                      <span>Dedicated Employee Portal</span>
+                      <span className={styles.highlightPill}>Trust First</span>
+                    </div>
+                    <span className={styles.rowDesc}>Employees see their own logged hours, activity scores, and screenshot archives.</span>
+                  </div>
+                </div>
+
+                <div className={styles.comparisonRowItem}>
+                  <div className={styles.rowIconGood}>✓</div>
+                  <div className={`${styles.rowText} ${styles.rowTextGood}`}>
+                    <span className={styles.rowCategory}>FLEXIBILITY &amp; GUARANTEE</span>
+                    <div className={styles.rowTitle}>
+                      <span>14-Day Free Trial • Cancel Anytime</span>
+                    </div>
+                    <span className={styles.rowDesc}>Add or remove team members anytime with 1 click. Zero long-term contracts.</span>
+                  </div>
+                </div>
+              </div>
+
+              <div className={styles.compareCtaBox}>
+                <a className={styles.compareCtaBtn} href="#pricing">
+                  Start 14-Day Free Trial →
+                </a>
+                <span className={styles.compareCtaSubtext}>
+                  Instant setup in under 3 minutes • No credit card required upfront
+                </span>
               </div>
             </div>
           </div>
 
-          <div className={styles.desktopCard}>
-            <Image src="/images/app-icon.png" alt="SigmaTracker Icon" width={72} height={72} />
-            <div className={styles.desktopCardInfo}>
-              <b>SigmaTracker Desktop</b>
-              <span>Compatible with Windows 10 & 11 (64-bit)</span>
-              <em>✓ v2.1.0 Verified Release</em>
+          {/* Bottom Telemetry Proof Bar */}
+          <div className={styles.compareTelemetryBar}>
+            <div className={styles.telemetryCard}>
+              <span className={styles.telemetryStat}>85%</span>
+              <span className={styles.telemetryLabel}>Average Cost Reduction</span>
+              <span className={styles.telemetrySub}>Save thousands annually compared to $15/seat legacy tools</span>
+            </div>
+            <div className={styles.telemetryCard}>
+              <span className={styles.telemetryStat}>&lt; 15MB</span>
+              <span className={styles.telemetryLabel}>Lightweight Native Memory</span>
+              <span className={styles.telemetrySub}>97% less RAM usage than heavy Electron competitors</span>
+            </div>
+            <div className={styles.telemetryCard}>
+              <span className={styles.telemetryStat}>100%</span>
+              <span className={styles.telemetryLabel}>Privacy-Shield Compliant</span>
+              <span className={styles.telemetrySub}>Zero keystroke recording, transparent employee portal</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ---------------- 3-STEP PIPELINE SETUP (SENIOR LEVEL) ---------------- */}
+      <section id="how-it-works" className={styles.pipelineSection}>
+        <div className={styles.pipelineGlow} />
+        <div className={styles.sectionHeader} style={{ position: 'relative', zIndex: 2 }}>
+          <span className={styles.kicker}>EFFORTLESS 3-MINUTE ONBOARDING</span>
+          <h2>Live in less than 3 minutes.</h2>
+          <p>Zero complicated enterprise setup, no IT specialist required. Here is how simple it is to get your entire remote team tracking.</p>
+        </div>
+
+        <div className={styles.pipelineWrapper}>
+          {/* Step 1 */}
+          <div className={styles.pipelineCard}>
+            <div className={styles.pipelineCardHeader}>
+              <div className={styles.stepNumberBadge}>01</div>
+              <span className={styles.stepTag}>STEP 01 • 30 SECONDS</span>
+            </div>
+            <h3 className={styles.pipelineCardTitle}>Provision Workspace</h3>
+            <p className={styles.pipelineCardDesc}>
+              Select your team size on the calculator and activate your company account with 1-click Stripe billing.
+            </p>
+
+            <div className={styles.stepMockBox}>
+              <div className={styles.stepMockRow}>
+                <span>Acme Corp Portal</span>
+                <span style={{ color: '#2563eb' }}>$12.00 / mo</span>
+              </div>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
+                <div className={styles.stepMockItem}>
+                  <span className={styles.stepCheckIcon}>✓</span>
+                  <span>12 Team Seats Provisioned</span>
+                </div>
+                <div className={styles.stepMockItem}>
+                  <span className={styles.stepCheckIcon}>✓</span>
+                  <span>Isolated Postgres Database</span>
+                </div>
+              </div>
+              <div className={styles.stepStatusChip}>
+                <span>🚀</span>
+                <span>Active &amp; Ready in 24 seconds</span>
+              </div>
+            </div>
+          </div>
+
+          {/* Step 2 */}
+          <div className={styles.pipelineCard}>
+            <div className={styles.pipelineCardHeader}>
+              <div className={styles.stepNumberBadge}>02</div>
+              <span className={styles.stepTag}>STEP 02 • ZERO IT OVERHEAD</span>
+            </div>
+            <h3 className={styles.pipelineCardTitle}>Invite Team &amp; Download</h3>
+            <p className={styles.pipelineCardDesc}>
+              Add employee emails from your console. Employees download the tiny native client (under 15MB) for Windows, macOS, or Linux.
+            </p>
+
+            <div className={styles.stepMockBox}>
+              <div className={styles.stepMockRow}>
+                <span style={{ fontSize: '0.72rem', color: '#64748b' }}>alex@company.com</span>
+                <span style={{ color: '#10b981', fontSize: '0.72rem', fontWeight: 800 }}>Invite Sent ✉️</span>
+              </div>
+              <div className={styles.stepPillsRow}>
+                <span className={styles.stepPillItem}>🪟 Windows (.exe)</span>
+                <span className={styles.stepPillItem}>🍏 macOS (.dmg)</span>
+                <span className={styles.stepPillItem}>🐧 Linux (.appimage)</span>
+              </div>
+              <div className={styles.stepStatusChip} style={{ background: '#eff6ff', borderColor: '#bfdbfe', color: '#1d4ed8' }}>
+                <span>⚡</span>
+                <span>1-Click Native Installer (&lt;15MB)</span>
+              </div>
+            </div>
+          </div>
+
+          {/* Step 3 */}
+          <div className={styles.pipelineCard}>
+            <div className={styles.pipelineCardHeader}>
+              <div className={styles.stepNumberBadge}>03</div>
+              <span className={styles.stepTag}>STEP 03 • AUTOMATED PAYROLL</span>
+            </div>
+            <h3 className={styles.pipelineCardTitle}>Track &amp; Export Payroll</h3>
+            <p className={styles.pipelineCardDesc}>
+              Team members click &quot;Start&quot;. Focus velocity, multi-screen captures, and verified timesheets stream live to your admin dashboard.
+            </p>
+
+            <div className={styles.stepMockBox}>
+              <div className={styles.stepMockRow}>
+                <span style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                  <span className={styles.pulseDot} />
+                  <strong>00:53:57</strong>
+                </span>
+                <span style={{ color: '#059669', fontSize: '0.72rem', fontWeight: 800 }}>● 94% Focus</span>
+              </div>
+              <div className={styles.stepMockItem}>
+                <span>📸</span>
+                <span>Dual-Monitor Auto-Capture Active</span>
+              </div>
+              <button type="button" className={styles.stepExportBtn}>
+                <span>📥</span>
+                <span>Download Verified Timesheet CSV</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ---------------- FLAGSHIP DESKTOP CLIENT SHOWCASE ---------------- */}
+      <section id="desktop-app" className={styles.desktopShowcaseSection}>
+        <div className={styles.desktopShowcaseWrapper}>
+          <div className={styles.desktopShowcaseContent}>
+            <span style={{ color: '#60a5fa', fontSize: '0.78rem', fontWeight: 850, letterSpacing: '0.1em', textTransform: 'uppercase' }}>
+              HIGH-PERFORMANCE DESKTOP CLIENT
+            </span>
+            <h2>Designed to stay quiet, fast &amp; reliable.</h2>
+            <p>
+              Unlike bulky web wrappers, the SigmaTracker desktop app is built with native code. It consumes less than 15MB of RAM, supports full offline time buffering, and seamlessly updates in the background.
+            </p>
+
+            <div className={styles.specsList}>
+              <div className={styles.specRow}>
+                <span className={styles.specRowCheck}>✓</span>
+                <span>Automatic multi-monitor dual screen capture</span>
+              </div>
+              <div className={styles.specRow}>
+                <span className={styles.specRowCheck}>✓</span>
+                <span>100% offline tracking &amp; automatic server sync</span>
+              </div>
+              <div className={styles.specRow}>
+                <span className={styles.specRowCheck}>✓</span>
+                <span>Silent background auto-updates — zero data loss</span>
+              </div>
+              <div className={styles.specRow}>
+                <span className={styles.specRowCheck}>✓</span>
+                <span>Smart auto-idle detection &amp; inactive time purge</span>
+              </div>
+            </div>
+
+            {/* Direct Platform Download Buttons */}
+            <div style={{ marginTop: '1.5rem' }}>
+              <div style={{ fontSize: '0.82rem', fontWeight: 700, color: '#94a3b8', marginBottom: '0.75rem' }}>
+                DIRECT PLATFORM DOWNLOADS:
+              </div>
+              <div className={styles.platformButtonsRow}>
+                <a href="/SigmaTracker-setup.exe" download className={styles.platformBtn}>
+                  <span>🪟</span>
+                  Windows
+                  <small>.EXE (21MB)</small>
+                </a>
+                <a href="/SigmaTracker-setup.exe" download className={styles.platformBtn}>
+                  <span>🍏</span>
+                  macOS
+                  <small>.DMG (Apple/Intel)</small>
+                </a>
+                <a href="/SigmaTracker-setup.exe" download className={styles.platformBtn}>
+                  <span>🐧</span>
+                  Linux
+                  <small>.AppImage</small>
+                </a>
+              </div>
+            </div>
+          </div>
+
+          {/* Interactive Native Window Mock */}
+          <div className={styles.nativeWindowPreview}>
+            <div className={styles.nativeTitlebar}>
+              <div className={styles.nativeControls}>
+                <span className={styles.nativeDot} style={{ background: '#ef4444' }} />
+                <span className={styles.nativeDot} style={{ background: '#f59e0b' }} />
+                <span className={styles.nativeDot} style={{ background: '#10b981' }} />
+              </div>
+              <span style={{ fontSize: '0.78rem', fontWeight: 750, color: '#94a3b8' }}>
+                SigmaTracker v2.0 • Native Client
+              </span>
+              <span style={{ fontSize: '0.7rem', color: '#10b981', fontWeight: 700 }}>● Online</span>
+            </div>
+
+            <div className={styles.nativeAppBody}>
+              <div className={styles.timerDisplayBox}>
+                <span className={styles.timerClock}>00:53:57</span>
+                <span className={styles.timerStatusPill}>
+                  <span className={styles.pulseDot} />
+                  <span>Tracking Active • 2 Displays Detected</span>
+                </span>
+              </div>
+
+              <div className={styles.projectSelectorMock}>
+                <div>
+                  <small style={{ display: 'block', fontSize: '0.68rem', color: '#94a3b8', textTransform: 'uppercase' }}>Active Assigned Project</small>
+                  <strong style={{ fontSize: '0.95rem' }}>📁 Client Dashboard v2</strong>
+                </div>
+                <span style={{ background: 'rgba(37, 99, 235, 0.3)', color: '#60a5fa', padding: '0.25rem 0.6rem', borderRadius: '6px', fontSize: '0.75rem', fontWeight: 700 }}>
+                  00:51:50
+                </span>
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem', fontSize: '0.75rem', color: '#94a3b8' }}>
+                <div style={{ background: 'rgba(255,255,255,0.03)', padding: '0.6rem 0.8rem', borderRadius: '8px' }}>
+                  <span>RAM Usage:</span> <b style={{ color: '#fff' }}>12.4 MB</b>
+                </div>
+                <div style={{ background: 'rgba(255,255,255,0.03)', padding: '0.6rem 0.8rem', borderRadius: '8px' }}>
+                  <span>Today Logged:</span> <b style={{ color: '#fff' }}>0h 54m</b>
+                </div>
+              </div>
             </div>
           </div>
         </div>
@@ -334,34 +836,87 @@ export default function PremiumLanding({ seatPrice = 1 }: { seatPrice?: number }
         <PricingForm />
       </section>
 
-      {/* ---------------- FAQ SECTION ---------------- */}
+      {/* ---------------- FAQ SECTION (SENIOR SPLIT LAYOUT) ---------------- */}
       <section id="faq" className={styles.faqSection}>
-        <div className={styles.sectionHeader}>
-          <span className={styles.kicker}>GOT QUESTIONS?</span>
-          <h2>Frequently Asked Questions</h2>
-          <p>Everything you need to know about SigmaTracker for your team.</p>
-        </div>
-
-        <div className={styles.faqList}>
-          {faqs.map((faq, index) => (
-            <div key={index} className={styles.faqItem}>
-              <button
-                type="button"
-                className={styles.faqQuestion}
-                onClick={() => toggleFaq(index)}
-              >
-                <span>{faq.q}</span>
-                <span style={{ color: '#2563eb', fontSize: '1.25rem' }}>
-                  {openFaq === index ? '−' : '+'}
-                </span>
-              </button>
-              {openFaq === index && (
-                <div className={styles.faqAnswer}>
-                  {faq.a}
-                </div>
-              )}
+        <div className={styles.faqWrapper}>
+          {/* Left Sticky Sidebar */}
+          <div className={styles.faqSidebar}>
+            <div>
+              <span className={styles.kicker}>GOT QUESTIONS? WE&apos;VE GOT ANSWERS.</span>
+              <h2>Frequently Asked Questions</h2>
+              <p>
+                Everything you need to know about employee privacy, dual-screen capture, and transparent per-seat billing.
+              </p>
             </div>
-          ))}
+
+            {/* Category Filter Pills */}
+            <div className={styles.faqFilterTabs}>
+              {categories.map((cat) => (
+                <button
+                  key={cat.id}
+                  type="button"
+                  onClick={() => {
+                    setSelectedCategory(cat.id);
+                    setOpenFaq(0);
+                  }}
+                  className={`${styles.faqTabBtn} ${selectedCategory === cat.id ? styles.faqTabBtnActive : ''}`}
+                >
+                  {cat.label}
+                </button>
+              ))}
+            </div>
+
+            {/* 24/7 Expert Live Chat Card */}
+            <div className={styles.faqSupportBox}>
+              <h4>Still have questions?</h4>
+              <p>Our engineering &amp; product team is online 24/7. Chat directly on WhatsApp.</p>
+              <div className={styles.faqSupportStatus}>
+                <span className={styles.pulseDot} />
+                <span>Support Online (Avg. reply: 3 mins)</span>
+              </div>
+              <a
+                href="https://wa.me/447882760266"
+                target="_blank"
+                rel="noreferrer"
+                className={styles.faqSupportBtn}
+              >
+                💬 Chat with an Expert
+              </a>
+            </div>
+          </div>
+
+          {/* Right Accordion Cards */}
+          <div className={styles.faqList}>
+            {filteredFaqs.map((faq, index) => (
+              <div
+                key={index}
+                className={`${styles.faqCardItem} ${openFaq === index ? styles.faqCardItemOpen : ''}`}
+              >
+                <button
+                  type="button"
+                  className={styles.faqCardTrigger}
+                  onClick={() => toggleFaq(index)}
+                  aria-expanded={openFaq === index}
+                >
+                  <div className={styles.faqTriggerContent}>
+                    <div className={styles.faqIconCircle}>{faq.icon}</div>
+                    <div className={styles.faqMetaInfo}>
+                      <span className={styles.faqCategoryPill}>{faq.category}</span>
+                      <span className={styles.faqQuestionText}>{faq.q}</span>
+                    </div>
+                  </div>
+                  <span className={`${styles.faqChevron} ${openFaq === index ? styles.faqChevronOpen : ''}`}>
+                    ▼
+                  </span>
+                </button>
+                {openFaq === index && (
+                  <div className={styles.faqCardBody}>
+                    {faq.a}
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
         </div>
       </section>
 
@@ -371,38 +926,178 @@ export default function PremiumLanding({ seatPrice = 1 }: { seatPrice?: number }
         href="https://wa.me/447882760266"
         target="_blank"
         rel="noreferrer"
-        title="Chat with SigmaTracker support"
+        title="Chat with SigmaTracker support on WhatsApp"
       >
         <span className={styles.waPulse} />
         <span>Chat on WhatsApp</span>
       </a>
 
-      {/* ---------------- FOOTER ---------------- */}
+      {/* ---------------- ENTERPRISE FOOTER (SENIOR GRADE) ---------------- */}
       <footer className={styles.footer}>
-        <div className={styles.footerContent}>
-          <div>
-            <Image src="/images/logo.png" alt="SigmaTracker" width={145} height={36} style={{ filter: 'brightness(0) invert(1)', objectFit: 'contain', width: 'auto', height: '36px' }} />
-            <p style={{ margin: '0.75rem 0 0', color: '#64748b', fontSize: '0.85rem' }}>
-              The modern, privacy-first productivity operating system for remote teams.
-            </p>
+        <div className={styles.footerGlowOrb} />
+
+        {/* Pre-Footer Hero CTA Card */}
+        <div className={styles.footerCtaCard}>
+          <div className={styles.footerCtaBadge}>
+            <span className={styles.pulseDot} />
+            <span>14-Day Free Trial • Instant 30-Second Setup</span>
           </div>
-          <div className={styles.footerLinks}>
-            <a href="#features">Features</a>
-            <a href="#how-it-works">How It Works</a>
-            <a href="#comparison">Why Us</a>
-            <a href="#pricing">Pricing</a>
-            <a href="#faq">FAQ</a>
-            <Link href="/login">Login</Link>
+          <h2 className={styles.footerCtaTitle}>
+            Ready to bring clarity &amp; honesty to your remote workforce?
+          </h2>
+          <p className={styles.footerCtaSubtitle}>
+            Join 150+ high-growth software teams, creative agencies, and global enterprises. No credit card required to begin — just ${seatPrice}/seat/month flat.
+          </p>
+          <div className={styles.footerCtaActions}>
+            <a href="#pricing" className={styles.footerCtaBtnPrimary}>
+              Start 14-Day Free Trial →
+            </a>
+            <a href="/SigmaTracker-setup.exe" download className={styles.footerCtaBtnSecondary}>
+              <span>⬇</span> Download Desktop Client (.EXE)
+            </a>
+          </div>
+          <div className={styles.footerCtaTrustRow}>
+            <div className={styles.footerCtaTrustItem}>
+              <span className={styles.footerCtaCheck}>✓</span>
+              <span>Zero Keystroke / Password Logging</span>
+            </div>
+            <div className={styles.footerCtaTrustItem}>
+              <span className={styles.footerCtaCheck}>✓</span>
+              <span>Automatic Dual-Screen Panorama</span>
+            </div>
+            <div className={styles.footerCtaTrustItem}>
+              <span className={styles.footerCtaCheck}>✓</span>
+              <span>Cancel or Adjust Seats Anytime</span>
+            </div>
           </div>
         </div>
 
-        <div className={styles.footerBottom}>
-          <div>
-            © {new Date().getFullYear()} SigmaTracker Inc. All rights reserved.
+        {/* Main 5-Column Grid */}
+        <div className={styles.footerContainer}>
+          <div className={styles.footerMainGrid}>
+            {/* Col 1: Brand & Direct Client Downloads */}
+            <div className={styles.footerColBrand}>
+              <Link href="/">
+                <Image
+                  src="/images/logo.png"
+                  alt="SigmaTracker"
+                  width={155}
+                  height={38}
+                  style={{ filter: 'brightness(0) invert(1)', objectFit: 'contain', width: 'auto', height: '36px' }}
+                />
+              </Link>
+              <p className={styles.footerBrandTagline}>
+                The high-performance, privacy-first workforce operating system. Native Rust desktop client with dual-screen telemetrics, smart auto-idle detection &amp; 1-click verified timesheets.
+              </p>
+
+              {/* Direct Desktop Client Download Badges */}
+              <div className={styles.footerPlatformBox}>
+                <div className={styles.footerPlatformTitle}>Direct Native Downloads</div>
+                <div className={styles.footerPlatformPills}>
+                  <a href="/SigmaTracker-setup.exe" download className={styles.footerPlatformPill}>
+                    <span>🪟</span> Win x64 (.EXE)
+                  </a>
+                  <a href="/SigmaTracker-setup.exe" download className={styles.footerPlatformPill}>
+                    <span>🍏</span> macOS (.DMG)
+                  </a>
+                  <a href="/SigmaTracker-setup.exe" download className={styles.footerPlatformPill}>
+                    <span>🐧</span> Linux (.AppImage)
+                  </a>
+                </div>
+              </div>
+
+              {/* Enterprise Security Badges */}
+              <div className={styles.footerSecurityBadges}>
+                <span className={styles.footerSecurityBadge}>🛡️ SOC2 Ready</span>
+                <span className={styles.footerSecurityBadge}>🔒 256-Bit TLS</span>
+                <span className={styles.footerSecurityBadge}>⚖️ GDPR Compliant</span>
+              </div>
+            </div>
+
+            {/* Col 2: Product */}
+            <div>
+              <div className={styles.footerColHeader}>Product</div>
+              <ul className={styles.footerColLinks}>
+                <li><a href="#features">Multi-Screen Capture <span className={styles.footerBadgeNew}>NEW</span></a></li>
+                <li><a href="#features">Focus Velocity Analytics</a></li>
+                <li><a href="#desktop-app">Native Desktop Client</a></li>
+                <li><a href="#features">100% Offline Tracking</a></li>
+                <li><a href="#features">Smart Auto-Idle Purge</a></li>
+                <li><a href="#comparison">Why Us vs Invasive Trackers</a></li>
+                <li><a href="#pricing">Seat Pricing Calculator</a></li>
+              </ul>
+            </div>
+
+            {/* Col 3: Solutions */}
+            <div>
+              <div className={styles.footerColHeader}>Solutions</div>
+              <ul className={styles.footerColLinks}>
+                <li><a href="#features">Remote Engineering Teams</a></li>
+                <li><a href="#features">Digital &amp; Creative Agencies</a></li>
+                <li><a href="#features">Freelancers &amp; Contractors</a></li>
+                <li><a href="#features">Offshore Operations</a></li>
+                <li><a href="#features">Transparent Client Invoicing</a></li>
+                <li><a href="#faq">Dual-Monitor Workstations</a></li>
+              </ul>
+            </div>
+
+            {/* Col 4: Resources */}
+            <div>
+              <div className={styles.footerColHeader}>Resources</div>
+              <ul className={styles.footerColLinks}>
+                <li><a href="#faq">Frequently Asked Questions</a></li>
+                <li><a href="#how-it-works">3-Minute Setup Guide</a></li>
+                <li><a href="#desktop-app">Auto-Update Architecture</a></li>
+                <li><a href="#faq">Privacy &amp; Anti-Spyware Policy</a></li>
+                <li><a href="/api/pricing" target="_blank">Pricing REST API</a></li>
+                <li><a href="#status">System Status (99.98% SLA)</a></li>
+              </ul>
+            </div>
+
+            {/* Col 5: Company & Direct Help Desk */}
+            <div>
+              <div className={styles.footerColHeader}>Portal &amp; Support</div>
+              <ul className={styles.footerColLinks}>
+                <li><Link href="/login">Team Member Login</Link></li>
+                <li><Link href="/login">Workspace Admin Console</Link></li>
+                <li><a href="#pricing">Start 14-Day Free Trial</a></li>
+              </ul>
+
+              <div className={styles.footerSupportCard}>
+                <div className={styles.footerSupportCardTitle}>24/7 Human Support</div>
+                <p className={styles.footerSupportCardText}>
+                  Need setup help or custom seat billing? Chat directly with an engineer.
+                </p>
+                <a
+                  href="https://wa.me/447882760266"
+                  target="_blank"
+                  rel="noreferrer"
+                  className={styles.footerSupportBtn}
+                >
+                  💬 WhatsApp Support
+                </a>
+              </div>
+            </div>
           </div>
-          <div className={styles.statusIndicator}>
-            <span style={{ width: '8px', height: '8px', borderRadius: '50%', background: '#10b981', display: 'inline-block' }} />
-            All Systems Operational
+
+          {/* Sub-Footer Bottom Bar */}
+          <div className={styles.footerBottomBar}>
+            <div className={styles.footerBottomLeft}>
+              <div>© {new Date().getFullYear()} SigmaTracker Inc. All rights reserved.</div>
+              <div style={{ fontSize: '0.75rem', color: '#475569' }}>
+                Crafted for deep trust, transparent team productivity &amp; developer happiness.
+              </div>
+            </div>
+
+            <div className={styles.footerBottomRight}>
+              <div className={styles.statusIndicator}>
+                <span style={{ width: '8px', height: '8px', borderRadius: '50%', background: '#10b981', display: 'inline-block' }} />
+                <span>All Systems Operational • 99.98% Uptime</span>
+              </div>
+              <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', color: '#64748b' }}>
+                <span>🌐</span> Global Cloud (USD $)
+              </div>
+            </div>
           </div>
         </div>
       </footer>
