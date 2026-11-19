@@ -9,11 +9,13 @@ export function DashboardNav({
   employeeName,
   employeeEmail,
   logoUrl,
+  avatarUrl,
 }: {
   companyName: string;
   employeeName: string;
   employeeEmail: string;
   logoUrl?: string | null;
+  avatarUrl?: string | null;
 }) {
   const [isOpen, setIsOpen] = useState(false);
   const pathname = usePathname();
@@ -177,23 +179,38 @@ export function DashboardNav({
         {/* User Profile & Logout at Bottom */}
         <div style={{ padding: '1.25rem 1.5rem', borderTop: '1px solid #1e293b', display: isOpen ? 'block' : 'none' }} className="emp-nav-profile">
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-            <div
-              style={{
-                width: '36px',
-                height: '36px',
-                borderRadius: '50%',
-                backgroundColor: '#2563eb',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                fontWeight: 700,
-                fontSize: '0.875rem',
-                color: 'white',
-                flexShrink: 0,
-              }}
-            >
-              {(employeeName || employeeEmail || 'EM').substring(0, 2).toUpperCase()}
-            </div>
+            {avatarUrl ? (
+              <img
+                src={avatarUrl}
+                alt={employeeName}
+                style={{
+                  width: '36px',
+                  height: '36px',
+                  borderRadius: '50%',
+                  objectFit: 'cover',
+                  flexShrink: 0,
+                  border: '1.5px solid #3b82f6',
+                }}
+              />
+            ) : (
+              <div
+                style={{
+                  width: '36px',
+                  height: '36px',
+                  borderRadius: '50%',
+                  backgroundColor: '#2563eb',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  fontWeight: 700,
+                  fontSize: '0.875rem',
+                  color: 'white',
+                  flexShrink: 0,
+                }}
+              >
+                {(employeeName || employeeEmail || 'EM').substring(0, 2).toUpperCase()}
+              </div>
+            )}
             <div style={{ overflow: 'hidden', minWidth: 0 }}>
               <div
                 style={{

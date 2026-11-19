@@ -15,6 +15,7 @@ export default async function DashboardLayout({
   const logoUrl = user.company?.logoUrl || null;
   const employeeName = user.name || user.email || 'Employee';
   const employeeEmail = user.email || '';
+  const avatarUrl = user.avatarUrl || null;
 
   return (
     <>
@@ -77,6 +78,7 @@ export default async function DashboardLayout({
           employeeName={employeeName}
           employeeEmail={employeeEmail}
           logoUrl={logoUrl}
+          avatarUrl={avatarUrl}
         />
 
         <div className="emp-main-content">

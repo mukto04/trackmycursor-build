@@ -54,6 +54,7 @@ export async function updateUserAvatar(userId: string, base64Image: string) {
       data: { avatarUrl: base64Image }
     });
     revalidatePath('/dashboard');
+    revalidatePath('/dashboard/settings');
     revalidatePath('/company-admin');
     return { success: true };
   } catch (error) {
@@ -93,5 +94,45 @@ export async function changePassword(userId: string, oldPass: string, newPass: s
   } catch (error) {
     console.error('Failed to change password:', error);
     return { error: 'Failed to change password' };
+  }
+}
+
+export async function updateUserName(userId: string, name: string) {
+  try {
+    const user = await getSessionUser();
+    if (!user || user.id !== userId) return { error: 'Unauthorized' };
+
+    const trimmed = (name || '').trim();
+    if (!trimmed) return { error: 'Name cannot be empty' };
+
+    await prisma.user.update({
+      where: { id: userId },
+      data: { name: trimmed },
+    });
+    revalidatePath('/dashboard');
+    revalidatePath('/dashboard/settings');
+    revalidatePath('/company-admin');
+    return { success: true };
+  } catch (error) {
+    console.error('Failed to update name:', error);
+    return { error: 'Failed to update name' };
+  }
+}
+
+export async function removeUserAvatar(userId: string) {
+  try {
+    const user = await getSessionUser();
+    if (!user || user.id !== userId) return { error: 'Unauthorized' };
+
+    await prisma.user.update({
+      where: { id: userId },
+      data: { avatarUrl: null },
+    });
+    revalidatePath('/dashboard');
+    revalidatePath('/dashboard/settings');
+    return { success: true };
+  } catch (error) {
+    console.error('Failed to remove avatar:', error);
+    return { error: 'Failed to remove avatar' };
   }
 }

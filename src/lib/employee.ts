@@ -13,6 +13,7 @@ export async function requireEmployee(callbackUrl = '/dashboard') {
       email: true,
       name: true,
       role: true,
+      avatarUrl: true,
       company: { select: { name: true, logoUrl: true } },
     },
   });
