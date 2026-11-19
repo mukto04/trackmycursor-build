@@ -7,7 +7,7 @@ import { PricingForm } from './PricingForm';
 import { CompanyDashboardHero } from './CompanyDashboardHero';
 import styles from './premium-landing.module.css';
 
-export default function PremiumLanding() {
+export default function PremiumLanding({ seatPrice = 1 }: { seatPrice?: number }) {
   const [openFaq, setOpenFaq] = useState<number | null>(0);
 
   const toggleFaq = (index: number) => {
@@ -24,8 +24,8 @@ export default function PremiumLanding() {
       a: 'Yes! We believe in transparent, trust-first monitoring. Every employee has their own dedicated dashboard where they can see their logged hours, timesheets, and captured screenshots.'
     },
     {
-      q: 'How does the $1 per seat monthly pricing work?',
-      a: 'It is simple and completely transparent. You only pay $1 per team member each month. There are no setup fees, no tiers, and no annual contracts. You can add or remove seats at any time.'
+      q: `How does the $${seatPrice} per seat monthly pricing work?`,
+      a: `It is simple and completely transparent. You only pay $${seatPrice} per team member each month. There are no setup fees, no tiers, and no annual contracts. You can add or remove seats at any time.`
     },
     {
       q: 'Does the desktop app track offline when internet drops?',
@@ -72,7 +72,7 @@ export default function PremiumLanding() {
               <span className={styles.gradientText}>visible, honest & productive.</span>
             </h1>
             <p className={styles.heroSubtitle}>
-              The modern productivity operating system for remote & hybrid teams. Automated smart screenshots, native activity intelligence, and 1-click timesheet reports — at just $1/seat/month.
+              The modern productivity operating system for remote & hybrid teams. Automated smart screenshots, native activity intelligence, and 1-click timesheet reports — at just ${seatPrice}/seat/month.
             </p>
             <div className={styles.heroActions}>
               <a className={styles.button} href="#pricing">
@@ -244,7 +244,7 @@ export default function PremiumLanding() {
             <div className={styles.comparisonGood}>
               <h3>✅ SigmaTracker Experience</h3>
               <ul className={styles.comparisonList}>
-                <li>✔ Just $1 per user per month (100% flat and honest)</li>
+                <li>✔ Just ${seatPrice} per user per month (100% flat and honest)</li>
                 <li>✔ Transparent: Employees see their own logged data and timers</li>
                 <li>✔ Ultra-lightweight native client (&lt; 1% CPU and RAM usage)</li>
                 <li>✔ Configurable privacy blur to protect sensitive client information</li>

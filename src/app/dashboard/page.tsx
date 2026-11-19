@@ -100,6 +100,7 @@ export default async function EmployeeDashboardPage() {
       email: true,
       role: true,
       companyId: true,
+      screenshotsEnabled: true,
       company: {
         select: {
           id: true,
@@ -240,6 +241,16 @@ export default async function EmployeeDashboardPage() {
       take: 4,
     }),
   ]);
+
+  const normalizedScreenshots = recentScreenshots.map((shot) => {
+    let imageUrl = shot.imageUrl;
+    if (imageUrl && imageUrl.includes('pub-your-r2-dev-url.r2.dev')) {
+      const parts = imageUrl.split('/');
+      const filename = parts.slice(parts.length - 3).join('/');
+      imageUrl = `/api/tracker/screenshots/image?file=${filename}`;
+    }
+    return { ...shot, imageUrl };
+  });
 
   // Aggregate today's metrics
   const totalSecondsToday = totalTrackedSeconds(todayEntries, todayStart, todayEnd);
@@ -542,13 +553,26 @@ export default async function EmployeeDashboardPage() {
             </div>
           </div>
           <div>
-            <div style={kpiVal}>
-              {todayScreenshotsCount}{' '}
-              <span style={{ fontSize: '0.9rem', fontWeight: 600, color: '#94a3b8' }}>captures</span>
-            </div>
-            <div style={{ marginTop: '0.45rem', display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.75rem', color: '#64748b' }}>
-              <span style={{ color: '#0284c7', fontWeight: 600 }}>Recorded during active work hours</span>
-            </div>
+            {user.screenshotsEnabled === false ? (
+              <>
+                <div style={{ ...kpiVal, color: '#ef4444', fontSize: '1.35rem' }}>
+                  Disabled
+                </div>
+                <div style={{ marginTop: '0.45rem', fontSize: '0.75rem', color: '#94a3b8' }}>
+                  Screenshots turned off by administrator
+                </div>
+              </>
+            ) : (
+              <>
+                <div style={kpiVal}>
+                  {todayScreenshotsCount}{' '}
+                  <span style={{ fontSize: '0.9rem', fontWeight: 600, color: '#94a3b8' }}>captures</span>
+                </div>
+                <div style={{ marginTop: '0.45rem', display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.75rem', color: '#64748b' }}>
+                  <span style={{ color: '#0284c7', fontWeight: 600 }}>Recorded during active work hours</span>
+                </div>
+              </>
+            )}
           </div>
         </div>
       </div>
@@ -917,14 +941,19 @@ export default async function EmployeeDashboardPage() {
               </Link>
             </div>
 
-            {recentScreenshots.length === 0 ? (
+            {user.screenshotsEnabled === false ? (
+              <div style={{ padding: '1.5rem 0.5rem', textAlign: 'center', color: '#94a3b8', fontSize: '0.78rem' }}>
+                <div style={{ fontSize: '1.6rem', marginBottom: '0.25rem' }}>🔒</div>
+                Screenshots turned off by administrator.
+              </div>
+            ) : normalizedScreenshots.length === 0 ? (
               <div style={{ padding: '1.5rem 0.5rem', textAlign: 'center', color: '#94a3b8', fontSize: '0.78rem' }}>
                 <div style={{ fontSize: '1.6rem', marginBottom: '0.25rem' }}>📸</div>
                 No screenshots captured yet.
               </div>
             ) : (
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '0.65rem' }}>
-                {recentScreenshots.map((shot) => (
+                {normalizedScreenshots.map((shot) => (
                   <Link
                     key={shot.id}
                     href="/dashboard/screenshots"

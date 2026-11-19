@@ -1,12 +1,15 @@
 'use client';
 
 import React, { useState, useEffect, useTransition } from 'react';
+import { useRouter } from 'next/navigation';
 import { PremiumSelect } from '@/components/ui/PremiumSelect';
 import { updateIdleTimeout } from './actions';
 
 export function IdleTimeoutForm({ companyId, initialValue }: { companyId: string; initialValue: number }) {
+  const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [idleMinutes, setIdleMinutes] = useState(initialValue);
+  const [idleStatus, setIdleStatus] = useState('');
   const [captureInterval, setCaptureInterval] = useState(5);
   const [captureLoading, setCaptureLoading] = useState(false);
   const [captureStatus, setCaptureStatus] = useState('');
@@ -20,10 +23,16 @@ export function IdleTimeoutForm({ companyId, initialValue }: { companyId: string
 
   const handleIdleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    setIdleStatus('');
     startTransition(async () => {
       const res = await updateIdleTimeout(companyId, idleMinutes);
-      if (res.success) alert('Idle Timeout updated successfully!');
-      else alert('Failed to update idle timeout.');
+      if (res.success) {
+        setIdleStatus('Saved successfully!');
+        router.refresh();
+      } else {
+        setIdleStatus(res.error || 'Failed to update idle timeout.');
+      }
+      setTimeout(() => setIdleStatus(''), 3000);
     });
   };
 
@@ -38,8 +47,12 @@ export function IdleTimeoutForm({ companyId, initialValue }: { companyId: string
         body: JSON.stringify({ captureIntervalMinutes: captureInterval }),
       });
       const data = await res.json();
-      if (data.success) setCaptureStatus('Saved!');
-      else setCaptureStatus('Failed to save.');
+      if (data.success) {
+        setCaptureStatus('Saved successfully!');
+        router.refresh();
+      } else {
+        setCaptureStatus('Failed to save.');
+      }
     } catch {
       setCaptureStatus('Error saving.');
     } finally {
@@ -85,7 +98,7 @@ export function IdleTimeoutForm({ companyId, initialValue }: { companyId: string
           />
         </div>
         <button type="submit" disabled={isPending} style={{ ...btnStyle, opacity: isPending ? 0.7 : 1, cursor: isPending ? 'not-allowed' : 'pointer' }}>
-          {isPending ? 'Saving...' : 'Save Idle Timeout'}
+          {isPending ? 'Saving...' : idleStatus || 'Save Idle Timeout'}
         </button>
       </form>
 

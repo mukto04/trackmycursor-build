@@ -177,9 +177,10 @@ const styles = {
   }
 };
 
-export default async function SuperadminPage({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
+export default async function SuperadminPage({ searchParams }: { searchParams: Promise<{ tab?: string; q?: string }> }) {
   const resolvedParams = await searchParams;
   const currentTab = resolvedParams?.tab || 'all';
+  const searchQuery = (resolvedParams?.q || '').trim().toLowerCase();
 
   const [allCompanies, savedPasswordSettings] = await Promise.all([
     prisma.company.findMany({
@@ -225,6 +226,18 @@ export default async function SuperadminPage({ searchParams }: { searchParams: P
     visibleCompanies = allCompanies.filter(c => c.subscriptionStatus === 'Deleted');
   }
 
+  if (searchQuery) {
+    visibleCompanies = visibleCompanies.filter((c) => {
+      const matchName = c.name.toLowerCase().includes(searchQuery);
+      const matchUser = c.users.some(
+        (u) =>
+          u.email.toLowerCase().includes(searchQuery) ||
+          (u.name && u.name.toLowerCase().includes(searchQuery))
+      );
+      return matchName || matchUser;
+    });
+  }
+
   return (
     <div style={styles.container}>
       {/* HEADER */}
@@ -239,7 +252,16 @@ export default async function SuperadminPage({ searchParams }: { searchParams: P
           </div>
         </div>
         <div>
-          <input type="text" placeholder="🔍 Search subscriptions..." style={styles.searchBox} />
+          <form method="GET" action="/superadmin">
+            <input type="hidden" name="tab" value={currentTab} />
+            <input
+              type="text"
+              name="q"
+              defaultValue={resolvedParams?.q || ''}
+              placeholder="🔍 Search company or admin..."
+              style={styles.searchBox}
+            />
+          </form>
         </div>
       </div>
 

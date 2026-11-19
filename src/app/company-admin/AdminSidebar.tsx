@@ -4,7 +4,19 @@ import React, { useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 
-export function AdminSidebar({ companyName, adminName, adminEmail, logoUrl }: { companyName: string, adminName: string, adminEmail: string, logoUrl?: string | null }) {
+export function AdminSidebar({
+  companyName,
+  adminName,
+  adminEmail,
+  logoUrl,
+  avatarUrl,
+}: {
+  companyName: string;
+  adminName: string;
+  adminEmail: string;
+  logoUrl?: string | null;
+  avatarUrl?: string | null;
+}) {
   const [isOpen, setIsOpen] = useState(false);
   const pathname = usePathname();
 
@@ -148,9 +160,24 @@ export function AdminSidebar({ companyName, adminName, adminEmail, logoUrl }: { 
 
         <div style={{ padding: '1.25rem 1.5rem', borderTop: '1px solid #1e293b', display: isOpen ? 'block' : 'none' }} className="admin-nav-profile">
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-            <div style={{ width: '36px', height: '36px', borderRadius: '50%', backgroundColor: '#3b82f6', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, fontSize: '0.875rem', flexShrink: 0 }}>
-              {(adminName || adminEmail || 'AD').substring(0, 2).toUpperCase()}
-            </div>
+            {avatarUrl ? (
+              <img
+                src={avatarUrl}
+                alt={adminName}
+                style={{
+                  width: '36px',
+                  height: '36px',
+                  borderRadius: '50%',
+                  objectFit: 'cover',
+                  flexShrink: 0,
+                  border: '1.5px solid #3b82f6',
+                }}
+              />
+            ) : (
+              <div style={{ width: '36px', height: '36px', borderRadius: '50%', backgroundColor: '#3b82f6', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, fontSize: '0.875rem', flexShrink: 0 }}>
+                {(adminName || adminEmail || 'AD').substring(0, 2).toUpperCase()}
+              </div>
+            )}
             <div style={{ overflow: 'hidden', minWidth: 0 }}>
               <div style={{ fontSize: '0.875rem', fontWeight: 600, color: 'white', whiteSpace: 'nowrap', textOverflow: 'ellipsis', overflow: 'hidden' }}>{adminName}</div>
               <div title={adminEmail} style={{ fontSize: '0.75rem', color: '#94a3b8', whiteSpace: 'nowrap', textOverflow: 'ellipsis', overflow: 'hidden' }}>{adminEmail || 'Administrator'}</div>

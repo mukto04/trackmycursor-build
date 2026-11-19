@@ -19,6 +19,7 @@ export default async function CompanyAdminLayout({
   } | null = null;
   let adminName = 'Admin';
   let adminEmail = '';
+  let adminAvatarUrl: string | null = null;
 
   try {
     const user = await prisma.user.findUnique({
@@ -26,6 +27,7 @@ export default async function CompanyAdminLayout({
       select: {
         name: true,
         email: true,
+        avatarUrl: true,
         company: {
           select: {
             name: true,
@@ -39,6 +41,7 @@ export default async function CompanyAdminLayout({
     company = user?.company || null;
     adminName = user?.name || user?.email || 'Admin';
     adminEmail = user?.email || '';
+    adminAvatarUrl = user?.avatarUrl || null;
   } catch (err) {
     console.error('Failed to load company in admin layout:', err);
   }
@@ -107,7 +110,13 @@ export default async function CompanyAdminLayout({
         }}
       />
       <div className="admin-layout-wrapper">
-        <AdminSidebar companyName={company.name} adminName={adminName} adminEmail={adminEmail} logoUrl={company.logoUrl} />
+        <AdminSidebar
+          companyName={company.name}
+          adminName={adminName}
+          adminEmail={adminEmail}
+          logoUrl={company.logoUrl}
+          avatarUrl={adminAvatarUrl}
+        />
 
         <div className="admin-main-content">
           {adminContext.impersonatedBy && (
