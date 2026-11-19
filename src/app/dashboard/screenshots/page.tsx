@@ -1,51 +1,87 @@
 import { getSession } from '@/lib/auth';
 import React from 'react';
 import { prisma } from '@/lib/prisma';
-import { DatePickerFilter } from '@/components/DatePickerFilter';
+import { redirect } from 'next/navigation';
+import EmployeeScreenshotsClient, { EmployeeScreenshotItem } from './EmployeeScreenshotsClient';
 
+export const dynamic = 'force-dynamic';
 
-import { ScreenshotGrid } from '@/components/ScreenshotGrid';
+function getLocalDateStr(date: Date = new Date()) {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
 
-export default async function ScreenshotsPage({ searchParams }: { searchParams: Promise<{ date?: string }> }) {
+export default async function ScreenshotsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ from?: string; to?: string; preset?: string }>;
+}) {
   const session = await getSession();
-  if (!session?.user?.id) return null;
-  const params = await searchParams;
+  if (!session?.user?.id) {
+    redirect('/login?callbackUrl=/dashboard/screenshots');
+  }
 
-  // Use selected date or default to today
-  const selectedDate = params.date ? new Date(params.date) : new Date();
-  
-  const startOfDay = new Date(selectedDate);
-  startOfDay.setHours(0, 0, 0, 0);
-  
-  const endOfDay = new Date(selectedDate);
-  endOfDay.setHours(23, 59, 59, 999);
-
-  let screenshots = await prisma.screenshot.findMany({
-    where: {
-      userId: session.user.id,
-      createdAt: { gte: startOfDay, lte: endOfDay }
-    },
-    orderBy: { createdAt: 'desc' },
-    take: 200
+  const user = await prisma.user.findUnique({
+    where: { id: session.user.id },
+    select: { id: true, name: true, email: true, role: true },
   });
 
-  screenshots = screenshots.map(s => {
-    if (s.imageUrl && s.imageUrl.includes('pub-your-r2-dev-url.r2.dev')) {
-      const parts = s.imageUrl.split('/');
+  if (!user) redirect('/login');
+  if (user.role === 'ADMIN') redirect('/company-admin/screenshots');
+  if (user.role === 'SUPERADMIN') redirect('/superadmin');
+
+  const params = await searchParams;
+  const today = new Date();
+  const todayStr = getLocalDateStr(today);
+
+  let fromStr = params.from || todayStr;
+  let toStr = params.to || todayStr;
+  const preset = params.preset || (fromStr === todayStr && toStr === todayStr ? 'today' : 'custom');
+
+  const fromDate = new Date(`${fromStr}T00:00:00`);
+  const toDate = new Date(`${toStr}T23:59:59.999`);
+
+  const rawScreenshots = await prisma.screenshot.findMany({
+    where: {
+      userId: user.id,
+      createdAt: {
+        gte: fromDate,
+        lte: toDate,
+      },
+    },
+    include: {
+      user: {
+        select: { id: true, name: true, email: true },
+      },
+    },
+    orderBy: { createdAt: 'desc' },
+    take: 300,
+  });
+
+  const screenshots: EmployeeScreenshotItem[] = rawScreenshots.map((s) => {
+    let imageUrl = s.imageUrl;
+    if (imageUrl && imageUrl.includes('pub-your-r2-dev-url.r2.dev')) {
+      const parts = imageUrl.split('/');
       const filename = parts.slice(parts.length - 3).join('/');
-      return { ...s, imageUrl: `/api/tracker/screenshots/image?file=${filename}` };
+      imageUrl = `/api/tracker/screenshots/image?file=${filename}`;
     }
-    return s;
+    return {
+      id: s.id,
+      imageUrl,
+      createdAt: s.createdAt.toISOString(),
+      user: s.user,
+    };
   });
 
   return (
-    <div style={{ padding: '2rem' }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem' }}>
-        <h2 style={{ fontSize: '1.5rem', fontWeight: 600 }}>My Screenshots</h2>
-        <DatePickerFilter />
-      </div>
-      
-      <ScreenshotGrid screenshots={screenshots} />
-    </div>
+    <EmployeeScreenshotsClient
+      fromStr={fromStr}
+      toStr={toStr}
+      rangePreset={preset}
+      screenshots={screenshots}
+      employeeName={user.name || user.email}
+    />
   );
 }
