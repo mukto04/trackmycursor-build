@@ -147,36 +147,6 @@ export default function DealMirrorRedeemPage() {
           </p>
         </div>
 
-        {/* 3-Tier Overview Strip */}
-        <div className={styles.tierOverviewGrid}>
-          <div className={styles.tierPillCard} style={{ borderTop: '3px solid #2563eb' }}>
-            <div className={styles.tierCardHeader}>
-              <span className={styles.tierCardTitle}>Tier 1 Plan</span>
-              <span className={styles.tierCardPrice}>$49</span>
-            </div>
-            <div className={styles.tierCardSeats}>50 Employee Seats</div>
-            <div className={styles.tierCardDuration}>✓ 1 Year Full License Access</div>
-          </div>
-
-          <div className={styles.tierPillCard} style={{ borderTop: '3px solid #10b981' }}>
-            <div className={styles.tierCardHeader}>
-              <span className={styles.tierCardTitle} style={{ color: '#059669' }}>Tier 2 Plan</span>
-              <span className={styles.tierCardPrice}>$129</span>
-            </div>
-            <div className={styles.tierCardSeats}>100 Employee Seats</div>
-            <div className={styles.tierCardDuration}>✓ 2 Years Full License Access</div>
-          </div>
-
-          <div className={styles.tierPillCard} style={{ borderTop: '3px solid #7c3aed' }}>
-            <div className={styles.tierCardHeader}>
-              <span className={styles.tierCardTitle} style={{ color: '#7c3aed' }}>Tier 3 Plan</span>
-              <span className={styles.tierCardPrice}>$199</span>
-            </div>
-            <div className={styles.tierCardSeats}>300 Employee Seats</div>
-            <div className={styles.tierCardDuration}>✓ 5 Years Full License Access</div>
-          </div>
-        </div>
-
         {/* Success View OR Redemption Form */}
         {successData ? (
           <div className={styles.successCard}>
