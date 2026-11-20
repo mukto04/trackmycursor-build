@@ -850,6 +850,34 @@ export default function PremiumLanding({ seatPrice = 1 }: { seatPrice?: number }
                   <small>.AppImage</small>
                 </a>
               </div>
+
+              {/* Download & Installation Safe Notice */}
+              <div
+                style={{
+                  marginTop: '1.25rem',
+                  padding: '1rem 1.15rem',
+                  borderRadius: '12px',
+                  background: 'rgba(15, 23, 42, 0.75)',
+                  border: '1px solid rgba(56, 189, 248, 0.3)',
+                  boxShadow: '0 8px 24px rgba(0, 0, 0, 0.25)',
+                  fontSize: '0.8rem',
+                  lineHeight: 1.6,
+                  color: '#cbd5e1',
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', fontWeight: 800, color: '#38bdf8', marginBottom: '0.5rem', fontSize: '0.84rem' }}>
+                  <span>💡</span>
+                  <span>ইনস্টলেশন ও ডাউনলোড সহায়তা:</span>
+                </div>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem' }}>
+                  <div>
+                    <span style={{ color: '#ffffff', fontWeight: 700 }}>• Google Chrome-এ:</span> ডাউনলোডের সময় সতর্কতা আসলে ফাইলের পাশে অ্যারো বা ৩-ডট (•••)-এ ক্লিক করে <b>&quot;Keep&quot;</b> → <b>&quot;Keep anyway&quot;</b> চাপলেই ডাউনলোড হয়ে যাবে।
+                  </div>
+                  <div>
+                    <span style={{ color: '#ffffff', fontWeight: 700 }}>• Windows SmartScreen-এ:</span> নীল স্ক্রিন আসলে <b>&quot;More info&quot;</b>-তে ক্লিক করে <b>&quot;Run anyway&quot;</b> চাপলেই ইনস্টল শুরু হয়ে যাবে।
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
 

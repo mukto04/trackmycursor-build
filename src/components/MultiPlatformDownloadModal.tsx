@@ -245,15 +245,27 @@ export function MultiPlatformDownload({
 
                   <div
                     style={{
-                      padding: '0.75rem',
-                      borderRadius: '8px',
-                      backgroundColor: 'rgba(51, 65, 85, 0.3)',
-                      fontSize: '0.75rem',
-                      color: '#94a3b8',
-                      lineHeight: 1.5,
+                      padding: '0.85rem 1rem',
+                      borderRadius: '10px',
+                      backgroundColor: 'rgba(30, 41, 59, 0.65)',
+                      border: '1px solid rgba(56, 189, 248, 0.25)',
+                      fontSize: '0.78rem',
+                      color: '#cbd5e1',
+                      lineHeight: 1.55,
                     }}
                   >
-                    💡 <b>Tip:</b> Runs in background with native activity tracking and automated periodic screenshots.
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontWeight: 800, color: '#38bdf8', marginBottom: '0.45rem' }}>
+                      <span>💡</span>
+                      <span>ইনস্টলেশন ও ডাউনলোড সহায়তা:</span>
+                    </div>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
+                      <div>
+                        <span style={{ color: '#ffffff', fontWeight: 700 }}>• Google Chrome-এ:</span> ডাউনলোডের সময় সতর্কতা আসলে ফাইলের পাশে অ্যারো বা ৩-ডট (•••)-এ ক্লিক করে <b>&quot;Keep&quot;</b> → <b>&quot;Keep anyway&quot;</b> চাপলেই ডাউনলোড হয়ে যাবে।
+                      </div>
+                      <div>
+                        <span style={{ color: '#ffffff', fontWeight: 700 }}>• Windows SmartScreen-এ:</span> নীল স্ক্রিন আসলে <b>&quot;More info&quot;</b>-তে ক্লিক করে <b>&quot;Run anyway&quot;</b> চাপলেই ইনস্টল শুরু হয়ে যাবে।
+                      </div>
+                    </div>
                   </div>
                 </div>
               )}
