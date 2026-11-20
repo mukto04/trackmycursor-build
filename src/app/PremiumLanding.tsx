@@ -94,7 +94,7 @@ export default function PremiumLanding({ seatPrice = 1 }: { seatPrice?: number }
         <div className={styles.headerActions}>
           <Link href="/login" className={styles.headerLoginLink}>Log in</Link>
           <a className={`${styles.button} ${styles.headerTrialBtn}`} href="#pricing">
-            Start Free Trial
+            Get Started
           </a>
           <button
             type="button"
@@ -159,7 +159,7 @@ export default function PremiumLanding({ seatPrice = 1 }: { seatPrice?: number }
                 Log In to Workspace
               </Link>
               <a href="#pricing" className={styles.mobileNavTrial} onClick={() => setIsMobileMenuOpen(false)}>
-                Start 14-Day Free Trial →
+                Choose Plan &amp; Get Started →
               </a>
             </div>
           </div>
@@ -186,7 +186,7 @@ export default function PremiumLanding({ seatPrice = 1 }: { seatPrice?: number }
             </p>
             <div className={styles.heroActions}>
               <a className={styles.button} href="#pricing">
-                Start 14-Day Free Trial →
+                Choose Plan &amp; Get Started →
               </a>
               <MultiPlatformDownload buttonClassName={styles.buttonSecondary} showAllPlatformsLink={false} />
             </div>
@@ -237,7 +237,7 @@ export default function PremiumLanding({ seatPrice = 1 }: { seatPrice?: number }
             <span>🔒</span> <strong>Zero-Keylogging Privacy Shield</strong>
           </div>
           <div className={styles.marqueeItem}>
-            <span>📊</span> <strong>1-Click Verified CSV Payroll</strong>
+            <span>📊</span> <strong>1-Click Verified Work Reports (CSV)</strong>
           </div>
           <div className={styles.marqueeItem}>
             <span>📶</span> <strong>Offline Workspace Buffering</strong>
@@ -260,7 +260,7 @@ export default function PremiumLanding({ seatPrice = 1 }: { seatPrice?: number }
             <span>🔒</span> <strong>Zero-Keylogging Privacy Shield</strong>
           </div>
           <div className={styles.marqueeItem}>
-            <span>📊</span> <strong>1-Click Verified CSV Payroll</strong>
+            <span>📊</span> <strong>1-Click Verified Work Reports (CSV)</strong>
           </div>
           <div className={styles.marqueeItem}>
             <span>📶</span> <strong>Offline Workspace Buffering</strong>
@@ -450,7 +450,7 @@ export default function PremiumLanding({ seatPrice = 1 }: { seatPrice?: number }
             <div className={styles.bentoHeader}>
               <div className={styles.bentoIcon}>📊</div>
               <div className={styles.bentoTitle}>
-                <h3>1-Click Verified Timesheet &amp; Payroll</h3>
+                <h3>1-Click Verified Timesheets &amp; Work Reports</h3>
                 <p>
                   Zero manual logs. Computes exact start, end, active duration, and attendance accuracy for every employee ready for 1-click CSV export.
                 </p>
@@ -656,7 +656,7 @@ export default function PremiumLanding({ seatPrice = 1 }: { seatPrice?: number }
                   <div className={`${styles.rowText} ${styles.rowTextGood}`}>
                     <span className={styles.rowCategory}>FLEXIBILITY &amp; GUARANTEE</span>
                     <div className={styles.rowTitle}>
-                      <span>14-Day Free Trial • Cancel Anytime</span>
+                      <span>Transparent Flat Pricing • Cancel Anytime</span>
                     </div>
                     <span className={styles.rowDesc}>Add or remove team members anytime with 1 click. Zero long-term contracts.</span>
                   </div>
@@ -665,10 +665,10 @@ export default function PremiumLanding({ seatPrice = 1 }: { seatPrice?: number }
 
               <div className={styles.compareCtaBox}>
                 <a className={styles.compareCtaBtn} href="#pricing">
-                  Start 14-Day Free Trial →
+                  Choose Plan &amp; Get Started →
                 </a>
                 <span className={styles.compareCtaSubtext}>
-                  Instant setup in under 3 minutes • No credit card required upfront
+                  Instant setup in under 3 minutes • Flat $1/seat/month
                 </span>
               </div>
             </div>
@@ -700,9 +700,9 @@ export default function PremiumLanding({ seatPrice = 1 }: { seatPrice?: number }
         <div className={styles.howItWorksGlow} />
         <div className={styles.sectionHeader} style={{ position: 'relative', zIndex: 2 }}>
           <span className={styles.kicker}>COMPLETE WORKFORCE LIFECYCLE • 4 EASY STEPS</span>
-          <h2>How SigmaTracker Works: Setup to Live Payroll</h2>
+          <h2>How SigmaTracker Works: From Purchase to Live Reports</h2>
           <p>
-            Zero complicated enterprise IT setup. Experience how effortlessly a company activates their workspace, invites team members, begins native tracking, and streams live verified hours.
+            Zero complicated enterprise IT setup. Experience how effortlessly a company purchases a plan, invites team members, begins native tracking, and accesses live verified work reports.
           </p>
         </div>
 
@@ -710,10 +710,10 @@ export default function PremiumLanding({ seatPrice = 1 }: { seatPrice?: number }
         <div className={styles.howItWorksNavWrapper}>
           <div className={styles.howItWorksNav}>
             {[
-              { id: 1, step: '01', icon: '🏢', label: 'Company Setup', sub: 'Instant Workspace' },
+              { id: 1, step: '01', icon: '🏢', label: 'Company Setup', sub: 'Purchase & Activate' },
               { id: 2, step: '02', icon: '👥', label: 'Invite Team', sub: 'Employee Access' },
               { id: 3, step: '03', icon: '💻', label: '1-Click Track', sub: 'Desktop App Launch' },
-              { id: 4, step: '04', icon: '📊', label: 'Live Dashboard', sub: 'Real-Time Sync' },
+              { id: 4, step: '04', icon: '📊', label: 'Live Dashboard', sub: 'Reports & Analytics' },
             ].map((item) => {
               const isActive = howItWorksStep === item.id;
               return (
@@ -745,32 +745,32 @@ export default function PremiumLanding({ seatPrice = 1 }: { seatPrice?: number }
               <div className={styles.stepFadeIn}>
                 <div className={styles.stepStoryTag}>
                   <span className={styles.pulseDot} />
-                  <span>STEP 01 OF 04 • WORKSPACE PROVISIONING</span>
+                  <span>STEP 01 OF 04 • WORKSPACE PURCHASE &amp; SETUP</span>
                 </div>
                 <h3 className={styles.stepStoryTitle}>
-                  1. Company Sets Up Workspace in 30 Seconds
+                  1. Company Purchases Plan &amp; Activates Workspace
                 </h3>
                 <p className={styles.stepStoryDesc}>
-                  The company admin enters their organization name, selects active team seats, and immediately launches a fully isolated workspace with dedicated database storage.
+                  The company admin enters their organization name, selects active team seats, and completes the purchase to immediately launch a fully isolated workspace with dedicated database storage.
                 </p>
 
                 <div className={styles.stepStoryList}>
                   <div className={styles.stepStoryItem}>
                     <span className={styles.stepStoryCheck}>✓</span>
                     <div>
-                      <strong>14-Day Free Trial Activated:</strong> $0.00 today with instant access to all premium features.
+                      <strong>Instant Workspace Activation:</strong> Just ${seatPrice}/seat/month flat with immediate access to your private company console.
                     </div>
                   </div>
                   <div className={styles.stepStoryItem}>
                     <span className={styles.stepStoryCheck}>✓</span>
                     <div>
-                      <strong>Dedicated Cloud Database:</strong> Company data and screenshots remain encrypted and private.
+                      <strong>Dedicated Cloud Database:</strong> Company data, activity logs, and screenshots remain encrypted and private.
                     </div>
                   </div>
                   <div className={styles.stepStoryItem}>
                     <span className={styles.stepStoryCheck}>✓</span>
                     <div>
-                      <strong>Flat ${seatPrice}/Seat/Month:</strong> Pay only for active employees with zero setup or hidden fees.
+                      <strong>Flexible Seat Scaling:</strong> Pay only for active employees with the ability to add or adjust seats at any time.
                     </div>
                   </div>
                 </div>
@@ -785,7 +785,7 @@ export default function PremiumLanding({ seatPrice = 1 }: { seatPrice?: number }
                     <span>→</span>
                   </button>
                   <a href="#pricing" className={styles.stepStoryCtaLink}>
-                    Start Free Trial Now
+                    View Pricing &amp; Plans
                   </a>
                 </div>
               </div>
@@ -885,7 +885,7 @@ export default function PremiumLanding({ seatPrice = 1 }: { seatPrice?: number }
                     onClick={() => setHowItWorksStep(4)}
                     className={styles.stepStoryNextBtn}
                   >
-                    <span>Next: Real-Time Admin Sync</span>
+                    <span>Next: Live Dashboard &amp; Reports</span>
                     <span>→</span>
                   </button>
                   <button
@@ -909,7 +909,7 @@ export default function PremiumLanding({ seatPrice = 1 }: { seatPrice?: number }
                   4. Live Data Streams to Company Dashboard
                 </h3>
                 <p className={styles.stepStoryDesc}>
-                  Tracked hours, active applications, dual-screen screenshots, and productivity scores stream live directly to the Company Admin Console. Verified timesheets can be exported in 1 click for automated payroll.
+                  Tracked hours, active applications, dual-screen screenshots, and productivity scores stream live directly to the Company Admin Console. Verified work reports and timesheets can be downloaded in 1 click anytime.
                 </p>
 
                 <div className={styles.stepStoryList}>
@@ -928,14 +928,14 @@ export default function PremiumLanding({ seatPrice = 1 }: { seatPrice?: number }
                   <div className={styles.stepStoryItem}>
                     <span className={styles.stepStoryCheck}>✓</span>
                     <div>
-                      <strong>1-Click Payroll Export:</strong> Download verified CSV/Excel timesheets ready for Wise, PayPal, or bank transfer.
+                      <strong>1-Click Work Report Export:</strong> Download verified CSV/Excel timesheets and attendance reports anytime for company records.
                     </div>
                   </div>
                 </div>
 
                 <div className={styles.stepStoryFooter}>
                   <a href="#pricing" className={styles.button}>
-                    Start 14-Day Free Trial →
+                    Choose Plan &amp; Get Started →
                   </a>
                   <button
                     type="button"
@@ -963,7 +963,7 @@ export default function PremiumLanding({ seatPrice = 1 }: { seatPrice?: number }
                   {howItWorksStep === 1 && 'SigmaTracker Cloud • Workspace Creation'}
                   {howItWorksStep === 2 && 'Management Console • Employee Dispatch'}
                   {howItWorksStep === 3 && 'SigmaTracker Desktop v2.0 • Native Client'}
-                  {howItWorksStep === 4 && 'Company Admin • Live Workforce Telemetry'}
+                  {howItWorksStep === 4 && 'Company Admin • Live Workforce Telemetry & Reports'}
                 </div>
                 <div className={styles.howItWorksLiveTag}>
                   <span className={styles.pulseDot} />
@@ -986,20 +986,20 @@ export default function PremiumLanding({ seatPrice = 1 }: { seatPrice?: number }
                         </div>
                       </div>
                       <span className={styles.mockBadgeSuccess}>
-                        🎁 14-Day Free Trial Active
+                        💎 Workspace Active &amp; Paid
                       </span>
                     </div>
 
                     <div className={styles.mockGridTwo}>
                       <div className={styles.mockStatCard}>
-                        <div style={{ fontSize: '0.68rem', fontWeight: 800, color: '#94a3b8' }}>SEATS ALLOTTED</div>
+                        <div style={{ fontSize: '0.68rem', fontWeight: 800, color: '#94a3b8' }}>SEATS PURCHASED</div>
                         <div style={{ fontSize: '1.45rem', fontWeight: 900, color: '#38bdf8' }}>15 Seats</div>
                         <div style={{ fontSize: '0.7rem', color: '#64748b' }}>Flat ${seatPrice}/seat/month</div>
                       </div>
                       <div className={styles.mockStatCard}>
-                        <div style={{ fontSize: '0.68rem', fontWeight: 800, color: '#94a3b8' }}>BILLING CYCLE</div>
-                        <div style={{ fontSize: '1.45rem', fontWeight: 900, color: '#34d399' }}>$0.00 Due</div>
-                        <div style={{ fontSize: '0.7rem', color: '#64748b' }}>No credit card required</div>
+                        <div style={{ fontSize: '0.68rem', fontWeight: 800, color: '#94a3b8' }}>MONTHLY SUBSCRIPTION</div>
+                        <div style={{ fontSize: '1.45rem', fontWeight: 900, color: '#34d399' }}>${15 * seatPrice}.00 / mo</div>
+                        <div style={{ fontSize: '0.7rem', color: '#64748b' }}>Instant Stripe activation</div>
                       </div>
                     </div>
 
@@ -1020,7 +1020,7 @@ export default function PremiumLanding({ seatPrice = 1 }: { seatPrice?: number }
 
                     <div className={styles.mockNoticeChip}>
                       <span>🚀</span>
-                      <span>Workspace live. Ready to invite team members and configure tracking rules.</span>
+                      <span>Workspace activated. Ready to invite team members and configure tracking rules.</span>
                     </div>
                   </div>
                 )}
@@ -1140,7 +1140,7 @@ export default function PremiumLanding({ seatPrice = 1 }: { seatPrice?: number }
                   </div>
                 )}
 
-                {/* STAGE 4 VISUAL: Admin Dashboard Stream & Payroll */}
+                {/* STAGE 4 VISUAL: Admin Dashboard Stream & Reports */}
                 {howItWorksStep === 4 && (
                   <div className={styles.mockContentBox}>
                     <div className={styles.mockHeaderRow}>
@@ -1193,13 +1193,13 @@ export default function PremiumLanding({ seatPrice = 1 }: { seatPrice?: number }
                         </div>
                       </div>
                       <button type="button" className={styles.mockBtnSuccess}>
-                        <span>📥</span> Export Payroll CSV
+                        <span>📥</span> Download Report (CSV)
                       </button>
                     </div>
 
                     <div className={styles.mockNoticeChip}>
                       <span>💎</span>
-                      <span>Zero manual timesheet chasing. 100% transparent and automated payroll billing.</span>
+                      <span>Zero manual timesheet chasing. 100% transparent activity tracking and instant report export.</span>
                     </div>
                   </div>
                 )}
@@ -1448,17 +1448,17 @@ export default function PremiumLanding({ seatPrice = 1 }: { seatPrice?: number }
         <div className={styles.footerCtaCard}>
           <div className={styles.footerCtaBadge}>
             <span className={styles.pulseDot} />
-            <span>14-Day Free Trial • Instant 30-Second Setup</span>
+            <span>Flat ${seatPrice}/Seat/Month • Instant 30-Second Setup</span>
           </div>
           <h2 className={styles.footerCtaTitle}>
             Ready to bring clarity &amp; honesty to your remote workforce?
           </h2>
           <p className={styles.footerCtaSubtitle}>
-            Join 150+ high-growth software teams, creative agencies, and global enterprises. No credit card required to begin — just ${seatPrice}/seat/month flat.
+            Join 150+ high-growth software teams, creative agencies, and global enterprises. Flat ${seatPrice}/seat/month with zero setup fees.
           </p>
           <div className={styles.footerCtaActions}>
             <a href="#pricing" className={styles.footerCtaBtnPrimary}>
-              Start 14-Day Free Trial →
+              Choose Plan &amp; Get Started →
             </a>
             <a href="/SigmaTracker-setup.exe" download className={styles.footerCtaBtnSecondary}>
               <span>⬇</span> Download Desktop Client (.EXE)
@@ -1568,7 +1568,7 @@ export default function PremiumLanding({ seatPrice = 1 }: { seatPrice?: number }
               <ul className={styles.footerColLinks}>
                 <li><Link href="/login">Team Member Login</Link></li>
                 <li><Link href="/login">Workspace Admin Console</Link></li>
-                <li><a href="#pricing">Start 14-Day Free Trial</a></li>
+                <li><a href="#pricing">Pricing &amp; Plans</a></li>
               </ul>
 
               <div className={styles.footerSupportCard}>

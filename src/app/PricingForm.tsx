@@ -9,7 +9,7 @@ export function PricingForm() {
   const [email, setEmail] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [pricePerSeat, setPricePerSeat] = useState(1);
-  const [checkoutMode, setCheckoutMode] = useState<'trial' | 'direct'>('trial');
+  const checkoutMode = 'direct';
 
   useEffect(() => {
     fetch('/api/pricing')
@@ -20,16 +20,6 @@ export function PricingForm() {
         }
       })
       .catch(() => {});
-
-    if (typeof window !== 'undefined') {
-      const hash = window.location.hash.toLowerCase();
-      const search = window.location.search.toLowerCase();
-      if (hash.includes('direct') || search.includes('mode=direct')) {
-        setCheckoutMode('direct');
-      } else if (hash.includes('trial') || search.includes('mode=trial')) {
-        setCheckoutMode('trial');
-      }
-    }
   }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -44,7 +34,7 @@ export function PricingForm() {
           employees,
           companyName,
           email,
-          isTrial: checkoutMode === 'trial',
+          isTrial: false,
         }),
       });
       const data = (await response.json()) as { url?: string; error?: string };
@@ -80,31 +70,15 @@ export function PricingForm() {
       <div className={styles.pricingSplitGrid}>
         {/* Left Column: Interactive Workspace Configurator */}
         <div className={styles.pricingConfigCard}>
-          {/* Mode Switcher */}
+          {/* Subscription Mode Info Banner */}
           <div className={styles.pricingModeToggle}>
-            <button
-              type="button"
-              onClick={() => setCheckoutMode('trial')}
-              className={`${styles.pricingModeBtn} ${checkoutMode === 'trial' ? styles.pricingModeBtnActive : ''}`}
-            >
-              <span className={styles.modeIcon}>🎁</span>
-              <div>
-                <div className={styles.modeTitle}>14-Day Free Trial</div>
-                <div className={styles.modeSubtitle}>$0.00 Today • 100% Risk Free</div>
-              </div>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setCheckoutMode('direct')}
-              className={`${styles.pricingModeBtn} ${checkoutMode === 'direct' ? styles.pricingModeBtnActive : ''}`}
-            >
+            <div className={`${styles.pricingModeBtn} ${styles.pricingModeBtnActive}`} style={{ cursor: 'default', width: '100%' }}>
               <span className={styles.modeIcon}>⚡</span>
               <div>
-                <div className={styles.modeTitle}>Direct Subscription</div>
-                <div className={styles.modeSubtitle}>Instant Workspace Activation</div>
+                <div className={styles.modeTitle}>Monthly Workspace Subscription</div>
+                <div className={styles.modeSubtitle}>Flat ${pricePerSeat}/seat/month • Instant Workspace Activation via Stripe</div>
               </div>
-            </button>
+            </div>
           </div>
 
           {/* Team Size Slider & Stepper */}
@@ -210,8 +184,6 @@ export function PricingForm() {
             >
               {isLoading ? (
                 'Provisioning Workspace...'
-              ) : checkoutMode === 'trial' ? (
-                '🚀 Start 14-Day Free Trial ($0 Today) →'
               ) : (
                 `💳 Subscribe for $${totalPriceFormatted}/mo & Launch →`
               )}
@@ -239,22 +211,17 @@ export function PricingForm() {
             <div className={styles.summaryPriceBox} style={{ marginTop: '1.25rem' }}>
               <div className={styles.summaryPriceRow}>
                 <span className={styles.summaryPriceNumber}>
-                  {checkoutMode === 'trial' ? '$0' : `$${totalPriceFormatted}`}
+                  ${totalPriceFormatted}
                 </span>
                 <div className={styles.summaryPriceDetails}>
                   <span className={styles.summaryDueTag}>
-                    {checkoutMode === 'trial' ? 'Due Today (14-Day Trial)' : '/ month flat'}
+                    / month flat
                   </span>
                   <span className={styles.summaryRateNote}>
-                    ${pricePerSeat}/seat/mo • Transparent pricing
+                    ${pricePerSeat}/seat/mo • Transparent monthly billing
                   </span>
                 </div>
               </div>
-              {checkoutMode === 'trial' && (
-                <div className={styles.trialBillingNote}>
-                  Then <strong>${totalPriceFormatted}/month</strong> for {employees} seats after your 14-day trial ends.
-                </div>
-              )}
             </div>
           </div>
 
@@ -292,7 +259,7 @@ export function PricingForm() {
               </div>
               <div className={styles.includedItem}>
                 <span className={styles.checkIcon}>✓</span>
-                <span>1-Click verified timesheets &amp; CSV payroll export</span>
+                <span>1-Click verified timesheets &amp; CSV work report export</span>
               </div>
               <div className={styles.includedItem}>
                 <span className={styles.checkIcon}>✓</span>
