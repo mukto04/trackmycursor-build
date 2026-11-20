@@ -13,6 +13,7 @@ export default function PremiumLanding({ seatPrice = 1 }: { seatPrice?: number }
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [isPrivacyBlurred, setIsPrivacyBlurred] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [howItWorksStep, setHowItWorksStep] = useState<number>(1);
 
   const toggleFaq = (index: number) => {
     setOpenFaq(openFaq === index ? null : index);
@@ -694,104 +695,515 @@ export default function PremiumLanding({ seatPrice = 1 }: { seatPrice?: number }
         </div>
       </section>
 
-      {/* ---------------- 3-STEP PIPELINE SETUP (SENIOR LEVEL) ---------------- */}
-      <section id="how-it-works" className={styles.pipelineSection}>
-        <div className={styles.pipelineGlow} />
+      {/* ---------------- 4-STEP INTERACTIVE WORKFLOW LIFECYCLE (SENIOR LEVEL) ---------------- */}
+      <section id="how-it-works" className={styles.howItWorksSection}>
+        <div className={styles.howItWorksGlow} />
         <div className={styles.sectionHeader} style={{ position: 'relative', zIndex: 2 }}>
-          <span className={styles.kicker}>EFFORTLESS 3-MINUTE ONBOARDING</span>
-          <h2>Live in less than 3 minutes.</h2>
-          <p>Zero complicated enterprise setup, no IT specialist required. Here is how simple it is to get your entire remote team tracking.</p>
+          <span className={styles.kicker}>COMPLETE WORKFORCE LIFECYCLE • 4 EASY STEPS</span>
+          <h2>How SigmaTracker Works: Setup to Live Payroll</h2>
+          <p>
+            Zero complicated enterprise IT setup. Experience how effortlessly a company activates their workspace, invites team members, begins native tracking, and streams live verified hours.
+          </p>
         </div>
 
-        <div className={styles.pipelineWrapper}>
-          {/* Step 1 */}
-          <div className={styles.pipelineCard}>
-            <div className={styles.pipelineCardHeader}>
-              <div className={styles.stepNumberBadge}>01</div>
-              <span className={styles.stepTag}>STEP 01 • 30 SECONDS</span>
-            </div>
-            <h3 className={styles.pipelineCardTitle}>Provision Workspace</h3>
-            <p className={styles.pipelineCardDesc}>
-              Select your team size on the calculator and activate your company account with 1-click Stripe billing.
-            </p>
-
-            <div className={styles.stepMockBox}>
-              <div className={styles.stepMockRow}>
-                <span>Acme Corp Portal</span>
-                <span style={{ color: '#2563eb' }}>$12.00 / mo</span>
-              </div>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
-                <div className={styles.stepMockItem}>
-                  <span className={styles.stepCheckIcon}>✓</span>
-                  <span>12 Team Seats Provisioned</span>
-                </div>
-                <div className={styles.stepMockItem}>
-                  <span className={styles.stepCheckIcon}>✓</span>
-                  <span>Isolated Postgres Database</span>
-                </div>
-              </div>
-              <div className={styles.stepStatusChip}>
-                <span>🚀</span>
-                <span>Active &amp; Ready in 24 seconds</span>
-              </div>
-            </div>
+        {/* Interactive Step Switcher Tabs */}
+        <div className={styles.howItWorksNavWrapper}>
+          <div className={styles.howItWorksNav}>
+            {[
+              { id: 1, step: '01', icon: '🏢', label: 'Company Setup', sub: 'Instant Workspace' },
+              { id: 2, step: '02', icon: '👥', label: 'Invite Team', sub: 'Employee Access' },
+              { id: 3, step: '03', icon: '💻', label: '1-Click Track', sub: 'Desktop App Launch' },
+              { id: 4, step: '04', icon: '📊', label: 'Live Dashboard', sub: 'Real-Time Sync' },
+            ].map((item) => {
+              const isActive = howItWorksStep === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => setHowItWorksStep(item.id)}
+                  className={`${styles.howItWorksTab} ${isActive ? styles.howItWorksTabActive : ''}`}
+                >
+                  <div className={styles.howItWorksTabBadge}>{item.step}</div>
+                  <div className={styles.howItWorksTabInfo}>
+                    <div className={styles.howItWorksTabLabel}>
+                      <span>{item.icon}</span> {item.label}
+                    </div>
+                    <div className={styles.howItWorksTabSub}>{item.sub}</div>
+                  </div>
+                  {isActive && <div className={styles.howItWorksTabIndicator} />}
+                </button>
+              );
+            })}
           </div>
+        </div>
 
-          {/* Step 2 */}
-          <div className={styles.pipelineCard}>
-            <div className={styles.pipelineCardHeader}>
-              <div className={styles.stepNumberBadge}>02</div>
-              <span className={styles.stepTag}>STEP 02 • ZERO IT OVERHEAD</span>
-            </div>
-            <h3 className={styles.pipelineCardTitle}>Invite Team &amp; Download</h3>
-            <p className={styles.pipelineCardDesc}>
-              Add employee emails from your console. Employees download the tiny native client (under 15MB) for Windows, macOS, or Linux.
-            </p>
-
-            <div className={styles.stepMockBox}>
-              <div className={styles.stepMockRow}>
-                <span style={{ fontSize: '0.72rem', color: '#64748b' }}>alex@company.com</span>
-                <span style={{ color: '#10b981', fontSize: '0.72rem', fontWeight: 800 }}>Invite Sent ✉️</span>
-              </div>
-              <div className={styles.stepPillsRow}>
-                <span className={styles.stepPillItem}>🪟 Windows (.exe)</span>
-                <span className={styles.stepPillItem}>🍏 macOS (.dmg)</span>
-                <span className={styles.stepPillItem}>🐧 Linux (.appimage)</span>
-              </div>
-              <div className={styles.stepStatusChip} style={{ background: '#eff6ff', borderColor: '#bfdbfe', color: '#1d4ed8' }}>
-                <span>⚡</span>
-                <span>1-Click Native Installer (&lt;15MB)</span>
-              </div>
-            </div>
-          </div>
-
-          {/* Step 3 */}
-          <div className={styles.pipelineCard}>
-            <div className={styles.pipelineCardHeader}>
-              <div className={styles.stepNumberBadge}>03</div>
-              <span className={styles.stepTag}>STEP 03 • AUTOMATED PAYROLL</span>
-            </div>
-            <h3 className={styles.pipelineCardTitle}>Track &amp; Export Payroll</h3>
-            <p className={styles.pipelineCardDesc}>
-              Team members click &quot;Start&quot;. Focus velocity, multi-screen captures, and verified timesheets stream live to your admin dashboard.
-            </p>
-
-            <div className={styles.stepMockBox}>
-              <div className={styles.stepMockRow}>
-                <span style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+        {/* Interactive Main Stage (2 Columns on Desktop) */}
+        <div className={styles.howItWorksStage}>
+          {/* LEFT COLUMN: Narrative & Action Highlights */}
+          <div className={styles.howItWorksStory}>
+            {howItWorksStep === 1 && (
+              <div className={styles.stepFadeIn}>
+                <div className={styles.stepStoryTag}>
                   <span className={styles.pulseDot} />
-                  <strong>00:53:57</strong>
-                </span>
-                <span style={{ color: '#059669', fontSize: '0.72rem', fontWeight: 800 }}>● 94% Focus</span>
+                  <span>STEP 01 OF 04 • WORKSPACE PROVISIONING</span>
+                </div>
+                <h3 className={styles.stepStoryTitle}>
+                  1. Company Sets Up Workspace in 30 Seconds
+                </h3>
+                <p className={styles.stepStoryDesc}>
+                  The company admin enters their organization name, selects active team seats, and immediately launches a fully isolated workspace with dedicated database storage.
+                </p>
+
+                <div className={styles.stepStoryList}>
+                  <div className={styles.stepStoryItem}>
+                    <span className={styles.stepStoryCheck}>✓</span>
+                    <div>
+                      <strong>14-Day Free Trial Activated:</strong> $0.00 today with instant access to all premium features.
+                    </div>
+                  </div>
+                  <div className={styles.stepStoryItem}>
+                    <span className={styles.stepStoryCheck}>✓</span>
+                    <div>
+                      <strong>Dedicated Cloud Database:</strong> Company data and screenshots remain encrypted and private.
+                    </div>
+                  </div>
+                  <div className={styles.stepStoryItem}>
+                    <span className={styles.stepStoryCheck}>✓</span>
+                    <div>
+                      <strong>Flat ${seatPrice}/Seat/Month:</strong> Pay only for active employees with zero setup or hidden fees.
+                    </div>
+                  </div>
+                </div>
+
+                <div className={styles.stepStoryFooter}>
+                  <button
+                    type="button"
+                    onClick={() => setHowItWorksStep(2)}
+                    className={styles.stepStoryNextBtn}
+                  >
+                    <span>Next: Invite Team Members</span>
+                    <span>→</span>
+                  </button>
+                  <a href="#pricing" className={styles.stepStoryCtaLink}>
+                    Start Free Trial Now
+                  </a>
+                </div>
               </div>
-              <div className={styles.stepMockItem}>
-                <span>📸</span>
-                <span>Dual-Monitor Auto-Capture Active</span>
+            )}
+
+            {howItWorksStep === 2 && (
+              <div className={styles.stepFadeIn}>
+                <div className={styles.stepStoryTag}>
+                  <span className={styles.pulseDot} />
+                  <span>STEP 02 OF 04 • TEAM ACCESS &amp; ONBOARDING</span>
+                </div>
+                <h3 className={styles.stepStoryTitle}>
+                  2. Admin Invites Employees with 1 Click
+                </h3>
+                <p className={styles.stepStoryDesc}>
+                  From the management console, the admin enters employee emails. Secure employee credentials, portal access, and desktop app download links are dispatched automatically.
+                </p>
+
+                <div className={styles.stepStoryList}>
+                  <div className={styles.stepStoryItem}>
+                    <span className={styles.stepStoryCheck}>✓</span>
+                    <div>
+                      <strong>Dedicated Employee Portal:</strong> Every team member has their own transparent dashboard to view logged hours.
+                    </div>
+                  </div>
+                  <div className={styles.stepStoryItem}>
+                    <span className={styles.stepStoryCheck}>✓</span>
+                    <div>
+                      <strong>Custom Tracking Policies:</strong> Configure dual-screen capture intervals (e.g. every 5m or 10m) and idle time detection.
+                    </div>
+                  </div>
+                  <div className={styles.stepStoryItem}>
+                    <span className={styles.stepStoryCheck}>✓</span>
+                    <div>
+                      <strong>Instant Project Assignment:</strong> Assign team members to specific client projects with budget tracking.
+                    </div>
+                  </div>
+                </div>
+
+                <div className={styles.stepStoryFooter}>
+                  <button
+                    type="button"
+                    onClick={() => setHowItWorksStep(3)}
+                    className={styles.stepStoryNextBtn}
+                  >
+                    <span>Next: Employee Tracker Launch</span>
+                    <span>→</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setHowItWorksStep(1)}
+                    className={styles.stepStoryBackBtn}
+                  >
+                    ← Previous Step
+                  </button>
+                </div>
               </div>
-              <button type="button" className={styles.stepExportBtn}>
-                <span>📥</span>
-                <span>Download Verified Timesheet CSV</span>
-              </button>
+            )}
+
+            {howItWorksStep === 3 && (
+              <div className={styles.stepFadeIn}>
+                <div className={styles.stepStoryTag}>
+                  <span className={styles.pulseDot} />
+                  <span>STEP 03 OF 04 • NATIVE DESKTOP CLIENT</span>
+                </div>
+                <h3 className={styles.stepStoryTitle}>
+                  3. Employee Downloads App &amp; Clicks &quot;Start&quot;
+                </h3>
+                <p className={styles.stepStoryDesc}>
+                  Employees download the ultra-compact desktop client (&lt;15MB) for Windows, Mac, or Linux. With one click, the tracker records attendance, dual monitors, and keyboard/mouse focus rhythm.
+                </p>
+
+                <div className={styles.stepStoryList}>
+                  <div className={styles.stepStoryItem}>
+                    <span className={styles.stepStoryCheck}>✓</span>
+                    <div>
+                      <strong>Automatic Dual-Screen Detection:</strong> Detects multiple monitors (Screen 1 &amp; Screen 2) and stitches high-res captures.
+                    </div>
+                  </div>
+                  <div className={styles.stepStoryItem}>
+                    <span className={styles.stepStoryCheck}>✓</span>
+                    <div>
+                      <strong>Rust Native Engine (&lt;15MB RAM):</strong> Zero lag or PC slowdown. Stays quietly minimized in the system tray.
+                    </div>
+                  </div>
+                  <div className={styles.stepStoryItem}>
+                    <span className={styles.stepStoryCheck}>✓</span>
+                    <div>
+                      <strong>100% Offline Buffer Sync:</strong> Keeps tracking even if internet disconnects, syncing securely when reconnected.
+                    </div>
+                  </div>
+                </div>
+
+                <div className={styles.stepStoryFooter}>
+                  <button
+                    type="button"
+                    onClick={() => setHowItWorksStep(4)}
+                    className={styles.stepStoryNextBtn}
+                  >
+                    <span>Next: Real-Time Admin Sync</span>
+                    <span>→</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setHowItWorksStep(2)}
+                    className={styles.stepStoryBackBtn}
+                  >
+                    ← Previous Step
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {howItWorksStep === 4 && (
+              <div className={styles.stepFadeIn}>
+                <div className={styles.stepStoryTag}>
+                  <span className={styles.pulseDot} />
+                  <span>STEP 04 OF 04 • REAL-TIME ADMIN DASHBOARD</span>
+                </div>
+                <h3 className={styles.stepStoryTitle}>
+                  4. Live Data Streams to Company Dashboard
+                </h3>
+                <p className={styles.stepStoryDesc}>
+                  Tracked hours, active applications, dual-screen screenshots, and productivity scores stream live directly to the Company Admin Console. Verified timesheets can be exported in 1 click for automated payroll.
+                </p>
+
+                <div className={styles.stepStoryList}>
+                  <div className={styles.stepStoryItem}>
+                    <span className={styles.stepStoryCheck}>✓</span>
+                    <div>
+                      <strong>Live Activity Stream:</strong> See who is active now, current project task, and daily worked time.
+                    </div>
+                  </div>
+                  <div className={styles.stepStoryItem}>
+                    <span className={styles.stepStoryCheck}>✓</span>
+                    <div>
+                      <strong>Visual Proof of Work:</strong> Browse dual-screen panoramic screenshots with high-res zoom and activity telemetry.
+                    </div>
+                  </div>
+                  <div className={styles.stepStoryItem}>
+                    <span className={styles.stepStoryCheck}>✓</span>
+                    <div>
+                      <strong>1-Click Payroll Export:</strong> Download verified CSV/Excel timesheets ready for Wise, PayPal, or bank transfer.
+                    </div>
+                  </div>
+                </div>
+
+                <div className={styles.stepStoryFooter}>
+                  <a href="#pricing" className={styles.button}>
+                    Start 14-Day Free Trial →
+                  </a>
+                  <button
+                    type="button"
+                    onClick={() => setHowItWorksStep(1)}
+                    className={styles.stepStoryBackBtn}
+                  >
+                    ↺ Restart Walkthrough
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* RIGHT COLUMN: 3D High-Tech Window Mockup */}
+          <div className={styles.howItWorksConsoleWrapper}>
+            <div className={styles.howItWorksWindow}>
+              {/* Window Titlebar */}
+              <div className={styles.howItWorksTitlebar}>
+                <div className={styles.windowControls}>
+                  <span className={styles.dotRed} />
+                  <span className={styles.dotYellow} />
+                  <span className={styles.dotGreen} />
+                </div>
+                <div className={styles.howItWorksWindowTitle}>
+                  {howItWorksStep === 1 && 'SigmaTracker Cloud • Workspace Creation'}
+                  {howItWorksStep === 2 && 'Management Console • Employee Dispatch'}
+                  {howItWorksStep === 3 && 'SigmaTracker Desktop v2.0 • Native Client'}
+                  {howItWorksStep === 4 && 'Company Admin • Live Workforce Telemetry'}
+                </div>
+                <div className={styles.howItWorksLiveTag}>
+                  <span className={styles.pulseDot} />
+                  <span>Interactive Preview</span>
+                </div>
+              </div>
+
+              {/* Window Body Container */}
+              <div className={styles.howItWorksWindowBody}>
+                {/* STAGE 1 VISUAL: Company Setup */}
+                {howItWorksStep === 1 && (
+                  <div className={styles.mockContentBox}>
+                    <div className={styles.mockHeaderRow}>
+                      <div>
+                        <div style={{ fontSize: '0.92rem', fontWeight: 800, color: '#f8fafc' }}>
+                          🏢 Acme Global Studio Inc.
+                        </div>
+                        <div style={{ fontSize: '0.72rem', color: '#94a3b8' }}>
+                          Primary Workspace Admin • admin@acmestudio.com
+                        </div>
+                      </div>
+                      <span className={styles.mockBadgeSuccess}>
+                        🎁 14-Day Free Trial Active
+                      </span>
+                    </div>
+
+                    <div className={styles.mockGridTwo}>
+                      <div className={styles.mockStatCard}>
+                        <div style={{ fontSize: '0.68rem', fontWeight: 800, color: '#94a3b8' }}>SEATS ALLOTTED</div>
+                        <div style={{ fontSize: '1.45rem', fontWeight: 900, color: '#38bdf8' }}>15 Seats</div>
+                        <div style={{ fontSize: '0.7rem', color: '#64748b' }}>Flat ${seatPrice}/seat/month</div>
+                      </div>
+                      <div className={styles.mockStatCard}>
+                        <div style={{ fontSize: '0.68rem', fontWeight: 800, color: '#94a3b8' }}>BILLING CYCLE</div>
+                        <div style={{ fontSize: '1.45rem', fontWeight: 900, color: '#34d399' }}>$0.00 Due</div>
+                        <div style={{ fontSize: '0.7rem', color: '#64748b' }}>No credit card required</div>
+                      </div>
+                    </div>
+
+                    <div className={styles.mockListCard}>
+                      <div className={styles.mockListItem}>
+                        <span>⚡ Isolated PostgreSQL Database:</span>
+                        <span style={{ color: '#34d399', fontWeight: 700 }}>Provisioned (us-east)</span>
+                      </div>
+                      <div className={styles.mockListItem}>
+                        <span>🛡️ Enterprise Security &amp; Encryption:</span>
+                        <span style={{ color: '#38bdf8', fontWeight: 700 }}>AES-256 Enabled</span>
+                      </div>
+                      <div className={styles.mockListItem}>
+                        <span>⏱️ Onboarding Execution Time:</span>
+                        <span style={{ color: '#f59e0b', fontWeight: 700 }}>24 Seconds</span>
+                      </div>
+                    </div>
+
+                    <div className={styles.mockNoticeChip}>
+                      <span>🚀</span>
+                      <span>Workspace live. Ready to invite team members and configure tracking rules.</span>
+                    </div>
+                  </div>
+                )}
+
+                {/* STAGE 2 VISUAL: Team Dispatch */}
+                {howItWorksStep === 2 && (
+                  <div className={styles.mockContentBox}>
+                    <div className={styles.mockHeaderRow}>
+                      <div>
+                        <div style={{ fontSize: '0.92rem', fontWeight: 800, color: '#f8fafc' }}>
+                          👥 Team Members &amp; Roles
+                        </div>
+                        <div style={{ fontSize: '0.72rem', color: '#94a3b8' }}>
+                          Dispatching invitations &amp; desktop client links
+                        </div>
+                      </div>
+                      <button type="button" className={styles.mockBtnPrimary}>
+                        + Add Employee
+                      </button>
+                    </div>
+
+                    {/* Employee Table Mock */}
+                    <div className={styles.mockTableCard}>
+                      <div className={styles.mockTableRow}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+                          <span style={{ width: '28px', height: '28px', borderRadius: '50%', background: '#2563eb', display: 'grid', placeItems: 'center', fontSize: '0.75rem', fontWeight: 800 }}>AR</span>
+                          <div>
+                            <div style={{ fontSize: '0.8rem', fontWeight: 700, color: '#f8fafc' }}>Alex Rivera</div>
+                            <div style={{ fontSize: '0.68rem', color: '#94a3b8' }}>alex@acmestudio.com</div>
+                          </div>
+                        </div>
+                        <span className={styles.mockPillGreen}>Invite Sent ✉️</span>
+                      </div>
+
+                      <div className={styles.mockTableRow}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+                          <span style={{ width: '28px', height: '28px', borderRadius: '50%', background: '#7c3aed', display: 'grid', placeItems: 'center', fontSize: '0.75rem', fontWeight: 800 }}>SK</span>
+                          <div>
+                            <div style={{ fontSize: '0.8rem', fontWeight: 700, color: '#f8fafc' }}>Sara Khan</div>
+                            <div style={{ fontSize: '0.68rem', color: '#94a3b8' }}>sara@acmestudio.com</div>
+                          </div>
+                        </div>
+                        <span className={styles.mockPillGreen}>Active 🟢</span>
+                      </div>
+                    </div>
+
+                    {/* Policy toggles */}
+                    <div className={styles.mockTogglesRow}>
+                      <div className={styles.mockToggleItem}>
+                        <span>📸 Dual-Screen Capture</span>
+                        <span style={{ color: '#34d399', fontWeight: 800 }}>Enabled (10m)</span>
+                      </div>
+                      <div className={styles.mockToggleItem}>
+                        <span>⏱️ Idle Timeout Auto-Purge</span>
+                        <span style={{ color: '#38bdf8', fontWeight: 800 }}>5 Minutes</span>
+                      </div>
+                    </div>
+
+                    <div className={styles.mockNoticeChip}>
+                      <span>⚡</span>
+                      <span>Zero IT complexity. Employees receive automated email with login credentials.</span>
+                    </div>
+                  </div>
+                )}
+
+                {/* STAGE 3 VISUAL: Native Desktop App */}
+                {howItWorksStep === 3 && (
+                  <div className={styles.mockContentBox}>
+                    {/* Tracker Timer Box */}
+                    <div className={styles.mockTimerHero}>
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                        <span style={{ fontSize: '0.72rem', color: '#94a3b8', fontWeight: 700, textTransform: 'uppercase' }}>
+                          SESSION IN PROGRESS
+                        </span>
+                        <span className={styles.mockPillLive}>
+                          <span className={styles.pulseDot} />
+                          <span>Tracking Active</span>
+                        </span>
+                      </div>
+                      <div className={styles.mockTimerNumber}>03:45:18</div>
+                      <div style={{ fontSize: '0.75rem', color: '#94a3b8', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                        <span>📁 Project:</span>
+                        <strong style={{ color: '#38bdf8' }}>Mobile App Redesign</strong>
+                        <span>•</span>
+                        <span style={{ color: '#34d399', fontWeight: 800 }}>96% Focus Velocity</span>
+                      </div>
+                    </div>
+
+                    {/* Dual-Screen Capture Preview Miniature */}
+                    <div className={styles.mockDualScreenRow}>
+                      <div className={styles.mockScreenBox}>
+                        <div className={styles.mockScreenBar}>🖥️ Display 1 • Primary (Figma UI)</div>
+                        <div className={styles.mockScreenThumb}>
+                          <div style={{ width: '40%', height: '8px', background: '#3b82f6', borderRadius: '2px', marginBottom: '4px' }} />
+                          <div style={{ width: '80%', height: '4px', background: '#334155', borderRadius: '2px', marginBottom: '3px' }} />
+                          <div style={{ width: '60%', height: '4px', background: '#334155', borderRadius: '2px' }} />
+                        </div>
+                      </div>
+
+                      <div className={styles.mockScreenBox}>
+                        <div className={styles.mockScreenBar}>🖥️ Display 2 • Secondary (VS Code)</div>
+                        <div className={styles.mockScreenThumb}>
+                          <div style={{ width: '50%', height: '8px', background: '#10b981', borderRadius: '2px', marginBottom: '4px' }} />
+                          <div style={{ width: '70%', height: '4px', background: '#334155', borderRadius: '2px', marginBottom: '3px' }} />
+                          <div style={{ width: '90%', height: '4px', background: '#334155', borderRadius: '2px' }} />
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className={styles.mockTelemetryStrip}>
+                      <span>⚡ Rust Native Engine</span>
+                      <span>•</span>
+                      <span>13.8MB RAM Overhead</span>
+                      <span>•</span>
+                      <span>100% Offline Buffer Ready</span>
+                    </div>
+                  </div>
+                )}
+
+                {/* STAGE 4 VISUAL: Admin Dashboard Stream & Payroll */}
+                {howItWorksStep === 4 && (
+                  <div className={styles.mockContentBox}>
+                    <div className={styles.mockHeaderRow}>
+                      <div>
+                        <div style={{ fontSize: '0.92rem', fontWeight: 800, color: '#f8fafc' }}>
+                          📊 Real-Time Company Monitoring
+                        </div>
+                        <div style={{ fontSize: '0.72rem', color: '#94a3b8' }}>
+                          Live attendance, productivity, and verified timesheets
+                        </div>
+                      </div>
+                      <span className={styles.mockPillLive}>
+                        <span className={styles.pulseDot} />
+                        <span>Live Stream</span>
+                      </span>
+                    </div>
+
+                    {/* Employee Stream Row */}
+                    <div className={styles.mockStreamCard}>
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
+                          <span style={{ width: '32px', height: '32px', borderRadius: '8px', background: 'linear-gradient(135deg, #2563eb, #3b82f6)', display: 'grid', placeItems: 'center', color: '#fff', fontWeight: 800, fontSize: '0.8rem' }}>AR</span>
+                          <div>
+                            <div style={{ fontSize: '0.84rem', fontWeight: 750, color: '#f8fafc' }}>Alex Rivera</div>
+                            <div style={{ fontSize: '0.68rem', color: '#34d399', fontWeight: 700 }}>● Active Now (7h 32m today)</div>
+                          </div>
+                        </div>
+                        <div style={{ textAlign: 'right' }}>
+                          <div style={{ fontSize: '0.85rem', fontWeight: 800, color: '#38bdf8' }}>94% Score</div>
+                          <div style={{ fontSize: '0.68rem', color: '#94a3b8' }}>Dual 4K Live</div>
+                        </div>
+                      </div>
+
+                      {/* Panoramic thumbnail bar */}
+                      <div className={styles.mockPanoramaRow}>
+                        <div className={styles.mockPanoramaThumb}>Display 1: Figma</div>
+                        <div className={styles.mockPanoramaThumb}>Display 2: VS Code</div>
+                        <span className={styles.mockThumbTime}>10:42 AM</span>
+                      </div>
+                    </div>
+
+                    {/* Export Action Card */}
+                    <div className={styles.mockExportRow}>
+                      <div>
+                        <div style={{ fontSize: '0.78rem', fontWeight: 700, color: '#f8fafc' }}>
+                          Weekly Team Timesheet Ready
+                        </div>
+                        <div style={{ fontSize: '0.68rem', color: '#94a3b8' }}>
+                          145.4 tracked work hours verified across 15 team members
+                        </div>
+                      </div>
+                      <button type="button" className={styles.mockBtnSuccess}>
+                        <span>📥</span> Export Payroll CSV
+                      </button>
+                    </div>
+
+                    <div className={styles.mockNoticeChip}>
+                      <span>💎</span>
+                      <span>Zero manual timesheet chasing. 100% transparent and automated payroll billing.</span>
+                    </div>
+                  </div>
+                )}
+              </div>
             </div>
           </div>
         </div>
