@@ -81,7 +81,7 @@ export default function PremiumLanding({ seatPrice = 1 }: { seatPrice?: number }
       {/* ---------------- NAVIGATION HEADER ---------------- */}
       <header className={styles.header}>
         <Link href="/" onClick={() => setIsMobileMenuOpen(false)}>
-          <Image src="/images/logo.png" alt="SigmaTracker" width={162} height={40} priority style={{ objectFit: 'contain', width: 'auto', height: '40px' }} />
+          <Image src="/images/logo.png" alt="SigmaTracker" width={162} height={40} priority style={{ objectFit: 'contain' }} />
         </Link>
         <nav className={styles.nav}>
           <a href="#features">Features</a>
@@ -1485,7 +1485,7 @@ export default function PremiumLanding({ seatPrice = 1 }: { seatPrice?: number }
                   alt="SigmaTracker"
                   width={155}
                   height={38}
-                  style={{ filter: 'brightness(0) invert(1)', objectFit: 'contain', width: 'auto', height: '36px' }}
+                  style={{ filter: 'brightness(0) invert(1)', objectFit: 'contain' }}
                 />
               </Link>
               <p className={styles.footerBrandTagline}>
