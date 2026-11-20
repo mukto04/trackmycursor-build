@@ -265,3 +265,93 @@ export async function sendPasswordResetLinkEmail({
     return { success: false, error: String(error) };
   }
 }
+
+export async function sendDealMirrorRedemptionEmail({
+  to,
+  companyName,
+  planName,
+  tier,
+  seatCount,
+  durationYears,
+  code,
+  loginUrl,
+}: {
+  to: string;
+  companyName: string;
+  planName: string;
+  tier: number;
+  seatCount: number;
+  durationYears: number;
+  code: string;
+  loginUrl: string;
+}) {
+  try {
+    const { from, fromName } = await getEmailConfig();
+    const delivered = await sendEmailViaApi({
+      to,
+      from,
+      fromName,
+      subject: `🎉 Your DealMirror Workspace is Active — ${companyName}`,
+      html: `
+        <div style="font-family: 'Inter', Arial, sans-serif; max-width: 580px; margin: 0 auto; background: #f8fafc; padding: 32px 16px; color: #0f172a;">
+          <div style="background: #ffffff; border-radius: 16px; padding: 40px; box-shadow: 0 4px 20px rgba(0,0,0,0.06); border: 1px solid #e2e8f0;">
+            <div style="text-align: center; margin-bottom: 24px;">
+              <div style="display: inline-block; background: #eff6ff; border-radius: 99px; padding: 10px 20px; font-size: 13px; font-weight: 800; color: #2563eb; letter-spacing: 0.05em; text-transform: uppercase;">
+                ✨ DealMirror Official Activation
+              </div>
+            </div>
+            <h1 style="margin: 0 0 8px; font-size: 24px; font-weight: 900; color: #0f172a; text-align: center;">
+              Welcome to SigmaTracker!
+            </h1>
+            <p style="margin: 0 0 28px; font-size: 15px; color: #64748b; text-align: center; line-height: 1.6;">
+              Your DealMirror purchase license has been verified. <strong>${companyName}</strong> workspace is now fully activated and ready.
+            </p>
+
+            <div style="background: #f1f5f9; border-radius: 12px; padding: 22px; margin-bottom: 28px; border: 1px solid #e2e8f0;">
+              <table style="width: 100%; border-collapse: collapse; font-size: 14px;">
+                <tr>
+                  <td style="padding: 8px 0; color: #64748b;">Plan Tier:</td>
+                  <td style="padding: 8px 0; text-align: right; font-weight: 800; color: #0f172a;">Tier ${tier} (${planName})</td>
+                </tr>
+                <tr>
+                  <td style="padding: 8px 0; color: #64748b;">Active Team Seats:</td>
+                  <td style="padding: 8px 0; text-align: right; font-weight: 800; color: #2563eb;">${seatCount} Seats Included</td>
+                </tr>
+                <tr>
+                  <td style="padding: 8px 0; color: #64748b;">License Duration:</td>
+                  <td style="padding: 8px 0; text-align: right; font-weight: 800; color: #059669;">${durationYears} Year${durationYears > 1 ? 's' : ''} Full Access</td>
+                </tr>
+                <tr>
+                  <td style="padding: 8px 0; color: #64748b; border-top: 1px solid #e2e8f0;">Redemption Code:</td>
+                  <td style="padding: 8px 0; text-align: right; font-weight: 700; color: #475569; font-family: monospace; border-top: 1px solid #e2e8f0;">${code}</td>
+                </tr>
+                <tr>
+                  <td style="padding: 8px 0; color: #64748b;">Admin Email:</td>
+                  <td style="padding: 8px 0; text-align: right; font-weight: 700; color: #0f172a;">${to}</td>
+                </tr>
+              </table>
+            </div>
+
+            <a href="${loginUrl}" style="display: block; text-align: center; background: linear-gradient(135deg, #2563eb 0%, #10b981 100%); color: #ffffff; padding: 15px 28px; border-radius: 10px; font-weight: 800; font-size: 16px; text-decoration: none; box-shadow: 0 8px 20px rgba(37, 99, 235, 0.35);">
+              Sign In to Your Workspace Console →
+            </a>
+
+            <div style="margin-top: 32px; padding-top: 20px; border-top: 1px solid #f1f5f9; text-align: center; font-size: 13px; color: #64748b; line-height: 1.6;">
+              <p style="margin: 0 0 6px;">
+                Need help or onboarding assistance? We provide 24/7 dedicated support.
+              </p>
+              <a href="https://wa.me/447882760266" target="_blank" rel="noreferrer" style="color: #2563eb; font-weight: 700; text-decoration: none;">
+                💬 Chat with Support on WhatsApp
+              </a>
+            </div>
+          </div>
+        </div>
+      `,
+    });
+    if (!delivered) return { success: false, error: 'Email delivery is not configured.' };
+    return { success: true };
+  } catch (error) {
+    console.error('Failed to send DealMirror redemption email:', error);
+    return { success: false, error: String(error) };
+  }
+}

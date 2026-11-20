@@ -123,6 +123,12 @@ export default function SuperadminShell({ children, name, email }: { children: R
       isActive: pathname.startsWith('/superadmin/pricing')
     },
     {
+      href: '/superadmin/dealmirror',
+      title: 'DealMirror Licenses',
+      subtitle: 'Manage 300 purchase codes',
+      isActive: pathname.startsWith('/superadmin/dealmirror')
+    },
+    {
       href: '/superadmin/settings',
       title: 'System Settings',
       subtitle: 'Change admin password',

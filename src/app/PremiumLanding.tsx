@@ -92,6 +92,9 @@ export default function PremiumLanding({ seatPrice = 1 }: { seatPrice?: number }
           <a href="#faq">FAQ</a>
         </nav>
         <div className={styles.headerActions}>
+          <Link href="/redeem" className={styles.headerLoginLink} style={{ color: '#2563eb', fontWeight: 750 }}>
+            🎟️ Redeem
+          </Link>
           <Link href="/login" className={styles.headerLoginLink}>Log in</Link>
           <a className={`${styles.button} ${styles.headerTrialBtn}`} href="#pricing">
             Start Free Trial
@@ -153,6 +156,9 @@ export default function PremiumLanding({ seatPrice = 1 }: { seatPrice?: number }
               <a href="#faq" onClick={() => setIsMobileMenuOpen(false)}>
                 <span>❓</span> FAQ &amp; Support
               </a>
+              <Link href="/redeem" onClick={() => setIsMobileMenuOpen(false)} style={{ color: '#2563eb', fontWeight: 750 }}>
+                <span>🎟️</span> Redeem DealMirror Code
+              </Link>
             </div>
             <div className={styles.mobileNavActions}>
               <Link href="/login" className={styles.mobileNavLogin} onClick={() => setIsMobileMenuOpen(false)}>
@@ -1560,6 +1566,7 @@ export default function PremiumLanding({ seatPrice = 1 }: { seatPrice?: number }
             <div>
               <div className={styles.footerColHeader}>Portal &amp; Support</div>
               <ul className={styles.footerColLinks}>
+                <li><Link href="/redeem" style={{ color: '#2563eb', fontWeight: 750 }}>🎟️ Redeem DealMirror Code</Link></li>
                 <li><Link href="/login">Team Member Login</Link></li>
                 <li><Link href="/login">Workspace Admin Console</Link></li>
                 <li><a href="#pricing">Start 14-Day Free Trial</a></li>

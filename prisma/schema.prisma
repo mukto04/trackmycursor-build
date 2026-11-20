@@ -169,3 +169,23 @@ model Payment {
   @@index([companyId, status, createdAt])
   @@index([subscriptionId, createdAt])
 }
+
+model RedemptionCode {
+  id              String    @id @default(cuid())
+  code            String    @unique
+  tier            Int       // 1, 2, or 3
+  planName        String    // e.g. "DealMirror Tier 1 (1 Year - 50 Seats)"
+  priceUsd        Int       // 49, 129, 199
+  seatCount       Int       // 50, 100, 300
+  durationDays    Int       // 365, 730, 1825
+  isRedeemed      Boolean   @default(false)
+  redeemedAt      DateTime?
+  redeemedByEmail String?
+  companyId       String?
+  companyName     String?
+  source          String    @default("DealMirror")
+  createdAt       DateTime  @default(now())
+
+  @@index([code, isRedeemed])
+  @@index([tier, isRedeemed])
+}
