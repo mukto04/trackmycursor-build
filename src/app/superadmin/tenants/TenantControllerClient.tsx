@@ -19,6 +19,7 @@ export interface TenantRow {
   paidSeats: number;
   idleTimeoutMinutes: number;
   subscriptionStatus: string;
+  whatsappNumber?: string | null;
   endDate: string | null;
   usersCount: number;
   liveSessionsCount: number;
@@ -323,8 +324,30 @@ export default function TenantControllerClient({
                       <div style={{ display: 'flex', alignItems: 'center', gap: '0.9rem' }}>
                         <div style={styles.avatar}>{company.name.substring(0, 2).toUpperCase()}</div>
                         <div>
-                          <div style={{ fontWeight: 700, color: 'white', marginBottom: '2px', fontSize: '0.88rem' }}>
-                            {company.name}
+                          <div style={{ fontWeight: 700, color: 'white', marginBottom: '2px', fontSize: '0.88rem', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                            <span>{company.name}</span>
+                            {company.whatsappNumber && (
+                              <a
+                                href={`https://wa.me/${company.whatsappNumber.replace(/[^0-9]/g, '')}`}
+                                target="_blank"
+                                rel="noreferrer"
+                                title={`Chat with ${company.name} on WhatsApp (${company.whatsappNumber})`}
+                                style={{
+                                  background: '#22c55e',
+                                  color: '#fff',
+                                  borderRadius: '4px',
+                                  padding: '1px 5px',
+                                  fontSize: '0.68rem',
+                                  fontWeight: 700,
+                                  textDecoration: 'none',
+                                  display: 'inline-flex',
+                                  alignItems: 'center',
+                                  gap: '2px',
+                                }}
+                              >
+                                💬 WA
+                              </a>
+                            )}
                           </div>
                           <div style={{ fontSize: '0.73rem', color: '#64748b' }}>
                             <span style={{ color: '#94a3b8' }}>ID:</span> {company.id.slice(0, 12)}… • Idle {company.idleTimeoutMinutes}m

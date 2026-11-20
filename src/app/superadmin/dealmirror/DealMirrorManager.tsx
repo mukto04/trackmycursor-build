@@ -13,6 +13,7 @@ interface CodeItem {
   isRedeemed: boolean;
   redeemedAt: string | null;
   redeemedByEmail: string | null;
+  redeemedByWhatsapp?: string | null;
   companyName: string | null;
 }
 
@@ -228,12 +229,13 @@ export default function DealMirrorManager({ initialCodes }: { initialCodes: Code
               <th style={{ padding: '0.85rem 1rem' }}>Status</th>
               <th style={{ padding: '0.85rem 1rem' }}>Company</th>
               <th style={{ padding: '0.85rem 1rem' }}>Redeemed Email</th>
+              <th style={{ padding: '0.85rem 1rem' }}>WhatsApp</th>
             </tr>
           </thead>
           <tbody>
             {filteredCodes.length === 0 ? (
               <tr>
-                <td colSpan={7} style={{ padding: '2.5rem', textAlign: 'center', color: '#64748b' }}>
+                <td colSpan={8} style={{ padding: '2.5rem', textAlign: 'center', color: '#64748b' }}>
                   No codes found matching your filters.
                 </td>
               </tr>
@@ -264,6 +266,31 @@ export default function DealMirrorManager({ initialCodes }: { initialCodes: Code
                   </td>
                   <td style={{ padding: '0.85rem 1rem', color: item.redeemedByEmail ? '#94a3b8' : '#64748b' }}>
                     {item.redeemedByEmail || '—'}
+                  </td>
+                  <td style={{ padding: '0.85rem 1rem' }}>
+                    {item.redeemedByWhatsapp ? (
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                        <span style={{ fontSize: '0.8rem', color: '#e2e8f0' }}>{item.redeemedByWhatsapp}</span>
+                        <a
+                          href={`https://wa.me/${item.redeemedByWhatsapp.replace(/[^0-9]/g, '')}`}
+                          target="_blank"
+                          rel="noreferrer"
+                          style={{
+                            background: '#22c55e',
+                            color: '#ffffff',
+                            padding: '2px 6px',
+                            borderRadius: '4px',
+                            fontSize: '0.7rem',
+                            fontWeight: 700,
+                            textDecoration: 'none',
+                          }}
+                        >
+                          💬
+                        </a>
+                      </div>
+                    ) : (
+                      '—'
+                    )}
                   </td>
                 </tr>
               ))

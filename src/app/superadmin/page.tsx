@@ -343,8 +343,31 @@ export default async function SuperadminPage({ searchParams }: { searchParams: P
                   </td>
 
                   <td style={styles.td}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: '#cbd5e1' }}>
-                      ✉️ {adminUser?.email || 'N/A'}
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '3px' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: '#cbd5e1' }}>
+                        ✉️ {adminUser?.email || 'N/A'}
+                      </div>
+                      {company.whatsappNumber && (
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                          <span style={{ fontSize: '0.78rem', color: '#94a3b8' }}>💬 {company.whatsappNumber}</span>
+                          <a
+                            href={`https://wa.me/${company.whatsappNumber.replace(/[^0-9]/g, '')}`}
+                            target="_blank"
+                            rel="noreferrer"
+                            style={{
+                              background: '#22c55e',
+                              color: '#ffffff',
+                              borderRadius: '4px',
+                              padding: '1px 5px',
+                              fontSize: '0.68rem',
+                              fontWeight: 700,
+                              textDecoration: 'none',
+                            }}
+                          >
+                            Chat
+                          </a>
+                        </div>
+                      )}
                     </div>
                   </td>
 

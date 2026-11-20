@@ -105,6 +105,12 @@ export default function SuperadminShell({ children, name, email }: { children: R
       isActive: pathname === '/superadmin/purchases'
     },
     {
+      href: '/superadmin/trials',
+      title: 'Free Trial Requests',
+      subtitle: 'Review & approve trials',
+      isActive: pathname.startsWith('/superadmin/trials')
+    },
+    {
       href: '/superadmin',
       title: 'Manage Subscriptions',
       subtitle: 'View active & cancelled',

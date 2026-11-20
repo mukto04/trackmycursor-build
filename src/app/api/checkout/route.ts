@@ -14,11 +14,13 @@ export async function POST(req: Request) {
       employees?: number;
       companyName?: string;
       email?: string;
+      whatsappNumber?: string;
       isTrial?: boolean;
     };
     const employees = Math.max(1, Math.min(1000, Number(body.employees || 1)));
     const companyName = String(body.companyName || '').trim();
     const email = String(body.email || '').trim().toLowerCase();
+    const whatsappNumber = String(body.whatsappNumber || '').trim();
     const isTrial = Boolean(body.isTrial);
 
     if (!companyName || companyName.length > 120 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) {
@@ -62,10 +64,16 @@ export async function POST(req: Request) {
     params.set('metadata[companyName]', companyName);
     params.set('metadata[email]', email);
     params.set('metadata[employees]', String(employees));
+    if (whatsappNumber) {
+      params.set('metadata[whatsappNumber]', whatsappNumber);
+    }
     params.set('subscription_data[metadata][companyName]', companyName);
     params.set('subscription_data[metadata][email]', email);
     params.set('subscription_data[metadata][employees]', String(employees));
     params.set('subscription_data[metadata][isTrial]', isTrial ? 'true' : 'false');
+    if (whatsappNumber) {
+      params.set('subscription_data[metadata][whatsappNumber]', whatsappNumber);
+    }
     if (isTrial) params.set('subscription_data[metadata][trialDays]', String(trialDays));
 
     const response = await fetch('https://api.stripe.com/v1/checkout/sessions', {

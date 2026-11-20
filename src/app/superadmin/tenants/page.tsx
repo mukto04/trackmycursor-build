@@ -41,6 +41,7 @@ export default async function TenantsControllerPage({
     paidSeats: c.paidSeats,
     idleTimeoutMinutes: c.idleTimeoutMinutes,
     subscriptionStatus: c.subscriptionStatus,
+    whatsappNumber: c.whatsappNumber || null,
     endDate: c.endDate ? c.endDate.toISOString() : null,
     usersCount: c._count.users,
     liveSessionsCount: liveCountByCompany.get(c.id) || 0,

@@ -18,6 +18,7 @@ type StripeEvent = {
       metadata?: {
         companyName?: string;
         email?: string;
+        whatsappNumber?: string;
         employees?: string;
         isTrial?: string;
         trialDays?: string;
@@ -179,6 +180,7 @@ export async function POST(req: Request) {
 
     const companyName = metadata?.companyName;
     const email = metadata?.email?.trim().toLowerCase();
+    const whatsappNumber = metadata?.whatsappNumber ? String(metadata.whatsappNumber).trim() : null;
     const employees = Math.max(1, Math.min(1000, parseInt(metadata?.employees || '1', 10)));
 
     if (companyName && email) {
@@ -227,6 +229,7 @@ export async function POST(req: Request) {
             plan: 'PRO',
             paidSeats: employees,
             subscriptionStatus: initialStatus,
+            whatsappNumber: whatsappNumber,
             purchaseDate: now,
             trialEndsAt: isTrial ? trialEndsAt : null,
             renewalDate,
@@ -259,6 +262,7 @@ export async function POST(req: Request) {
               create: {
                 name: 'Admin',
                 email,
+                whatsappNumber: whatsappNumber,
                 password: initialPasswordHash,
                 role: 'ADMIN',
               },

@@ -163,8 +163,31 @@ export default async function NewPurchasesTable() {
                 </td>
 
                 <td style={styles.td}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: '#e2e8f0', fontWeight: 500 }}>
-                    ✉️ {adminUser?.email || 'No email provided'}
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: '#e2e8f0', fontWeight: 500 }}>
+                      ✉️ {adminUser?.email || 'No email provided'}
+                    </div>
+                    {company.whatsappNumber && (
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                        <span style={{ fontSize: '0.8rem', color: '#94a3b8' }}>💬 {company.whatsappNumber}</span>
+                        <a
+                          href={`https://wa.me/${company.whatsappNumber.replace(/[^0-9]/g, '')}`}
+                          target="_blank"
+                          rel="noreferrer"
+                          style={{
+                            background: '#22c55e',
+                            color: '#ffffff',
+                            padding: '2px 6px',
+                            borderRadius: '4px',
+                            fontSize: '0.7rem',
+                            fontWeight: 700,
+                            textDecoration: 'none',
+                          }}
+                        >
+                          Chat
+                        </a>
+                      </div>
+                    )}
                   </div>
                 </td>
 

@@ -86,12 +86,14 @@ export async function POST(req: Request) {
       email?: string;
       companyName?: string;
       password?: string;
+      whatsappNumber?: string;
     };
 
     const cleanCode = String(body.code || '').trim().toUpperCase();
     const cleanEmail = String(body.email || '').trim().toLowerCase();
     const cleanCompanyName = String(body.companyName || '').trim();
     const cleanPassword = String(body.password || '').trim();
+    const cleanWhatsapp = String(body.whatsappNumber || '').trim();
 
     if (!cleanCode) {
       return NextResponse.json({ error: 'Please enter your DealMirror purchase license code.' }, { status: 400 });
@@ -103,6 +105,10 @@ export async function POST(req: Request) {
 
     if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail) || cleanEmail.length > 254) {
       return NextResponse.json({ error: 'Please enter a valid administrator work email address.' }, { status: 400 });
+    }
+
+    if (!cleanWhatsapp || cleanWhatsapp.replace(/[^0-9]/g, '').length < 7) {
+      return NextResponse.json({ error: 'Please enter a valid WhatsApp contact number with country code (e.g. +1... or +880...).' }, { status: 400 });
     }
 
     if (!cleanPassword || cleanPassword.length < 6) {
@@ -159,6 +165,7 @@ export async function POST(req: Request) {
           isRedeemed: true,
           redeemedAt: now,
           redeemedByEmail: cleanEmail,
+          redeemedByWhatsapp: cleanWhatsapp,
           companyName: cleanCompanyName,
         },
       });
@@ -174,6 +181,7 @@ export async function POST(req: Request) {
           plan: `DEALMIRROR_T${codeRecord.tier}`,
           paidSeats: codeRecord.seatCount,
           subscriptionStatus: 'Active',
+          whatsappNumber: cleanWhatsapp,
           purchaseDate: now,
           endDate: endDate,
           renewalDate: endDate,
@@ -215,6 +223,7 @@ export async function POST(req: Request) {
         data: {
           email: cleanEmail,
           name: `${cleanCompanyName} Admin`,
+          whatsappNumber: cleanWhatsapp,
           password: passwordHash,
           role: 'ADMIN',
           companyId: company.id,

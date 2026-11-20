@@ -7,9 +7,17 @@ export function PricingForm() {
   const [employees, setEmployees] = useState(10);
   const [companyName, setCompanyName] = useState('');
   const [email, setEmail] = useState('');
+  const [whatsappNumber, setWhatsappNumber] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [pricePerSeat, setPricePerSeat] = useState(1);
   const [checkoutMode, setCheckoutMode] = useState<'trial' | 'direct'>('trial');
+  const [trialSubmitted, setTrialSubmitted] = useState<{
+    companyName: string;
+    email: string;
+    whatsappNumber: string;
+    seats: number;
+    message: string;
+  } | null>(null);
 
   useEffect(() => {
     fetch('/api/pricing')
@@ -37,23 +45,51 @@ export function PricingForm() {
     setIsLoading(true);
 
     try {
-      const response = await fetch('/api/checkout', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          employees,
-          companyName,
-          email,
-          isTrial: checkoutMode === 'trial',
-        }),
-      });
-      const data = (await response.json()) as { url?: string; error?: string };
+      if (checkoutMode === 'trial') {
+        const response = await fetch('/api/trials/request', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            companyName,
+            adminEmail: email,
+            whatsappNumber,
+            seatCount: employees,
+          }),
+        });
+        const data = (await response.json()) as { success?: boolean; message?: string; error?: string };
 
-      if (data.url) {
-        window.location.href = data.url; // Redirect to Stripe Checkout
-      } else {
-        alert(data.error || 'Failed to start checkout');
+        if (response.ok && data.success) {
+          setTrialSubmitted({
+            companyName,
+            email,
+            whatsappNumber,
+            seats: employees,
+            message: data.message || 'Trial request submitted successfully!',
+          });
+        } else {
+          alert(data.error || 'Failed to submit free trial request.');
+        }
         setIsLoading(false);
+      } else {
+        const response = await fetch('/api/checkout', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            employees,
+            companyName,
+            email,
+            whatsappNumber,
+            isTrial: false,
+          }),
+        });
+        const data = (await response.json()) as { url?: string; error?: string };
+
+        if (data.url) {
+          window.location.href = data.url; // Redirect to Stripe Checkout
+        } else {
+          alert(data.error || 'Failed to start checkout');
+          setIsLoading(false);
+        }
       }
     } catch {
       alert('Network error. Please try again.');
@@ -167,62 +203,164 @@ export function PricingForm() {
             </div>
           </div>
 
-          {/* Form Fields */}
-          <form onSubmit={handleSubmit} className={styles.pricingFormFields}>
-            <div className={styles.formGroup}>
-              <label className={styles.formLabel}>
-                Company or Workspace Name
-              </label>
-              <div className={styles.inputWrapper}>
-                <span className={styles.inputIcon}>🏢</span>
-                <input
-                  type="text"
-                  placeholder="e.g. Acme Studio or Engineering Team"
-                  value={companyName}
-                  onChange={(e) => setCompanyName(e.target.value)}
-                  required
-                  className={styles.formInput}
-                />
+          {/* Form Fields or Success State */}
+          {trialSubmitted ? (
+            <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '16px', padding: '2rem', textAlign: 'center', marginTop: '1.5rem' }}>
+              <div style={{ width: '64px', height: '64px', borderRadius: '50%', background: '#ecfdf5', color: '#059669', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: '32px', marginBottom: '1rem', border: '1px solid #a7f3d0' }}>
+                ✓
+              </div>
+              <h3 style={{ fontSize: '1.35rem', fontWeight: 800, color: '#0f172a', margin: '0 0 8px 0' }}>
+                Free Trial Request Submitted!
+              </h3>
+              <p style={{ color: '#475569', fontSize: '0.925rem', lineHeight: '1.6', margin: '0 0 1.25rem 0' }}>
+                Thank you! Your 14-day free trial application for <strong>{trialSubmitted.companyName}</strong> ({trialSubmitted.seats} Team Seats) is now in our admin review queue.
+              </p>
+
+              <div style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '12px', padding: '1rem', textAlign: 'left', marginBottom: '1.25rem', fontSize: '0.875rem' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px' }}>
+                  <span style={{ color: '#64748b' }}>Admin Email:</span>
+                  <span style={{ fontWeight: 700, color: '#0f172a' }}>{trialSubmitted.email}</span>
+                </div>
+                <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                  <span style={{ color: '#64748b' }}>WhatsApp:</span>
+                  <span style={{ fontWeight: 700, color: '#0f172a' }}>{trialSubmitted.whatsappNumber}</span>
+                </div>
+              </div>
+
+              <p style={{ color: '#64748b', fontSize: '0.825rem', lineHeight: '1.5', marginBottom: '1.5rem' }}>
+                Our team will review your application and reach out to you directly on WhatsApp / Email within a few hours to activate your workspace credentials.
+              </p>
+
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+                <a
+                  href={`https://wa.me/447882760266?text=${encodeURIComponent(
+                    `Hi SigmaTracker Support! I just submitted a 14-day free trial request for "${trialSubmitted.companyName}". My email is ${trialSubmitted.email}. Please approve my workspace.`
+                  )}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: '8px',
+                    background: '#22c55e',
+                    color: '#ffffff',
+                    padding: '12px 20px',
+                    borderRadius: '10px',
+                    fontWeight: 700,
+                    textDecoration: 'none',
+                    boxShadow: '0 4px 12px rgba(34, 197, 94, 0.3)',
+                    fontSize: '0.9rem',
+                  }}
+                >
+                  💬 Fast-Track Approval via WhatsApp →
+                </a>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setTrialSubmitted(null);
+                    setCompanyName('');
+                    setEmail('');
+                    setWhatsappNumber('');
+                  }}
+                  style={{
+                    background: 'transparent',
+                    border: 'none',
+                    color: '#64748b',
+                    fontSize: '0.85rem',
+                    cursor: 'pointer',
+                    textDecoration: 'underline',
+                  }}
+                >
+                  Submit another request
+                </button>
               </div>
             </div>
-
-            <div className={styles.formGroup}>
-              <label className={styles.formLabel}>
-                Admin Work Email
-              </label>
-              <div className={styles.inputWrapper}>
-                <span className={styles.inputIcon}>✉️</span>
-                <input
-                  type="email"
-                  placeholder="admin@yourcompany.com"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  required
-                  className={styles.formInput}
-                />
+          ) : (
+            <form onSubmit={handleSubmit} className={styles.pricingFormFields}>
+              <div className={styles.formGroup}>
+                <label className={styles.formLabel}>
+                  Company or Workspace Name
+                </label>
+                <div className={styles.inputWrapper}>
+                  <span className={styles.inputIcon}>🏢</span>
+                  <input
+                    type="text"
+                    placeholder="e.g. Acme Studio or Engineering Team"
+                    value={companyName}
+                    onChange={(e) => setCompanyName(e.target.value)}
+                    required
+                    className={styles.formInput}
+                  />
+                </div>
               </div>
-            </div>
 
-            <button
-              type="submit"
-              disabled={isLoading}
-              className={styles.pricingSubmitBtn}
-            >
-              {isLoading ? (
-                'Provisioning Workspace...'
-              ) : checkoutMode === 'trial' ? (
-                '🚀 Start 14-Day Free Trial ($0 Today) →'
-              ) : (
-                `💳 Subscribe for $${totalPriceFormatted}/mo & Launch →`
-              )}
-            </button>
+              <div className={styles.formGroup}>
+                <label className={styles.formLabel}>
+                  Admin Work Email
+                </label>
+                <div className={styles.inputWrapper}>
+                  <span className={styles.inputIcon}>✉️</span>
+                  <input
+                    type="email"
+                    placeholder="admin@yourcompany.com"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    required
+                    className={styles.formInput}
+                  />
+                </div>
+              </div>
 
-            <div className={styles.pricingFormFooterNotes}>
-              <span>🔒 256-Bit SSL Encrypted checkout via Stripe</span>
-              <span>•</span>
-              <span>Cancel or adjust seats anytime</span>
-            </div>
-          </form>
+              <div className={styles.formGroup}>
+                <label className={styles.formLabel}>
+                  WhatsApp Number (with Country Code)
+                </label>
+                <div className={styles.inputWrapper}>
+                  <span className={styles.inputIcon}>💬</span>
+                  <input
+                    type="tel"
+                    placeholder="e.g. +1 555 123 4567 or +880 17..."
+                    value={whatsappNumber}
+                    onChange={(e) => setWhatsappNumber(e.target.value)}
+                    required
+                    className={styles.formInput}
+                  />
+                </div>
+              </div>
+
+              <button
+                type="submit"
+                disabled={isLoading}
+                className={styles.pricingSubmitBtn}
+              >
+                {isLoading ? (
+                  checkoutMode === 'trial' ? 'Submitting Application...' : 'Redirecting to Checkout...'
+                ) : checkoutMode === 'trial' ? (
+                  '🚀 Submit 14-Day Free Trial Request →'
+                ) : (
+                  `💳 Subscribe for $${totalPriceFormatted}/mo & Launch →`
+                )}
+              </button>
+
+              <div className={styles.pricingFormFooterNotes}>
+                {checkoutMode === 'trial' ? (
+                  <>
+                    <span>🛡️ Manual verification required</span>
+                    <span>•</span>
+                    <span>Approved via WhatsApp / Email</span>
+                  </>
+                ) : (
+                  <>
+                    <span>🔒 256-Bit SSL Encrypted checkout via Stripe</span>
+                    <span>•</span>
+                    <span>Cancel or adjust seats anytime</span>
+                  </>
+                )}
+              </div>
+            </form>
+          )}
         </div>
 
         {/* Right Column: Live Executive Plan Summary Card */}

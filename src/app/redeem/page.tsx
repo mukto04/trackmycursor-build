@@ -29,6 +29,7 @@ export default function DealMirrorRedeemPage() {
   const [code, setCode] = useState('');
   const [companyName, setCompanyName] = useState('');
   const [email, setEmail] = useState('');
+  const [whatsappNumber, setWhatsappNumber] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
 
@@ -98,6 +99,7 @@ export default function DealMirrorRedeemPage() {
           code: code.trim().toUpperCase(),
           companyName: companyName.trim(),
           email: email.trim().toLowerCase(),
+          whatsappNumber: whatsappNumber.trim(),
           password,
         }),
       });
@@ -270,6 +272,27 @@ export default function DealMirrorRedeemPage() {
                     placeholder="admin@yourcompany.com"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
+                    className={styles.formInput}
+                  />
+                </div>
+              </div>
+
+              {/* WhatsApp Contact Number */}
+              <div className={styles.formGroup}>
+                <label className={styles.formLabel}>
+                  <span>WhatsApp Contact Number (with Country Code)</span>
+                  <span style={{ fontSize: '0.74rem', color: '#64748b', fontWeight: 600 }}>
+                    e.g. +1 555... or +880 17...
+                  </span>
+                </label>
+                <div className={styles.formInputWrapper}>
+                  <span className={styles.inputIcon}>💬</span>
+                  <input
+                    type="tel"
+                    required
+                    placeholder="+1 555 123 4567"
+                    value={whatsappNumber}
+                    onChange={(e) => setWhatsappNumber(e.target.value)}
                     className={styles.formInput}
                   />
                 </div>

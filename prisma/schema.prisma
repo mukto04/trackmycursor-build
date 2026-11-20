@@ -17,6 +17,7 @@ model Company {
   paidSeats          Int       @default(0)
   idleTimeoutMinutes Int       @default(10)
   subscriptionStatus String    @default("Active")
+  whatsappNumber     String?
   purchaseDate       DateTime?
   trialEndsAt        DateTime?
   renewalDate        DateTime?
@@ -37,6 +38,7 @@ model User {
   avatarUrl String?
   password  String
   role      String   @default("EMPLOYEE")
+  whatsappNumber String?
   screenshotsEnabled Boolean @default(true)
   companyId String
   createdAt DateTime @default(now())
@@ -178,14 +180,33 @@ model RedemptionCode {
   priceUsd        Int       // 49, 129, 199
   seatCount       Int       // 50, 100, 300
   durationDays    Int       // 365, 730, 1825
-  isRedeemed      Boolean   @default(false)
-  redeemedAt      DateTime?
-  redeemedByEmail String?
-  companyId       String?
-  companyName     String?
-  source          String    @default("DealMirror")
-  createdAt       DateTime  @default(now())
+  isRedeemed         Boolean   @default(false)
+  redeemedAt         DateTime?
+  redeemedByEmail    String?
+  redeemedByWhatsapp String?
+  companyId          String?
+  companyName        String?
+  source             String    @default("DealMirror")
+  createdAt          DateTime  @default(now())
 
   @@index([code, isRedeemed])
   @@index([tier, isRedeemed])
+}
+
+model TrialRequest {
+  id             String    @id @default(cuid())
+  companyName    String
+  adminEmail     String
+  whatsappNumber String
+  seatCount      Int       @default(10)
+  status         String    @default("PENDING") // PENDING, APPROVED, REJECTED
+  approvedAt     DateTime?
+  rejectedAt     DateTime?
+  companyId      String?
+  notes          String?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  @@index([status, createdAt])
+  @@index([adminEmail])
 }
