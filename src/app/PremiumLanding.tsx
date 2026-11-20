@@ -94,7 +94,7 @@ export default function PremiumLanding({ seatPrice = 1 }: { seatPrice?: number }
         <div className={styles.headerActions}>
           <Link href="/login" className={styles.headerLoginLink}>Log in</Link>
           <a className={`${styles.button} ${styles.headerTrialBtn}`} href="#pricing">
-            Get Started
+            Start Free Trial
           </a>
           <button
             type="button"
@@ -159,7 +159,7 @@ export default function PremiumLanding({ seatPrice = 1 }: { seatPrice?: number }
                 Log In to Workspace
               </Link>
               <a href="#pricing" className={styles.mobileNavTrial} onClick={() => setIsMobileMenuOpen(false)}>
-                Choose Plan &amp; Get Started →
+                Start 14-Day Free Trial →
               </a>
             </div>
           </div>
@@ -186,7 +186,7 @@ export default function PremiumLanding({ seatPrice = 1 }: { seatPrice?: number }
             </p>
             <div className={styles.heroActions}>
               <a className={styles.button} href="#pricing">
-                Choose Plan &amp; Get Started →
+                Start 14-Day Free Trial →
               </a>
               <MultiPlatformDownload buttonClassName={styles.buttonSecondary} showAllPlatformsLink={false} />
             </div>
@@ -650,7 +650,7 @@ export default function PremiumLanding({ seatPrice = 1 }: { seatPrice?: number }
                   <div className={`${styles.rowText} ${styles.rowTextGood}`}>
                     <span className={styles.rowCategory}>FLEXIBILITY &amp; GUARANTEE</span>
                     <div className={styles.rowTitle}>
-                      <span>Transparent Flat Pricing • Cancel Anytime</span>
+                      <span>14-Day Free Trial • Cancel Anytime</span>
                     </div>
                     <span className={styles.rowDesc}>Add or remove team members anytime with 1 click. Zero long-term contracts.</span>
                   </div>
@@ -659,10 +659,10 @@ export default function PremiumLanding({ seatPrice = 1 }: { seatPrice?: number }
 
               <div className={styles.compareCtaBox}>
                 <a className={styles.compareCtaBtn} href="#pricing">
-                  Choose Plan &amp; Get Started →
+                  Start 14-Day Free Trial →
                 </a>
                 <span className={styles.compareCtaSubtext}>
-                  Instant setup in under 3 minutes • Flat $1/seat/month
+                  Instant setup in under 3 minutes • 14-Day Free Trial • Cancel anytime
                 </span>
               </div>
             </div>
@@ -1442,17 +1442,17 @@ export default function PremiumLanding({ seatPrice = 1 }: { seatPrice?: number }
         <div className={styles.footerCtaCard}>
           <div className={styles.footerCtaBadge}>
             <span className={styles.pulseDot} />
-            <span>Flat ${seatPrice}/Seat/Month • Instant 30-Second Setup</span>
+            <span>14-Day Free Trial • Instant 30-Second Setup</span>
           </div>
           <h2 className={styles.footerCtaTitle}>
             Ready to bring clarity &amp; honesty to your remote workforce?
           </h2>
           <p className={styles.footerCtaSubtitle}>
-            Join 150+ high-growth software teams, creative agencies, and global enterprises. Flat ${seatPrice}/seat/month with zero setup fees.
+            Join 150+ high-growth software teams, creative agencies, and global enterprises. No credit card required to begin — just ${seatPrice}/seat/month flat.
           </p>
           <div className={styles.footerCtaActions}>
             <a href="#pricing" className={styles.footerCtaBtnPrimary}>
-              Choose Plan &amp; Get Started →
+              Start 14-Day Free Trial →
             </a>
             <a href="/SigmaTracker-setup.exe" download className={styles.footerCtaBtnSecondary}>
               <span>⬇</span> Download Desktop Client (.EXE)
@@ -1562,7 +1562,7 @@ export default function PremiumLanding({ seatPrice = 1 }: { seatPrice?: number }
               <ul className={styles.footerColLinks}>
                 <li><Link href="/login">Team Member Login</Link></li>
                 <li><Link href="/login">Workspace Admin Console</Link></li>
-                <li><a href="#pricing">Pricing &amp; Plans</a></li>
+                <li><a href="#pricing">Start 14-Day Free Trial</a></li>
               </ul>
 
               <div className={styles.footerSupportCard}>
