@@ -16,7 +16,8 @@ export function CompanyDashboardHero() {
             <span className={styles.dotYellow} />
             <span className={styles.dotGreen} />
           </div>
-          <b>SigmaTracker Cloud</b>
+          <b>SigmaHQ</b>
+          <span className={styles.topSubBrand}>/ Production Console</span>
         </div>
 
         {/* View Mode Interactive Tabs */}
@@ -28,7 +29,7 @@ export function CompanyDashboardHero() {
             title="Live Team Console View"
           >
             <span>📊</span>
-            <span>Console</span>
+            <span>Dashboard</span>
           </button>
           <button
             type="button"
@@ -37,7 +38,7 @@ export function CompanyDashboardHero() {
             title="Real Dual-Screen Monitor Capture"
           >
             <span>🖥️</span>
-            <span>Dual Screen</span>
+            <span>Dual-Screen</span>
           </button>
           <button
             type="button"
@@ -55,23 +56,11 @@ export function CompanyDashboardHero() {
         </span>
       </div>
 
-      {/* VIEW 1: CONSOLE OVERVIEW (DEFAULT) */}
+      {/* VIEW 1: FULL-WIDTH CLEAN CONSOLE OVERVIEW (DEFAULT) */}
       {activeTab === 'console' && (
         <div className={styles.body}>
-          <aside className={styles.aside}>
-            <div className={styles.asideBrand}>
-              <span>ST</span>
-              <b>Sigma HQ</b>
-            </div>
-            <div className={`${styles.navItem} ${styles.navSelected}`}>Dashboard</div>
-            <div className={styles.navItem} onClick={() => setActiveTab('dualScreen')}>Screenshots</div>
-            <div className={styles.navItem}>Timesheets</div>
-            <div className={styles.navItem}>App Usage</div>
-            <div className={styles.navItem}>Employees</div>
-            <div className={styles.navItem} onClick={() => setActiveTab('desktop')}>Desktop App</div>
-          </aside>
-
           <main className={styles.mainContent}>
+            {/* Header & Quick Actions */}
             <div className={styles.headingRow}>
               <div>
                 <small className={styles.headingKicker}>REAL-TIME WORKFORCE STREAM</small>
@@ -82,7 +71,7 @@ export function CompanyDashboardHero() {
               </button>
             </div>
 
-            {/* Gorgeous Executive Metric Cards */}
+            {/* Gorgeous Executive Metric Cards (4 Columns on Desktop, 2x2 on Mobile) */}
             <div className={styles.metricsGrid}>
               {/* Card 1: Active Now */}
               <article className={styles.metricCard}>
@@ -164,6 +153,7 @@ export function CompanyDashboardHero() {
               </article>
             </div>
 
+            {/* Middle Section: Timeline Graph + Dual-Screen Capture */}
             <div className={styles.middleSection}>
               {/* Activity Timeline Chart */}
               <section className={styles.activityCard}>
@@ -219,7 +209,7 @@ export function CompanyDashboardHero() {
             <section className={styles.teamCard}>
               <div className={styles.cardHeader}>
                 <b>Live Employee Stream</b>
-                <span>18 Active Now</span>
+                <span>18 Active Online</span>
               </div>
               <div className={styles.teamRows}>
                 <div className={styles.teamRow}>
@@ -233,7 +223,7 @@ export function CompanyDashboardHero() {
                   </div>
                   <div className={styles.teamInfo}>
                     <span className={styles.teamName}>Alex Rivera</span>
-                    <span className={styles.teamRole}>Senior Backend Dev • Working on API auth</span>
+                    <span className={styles.teamRole}>Senior Backend Dev • API auth</span>
                   </div>
                   <span className={styles.teamHours}>6h 18m</span>
                   <span className={styles.teamScore}>94% focus</span>
@@ -250,7 +240,7 @@ export function CompanyDashboardHero() {
                   </div>
                   <div className={styles.teamInfo}>
                     <span className={styles.teamName}>Sara Khan</span>
-                    <span className={styles.teamRole}>Product Designer • Mobile design system</span>
+                    <span className={styles.teamRole}>Product Designer • Design system</span>
                   </div>
                   <span className={styles.teamHours}>5h 42m</span>
                   <span className={styles.teamScore}>96% focus</span>

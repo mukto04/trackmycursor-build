@@ -214,30 +214,6 @@ export default function PremiumLanding({ seatPrice = 1 }: { seatPrice?: number }
 
             {/* The Main Interactive Hero Console with 4-5 real visual assets */}
             <CompanyDashboardHero />
-
-            {/* Floating Bottom Overlap: Real Desktop App Widget Window */}
-            <div className={styles.floatingDesktopWidgetWindow}>
-              <div className={styles.floatingDesktopHeader}>
-                <div className={styles.floatingWindowDots}>
-                  <span style={{ background: '#ef4444' }} />
-                  <span style={{ background: '#f59e0b' }} />
-                  <span style={{ background: '#10b981' }} />
-                </div>
-                <span className={styles.floatingDesktopTitle}>SigmaTracker Desktop v2.0</span>
-                <span className={styles.floatingDesktopLive}>● Live</span>
-              </div>
-              <div className={styles.floatingDesktopBody}>
-                <img
-                  src="/images/hero-desktop-widget.jpg"
-                  alt="SigmaTracker Native Desktop Tracker Widget"
-                  className={styles.floatingDesktopImg}
-                />
-              </div>
-              <div className={styles.floatingDesktopFooter}>
-                <span style={{ color: '#38bdf8' }}>⚡ Rust Engine (&lt;15MB RAM)</span>
-                <span style={{ color: '#34d399' }}>03:45:18</span>
-              </div>
-            </div>
           </div>
         </section>
       </div>

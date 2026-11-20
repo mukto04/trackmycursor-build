@@ -486,20 +486,20 @@
 
 .floatingTelemetryBadge1 {
   position: absolute;
-  top: -24px;
-  left: -28px;
-  background: rgba(15, 23, 42, 0.9);
+  top: -16px;
+  left: 20px;
+  background: rgba(15, 23, 42, 0.92);
   backdrop-filter: blur(12px);
-  border: 1px solid rgba(255, 255, 255, 0.15);
+  border: 1px solid rgba(255, 255, 255, 0.18);
   color: #ffffff;
-  padding: 0.6rem 1rem;
-  border-radius: 12px;
+  padding: 0.45rem 0.95rem;
+  border-radius: 99px;
   display: flex;
   align-items: center;
-  gap: 0.65rem;
-  font-size: 0.78rem;
+  gap: 0.6rem;
+  font-size: 0.74rem;
   font-weight: 700;
-  box-shadow: 0 15px 35px -5px rgba(0, 0, 0, 0.4);
+  box-shadow: 0 12px 30px -5px rgba(0, 0, 0, 0.35);
   z-index: 10;
   animation: floatSlow 6s ease-in-out infinite;
 }
