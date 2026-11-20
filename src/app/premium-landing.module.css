@@ -608,9 +608,9 @@
 
 /* ---------------- CONTINUOUS MARQUEE BAND ---------------- */
 .marqueeContainer {
-  background: #090d16;
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  background: #f1f5f9;
+  border-top: 1px solid #e2e8f0;
+  border-bottom: 1px solid #e2e8f0;
   padding: 1.15rem 0;
   overflow: hidden;
   position: relative;
@@ -631,7 +631,7 @@
   display: inline-flex;
   align-items: center;
   gap: 0.65rem;
-  color: #94a3b8;
+  color: #64748b;
   font-size: 0.8rem;
   font-weight: 750;
   letter-spacing: 0.08em;
@@ -639,7 +639,7 @@
 }
 
 .marqueeItem strong {
-  color: #f8fafc;
+  color: #0f172a;
 }
 
 /* ---------------- SECTION HEADERS ---------------- */
@@ -1030,10 +1030,12 @@
   font-weight: 750;
 }
 
-/* ---------------- WHY US (HIGH-CONTRAST MATRIX - SENIOR GRADE) ---------------- */
+/* ---------------- WHY US (WHITE & ASH PALETTE - SENIOR GRADE) ---------------- */
 .comparisonSection {
-  background: #090d16;
-  color: #ffffff;
+  background: #f1f5f9;
+  border-top: 1px solid #e2e8f0;
+  border-bottom: 1px solid #e2e8f0;
+  color: #0f172a;
   padding: 130px 5vw;
   position: relative;
   overflow: hidden;
@@ -1046,7 +1048,7 @@
   transform: translate(-50%, -50%);
   width: 900px;
   height: 600px;
-  background: radial-gradient(ellipse at center, rgba(37, 99, 235, 0.22) 0%, rgba(16, 185, 129, 0.12) 40%, transparent 70%);
+  background: radial-gradient(ellipse at center, rgba(37, 99, 235, 0.08) 0%, rgba(16, 185, 129, 0.05) 40%, transparent 70%);
   pointer-events: none;
   filter: blur(50px);
   z-index: 1;
@@ -1071,13 +1073,12 @@
 .comparisonBad {
   border-radius: 24px;
   padding: 2.75rem;
-  background: rgba(15, 23, 42, 0.7);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border: 1px solid rgba(239, 68, 68, 0.22);
+  background: #ffffff;
+  border: 1px solid #fee2e2;
+  border-top: 4px solid #ef4444;
   display: flex;
   flex-direction: column;
-  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.4);
+  box-shadow: 0 10px 30px -5px rgba(239, 68, 68, 0.08), 0 4px 12px rgba(15, 23, 42, 0.03);
   position: relative;
 }
 
@@ -1087,16 +1088,16 @@
   gap: 1rem;
   margin-bottom: 2.25rem;
   padding-bottom: 1.5rem;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  border-bottom: 1px solid #f1f5f9;
 }
 
 .compareIconBad {
   width: 44px;
   height: 44px;
   border-radius: 12px;
-  background: rgba(239, 68, 68, 0.15);
-  border: 1px solid rgba(239, 68, 68, 0.35);
-  color: #f87171;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #dc2626;
   display: grid;
   place-items: center;
   font-size: 1.25rem;
@@ -1107,12 +1108,12 @@
 .comparisonBadHeader h3 {
   font-size: 1.35rem;
   font-weight: 850;
-  color: #f87171;
+  color: #dc2626;
   margin: 0 0 0.25rem;
 }
 
 .comparisonBadHeader p {
-  color: #94a3b8;
+  color: #64748b;
   font-size: 0.82rem;
   margin: 0;
 }
@@ -1121,11 +1122,9 @@
 .comparisonGood {
   border-radius: 24px;
   padding: 2.75rem;
-  background: linear-gradient(135deg, rgba(15, 23, 42, 0.9) 0%, rgba(30, 41, 59, 0.8) 100%);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-  border: 1px solid rgba(56, 189, 248, 0.5);
-  box-shadow: 0 25px 70px -15px rgba(37, 99, 235, 0.35), 0 0 0 1px rgba(255, 255, 255, 0.12) inset;
+  background: #ffffff;
+  border: 2px solid #3b82f6;
+  box-shadow: 0 20px 45px -10px rgba(37, 99, 235, 0.16), 0 4px 16px rgba(15, 23, 42, 0.05);
   display: flex;
   flex-direction: column;
   position: relative;
@@ -1143,7 +1142,7 @@
   font-size: 0.74rem;
   font-weight: 850;
   letter-spacing: 0.06em;
-  box-shadow: 0 6px 18px rgba(37, 99, 235, 0.5), 0 0 0 1px rgba(255, 255, 255, 0.2) inset;
+  box-shadow: 0 6px 18px rgba(37, 99, 235, 0.35);
 }
 
 .comparisonGoodHeader {
@@ -1152,7 +1151,7 @@
   gap: 1rem;
   margin-bottom: 2.25rem;
   padding-bottom: 1.5rem;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  border-bottom: 1px solid #f1f5f9;
 }
 
 .compareIconGood {
@@ -1166,18 +1165,18 @@
   font-size: 1.3rem;
   font-weight: 850;
   flex-shrink: 0;
-  box-shadow: 0 4px 14px rgba(37, 99, 235, 0.4);
+  box-shadow: 0 4px 14px rgba(37, 99, 235, 0.35);
 }
 
 .comparisonGoodHeader h3 {
   font-size: 1.35rem;
   font-weight: 850;
-  color: #ffffff;
+  color: #0f172a;
   margin: 0 0 0.25rem;
 }
 
 .comparisonGoodHeader p {
-  color: #38bdf8;
+  color: #2563eb;
   font-size: 0.82rem;
   font-weight: 600;
   margin: 0;
@@ -1201,9 +1200,9 @@
   width: 24px;
   height: 24px;
   border-radius: 50%;
-  background: rgba(239, 68, 68, 0.15);
-  border: 1px solid rgba(239, 68, 68, 0.3);
-  color: #f87171;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #dc2626;
   display: grid;
   place-items: center;
   font-size: 0.75rem;
@@ -1216,16 +1215,16 @@
   width: 24px;
   height: 24px;
   border-radius: 50%;
-  background: rgba(16, 185, 129, 0.2);
-  border: 1px solid rgba(16, 185, 129, 0.5);
-  color: #34d399;
+  background: #ecfdf5;
+  border: 1px solid #a7f3d0;
+  color: #059669;
   display: grid;
   place-items: center;
   font-size: 0.8rem;
   font-weight: 850;
   flex-shrink: 0;
   margin-top: 2px;
-  box-shadow: 0 2px 8px rgba(16, 185, 129, 0.3);
+  box-shadow: 0 2px 8px rgba(16, 185, 129, 0.2);
 }
 
 .rowText {
@@ -1242,17 +1241,17 @@
 }
 
 .rowTextBad .rowCategory {
-  color: #f87171;
+  color: #ef4444;
 }
 
 .rowTextGood .rowCategory {
-  color: #38bdf8;
+  color: #2563eb;
 }
 
 .rowTitle {
   font-size: 0.96rem;
   font-weight: 750;
-  color: #ffffff;
+  color: #0f172a;
   display: flex;
   align-items: center;
   gap: 0.5rem;
@@ -1260,7 +1259,7 @@
 }
 
 .rowTextBad .rowTitle {
-  color: #cbd5e1;
+  color: #1e293b;
 }
 
 .rowDesc {
@@ -1272,9 +1271,9 @@
 }
 
 .saveBadge {
-  background: rgba(16, 185, 129, 0.25);
-  border: 1px solid #10b981;
-  color: #34d399;
+  background: #ecfdf5;
+  border: 1px solid #a7f3d0;
+  color: #059669;
   padding: 0.15rem 0.55rem;
   border-radius: 99px;
   font-size: 0.68rem;
@@ -1282,9 +1281,9 @@
 }
 
 .highlightPill {
-  background: rgba(37, 99, 235, 0.25);
-  border: 1px solid rgba(37, 99, 235, 0.6);
-  color: #60a5fa;
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  color: #2563eb;
   padding: 0.15rem 0.55rem;
   border-radius: 99px;
   font-size: 0.68rem;
@@ -1295,7 +1294,7 @@
 .compareCtaBox {
   margin-top: auto;
   padding-top: 1.5rem;
-  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  border-top: 1px solid #f1f5f9;
   text-align: center;
 }
 
@@ -1311,19 +1310,19 @@
   font-size: 0.95rem;
   font-weight: 800;
   text-decoration: none;
-  box-shadow: 0 10px 25px -5px rgba(37, 99, 235, 0.5);
+  box-shadow: 0 10px 25px -5px rgba(37, 99, 235, 0.4);
   transition: transform 0.2s ease, box-shadow 0.2s ease;
 }
 
 .compareCtaBtn:hover {
   transform: translateY(-2px);
-  box-shadow: 0 16px 35px -5px rgba(37, 99, 235, 0.7);
+  box-shadow: 0 16px 35px -5px rgba(37, 99, 235, 0.6);
 }
 
 .compareCtaSubtext {
   display: block;
   font-size: 0.74rem;
-  color: #94a3b8;
+  color: #64748b;
   margin-top: 0.65rem;
 }
 
@@ -1336,10 +1335,8 @@
 }
 
 .telemetryCard {
-  background: rgba(15, 23, 42, 0.6);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
   border-radius: 18px;
   padding: 1.6rem 1.4rem;
   text-align: center;
@@ -1347,19 +1344,20 @@
   flex-direction: column;
   align-items: center;
   gap: 0.4rem;
+  box-shadow: 0 4px 16px -2px rgba(15, 23, 42, 0.05);
   transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
 .telemetryCard:hover {
   transform: translateY(-3px);
-  border-color: rgba(37, 99, 235, 0.45);
-  box-shadow: 0 15px 30px -10px rgba(0, 0, 0, 0.5);
+  border-color: #3b82f6;
+  box-shadow: 0 14px 30px -5px rgba(37, 99, 235, 0.12);
 }
 
 .telemetryStat {
   font-size: 2.1rem;
   font-weight: 900;
-  background: linear-gradient(135deg, #38bdf8 0%, #10b981 100%);
+  background: linear-gradient(135deg, #2563eb 0%, #059669 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   display: block;
@@ -1368,12 +1366,12 @@
 .telemetryLabel {
   font-size: 0.9rem;
   font-weight: 750;
-  color: #f8fafc;
+  color: #0f172a;
 }
 
 .telemetrySub {
   font-size: 0.76rem;
-  color: #94a3b8;
+  color: #64748b;
 }
 
 /* ---------------- 4-STEP INTERACTIVE WORKFLOW LIFECYCLE (SENIOR LEVEL) ---------------- */
@@ -1979,8 +1977,10 @@
 
 /* ---------------- FLAGSHIP DESKTOP CLIENT SHOWCASE ---------------- */
 .desktopShowcaseSection {
-  background: radial-gradient(circle at 50% 30%, #1e293b 0%, #090d16 80%);
-  color: #ffffff;
+  background: #f8fafc;
+  border-top: 1px solid #e2e8f0;
+  border-bottom: 1px solid #e2e8f0;
+  color: #0f172a;
   padding: 120px 5vw;
   position: relative;
   overflow: hidden;
@@ -1999,12 +1999,13 @@
   font-size: clamp(2.3rem, 3.4vw, 3.4rem);
   font-weight: 900;
   letter-spacing: -0.025em;
+  color: #0f172a;
   margin: 0 0 1.25rem;
   line-height: 1.14;
 }
 
 .desktopShowcaseContent p {
-  color: #94a3b8;
+  color: #475569;
   font-size: 1.1rem;
   line-height: 1.65;
   margin: 0 0 2rem;
@@ -2021,13 +2022,13 @@
   display: flex;
   align-items: center;
   gap: 0.75rem;
-  color: #e2e8f0;
+  color: #334155;
   font-size: 0.95rem;
   font-weight: 600;
 }
 
 .specRowCheck {
-  color: #10b981;
+  color: #059669;
   font-weight: 800;
   font-size: 1.1rem;
 }
@@ -2037,7 +2038,7 @@
   border-radius: 16px;
   background: #0f172a;
   border: 1px solid rgba(255, 255, 255, 0.15);
-  box-shadow: 0 30px 80px -15px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(255, 255, 255, 0.1) inset;
+  box-shadow: 0 25px 60px -15px rgba(15, 23, 42, 0.35);
   overflow: hidden;
 }
 
@@ -2126,20 +2127,23 @@
   justifyContent: center;
   padding: 0.85rem 0.5rem;
   border-radius: 10px;
-  background: rgba(255, 255, 255, 0.08);
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  color: #ffffff;
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  color: #0f172a;
   text-decoration: none;
   font-size: 0.82rem;
   font-weight: 750;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
   transition: all 0.2s ease;
   text-align: center;
 }
 
 .platformBtn:hover {
-  background: rgba(37, 99, 235, 0.5);
-  border-color: rgba(96, 165, 250, 0.8);
+  background: #eff6ff;
+  border-color: #2563eb;
+  color: #1d4ed8;
   transform: translateY(-2px);
+  box-shadow: 0 6px 18px rgba(37, 99, 235, 0.12);
 }
 
 .platformBtn span {
@@ -2149,7 +2153,7 @@
 
 .platformBtn small {
   font-size: 0.68rem;
-  color: #94a3b8;
+  color: #64748b;
   font-weight: 500;
 }
 

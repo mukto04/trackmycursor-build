@@ -498,9 +498,9 @@ export default function PremiumLanding({ seatPrice = 1 }: { seatPrice?: number }
         <div className={styles.comparisonGlow} />
         <div className={styles.comparisonWrapper}>
           <div className={styles.sectionHeader}>
-            <span className={styles.kicker} style={{ color: '#60a5fa' }}>THE FAIR ALTERNATIVE</span>
-            <h2 style={{ color: '#ffffff' }}>Why modern teams switch to SigmaTracker.</h2>
-            <p style={{ color: '#94a3b8' }}>
+            <span className={styles.kicker}>THE FAIR ALTERNATIVE</span>
+            <h2>Why modern teams switch to SigmaTracker.</h2>
+            <p>
               Old-school trackers feel like invasive surveillance that ruins team trust. SigmaTracker replaces bloated spyware with lightweight intelligence and team transparency.
             </p>
           </div>
@@ -1207,7 +1207,7 @@ export default function PremiumLanding({ seatPrice = 1 }: { seatPrice?: number }
       <section id="desktop-app" className={styles.desktopShowcaseSection}>
         <div className={styles.desktopShowcaseWrapper}>
           <div className={styles.desktopShowcaseContent}>
-            <span style={{ color: '#60a5fa', fontSize: '0.78rem', fontWeight: 850, letterSpacing: '0.1em', textTransform: 'uppercase' }}>
+            <span style={{ color: '#2563eb', fontSize: '0.78rem', fontWeight: 850, letterSpacing: '0.1em', textTransform: 'uppercase' }}>
               HIGH-PERFORMANCE DESKTOP CLIENT
             </span>
             <h2>Designed to stay quiet, fast &amp; reliable.</h2>
@@ -1236,7 +1236,7 @@ export default function PremiumLanding({ seatPrice = 1 }: { seatPrice?: number }
 
             {/* Direct Platform Download Buttons */}
             <div style={{ marginTop: '1.5rem' }}>
-              <div style={{ fontSize: '0.82rem', fontWeight: 700, color: '#94a3b8', marginBottom: '0.75rem' }}>
+              <div style={{ fontSize: '0.82rem', fontWeight: 700, color: '#64748b', marginBottom: '0.75rem' }}>
                 DIRECT PLATFORM DOWNLOADS:
               </div>
               <div className={styles.platformButtonsRow}>
@@ -1263,24 +1263,24 @@ export default function PremiumLanding({ seatPrice = 1 }: { seatPrice?: number }
                   marginTop: '1.25rem',
                   padding: '1rem 1.15rem',
                   borderRadius: '12px',
-                  background: 'rgba(15, 23, 42, 0.75)',
-                  border: '1px solid rgba(56, 189, 248, 0.3)',
-                  boxShadow: '0 8px 24px rgba(0, 0, 0, 0.25)',
+                  background: '#ffffff',
+                  border: '1px solid #bfdbfe',
+                  boxShadow: '0 4px 16px rgba(37, 99, 235, 0.06)',
                   fontSize: '0.8rem',
                   lineHeight: 1.6,
-                  color: '#cbd5e1',
+                  color: '#334155',
                 }}
               >
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', fontWeight: 800, color: '#38bdf8', marginBottom: '0.5rem', fontSize: '0.84rem' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', fontWeight: 800, color: '#1d4ed8', marginBottom: '0.5rem', fontSize: '0.84rem' }}>
                   <span>💡</span>
                   <span>Installation &amp; Download Guide:</span>
                 </div>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem' }}>
                   <div>
-                    <span style={{ color: '#ffffff', fontWeight: 700 }}>• In Google Chrome:</span> If a download warning appears, click the arrow or 3-dots (•••) next to the file and choose <b>&quot;Keep&quot;</b> → <b>&quot;Keep anyway&quot;</b>.
+                    <span style={{ color: '#0f172a', fontWeight: 700 }}>• In Google Chrome:</span> If a download warning appears, click the arrow or 3-dots (•••) next to the file and choose <b>&quot;Keep&quot;</b> → <b>&quot;Keep anyway&quot;</b>.
                   </div>
                   <div>
-                    <span style={{ color: '#ffffff', fontWeight: 700 }}>• On Windows SmartScreen:</span> If a blue protection screen appears, click <b>&quot;More info&quot;</b> and then click <b>&quot;Run anyway&quot;</b> to begin setup.
+                    <span style={{ color: '#0f172a', fontWeight: 700 }}>• On Windows SmartScreen:</span> If a blue protection screen appears, click <b>&quot;More info&quot;</b> and then click <b>&quot;Run anyway&quot;</b> to begin setup.
                   </div>
                 </div>
               </div>
