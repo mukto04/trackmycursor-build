@@ -1297,14 +1297,14 @@ export default function PremiumLanding({ seatPrice = 1 }: { seatPrice?: number }
               >
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', fontWeight: 800, color: '#38bdf8', marginBottom: '0.5rem', fontSize: '0.84rem' }}>
                   <span>💡</span>
-                  <span>ইনস্টলেশন ও ডাউনলোড সহায়তা:</span>
+                  <span>Installation &amp; Download Guide:</span>
                 </div>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem' }}>
                   <div>
-                    <span style={{ color: '#ffffff', fontWeight: 700 }}>• Google Chrome-এ:</span> ডাউনলোডের সময় সতর্কতা আসলে ফাইলের পাশে অ্যারো বা ৩-ডট (•••)-এ ক্লিক করে <b>&quot;Keep&quot;</b> → <b>&quot;Keep anyway&quot;</b> চাপলেই ডাউনলোড হয়ে যাবে।
+                    <span style={{ color: '#ffffff', fontWeight: 700 }}>• In Google Chrome:</span> If a download warning appears, click the arrow or 3-dots (•••) next to the file and choose <b>&quot;Keep&quot;</b> → <b>&quot;Keep anyway&quot;</b>.
                   </div>
                   <div>
-                    <span style={{ color: '#ffffff', fontWeight: 700 }}>• Windows SmartScreen-এ:</span> নীল স্ক্রিন আসলে <b>&quot;More info&quot;</b>-তে ক্লিক করে <b>&quot;Run anyway&quot;</b> চাপলেই ইনস্টল শুরু হয়ে যাবে।
+                    <span style={{ color: '#ffffff', fontWeight: 700 }}>• On Windows SmartScreen:</span> If a blue protection screen appears, click <b>&quot;More info&quot;</b> and then click <b>&quot;Run anyway&quot;</b> to begin setup.
                   </div>
                 </div>
               </div>
