@@ -1448,7 +1448,7 @@ export default function PremiumLanding({ seatPrice = 1 }: { seatPrice?: number }
             Ready to bring clarity &amp; honesty to your remote workforce?
           </h2>
           <p className={styles.footerCtaSubtitle}>
-            Join 150+ high-growth software teams, creative agencies, and global enterprises. No credit card required to begin — just ${seatPrice}/seat/month flat.
+            Join 150+ high-growth software teams, creative agencies, and global enterprises. $0.00 due today with full 14-day trial access — just ${seatPrice}/seat/month flat.
           </p>
           <div className={styles.footerCtaActions}>
             <a href="#pricing" className={styles.footerCtaBtnPrimary}>
