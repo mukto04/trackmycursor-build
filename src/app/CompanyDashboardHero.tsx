@@ -10,15 +10,13 @@ export function CompanyDashboardHero() {
     <div className={styles.frame} aria-label="Company management console live preview">
       {/* Top Titlebar with Controls & Tab Switchers */}
       <div className={styles.top}>
-        <div className={styles.windowControls}>
-          <span className={styles.dotRed} />
-          <span className={styles.dotYellow} />
-          <span className={styles.dotGreen} />
-        </div>
-
         <div className={styles.topBrandGroup}>
-          <b>SigmaTracker</b>
-          <span className={styles.topTitle}>/ Workspace Console</span>
+          <div className={styles.windowControls}>
+            <span className={styles.dotRed} />
+            <span className={styles.dotYellow} />
+            <span className={styles.dotGreen} />
+          </div>
+          <b>SigmaTracker Cloud</b>
         </div>
 
         {/* View Mode Interactive Tabs */}
@@ -53,7 +51,7 @@ export function CompanyDashboardHero() {
         </div>
 
         <span className={styles.liveBadge}>
-          <i className={styles.pulseDot} /> Live Sync (18 Online)
+          <i className={styles.pulseDot} /> 18 Active
         </span>
       </div>
 
@@ -76,34 +74,93 @@ export function CompanyDashboardHero() {
           <main className={styles.mainContent}>
             <div className={styles.headingRow}>
               <div>
-                <small>REAL-TIME TEAM VISIBILITY</small>
-                <h3>Good morning, Engineering Team</h3>
+                <small className={styles.headingKicker}>REAL-TIME WORKFORCE STREAM</small>
+                <h3 className={styles.headingTitle}>Engineering Workspace</h3>
               </div>
-              <button type="button" title="Download verified work reports">
-                📥 Download Report (CSV)
+              <button type="button" className={styles.exportBtn} title="Download verified work reports">
+                <span>📥</span> Export CSV
               </button>
             </div>
 
+            {/* Gorgeous Executive Metric Cards */}
             <div className={styles.metricsGrid}>
+              {/* Card 1: Active Now */}
               <article className={styles.metricCard}>
-                <span className={styles.metricLabel}>ACTIVE NOW</span>
-                <strong className={styles.metricValue}>18</strong>
-                <span className={styles.metricNote}>● 91% attendance</span>
+                <div className={styles.metricCardTop}>
+                  <span className={styles.metricLabel}>
+                    <span>👥</span> ACTIVE
+                  </span>
+                  <span className={styles.metricBadgeBlue}>● LIVE</span>
+                </div>
+                <div className={styles.metricValueRow}>
+                  <strong className={styles.metricValue}>18</strong>
+                  <span className={styles.metricValueSub}>/ 20 seats</span>
+                </div>
+                <div className={styles.metricProgressBar}>
+                  <div className={styles.metricProgressFill} style={{ width: '90%', background: '#2563eb' }} />
+                </div>
+                <span className={styles.metricNote}>
+                  <span style={{ color: '#10b981' }}>●</span> 91% active today
+                </span>
               </article>
+
+              {/* Card 2: Time Logged */}
               <article className={styles.metricCard}>
-                <span className={styles.metricLabel}>TIME LOGGED</span>
-                <strong className={styles.metricValue}>126h 42m</strong>
-                <span className={styles.metricNote}>+14% vs yesterday</span>
+                <div className={styles.metricCardTop}>
+                  <span className={styles.metricLabel}>
+                    <span>⏱️</span> LOGGED
+                  </span>
+                  <span className={styles.metricBadgeGreen}>+14.2%</span>
+                </div>
+                <div className={styles.metricValueRow}>
+                  <strong className={styles.metricValue}>126h 42m</strong>
+                </div>
+                <div className={styles.metricProgressBar}>
+                  <div className={styles.metricProgressFill} style={{ width: '82%', background: '#10b981' }} />
+                </div>
+                <span className={styles.metricNote}>
+                  <span style={{ color: '#10b981' }}>↑</span> 18 members
+                </span>
               </article>
+
+              {/* Card 3: Avg Focus */}
               <article className={styles.metricCard}>
-                <span className={styles.metricLabel}>AVG. FOCUS</span>
-                <strong className={styles.metricValue}>94%</strong>
-                <span className={styles.metricNote}>Productive zone</span>
+                <div className={styles.metricCardTop}>
+                  <span className={styles.metricLabel}>
+                    <span>⚡</span> FOCUS
+                  </span>
+                  <span className={styles.metricBadgePurple}>TOP 5%</span>
+                </div>
+                <div className={styles.metricValueRow}>
+                  <strong className={styles.metricValue}>94%</strong>
+                  <span className={styles.metricValueSub} style={{ color: '#10b981', fontWeight: 700 }}>Rhythm</span>
+                </div>
+                <div className={styles.metricProgressBar}>
+                  <div className={styles.metricProgressFill} style={{ width: '94%', background: '#7c3aed' }} />
+                </div>
+                <span className={styles.metricNote}>
+                  <span style={{ color: '#7c3aed' }}>★</span> High velocity
+                </span>
               </article>
+
+              {/* Card 4: Auto-Pause Idle */}
               <article className={styles.metricCard}>
-                <span className={styles.metricLabel}>AUTO-PAUSE</span>
-                <strong className={styles.metricValue}>6m</strong>
-                <span className={styles.metricNote}>Zero wasted hours</span>
+                <div className={styles.metricCardTop}>
+                  <span className={styles.metricLabel}>
+                    <span>🛡️</span> IDLE
+                  </span>
+                  <span className={styles.metricBadgeAmber}>ACTIVE</span>
+                </div>
+                <div className={styles.metricValueRow}>
+                  <strong className={styles.metricValue}>6m</strong>
+                  <span className={styles.metricValueSub}>auto-purge</span>
+                </div>
+                <div className={styles.metricProgressBar}>
+                  <div className={styles.metricProgressFill} style={{ width: '100%', background: '#f59e0b' }} />
+                </div>
+                <span className={styles.metricNote}>
+                  <span style={{ color: '#f59e0b' }}>✓</span> 0 wasted hours
+                </span>
               </article>
             </div>
 
@@ -130,9 +187,9 @@ export function CompanyDashboardHero() {
               {/* REAL ASSET 1: Dual-Screen Monitor Auto-Capture */}
               <section className={styles.shotsCard}>
                 <div className={styles.cardHeader}>
-                  <b>Recent Dual-Screen Capture</b>
-                  <span onClick={() => setActiveTab('dualScreen')} style={{ cursor: 'pointer' }}>
-                    🔍 Inspect 4K →
+                  <b>Dual-Screen Auto-Capture</b>
+                  <span onClick={() => setActiveTab('dualScreen')} style={{ cursor: 'pointer', whiteSpace: 'nowrap' }}>
+                    Inspect 4K ↗
                   </span>
                 </div>
 
@@ -149,7 +206,7 @@ export function CompanyDashboardHero() {
                   />
                   <div className={styles.realCaptureTag}>
                     <span className={styles.pulseDot} />
-                    <span>Display 1 (VS Code) + Display 2 (Figma)</span>
+                    <span>Display 1 &amp; 2 Active</span>
                   </div>
                   <div className={styles.realCaptureTime}>
                     <span>10:42 AM • 98% Focus</span>
