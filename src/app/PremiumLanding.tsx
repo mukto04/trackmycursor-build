@@ -193,10 +193,10 @@ export default function PremiumLanding({ seatPrice = 1 }: { seatPrice?: number }
 
             <div className={styles.socialProof}>
               <div className={styles.avatarStack}>
-                <span style={{ background: '#2563eb' }}>JD</span>
-                <span style={{ background: '#7c3aed' }}>MR</span>
-                <span style={{ background: '#059669' }}>AK</span>
-                <span style={{ background: '#db2777' }}>SL</span>
+                <img src="/images/avatars/alex.jpg" alt="Alex Rivera" className={styles.avatarImg} />
+                <img src="/images/avatars/sara.jpg" alt="Sara Khan" className={styles.avatarImg} />
+                <img src="/images/avatars/david.jpg" alt="David Kim" className={styles.avatarImg} />
+                <span className={styles.avatarMore}>+150</span>
               </div>
               <div className={styles.proofText}>
                 <div className={styles.stars}>★★★★★</div>
@@ -206,20 +206,38 @@ export default function PremiumLanding({ seatPrice = 1 }: { seatPrice?: number }
           </div>
 
           <div className={styles.heroConsoleContainer}>
-            {/* Floating Telemetry Badges */}
+            {/* Floating Top Telemetry Badge */}
             <div className={styles.floatingTelemetryBadge1}>
               <span className={styles.pulseDot} />
               <span>📸 Dual-Screen Capture • 2 Displays Live</span>
             </div>
-            <div className={styles.floatingTelemetryBadge2}>
-              <span style={{ color: '#2563eb', fontSize: '1.1rem' }}>⚡</span>
-              <div>
-                <div style={{ color: '#0f172a', fontWeight: 800 }}>Rust Native Engine</div>
-                <div style={{ fontSize: '0.7rem', color: '#64748b', fontWeight: 500 }}>&lt; 15MB RAM • 0% CPU Overhead</div>
+
+            {/* The Main Interactive Hero Console with 4-5 real visual assets */}
+            <CompanyDashboardHero />
+
+            {/* Floating Bottom Overlap: Real Desktop App Widget Window */}
+            <div className={styles.floatingDesktopWidgetWindow}>
+              <div className={styles.floatingDesktopHeader}>
+                <div className={styles.floatingWindowDots}>
+                  <span style={{ background: '#ef4444' }} />
+                  <span style={{ background: '#f59e0b' }} />
+                  <span style={{ background: '#10b981' }} />
+                </div>
+                <span className={styles.floatingDesktopTitle}>SigmaTracker Desktop v2.0</span>
+                <span className={styles.floatingDesktopLive}>● Live</span>
+              </div>
+              <div className={styles.floatingDesktopBody}>
+                <img
+                  src="/images/hero-desktop-widget.jpg"
+                  alt="SigmaTracker Native Desktop Tracker Widget"
+                  className={styles.floatingDesktopImg}
+                />
+              </div>
+              <div className={styles.floatingDesktopFooter}>
+                <span style={{ color: '#38bdf8' }}>⚡ Rust Engine (&lt;15MB RAM)</span>
+                <span style={{ color: '#34d399' }}>03:45:18</span>
               </div>
             </div>
-
-            <CompanyDashboardHero />
           </div>
         </section>
       </div>
