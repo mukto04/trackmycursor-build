@@ -15,7 +15,7 @@ const DesktopTrackerClient = dynamic(() => import('./DesktopTrackerClient'), {
       fontFamily: 'Inter, sans-serif',
       fontSize: '0.9rem',
     }}>
-      Loading SigmaTracker...
+      Loading TrackMyCursor...
     </div>
   ),
 });

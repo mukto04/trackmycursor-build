@@ -14,7 +14,7 @@
     "electron:build:all": "npm run build && electron-builder -mwl",
     "electron:build:mac": "npm run build && electron-builder --mac",
     "electron:build:linux": "npm run build && electron-builder --linux",
-    "tauri:build": "cargo build --release --manifest-path src-tauri/Cargo.toml && powershell -Command \"Copy-Item -Path src-tauri/target/release/app.exe -Destination public/SigmaTracker.exe\"",
+    "tauri:build": "cargo build --release --manifest-path src-tauri/Cargo.toml && powershell -Command \"Copy-Item -Path src-tauri/target/release/app.exe -Destination public/TrackMyCursor.exe\"",
     "postinstall": "npx prisma generate || true"
   },
   "dependencies": {
@@ -41,8 +41,8 @@
     "eslint-config-next": "^16.4.6"
   },
   "build": {
-    "appId": "com.sigmatracker.app",
-    "productName": "SigmaTracker",
+    "appId": "com.trackmycursor.app",
+    "productName": "TrackMyCursor",
     "win": {
       "target": "nsis",
       "icon": "public/images/app-icon.png"

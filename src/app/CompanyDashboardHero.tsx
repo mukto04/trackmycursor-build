@@ -16,7 +16,7 @@ export function CompanyDashboardHero() {
             <span className={styles.dotYellow} />
             <span className={styles.dotGreen} />
           </div>
-          <b>SigmaHQ</b>
+          <b>TrackMyCursor HQ</b>
           <span className={styles.topSubBrand}>/ Production Console</span>
         </div>
 
@@ -327,7 +327,7 @@ export function CompanyDashboardHero() {
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
               <span className={styles.pulseDot} />
               <strong style={{ color: '#f8fafc', fontSize: '0.82rem' }}>
-                SigmaTracker Desktop Client v2.0 • Native Engine
+                TrackMyCursor Desktop Client v2.0 • Native Engine
               </strong>
             </div>
             <button
@@ -343,7 +343,7 @@ export function CompanyDashboardHero() {
             <div className={styles.desktopWidgetPreviewCard}>
               <img
                 src="/images/hero-desktop-widget.jpg"
-                alt="SigmaTracker Native Desktop Client Widget"
+                alt="TrackMyCursor Native Desktop Client Widget"
                 className={styles.desktopWidgetImg}
               />
             </div>
@@ -352,7 +352,7 @@ export function CompanyDashboardHero() {
               <div className={styles.widgetBadge}>ULTRA-LIGHTWEIGHT RUST + TAURI</div>
               <h4>Built for Zero Lag &amp; Silent Background Operation</h4>
               <p>
-                Unlike bloated Electron apps that consume 500MB+ RAM, SigmaTracker stays quietly in the tray, consuming less than 15MB memory.
+                Unlike bloated Electron apps that consume 500MB+ RAM, TrackMyCursor stays quietly in the tray, consuming less than 15MB memory.
               </p>
 
               <div className={styles.widgetCheckList}>
@@ -363,7 +363,7 @@ export function CompanyDashboardHero() {
               </div>
 
               <div style={{ marginTop: '1rem' }}>
-                <a href="/SigmaTracker-setup.exe" download className={styles.downloadWidgetBtn}>
+                <a href="/TrackMyCursor-setup.exe" download className={styles.downloadWidgetBtn}>
                   ⬇ Download Native Client (.EXE)
                 </a>
               </div>

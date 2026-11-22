@@ -19,7 +19,7 @@ export default async function SuperadminPricingPage() {
           </h1>
         </div>
         <p style={{ color: '#94a3b8', margin: 0, fontSize: '0.95rem' }}>
-          Control global seat pricing for SigmaTracker. Update prices in real-time without editing any code or restarting the server.
+          Control global seat pricing for TrackMyCursor. Update prices in real-time without editing any code or restarting the server.
         </p>
       </header>
 

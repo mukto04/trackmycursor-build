@@ -177,7 +177,7 @@ export default function ReportsClient({ fromStr, toStr, rows }: ReportsClientPro
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `sigmatracker-report-${fromStr}-to-${toStr}.csv`;
+    a.download = `trackmycursor-report-${fromStr}-to-${toStr}.csv`;
     a.click();
     URL.revokeObjectURL(url);
   };

@@ -686,7 +686,7 @@ export default async function EmployeeDashboardPage() {
           </div>
         </div>
 
-        {/* SigmaTracker Desktop Client Card */}
+        {/* TrackMyCursor Desktop Client Card */}
         <div
           style={{
             background: 'linear-gradient(135deg, #0f172a 0%, #1e293b 100%)',
@@ -711,7 +711,7 @@ export default async function EmployeeDashboardPage() {
             </div>
 
             <h3 style={{ fontSize: '1.15rem', fontWeight: 800, color: '#ffffff', margin: '0 0 0.4rem' }}>
-              SigmaTracker Desktop App
+              TrackMyCursor Desktop App
             </h3>
             <p style={{ fontSize: '0.8rem', color: '#cbd5e1', lineHeight: 1.5, margin: '0 0 1rem' }}>
               Install the official desktop application to track your working hours, assign tasks to projects, and automatically sync your work history.
@@ -733,8 +733,8 @@ export default async function EmployeeDashboardPage() {
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem', marginTop: '0.75rem' }}>
             {/* Windows 64-bit Direct Download */}
             <a
-              href="/SigmaTracker-setup.exe"
-              download="SigmaTracker-setup.exe"
+              href="/TrackMyCursor-setup.exe"
+              download="TrackMyCursor-setup.exe"
               style={{
                 display: 'flex',
                 alignItems: 'center',

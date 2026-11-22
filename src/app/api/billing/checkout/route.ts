@@ -30,7 +30,7 @@ export async function POST(req: Request) {
   if (!subscription || !payment) return NextResponse.json({ error: 'No payment is currently due.' }, { status: 400 });
 
   const stripeKey = await getStripeSecretKey();
-  if (!isStripeConfigured(stripeKey)) return NextResponse.json({ error: 'Payments are not configured. Please contact SigmaTracker support.' }, { status: 503 });
+  if (!isStripeConfigured(stripeKey)) return NextResponse.json({ error: 'Payments are not configured. Please contact TrackMyCursor support.' }, { status: 503 });
 
   const origin = new URL(req.url).origin;
   const seatUpgrade = getPaymentKind(payment.metadata) === 'seat_upgrade';
@@ -44,7 +44,7 @@ export async function POST(req: Request) {
   params.set('line_items[0][price_data][currency]', subscription.currency);
   params.set('line_items[0][price_data][unit_amount]', String(payment.amount));
   if (!seatUpgrade) params.set('line_items[0][price_data][recurring][interval]', subscription.interval);
-  params.set('line_items[0][price_data][product_data][name]', seatUpgrade ? 'SigmaTracker seat upgrade' : `SigmaTracker ${subscription.plan} subscription`);
+  params.set('line_items[0][price_data][product_data][name]', seatUpgrade ? 'TrackMyCursor seat upgrade' : `TrackMyCursor ${subscription.plan} subscription`);
   params.set('line_items[0][price_data][product_data][description]', payment.description);
   params.set('metadata[flow]', 'manual_subscription_payment');
   params.set('metadata[companyId]', user.companyId);

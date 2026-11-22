@@ -34,7 +34,7 @@ export async function POST(req: Request) {
 
     const stripeKey = await getStripeSecretKey();
     if (!isStripeConfigured(stripeKey)) {
-      return NextResponse.json({ error: 'Online payments are not available yet. Please contact SigmaTracker support.' }, { status: 503 });
+      return NextResponse.json({ error: 'Online payments are not available yet. Please contact TrackMyCursor support.' }, { status: 503 });
     }
 
     const [seatPriceCents, trialDays] = await Promise.all([getSeatPriceCents(), getTrialDaysSetting()]);
@@ -49,7 +49,7 @@ export async function POST(req: Request) {
     params.set('line_items[0][price_data][currency]', 'usd');
     params.set('line_items[0][price_data][unit_amount]', String(seatPriceCents));
     params.set('line_items[0][price_data][recurring][interval]', 'month');
-    params.set('line_items[0][price_data][product_data][name]', `SigmaTracker Subscription - ${companyName}`);
+    params.set('line_items[0][price_data][product_data][name]', `TrackMyCursor Subscription - ${companyName}`);
     
     if (isTrial) {
       params.set('line_items[0][price_data][product_data][description]', `14-Day Free Trial • ${employees} employee seats`);

@@ -234,7 +234,7 @@ export function PricingForm() {
               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
                 <a
                   href={`https://wa.me/447882760266?text=${encodeURIComponent(
-                    `Hi SigmaTracker Support! I just submitted a 14-day free trial request for "${trialSubmitted.companyName}". My email is ${trialSubmitted.email}. Please approve my workspace.`
+                    `Hi TrackMyCursor Support! I just submitted a 14-day free trial request for "${trialSubmitted.companyName}". My email is ${trialSubmitted.email}. Please approve my workspace.`
                   )}`}
                   target="_blank"
                   rel="noreferrer"

@@ -206,7 +206,7 @@ export function EmailGatewayForm({ initialSettings }: { initialSettings: any }) 
         <DarkInput label="SMTP User / Email" value={user} onChange={(e:any) => setUser(e.target.value)} placeholder="hello@sigma.com" />
         <DarkInput label="SMTP Password" type="password" value={pass} onChange={(e:any) => setPass(e.target.value)} placeholder="••••••••" />
       </div>
-      <DarkInput label="From Name (e.g. Sigma Tracker Support)" value={fromName} onChange={(e:any) => setFromName(e.target.value)} placeholder="Sigma Tracker Support" />
+      <DarkInput label="From Name (e.g. TrackMyCursor Support)" value={fromName} onChange={(e:any) => setFromName(e.target.value)} placeholder="TrackMyCursor Support" />
       {message && (
         <p
           role="status"

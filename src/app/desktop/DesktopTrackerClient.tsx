@@ -1441,7 +1441,7 @@ export default function DesktopTracker() {
   if (isCheckingNative) {
     return (
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100vh', backgroundColor: '#0a0a0a' }}>
-        <div style={{ color: '#64748b', fontSize: '14px' }}>Loading SigmaTracker...</div>
+        <div style={{ color: '#64748b', fontSize: '14px' }}>Loading TrackMyCursor...</div>
       </div>
     );
   }
@@ -1490,13 +1490,13 @@ export default function DesktopTracker() {
           <p style={{ fontSize: '0.88rem', color: '#94a3b8', lineHeight: 1.6, margin: '0 0 2rem' }}>
             To guarantee multi-monitor capture, stealth background screenshots, and active software tracking, browser-based tracking has been disabled.
             <br /><br />
-            Please download and run the official <strong>SigmaTracker Desktop App</strong> on your computer.
+            Please download and run the official <strong>TrackMyCursor Desktop App</strong> on your computer.
           </p>
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', marginBottom: '2rem' }}>
             <a
-              href="/SigmaTracker-setup.exe"
-              download="SigmaTracker-setup.exe"
+              href="/TrackMyCursor-setup.exe"
+              download="TrackMyCursor-setup.exe"
               style={{
                 display: 'flex',
                 alignItems: 'center',
@@ -1518,7 +1518,7 @@ export default function DesktopTracker() {
 
             <div style={{ display: 'flex', gap: '0.75rem' }}>
               <a
-                href="/SigmaTracker-setup.exe"
+                href="/TrackMyCursor-setup.exe"
                 style={{
                   flex: 1,
                   display: 'flex',
@@ -1538,7 +1538,7 @@ export default function DesktopTracker() {
                 <span>🍏</span> macOS (.DMG)
               </a>
               <a
-                href="/SigmaTracker-setup.exe"
+                href="/TrackMyCursor-setup.exe"
                 style={{
                   flex: 1,
                   display: 'flex',
@@ -1597,7 +1597,7 @@ export default function DesktopTracker() {
         <div style={{ backgroundColor: '#171717', borderRadius: '16px', padding: '2rem', width: '320px', border: '1px solid #262626' }}>
           <div style={{ textAlign: 'center', marginBottom: '1.5rem' }}>
             <div style={{ fontSize: '2rem', marginBottom: '0.5rem' }}>🕐</div>
-            <h2 style={{ color: '#fff', fontSize: '1.125rem', fontWeight: 700, margin: 0 }}>SigmaTracker</h2>
+            <h2 style={{ color: '#fff', fontSize: '1.125rem', fontWeight: 700, margin: 0 }}>TrackMyCursor</h2>
             <p style={{ color: '#64748b', fontSize: '0.8rem', marginTop: '0.25rem' }}>Sign in to start tracking</p>
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>

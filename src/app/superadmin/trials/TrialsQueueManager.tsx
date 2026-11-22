@@ -270,7 +270,7 @@ export default function TrialsQueueManager({
                   const rawPhone = cleanPhone(item.whatsappNumber);
                   const waUrl = rawPhone
                     ? `https://wa.me/${rawPhone}?text=${encodeURIComponent(
-                        `Hello from SigmaTracker! We received your 14-day free trial request for "${item.companyName}". How can we assist you?`
+                        `Hello from TrackMyCursor! We received your 14-day free trial request for "${item.companyName}". How can we assist you?`
                       )}`
                     : null;
 
@@ -480,7 +480,7 @@ export default function TrialsQueueManager({
                 <a
                   href={`https://wa.me/${cleanPhone(approvedDetails.whatsappNumber)}?text=${encodeURIComponent(
                     `🎉 Great news! Your 14-day free trial workspace for "${approvedDetails.companyName}" has been approved and activated!\n\n` +
-                    `🌐 Login URL: https://sigmatrack.app/login\n` +
+                    `🌐 Login URL: https://trackmycursor.com/login\n` +
                     `📧 Email: ${approvedDetails.adminEmail}\n` +
                     (approvedDetails.tempPassword ? `🔑 Temporary Password: ${approvedDetails.tempPassword}\n\n` : '\n') +
                     `Please sign in and change your password. Let us know if you need any assistance!`

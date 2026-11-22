@@ -757,7 +757,7 @@ export default function SubscriptionsClient() {
                   Update Payment Method
                 </h3>
                 <p style={{ margin: '0.35rem 0 0', fontSize: '0.875rem', color: '#64748b' }}>
-                  Card information is collected and protected by Stripe. SigmaTracker never receives card numbers or CVC codes.
+                  Card information is collected and protected by Stripe. TrackMyCursor never receives card numbers or CVC codes.
                 </p>
               </div>
               <button

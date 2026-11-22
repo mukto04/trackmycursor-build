@@ -621,8 +621,8 @@ export default function EmployeeTimesheetsClient({
               <span>📅</span> View Last 30 Days Records
             </button>
             <a
-              href="/SigmaTracker-setup.exe"
-              download="SigmaTracker-setup.exe"
+              href="/TrackMyCursor-setup.exe"
+              download="TrackMyCursor-setup.exe"
               style={{
                 padding: '0.5rem 1rem',
                 backgroundColor: '#f8fafc',

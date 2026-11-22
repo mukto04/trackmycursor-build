@@ -45,7 +45,7 @@ export function MultiPlatformDownload({
   };
 
   const getPrimaryDownloadHref = () => {
-    if (detectedOS === 'windows') return '/SigmaTracker-setup.exe';
+    if (detectedOS === 'windows') return '/TrackMyCursor-setup.exe';
     return null; // Will open modal with instructions / specific architecture download
   };
 
@@ -61,8 +61,8 @@ export function MultiPlatformDownload({
       <div className="multiplatform-download-box" style={{ display: 'inline-flex', flexDirection: 'column', gap: '0.4rem', alignItems: 'stretch' }}>
         {detectedOS === 'windows' ? (
           <a
-            href="/SigmaTracker-setup.exe"
-            download="SigmaTracker-Setup.exe"
+            href="/TrackMyCursor-setup.exe"
+            download="TrackMyCursor-Setup.exe"
             className={buttonClassName}
             style={buttonStyle}
           >
@@ -145,7 +145,7 @@ export function MultiPlatformDownload({
             >
               <div>
                 <h3 style={{ margin: 0, fontSize: '1.15rem', fontWeight: 700, color: '#f8fafc' }}>
-                  Download SigmaTracker
+                  Download TrackMyCursor
                 </h3>
                 <p style={{ margin: '0.25rem 0 0', fontSize: '0.8rem', color: '#94a3b8' }}>
                   Available natively for Windows, macOS, and Linux.
@@ -214,7 +214,7 @@ export function MultiPlatformDownload({
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
                     <div style={{ fontSize: '2rem' }}>🪟</div>
                     <div>
-                      <div style={{ fontWeight: 700, fontSize: '1rem' }}>SigmaTracker for Windows</div>
+                      <div style={{ fontWeight: 700, fontSize: '1rem' }}>TrackMyCursor for Windows</div>
                       <div style={{ fontSize: '0.78rem', color: '#94a3b8' }}>
                         Supports Windows 10 &amp; Windows 11 (64-bit)
                       </div>
@@ -222,8 +222,8 @@ export function MultiPlatformDownload({
                   </div>
 
                   <a
-                    href="/SigmaTracker-setup.exe"
-                    download="SigmaTracker-Setup.exe"
+                    href="/TrackMyCursor-setup.exe"
+                    download="TrackMyCursor-Setup.exe"
                     style={{
                       display: 'flex',
                       alignItems: 'center',
@@ -276,7 +276,7 @@ export function MultiPlatformDownload({
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
                     <div style={{ fontSize: '2rem' }}>🍏</div>
                     <div>
-                      <div style={{ fontWeight: 700, fontSize: '1rem' }}>SigmaTracker for macOS</div>
+                      <div style={{ fontWeight: 700, fontSize: '1rem' }}>TrackMyCursor for macOS</div>
                       <div style={{ fontSize: '0.78rem', color: '#94a3b8' }}>
                         Compatible with macOS 10.15 Catalina and higher (including Sonoma &amp; Sequoia)
                       </div>
@@ -356,7 +356,7 @@ export function MultiPlatformDownload({
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
                     <div style={{ fontSize: '2rem' }}>🐧</div>
                     <div>
-                      <div style={{ fontWeight: 700, fontSize: '1rem' }}>SigmaTracker for Linux</div>
+                      <div style={{ fontWeight: 700, fontSize: '1rem' }}>TrackMyCursor for Linux</div>
                       <div style={{ fontSize: '0.78rem', color: '#94a3b8' }}>
                         Supports Ubuntu, Debian, Fedora, Arch, and all major distributions
                       </div>
@@ -426,7 +426,7 @@ export function MultiPlatformDownload({
                       fontFamily: 'monospace',
                     }}
                   >
-                    chmod +x SigmaTracker-Linux.AppImage &amp;&amp; ./SigmaTracker-Linux.AppImage
+                    chmod +x TrackMyCursor-Linux.AppImage &amp;&amp; ./TrackMyCursor-Linux.AppImage
                   </div>
                 </div>
               )}

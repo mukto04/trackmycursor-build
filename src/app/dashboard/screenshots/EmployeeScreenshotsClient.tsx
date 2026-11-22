@@ -439,8 +439,8 @@ export default function EmployeeScreenshotsClient({
               <span>📅</span> View All My Captures ({stats.total || 'All'})
             </button>
             <a
-              href="/SigmaTracker-setup.exe"
-              download="SigmaTracker-setup.exe"
+              href="/TrackMyCursor-setup.exe"
+              download="TrackMyCursor-setup.exe"
               style={{
                 padding: '0.55rem 1.15rem',
                 backgroundColor: '#f8fafc',

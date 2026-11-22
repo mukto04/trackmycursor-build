@@ -40,8 +40,8 @@ async function getEmailConfig() {
   settings.forEach((s: { key: string; value: string }) => { map[s.key] = s.value; });
   const storedSmtpPassword = map.smtp_pass ? await decryptSetting(map.smtp_pass) : '';
   return {
-    from: map['smtp_user'] || process.env.SMTP_USER || 'noreply@sigmatrack.app',
-    fromName: map['smtp_from_name'] || 'SigmaTrack',
+    from: map['smtp_user'] || process.env.SMTP_USER || 'noreply@trackmycursor.com',
+    fromName: map['smtp_from_name'] || 'TrackMyCursor',
     smtpHost: map.smtp_host || process.env.SMTP_HOST || '',
     smtpPort: Math.max(1, Math.min(65535, Number(map.smtp_port || process.env.SMTP_PORT || 587))),
     smtpUser: map.smtp_user || process.env.SMTP_USER || '',
@@ -104,7 +104,7 @@ export async function sendWelcomeEmail({
               Login to Dashboard →
             </a>
             <p style="text-align: center; margin: 24px 0 0; font-size: 12px; color: #94a3b8;">
-              Sent by ${companyName} · Powered by SigmaTrack
+              Sent by ${companyName} · Powered by TrackMyCursor
             </p>
           </div>
         </div>
@@ -143,7 +143,7 @@ export async function sendPurchaseAccessEmail({
       to,
       from,
       fromName,
-      subject: `Your SigmaTracker workspace is ready`,
+      subject: `Your TrackMyCursor workspace is ready`,
       html: `
         <div style="font-family:Arial,sans-serif;max-width:560px;margin:0 auto;padding:32px 16px;color:#172033;">
           <div style="border:1px solid #dbe4f0;border-radius:12px;padding:32px;">
@@ -156,7 +156,7 @@ export async function sendPurchaseAccessEmail({
             </table>
             <p style="line-height:1.6;">Use the secure link below to set your administrator password. The link expires in 30 minutes.</p>
             <p style="margin:28px 0;"><a href="${setupUrl}" style="display:inline-block;background:#2563eb;color:#fff;padding:13px 20px;border-radius:8px;font-weight:700;text-decoration:none;">Set password and sign in</a></p>
-            <p style="font-size:12px;color:#64748b;line-height:1.5;">Sign in with ${to}. If you did not make this purchase, contact SigmaTracker support immediately.</p>
+            <p style="font-size:12px;color:#64748b;line-height:1.5;">Sign in with ${to}. If you did not make this purchase, contact TrackMyCursor support immediately.</p>
           </div>
         </div>`,
     });
@@ -219,7 +219,7 @@ export async function sendPasswordResetEmail({
               Login Now →
             </a>
             <p style="text-align: center; margin: 24px 0 0; font-size: 12px; color: #94a3b8;">
-              Sent by ${companyName} · Powered by SigmaTrack
+              Sent by ${companyName} · Powered by TrackMyCursor
             </p>
           </div>
         </div>
@@ -301,7 +301,7 @@ export async function sendDealMirrorRedemptionEmail({
               </div>
             </div>
             <h1 style="margin: 0 0 8px; font-size: 24px; font-weight: 900; color: #0f172a; text-align: center;">
-              Welcome to SigmaTracker!
+              Welcome to TrackMyCursor!
             </h1>
             <p style="margin: 0 0 28px; font-size: 15px; color: #64748b; text-align: center; line-height: 1.6;">
               Your DealMirror purchase license has been verified. <strong>${companyName}</strong> workspace is now fully activated and ready.
@@ -387,7 +387,7 @@ export async function sendTrialApprovalEmail({
               </div>
             </div>
             <h1 style="margin: 0 0 8px; font-size: 24px; font-weight: 900; color: #0f172a; text-align: center;">
-              Welcome to SigmaTracker!
+              Welcome to TrackMyCursor!
             </h1>
             <p style="margin: 0 0 28px; font-size: 15px; color: #64748b; text-align: center; line-height: 1.6;">
               Great news! Your 14-day free trial application for <strong>${companyName}</strong> has been approved by our team.

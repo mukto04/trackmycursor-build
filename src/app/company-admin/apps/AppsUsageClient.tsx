@@ -123,7 +123,7 @@ export default function AppsUsageClient({ range, employees, apps }: AppsUsageCli
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `sigmatracker-app-usage-${range}.csv`;
+    a.download = `trackmycursor-app-usage-${range}.csv`;
     a.click();
     URL.revokeObjectURL(url);
   };

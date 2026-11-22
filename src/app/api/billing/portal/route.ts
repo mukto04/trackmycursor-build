@@ -13,7 +13,7 @@ export async function POST(req: Request) {
   const subscription = await prisma.subscription.findFirst({ where: { companyId: user.companyId, stripeCustomerId: { not: null } }, orderBy: { createdAt: 'desc' } });
   if (!subscription?.stripeCustomerId) return NextResponse.json({ error: 'Add a payment method through the outstanding payment first.' }, { status: 400 });
   const stripeKey = await getStripeSecretKey();
-  if (!isStripeConfigured(stripeKey)) return NextResponse.json({ error: 'Payments are not configured. Please contact SigmaTracker support.' }, { status: 503 });
+  if (!isStripeConfigured(stripeKey)) return NextResponse.json({ error: 'Payments are not configured. Please contact TrackMyCursor support.' }, { status: 503 });
 
   const params = new URLSearchParams({ customer: subscription.stripeCustomerId, return_url: `${new URL(req.url).origin}/company-admin/settings` });
   const response = await fetch('https://api.stripe.com/v1/billing_portal/sessions', { method: 'POST', headers: { Authorization: `Bearer ${stripeKey}`, 'Content-Type': 'application/x-www-form-urlencoded' }, body: params });

@@ -21,8 +21,8 @@ export default function PremiumLanding({ seatPrice = 1 }: { seatPrice?: number }
 
   const faqs = [
     {
-      q: 'Does SigmaTracker record sensitive passwords or keystrokes?',
-      a: 'No, absolutely not. SigmaTracker strictly measures the frequency and rhythm of activity (number of mouse clicks and key events per minute) to compute a focus score. It never logs actual keystrokes, clipboard text, or passwords.',
+      q: 'Does TrackMyCursor record sensitive passwords or keystrokes?',
+      a: 'No, absolutely not. TrackMyCursor strictly measures the frequency and rhythm of activity (number of mouse clicks and key events per minute) to compute a focus score. It never logs actual keystrokes, clipboard text, or passwords.',
       category: 'PRIVACY & SECURITY',
       icon: '🔒',
       filter: 'privacy'
@@ -81,7 +81,7 @@ export default function PremiumLanding({ seatPrice = 1 }: { seatPrice?: number }
       {/* ---------------- NAVIGATION HEADER ---------------- */}
       <header className={styles.header}>
         <Link href="/" onClick={() => setIsMobileMenuOpen(false)}>
-          <Image src="/images/logo.png" alt="SigmaTracker" width={162} height={40} priority style={{ objectFit: 'contain' }} />
+          <Image src="/images/logo.png" alt="TrackMyCursor" width={162} height={40} priority style={{ objectFit: 'contain' }} />
         </Link>
         <nav className={styles.nav}>
           <a href="#features">Features</a>
@@ -274,7 +274,7 @@ export default function PremiumLanding({ seatPrice = 1 }: { seatPrice?: number }
           <span className={styles.kicker}>FLAGSHIP CAPABILITIES</span>
           <h2>Stop guessing how work moves forward.</h2>
           <p>
-            SigmaTracker delivers actionable clarity for founders, project managers, and remote teams without invasive micromanagement.
+            TrackMyCursor delivers actionable clarity for founders, project managers, and remote teams without invasive micromanagement.
           </p>
         </div>
 
@@ -499,9 +499,9 @@ export default function PremiumLanding({ seatPrice = 1 }: { seatPrice?: number }
         <div className={styles.comparisonWrapper}>
           <div className={styles.sectionHeader}>
             <span className={styles.kicker}>THE FAIR ALTERNATIVE</span>
-            <h2>Why modern teams switch to SigmaTracker.</h2>
+            <h2>Why modern teams switch to TrackMyCursor.</h2>
             <p>
-              Old-school trackers feel like invasive surveillance that ruins team trust. SigmaTracker replaces bloated spyware with lightweight intelligence and team transparency.
+              Old-school trackers feel like invasive surveillance that ruins team trust. TrackMyCursor replaces bloated spyware with lightweight intelligence and team transparency.
             </p>
           </div>
 
@@ -573,13 +573,13 @@ export default function PremiumLanding({ seatPrice = 1 }: { seatPrice?: number }
               </div>
             </div>
 
-            {/* SigmaTracker Standard */}
+            {/* TrackMyCursor Standard */}
             <div className={styles.comparisonGood}>
               <span className={styles.comparisonGoodBadge}>✨ THE MODERN STANDARD</span>
               <div className={styles.comparisonGoodHeader}>
                 <div className={styles.compareIconGood}>⚡</div>
                 <div>
-                  <h3>SigmaTracker Experience</h3>
+                  <h3>TrackMyCursor Experience</h3>
                   <p>Engineered for high-trust, high-performance teams</p>
                 </div>
               </div>
@@ -694,7 +694,7 @@ export default function PremiumLanding({ seatPrice = 1 }: { seatPrice?: number }
         <div className={styles.howItWorksGlow} />
         <div className={styles.sectionHeader} style={{ position: 'relative', zIndex: 2 }}>
           <span className={styles.kicker}>COMPLETE WORKFORCE LIFECYCLE • 4 EASY STEPS</span>
-          <h2>How SigmaTracker Works: From Purchase to Live Reports</h2>
+          <h2>How TrackMyCursor Works: From Purchase to Live Reports</h2>
           <p>
             Zero complicated enterprise IT setup. Experience how effortlessly a company purchases a plan, invites team members, begins native tracking, and accesses live verified work reports.
           </p>
@@ -954,9 +954,9 @@ export default function PremiumLanding({ seatPrice = 1 }: { seatPrice?: number }
                   <span className={styles.dotGreen} />
                 </div>
                 <div className={styles.howItWorksWindowTitle}>
-                  {howItWorksStep === 1 && 'SigmaTracker Cloud • Workspace Creation'}
+                  {howItWorksStep === 1 && 'TrackMyCursor Cloud • Workspace Creation'}
                   {howItWorksStep === 2 && 'Management Console • Employee Dispatch'}
-                  {howItWorksStep === 3 && 'SigmaTracker Desktop v2.0 • Native Client'}
+                  {howItWorksStep === 3 && 'TrackMyCursor Desktop v2.0 • Native Client'}
                   {howItWorksStep === 4 && 'Company Admin • Live Workforce Telemetry & Reports'}
                 </div>
                 <div className={styles.howItWorksLiveTag}>
@@ -1212,7 +1212,7 @@ export default function PremiumLanding({ seatPrice = 1 }: { seatPrice?: number }
             </span>
             <h2>Designed to stay quiet, fast &amp; reliable.</h2>
             <p>
-              Unlike bulky web wrappers, the SigmaTracker desktop app is built with native code. It consumes less than 15MB of RAM, supports full offline time buffering, and seamlessly updates in the background.
+              Unlike bulky web wrappers, the TrackMyCursor desktop app is built with native code. It consumes less than 15MB of RAM, supports full offline time buffering, and seamlessly updates in the background.
             </p>
 
             <div className={styles.specsList}>
@@ -1240,17 +1240,17 @@ export default function PremiumLanding({ seatPrice = 1 }: { seatPrice?: number }
                 DIRECT PLATFORM DOWNLOADS:
               </div>
               <div className={styles.platformButtonsRow}>
-                <a href="/SigmaTracker-setup.exe" download className={styles.platformBtn}>
+                <a href="/TrackMyCursor-setup.exe" download className={styles.platformBtn}>
                   <span>🪟</span>
                   Windows
                   <small>.EXE (21MB)</small>
                 </a>
-                <a href="/SigmaTracker-setup.exe" download className={styles.platformBtn}>
+                <a href="/TrackMyCursor-setup.exe" download className={styles.platformBtn}>
                   <span>🍏</span>
                   macOS
                   <small>.DMG (Apple/Intel)</small>
                 </a>
-                <a href="/SigmaTracker-setup.exe" download className={styles.platformBtn}>
+                <a href="/TrackMyCursor-setup.exe" download className={styles.platformBtn}>
                   <span>🐧</span>
                   Linux
                   <small>.AppImage</small>
@@ -1296,7 +1296,7 @@ export default function PremiumLanding({ seatPrice = 1 }: { seatPrice?: number }
                 <span className={styles.nativeDot} style={{ background: '#10b981' }} />
               </div>
               <span style={{ fontSize: '0.78rem', fontWeight: 750, color: '#94a3b8' }}>
-                SigmaTracker v2.0 • Native Client
+                TrackMyCursor v2.0 • Native Client
               </span>
               <span style={{ fontSize: '0.7rem', color: '#10b981', fontWeight: 700 }}>● Online</span>
             </div>
@@ -1428,7 +1428,7 @@ export default function PremiumLanding({ seatPrice = 1 }: { seatPrice?: number }
         href="https://wa.me/447882760266"
         target="_blank"
         rel="noreferrer"
-        title="Chat with SigmaTracker support on WhatsApp"
+        title="Chat with TrackMyCursor support on WhatsApp"
       >
         <span className={styles.waPulse} />
         <span>Chat on WhatsApp</span>
@@ -1454,7 +1454,7 @@ export default function PremiumLanding({ seatPrice = 1 }: { seatPrice?: number }
             <a href="#pricing" className={styles.footerCtaBtnPrimary}>
               Start 14-Day Free Trial →
             </a>
-            <a href="/SigmaTracker-setup.exe" download className={styles.footerCtaBtnSecondary}>
+            <a href="/TrackMyCursor-setup.exe" download className={styles.footerCtaBtnSecondary}>
               <span>⬇</span> Download Desktop Client (.EXE)
             </a>
           </div>
@@ -1482,7 +1482,7 @@ export default function PremiumLanding({ seatPrice = 1 }: { seatPrice?: number }
               <Link href="/">
                 <Image
                   src="/images/logo.png"
-                  alt="SigmaTracker"
+                  alt="TrackMyCursor"
                   width={155}
                   height={38}
                   style={{ filter: 'brightness(0) invert(1)', objectFit: 'contain' }}
@@ -1496,13 +1496,13 @@ export default function PremiumLanding({ seatPrice = 1 }: { seatPrice?: number }
               <div className={styles.footerPlatformBox}>
                 <div className={styles.footerPlatformTitle}>Direct Native Downloads</div>
                 <div className={styles.footerPlatformPills}>
-                  <a href="/SigmaTracker-setup.exe" download className={styles.footerPlatformPill}>
+                  <a href="/TrackMyCursor-setup.exe" download className={styles.footerPlatformPill}>
                     <span>🪟</span> Win x64 (.EXE)
                   </a>
-                  <a href="/SigmaTracker-setup.exe" download className={styles.footerPlatformPill}>
+                  <a href="/TrackMyCursor-setup.exe" download className={styles.footerPlatformPill}>
                     <span>🍏</span> macOS (.DMG)
                   </a>
-                  <a href="/SigmaTracker-setup.exe" download className={styles.footerPlatformPill}>
+                  <a href="/TrackMyCursor-setup.exe" download className={styles.footerPlatformPill}>
                     <span>🐧</span> Linux (.AppImage)
                   </a>
                 </div>
@@ -1585,7 +1585,7 @@ export default function PremiumLanding({ seatPrice = 1 }: { seatPrice?: number }
           {/* Sub-Footer Bottom Bar */}
           <div className={styles.footerBottomBar}>
             <div className={styles.footerBottomLeft}>
-              <div>© {new Date().getFullYear()} SigmaTracker Inc. All rights reserved.</div>
+              <div>© {new Date().getFullYear()} TrackMyCursor Inc. All rights reserved.</div>
               <div style={{ fontSize: '0.75rem', color: '#475569' }}>
                 Crafted for deep trust, transparent team productivity &amp; developer happiness.
               </div>

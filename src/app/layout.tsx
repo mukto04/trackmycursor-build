@@ -8,8 +8,8 @@ export const dynamic = 'force-dynamic';
 const inter = Inter({ subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: "SigmaTracker",
-  description: "Employee time tracking, native activity monitoring, and automated screenshots.",
+  title: "TrackMyCursor",
+  description: "Employee time tracking, native cursor & activity monitoring, and automated screenshots.",
   icons: {
     icon: [
       { url: '/favicon.ico', sizes: 'any' },

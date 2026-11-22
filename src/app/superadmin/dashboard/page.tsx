@@ -185,7 +185,7 @@ export default async function SuperadminDashboardPage() {
             Executive Overview
           </h1>
           <p style={{ color: '#94a3b8', margin: '0.3rem 0 0', fontSize: '0.92rem' }}>
-            Welcome back, {admin.name || 'Super Admin'}. Live telemetry across all SigmaTracker workspaces.
+            Welcome back, {admin.name || 'Super Admin'}. Live telemetry across all TrackMyCursor workspaces.
           </p>
         </div>
 
