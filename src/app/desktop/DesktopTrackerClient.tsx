@@ -231,17 +231,6 @@ export default function DesktopTracker() {
   // --- Native Desktop Engine ---
   const [isNativeApp, setIsNativeApp] = useState(false);
   const [isCheckingNative, setIsCheckingNative] = useState(true);
-
-  const [showManualModal, setShowManualModal] = useState(false);
-  const [manualForm, setManualForm] = useState({
-    date: new Date().toISOString().split('T')[0],
-    projectId: '',
-    startTime: '09:00',
-    endTime: '10:00',
-    description: '',
-  });
-  const [manualSubmitting, setManualSubmitting] = useState(false);
-  const [manualError, setManualError] = useState('');
   const [fullScreenImageObj, setFullScreenImageObj] = useState<{ id: string; url: string } | null>(null);
 
   const playChime = (type: 'pause' | 'resume') => {
@@ -1078,61 +1067,6 @@ export default function DesktopTracker() {
     refreshData();
   };
 
-  const handleManualTimeSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setManualError('');
-    setManualSubmitting(true);
-    try {
-      const startDateTime = new Date(`${manualForm.date}T${manualForm.startTime}:00`);
-      const endDateTime = new Date(`${manualForm.date}T${manualForm.endTime}:00`);
-
-      if (isNaN(startDateTime.getTime()) || isNaN(endDateTime.getTime())) {
-        setManualError('Please provide a valid date, start time, and end time.');
-        setManualSubmitting(false);
-        return;
-      }
-
-      if (endDateTime <= startDateTime) {
-        setManualError('End time must be after start time.');
-        setManualSubmitting(false);
-        return;
-      }
-
-      const res = await fetch('/api/tracker/manual', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          projectId: manualForm.projectId || null,
-          startTime: startDateTime.toISOString(),
-          endTime: endDateTime.toISOString(),
-          description: manualForm.description?.trim() || null,
-        }),
-      });
-
-      const data = await res.json();
-      if (!res.ok || !data.success) {
-        setManualError(data.error || 'Failed to save manual time entry.');
-        setManualSubmitting(false);
-        return;
-      }
-
-      setShowManualModal(false);
-      setManualForm({
-        date: new Date().toISOString().split('T')[0],
-        projectId: '',
-        startTime: '09:00',
-        endTime: '10:00',
-        description: '',
-      });
-      notify('Manual Time Added', 'Your manual time entry has been logged.');
-      refreshData();
-    } catch (err: any) {
-      setManualError(err.message || 'Something went wrong.');
-    } finally {
-      setManualSubmitting(false);
-    }
-  };
-
   const handleProjectSwitch = async (newProj: string | null, autoStart = false) => {
     const prevProj = selectedProjectIdRef.current;
     selectedProjectIdRef.current = newProj;
@@ -1967,18 +1901,7 @@ export default function DesktopTracker() {
       </div>
 
       {/* TABS BAR (TRACKABI STYLE) */}
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 1.5rem', borderBottom: '1px solid #262626' }}>
-        <button 
-          onClick={() => setShowManualModal(true)}
-          title="Add manual time entry"
-          style={{ 
-            background: '#064e3b', border: '1px solid #14b268', color: '#14b268', 
-            borderRadius: '4px', padding: '3px 10px', fontSize: '11px', display: 'flex', alignItems: 'center', gap: '4px', cursor: 'pointer' 
-          }}
-        >
-          <span style={{ fontSize: '13px', lineHeight: 1 }}>+</span> Add
-        </button>
-
+      <div style={{ position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '0 1.5rem', borderBottom: '1px solid #262626' }}>
         <div className={styles.tabs} style={{ borderBottom: 'none' }}>
           <div 
             className={`${styles.tabItem} ${activeTab === 'summary' ? styles.tabItemActive : ''}`}
@@ -2002,7 +1925,7 @@ export default function DesktopTracker() {
 
         <button 
           onClick={refreshData} 
-          style={{ background: 'transparent', border: 'none', color: '#737373', cursor: 'pointer', padding: '4px', display: 'flex', alignItems: 'center' }}
+          style={{ position: 'absolute', right: '1.25rem', background: 'transparent', border: 'none', color: '#737373', cursor: 'pointer', padding: '4px', display: 'flex', alignItems: 'center' }}
           title="Refresh"
         >
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M23 4v6h-6"></path><path d="M1 20v-6h6"></path><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path></svg>
@@ -2762,136 +2685,6 @@ export default function DesktopTracker() {
               </button>
             </div>
           </div>
-        </div>
-      )}
-
-      {/* MANUAL TIME MODAL ("+ Add") */}
-      {showManualModal && (
-        <div style={{
-          position: 'fixed', inset: 0, zIndex: 99999,
-          background: 'rgba(0,0,0,0.75)', backdropFilter: 'blur(4px)',
-          display: 'flex', alignItems: 'center', justifyContent: 'center',
-          WebkitAppRegion: 'no-drag'
-        } as any}>
-          <form
-            onSubmit={handleManualTimeSubmit}
-            style={{
-              background: '#171717', border: '1px solid #262626', borderRadius: '14px',
-              padding: '24px', maxWidth: '420px', width: '90%', boxShadow: '0 20px 40px rgba(0,0,0,0.5)',
-              display: 'flex', flexDirection: 'column', gap: '14px'
-            }}
-          >
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 700, color: '#f8fafc' }}>
-                ➕ Add Manual Time Entry
-              </h3>
-              <button
-                type="button"
-                onClick={() => setShowManualModal(false)}
-                style={{ background: 'none', border: 'none', color: '#737373', cursor: 'pointer', fontSize: '18px' }}
-              >
-                ✕
-              </button>
-            </div>
-
-            {manualError && (
-              <div style={{ padding: '8px 12px', background: '#451a03', border: '1px solid #b45309', borderRadius: '6px', color: '#fbbf24', fontSize: '12px' }}>
-                {manualError}
-              </div>
-            )}
-
-            <div>
-              <label style={{ display: 'block', fontSize: '11px', color: '#a1a1aa', marginBottom: '4px' }}>Project</label>
-              <PremiumSelect
-                theme="obsidian"
-                size="sm"
-                value={manualForm.projectId}
-                onChange={(val) => setManualForm({ ...manualForm, projectId: val })}
-                options={[
-                  { value: '', label: '📁 No Project' },
-                  ...projects.map((p) => ({ value: p.id, label: `📁 ${p.name}` })),
-                ]}
-              />
-            </div>
-
-            <div>
-              <label style={{ display: 'block', fontSize: '11px', color: '#a1a1aa', marginBottom: '4px' }}>Date</label>
-              <input
-                type="date"
-                value={manualForm.date}
-                onChange={(e) => setManualForm({ ...manualForm, date: e.target.value })}
-                style={{
-                  width: '100%', backgroundColor: '#262626', color: '#fff', border: '1px solid #333',
-                  borderRadius: '6px', padding: '8px 10px', fontSize: '13px', outline: 'none'
-                }}
-              />
-            </div>
-
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
-              <div>
-                <label style={{ display: 'block', fontSize: '11px', color: '#a1a1aa', marginBottom: '4px' }}>Start Time</label>
-                <input
-                  type="time"
-                  value={manualForm.startTime}
-                  onChange={(e) => setManualForm({ ...manualForm, startTime: e.target.value })}
-                  style={{
-                    width: '100%', backgroundColor: '#262626', color: '#fff', border: '1px solid #333',
-                    borderRadius: '6px', padding: '8px 10px', fontSize: '13px', outline: 'none'
-                  }}
-                />
-              </div>
-              <div>
-                <label style={{ display: 'block', fontSize: '11px', color: '#a1a1aa', marginBottom: '4px' }}>End Time</label>
-                <input
-                  type="time"
-                  value={manualForm.endTime}
-                  onChange={(e) => setManualForm({ ...manualForm, endTime: e.target.value })}
-                  style={{
-                    width: '100%', backgroundColor: '#262626', color: '#fff', border: '1px solid #333',
-                    borderRadius: '6px', padding: '8px 10px', fontSize: '13px', outline: 'none'
-                  }}
-                />
-              </div>
-            </div>
-
-            <div>
-              <label style={{ display: 'block', fontSize: '11px', color: '#a1a1aa', marginBottom: '4px' }}>Task / Reason</label>
-              <input
-                type="text"
-                placeholder="e.g. Offline client call, Architecture planning"
-                value={manualForm.description}
-                onChange={(e) => setManualForm({ ...manualForm, description: e.target.value })}
-                style={{
-                  width: '100%', backgroundColor: '#262626', color: '#fff', border: '1px solid #333',
-                  borderRadius: '6px', padding: '8px 10px', fontSize: '13px', outline: 'none'
-                }}
-              />
-            </div>
-
-            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', marginTop: '6px' }}>
-              <button
-                type="button"
-                onClick={() => setShowManualModal(false)}
-                style={{
-                  background: '#262626', border: 'none', color: '#a3a3a3',
-                  borderRadius: '6px', padding: '8px 14px', fontSize: '12px', cursor: 'pointer'
-                }}
-              >
-                Cancel
-              </button>
-              <button
-                type="submit"
-                disabled={manualSubmitting}
-                style={{
-                  background: '#2563eb', border: 'none', color: '#fff', fontWeight: 600,
-                  borderRadius: '6px', padding: '8px 16px', fontSize: '12px',
-                  cursor: manualSubmitting ? 'not-allowed' : 'pointer', opacity: manualSubmitting ? 0.7 : 1
-                }}
-              >
-                {manualSubmitting ? 'Saving...' : 'Save Time Entry'}
-              </button>
-            </div>
-          </form>
         </div>
       )}
     </div>
