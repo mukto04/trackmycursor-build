@@ -2,6 +2,7 @@ import React from 'react';
 import { prisma } from '@/lib/prisma';
 import Link from 'next/link';
 import { requireAdminCompany } from '@/lib/company-admin';
+import { getSubscriptionStatusMeta } from '@/lib/subscription-status';
 import {
   activityMetrics,
   aggregateAppUsage,
@@ -46,6 +47,15 @@ export default async function CompanyAdminDashboard() {
       name: true,
       plan: true,
       paidSeats: true,
+      subscriptionStatus: true,
+      subscriptions: {
+        orderBy: { createdAt: 'desc' },
+        take: 1,
+        select: {
+          status: true,
+          plan: true,
+        },
+      },
       users: {
         where: { role: 'EMPLOYEE' },
         select: { id: true, name: true, email: true },
@@ -59,6 +69,10 @@ export default async function CompanyAdminDashboard() {
       },
     },
   });
+
+  const latestSub = loadedCompany?.subscriptions?.[0];
+  const subStatus = latestSub?.status || loadedCompany?.subscriptionStatus || 'Active';
+  const statusMeta = getSubscriptionStatusMeta(subStatus);
 
   const companyName = loadedCompany?.name || companyContext.companyName;
   const paidSeats = loadedCompany?.paidSeats || 0;
@@ -248,9 +262,31 @@ export default async function CompanyAdminDashboard() {
               {onlineCount > 0 ? `${onlineCount} Tracking Live` : 'No Active Timers'}
             </span>
           </div>
-          <p style={{ color: '#64748b', margin: '0.25rem 0 0', fontSize: '0.86rem' }}>
-            {now.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })} • Real-time workforce pulse
-          </p>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', margin: '0.35rem 0 0', flexWrap: 'wrap' }}>
+            <span style={{ color: '#64748b', fontSize: '0.86rem' }}>
+              {now.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })} • Real-time workforce pulse
+            </span>
+            <span style={{ color: '#cbd5e1' }}>•</span>
+            <Link
+              href="/company-admin/subscriptions"
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '0.35rem',
+                padding: '0.18rem 0.65rem',
+                backgroundColor: statusMeta.bg,
+                color: statusMeta.color,
+                border: `1px solid ${statusMeta.border}`,
+                borderRadius: '99px',
+                fontSize: '0.72rem',
+                fontWeight: 700,
+                textDecoration: 'none',
+              }}
+            >
+              <span style={{ width: '6px', height: '6px', borderRadius: '50%', backgroundColor: statusMeta.dot, display: 'inline-block' }} />
+              Subscription: {statusMeta.label}
+            </Link>
+          </div>
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap' }}>
@@ -289,6 +325,12 @@ export default async function CompanyAdminDashboard() {
           </div>
           <div style={{ height: '5px', backgroundColor: '#f1f5f9', borderRadius: '999px', overflow: 'hidden', marginTop: '0.15rem' }}>
             <div style={{ width: `${seatPct}%`, height: '100%', backgroundColor: '#10b981', borderRadius: '999px' }} />
+          </div>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '0.45rem', fontSize: '0.74rem' }}>
+            <span style={{ color: '#64748b' }}>Plan: <strong style={{ color: '#0f172a' }}>{loadedCompany?.plan || 'PRO'}</strong></span>
+            <Link href="/company-admin/subscriptions" style={{ color: statusMeta.color, fontWeight: 700, textDecoration: 'none' }}>
+              ● {statusMeta.label}
+            </Link>
           </div>
         </div>
 

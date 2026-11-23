@@ -1,8 +1,10 @@
 import React from 'react';
+import Link from 'next/link';
 import { prisma } from '@/lib/prisma';
 import { AdminSidebar } from './AdminSidebar';
 import { requireAdminCompany } from '@/lib/company-admin';
 import { ImpersonationBanner } from '@/components/ui/ImpersonationBanner';
+import { getSubscriptionStatusMeta } from '@/lib/subscription-status';
 
 export const dynamic = 'force-dynamic';
 
@@ -12,11 +14,7 @@ export default async function CompanyAdminLayout({
   children: React.ReactNode;
 }) {
   const adminContext = await requireAdminCompany('/company-admin');
-  let company: {
-    name: string;
-    plan: string;
-    logoUrl: string | null;
-  } | null = null;
+  let company: any = null;
   let adminName = 'Admin';
   let adminEmail = '';
   let adminAvatarUrl: string | null = null;
@@ -33,12 +31,21 @@ export default async function CompanyAdminLayout({
             name: true,
             plan: true,
             logoUrl: true,
+            subscriptionStatus: true,
+            subscriptions: {
+              orderBy: { createdAt: 'desc' },
+              take: 1,
+              select: {
+                status: true,
+                plan: true,
+              },
+            },
           },
         },
       },
     });
 
-    company = user?.company || null;
+    company = user?.company as any || null;
     adminName = user?.name || user?.email || 'Admin';
     adminEmail = user?.email || '';
     adminAvatarUrl = user?.avatarUrl || null;
@@ -51,8 +58,14 @@ export default async function CompanyAdminLayout({
       name: 'Sigma Workspace',
       plan: 'Pro',
       logoUrl: null,
-    };
+      subscriptionStatus: 'Active',
+      subscriptions: [],
+    } as any;
   }
+
+  const latestSub = (company as any)?.subscriptions?.[0];
+  const subStatus = latestSub?.status || (company as any)?.subscriptionStatus || 'Active';
+  const statusMeta = getSubscriptionStatusMeta(subStatus);
 
   return (
     <>
@@ -125,6 +138,7 @@ export default async function CompanyAdminLayout({
           adminEmail={adminEmail}
           logoUrl={company.logoUrl}
           avatarUrl={adminAvatarUrl}
+          subscriptionStatus={subStatus}
         />
 
         <div className="admin-main-content">
@@ -137,10 +151,31 @@ export default async function CompanyAdminLayout({
           )}
           <div className="admin-header-row">
             <div style={{ fontSize: '1.25rem', fontWeight: 700, color: '#0f172a' }}>Management Console</div>
-            <div style={{ display: 'flex', gap: '1rem' }}>
-              <div style={{ padding: '0.5rem 1rem', backgroundColor: '#ecfdf5', color: '#10b981', border: '1px solid #d1fae5', borderRadius: '99px', fontSize: '0.75rem', fontWeight: 600 }}>
+            <div style={{ display: 'flex', gap: '0.65rem', alignItems: 'center', flexWrap: 'wrap' }}>
+              <div style={{ padding: '0.45rem 0.85rem', backgroundColor: '#ecfdf5', color: '#059669', border: '1px solid #d1fae5', borderRadius: '99px', fontSize: '0.75rem', fontWeight: 700 }}>
                 {company.plan} Plan
               </div>
+              <Link
+                href="/company-admin/subscriptions"
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '0.45rem',
+                  padding: '0.45rem 0.9rem',
+                  backgroundColor: statusMeta.bg,
+                  color: statusMeta.color,
+                  border: `1px solid ${statusMeta.border}`,
+                  borderRadius: '99px',
+                  fontSize: '0.75rem',
+                  fontWeight: 700,
+                  textDecoration: 'none',
+                  boxShadow: '0 1px 3px rgba(0,0,0,0.05)',
+                }}
+                title="Manage Subscription"
+              >
+                <span style={{ width: '7px', height: '7px', borderRadius: '50%', backgroundColor: statusMeta.dot, display: 'inline-block' }} />
+                <span>Subscription: {statusMeta.label}</span>
+              </Link>
             </div>
           </div>
           <div className="admin-content-area">

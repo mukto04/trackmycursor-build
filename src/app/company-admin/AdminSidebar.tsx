@@ -10,12 +10,14 @@ export function AdminSidebar({
   adminEmail,
   logoUrl,
   avatarUrl,
+  subscriptionStatus,
 }: {
   companyName: string;
   adminName: string;
   adminEmail: string;
   logoUrl?: string | null;
   avatarUrl?: string | null;
+  subscriptionStatus?: string | null;
 }) {
   const [isOpen, setIsOpen] = useState(false);
   const pathname = usePathname();
@@ -252,6 +254,22 @@ export function AdminSidebar({
                   {item.icon}
                 </span>
                 <span>{item.label}</span>
+                {item.href === '/company-admin/subscriptions' && subscriptionStatus && (
+                  <span
+                    style={{
+                      marginLeft: 'auto',
+                      fontSize: '0.66rem',
+                      fontWeight: 700,
+                      padding: '0.12rem 0.5rem',
+                      borderRadius: '999px',
+                      backgroundColor: isActive ? 'rgba(255,255,255,0.22)' : 'rgba(16,185,129,0.16)',
+                      color: isActive ? '#ffffff' : '#34d399',
+                      letterSpacing: '0.02em',
+                    }}
+                  >
+                    {subscriptionStatus}
+                  </span>
+                )}
               </Link>
             );
           })}

@@ -210,3 +210,45 @@ export async function checkCompanyAccess(companyId: string): Promise<CompanyAcce
     status: 'Active',
   };
 }
+
+export function getSubscriptionStatusMeta(status: string) {
+  const norm = (status || 'Active').toLowerCase();
+  if (norm.includes('cancel')) {
+    return {
+      label: 'Canceled',
+      color: '#dc2626',
+      bg: '#fef2f2',
+      border: '#fecaca',
+      dot: '#ef4444',
+      badge: 'Canceled',
+    };
+  }
+  if (norm.includes('past') || norm.includes('due') || norm.includes('frozen') || norm.includes('suspend')) {
+    return {
+      label: status || 'Past Due',
+      color: '#b45309',
+      bg: '#fffbeb',
+      border: '#fde68a',
+      dot: '#f59e0b',
+      badge: status || 'Past Due',
+    };
+  }
+  if (norm.includes('trial')) {
+    return {
+      label: status || 'Trial Active',
+      color: '#0284c7',
+      bg: '#f0f9ff',
+      border: '#bae6fd',
+      dot: '#0ea5e9',
+      badge: 'Trial Active',
+    };
+  }
+  return {
+    label: 'Active',
+    color: '#059669',
+    bg: '#ecfdf5',
+    border: '#a7f3d0',
+    dot: '#10b981',
+    badge: 'Active',
+  };
+}
