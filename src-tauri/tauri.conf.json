@@ -14,12 +14,13 @@
     "windows": [
       {
         "title": "TrackMyCursor",
-        "width": 860,
-        "height": 680,
-        "minWidth": 800,
-        "minHeight": 640,
+        "width": 800,
+        "height": 550,
+        "minWidth": 460,
+        "minHeight": 440,
         "resizable": true,
-        "fullscreen": false
+        "fullscreen": false,
+        "center": true
       }
     ],
     "security": {

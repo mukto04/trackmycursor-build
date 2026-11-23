@@ -1593,12 +1593,12 @@ export default function DesktopTracker() {
   // Show login screen if not logged in
   if (authStatus === 'logged_out') {
     return (
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100vh', backgroundColor: '#0a0a0a', fontFamily: 'system-ui, sans-serif' }}>
-        <div style={{ backgroundColor: '#171717', borderRadius: '16px', padding: '2rem', width: '320px', border: '1px solid #262626' }}>
-          <div style={{ textAlign: 'center', marginBottom: '1.5rem' }}>
-            <div style={{ fontSize: '2rem', marginBottom: '0.5rem' }}>🕐</div>
-            <h2 style={{ color: '#fff', fontSize: '1.125rem', fontWeight: 700, margin: 0 }}>TrackMyCursor</h2>
-            <p style={{ color: '#64748b', fontSize: '0.8rem', marginTop: '0.25rem' }}>Sign in to start tracking</p>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100vh', backgroundColor: '#0a0a0a', fontFamily: 'var(--font-outfit), Outfit, system-ui, sans-serif' }}>
+        <div style={{ backgroundColor: '#171717', borderRadius: '16px', padding: '1.75rem 2rem', width: '340px', maxWidth: '90vw', border: '1px solid #262626', boxShadow: '0 12px 32px rgba(0,0,0,0.5)' }}>
+          <div style={{ textAlign: 'center', marginBottom: '1.25rem' }}>
+            <img src="/images/trackmycursor-logo-light.png" alt="TrackMyCursor" style={{ height: '32px', width: 'auto', maxWidth: '200px', objectFit: 'contain', margin: '0 auto 0.5rem', display: 'block' }} />
+            <h2 style={{ color: '#fff', fontSize: '1.15rem', fontWeight: 700, margin: 0 }}>Welcome back</h2>
+            <p style={{ color: '#888', fontSize: '0.8rem', marginTop: '0.2rem' }}>Sign in to start tracking</p>
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
             <input
@@ -1607,7 +1607,7 @@ export default function DesktopTracker() {
               value={loginEmail}
               onChange={(e) => setLoginEmail(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && handleLogin()}
-              style={{ padding: '0.65rem 0.875rem', backgroundColor: '#262626', border: '1px solid #333', borderRadius: '8px', color: '#fff', fontSize: '0.875rem', outline: 'none' }}
+              style={{ padding: '0.65rem 0.875rem', backgroundColor: '#222', border: '1px solid #333', borderRadius: '8px', color: '#fff', fontSize: '0.875rem', outline: 'none' }}
             />
             <input
               type="password"
@@ -1615,13 +1615,15 @@ export default function DesktopTracker() {
               value={loginPassword}
               onChange={(e) => setLoginPassword(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && handleLogin()}
-              style={{ padding: '0.65rem 0.875rem', backgroundColor: '#262626', border: '1px solid #333', borderRadius: '8px', color: '#fff', fontSize: '0.875rem', outline: 'none' }}
+              style={{ padding: '0.65rem 0.875rem', backgroundColor: '#222', border: '1px solid #333', borderRadius: '8px', color: '#fff', fontSize: '0.875rem', outline: 'none' }}
             />
             {loginError && <div style={{ color: '#ef4444', fontSize: '0.8rem', textAlign: 'center' }}>{loginError}</div>}
             <button
               onClick={handleLogin}
               disabled={loginLoading}
-              style={{ padding: '0.75rem', backgroundColor: '#2563eb', color: '#fff', border: 'none', borderRadius: '8px', fontWeight: 700, fontSize: '0.875rem', cursor: loginLoading ? 'not-allowed' : 'pointer', opacity: loginLoading ? 0.7 : 1 }}
+              style={{ padding: '0.75rem', backgroundColor: '#14b268', color: '#fff', border: 'none', borderRadius: '8px', fontWeight: 700, fontSize: '0.875rem', cursor: loginLoading ? 'not-allowed' : 'pointer', opacity: loginLoading ? 0.7 : 1, transition: 'background-color 0.2s' }}
+              onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#109858'}
+              onMouseLeave={(e) => e.currentTarget.style.backgroundColor = '#14b268'}
             >
               {loginLoading ? 'Signing in...' : 'Sign In'}
             </button>
@@ -1651,12 +1653,12 @@ export default function DesktopTracker() {
           <div 
             onClick={() => setIsMenuOpen(!isMenuOpen)}
             style={{ 
-              width: '32px', height: '32px', borderRadius: '50%', backgroundColor: '#2563eb', color: '#fff', 
+              width: '32px', height: '32px', borderRadius: '50%', backgroundColor: '#14b268', color: '#fff', 
               display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '14px', fontWeight: 700,
               cursor: 'pointer', WebkitAppRegion: 'no-drag', transition: 'background-color 0.2s', overflow: 'hidden'
             } as any}
-            onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#1d4ed8'}
-            onMouseLeave={(e) => e.currentTarget.style.backgroundColor = '#2563eb'}
+            onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#109858'}
+            onMouseLeave={(e) => e.currentTarget.style.backgroundColor = '#14b268'}
           >
             {summaryData?.avatarUrl ? (
               <img src={summaryData.avatarUrl} alt="Avatar" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
@@ -1687,7 +1689,7 @@ export default function DesktopTracker() {
                 ) : (
                   <div style={{
                     width: '34px', height: '34px', borderRadius: '50%',
-                    backgroundColor: '#2563eb', color: '#ffffff',
+                    backgroundColor: '#14b268', color: '#ffffff',
                     display: 'flex', alignItems: 'center', justifyContent: 'center',
                     fontWeight: 700, fontSize: '14px', flexShrink: 0
                   }}>
@@ -1731,7 +1733,7 @@ export default function DesktopTracker() {
                 if (!openedWindow) window.location.assign(dashboardUrl);
               }}
               >
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#3b82f6" strokeWidth="2"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#14b268" strokeWidth="2"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg>
                 Go to dashboard
               </a>
               
@@ -1757,7 +1759,7 @@ export default function DesktopTracker() {
         </div>
         
         <div className={styles.timerCenter}>
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#3b82f6" strokeWidth="2" style={{ WebkitAppRegion: 'no-drag' } as any}><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#14b268" strokeWidth="2" style={{ WebkitAppRegion: 'no-drag' } as any}><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
           <div className={styles.timeValue}>{formatTime(secondsElapsed)}</div>
           
           <div className={styles.timerControls}>
@@ -1966,7 +1968,7 @@ export default function DesktopTracker() {
           )}
         </div>
         <div 
-          style={{ color: '#3b82f6', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '4px', fontSize: '12px' }}
+          style={{ color: '#14b268', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '4px', fontSize: '12px' }}
           onClick={() => setSelectedDate(null)}
         >
           Today <span>&gt;</span>
@@ -2038,7 +2040,7 @@ export default function DesktopTracker() {
           onClick={() => setShowManualModal(true)}
           title="Add manual time entry"
           style={{ 
-            background: '#1e293b', border: '1px solid #3b82f6', color: '#3b82f6', 
+            background: '#064e3b', border: '1px solid #14b268', color: '#14b268', 
             borderRadius: '4px', padding: '3px 10px', fontSize: '11px', display: 'flex', alignItems: 'center', gap: '4px', cursor: 'pointer' 
           }}
         >
@@ -2096,7 +2098,7 @@ export default function DesktopTracker() {
                       </div>
                       <div style={{ color: '#fff', fontSize: '28px', fontWeight: 300 }}>{formatTime(displayTotalSeconds)}</div>
                       <div style={{ height: '4px', background: '#262626', marginTop: '8px', borderRadius: '2px', overflow: 'hidden' }}>
-                        <div style={{ height: '100%', width: `${targetPct}%`, background: targetPct >= 100 ? '#22c55e' : '#3b82f6', borderRadius: '2px', transition: 'width 0.3s ease' }}></div>
+                        <div style={{ height: '100%', width: `${targetPct}%`, background: targetPct >= 100 ? '#22c55e' : '#14b268', borderRadius: '2px', transition: 'width 0.3s ease' }}></div>
                       </div>
                     </div>
                   );
@@ -2168,7 +2170,7 @@ export default function DesktopTracker() {
                                 : isSelected
                                 ? '#242424'
                                 : '#181818',
-                              border: `1px solid ${isRunningThis ? 'rgba(34, 197, 94, 0.45)' : isSelected ? '#3b82f6' : '#262626'}`,
+                              border: `1px solid ${isRunningThis ? 'rgba(34, 197, 94, 0.45)' : isSelected ? '#14b268' : '#262626'}`,
                               cursor: 'pointer',
                               transition: 'all 0.15s ease',
                             }}
@@ -2179,7 +2181,7 @@ export default function DesktopTracker() {
                                   width: '7px',
                                   height: '7px',
                                   borderRadius: '50%',
-                                  backgroundColor: isRunningThis ? '#22c55e' : isSelected ? '#3b82f6' : '#525252',
+                                  backgroundColor: isRunningThis ? '#22c55e' : isSelected ? '#14b268' : '#525252',
                                   boxShadow: isRunningThis ? '0 0 6px #22c55e' : 'none',
                                   flexShrink: 0,
                                 }}
@@ -2226,8 +2228,8 @@ export default function DesktopTracker() {
                                   height: '22px',
                                   borderRadius: '6px',
                                   border: 'none',
-                                  backgroundColor: isRunningThis ? 'rgba(239, 68, 68, 0.2)' : 'rgba(59, 130, 246, 0.2)',
-                                  color: isRunningThis ? '#f87171' : '#60a5fa',
+                                  backgroundColor: isRunningThis ? 'rgba(239, 68, 68, 0.2)' : 'rgba(20, 178, 104, 0.2)',
+                                  color: isRunningThis ? '#f87171' : '#4ade80',
                                   fontSize: '10px',
                                   display: 'inline-flex',
                                   alignItems: 'center',

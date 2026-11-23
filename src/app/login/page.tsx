@@ -8,9 +8,9 @@ export default function LoginPage() {
     <div className={styles.container}>
       <div className={styles.authCard}>
         <div className={styles.header}>
-          <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '1.5rem' }}>
+          <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '1.25rem' }}>
             <Link href="/" aria-label="Go to TrackMyCursor home" style={{ display: 'inline-flex' }}>
-              <img src="/images/trackmycursor-logo.png" alt="TrackMyCursor Logo" style={{ height: '40px', maxWidth: '250px', width: 'auto', objectFit: 'contain', cursor: 'pointer' }} />
+              <img src="/images/trackmycursor-logo.png" alt="TrackMyCursor Logo" style={{ height: '34px', maxWidth: '230px', width: 'auto', objectFit: 'contain', cursor: 'pointer' }} />
             </Link>
           </div>
           <h1 className={styles.title}>Welcome back</h1>
