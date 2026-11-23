@@ -122,8 +122,7 @@ export default function DealMirrorRedeemPage() {
       {/* Navigation Header */}
       <header className={styles.header}>
         <Link href="/" className={styles.brandLink}>
-          <div className={styles.brandLogo}>🎯</div>
-          <span>TrackMyCursor</span>
+          <img src="/images/logo.png" alt="TrackMyCursor" style={{ height: '34px', width: 'auto', objectFit: 'contain' }} />
         </Link>
         <div className={styles.headerActions}>
           <Link href="/" className={styles.headerLink}>
