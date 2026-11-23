@@ -231,9 +231,9 @@ fn sample_input_events_native(last_cursor: &mut (i32, i32)) -> (u64, u64) {
 
     unsafe {
         for &vk in ALL_VKS {
-            // Bit 0 (toggle bit) = key was pressed since last call to GetAsyncKeyState
+            // Check both high bit (key is currently pressed down) and low bit (pressed since last query)
             let state = GetAsyncKeyState(vk);
-            if (state & 0x0001) != 0 {
+            if ((state as u16) & 0x8000) != 0 || (state & 0x0001) != 0 {
                 if MOUSE_VKS.contains(&vk) {
                     mouse_button_count += 1;
                 } else {

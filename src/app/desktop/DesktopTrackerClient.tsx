@@ -772,10 +772,6 @@ export default function DesktopTracker() {
               [projKey]: (prev[projKey] || 0) + diffSecs,
             }));
           }
-          // During AUTO_PAUSED, the user is idle — accumulate idle seconds only
-          if (trackingState === 'AUTO_PAUSED') {
-            setIdleSeconds((prev) => prev + diffSecs);
-          }
           lastTickTime.current = lastTickTime.current + (diffSecs * 1000);
         }
       }, 1000);
@@ -867,17 +863,8 @@ export default function DesktopTracker() {
           if (now - lastSummaryRefreshRef.current >= 60_000) {
             lastSummaryRefreshRef.current = now;
             fetch(`/api/tracker/summary${getTrackerQuery()}`, { cache: 'no-store' }).then(res => res.json()).then((data: any) => {
-              if (data.success) {
-                setSummaryData(data.data);
-                if (typeof data.data?.idleTimeoutMinutes === 'number') {
-                  setIdleLimit(data.data.idleTimeoutMinutes);
-                }
-                if (typeof data.data?.screenshotsEnabled === 'boolean') {
-                  setScreenshotsEnabled(data.data.screenshotsEnabled);
-                }
-                if (typeof data.data?.captureIntervalMinutes === 'number') {
-                  setCaptureIntervalMinutes(data.data.captureIntervalMinutes);
-                }
+              if (data.success && data.data) {
+                applySummaryData(data.data);
               }
             }).catch(() => undefined);
           }
@@ -1204,7 +1191,7 @@ export default function DesktopTracker() {
     // Retrospective idle deduction: deduct the unworked idle seconds from live counters!
     if (isAutoPause && idleSecondsToDeduct > 0) {
       setSecondsElapsed((prev) => Math.max(0, prev - idleSecondsToDeduct));
-      setActivitySeconds((prev) => Math.max(0, prev - idleSecondsToDeduct));
+      setIdleSeconds((prev) => Math.max(0, prev - idleSecondsToDeduct));
 
       const currentProjKey = selectedProjectIdRef.current || '__none__';
       setProjectSecondsMap((prev) => ({
@@ -1962,8 +1949,9 @@ export default function DesktopTracker() {
                 <div>
                   <div style={{ color: '#a3a3a3', fontSize: '13px', marginBottom: '4px' }}>Activity time (h)</div>
                   {(() => {
-                    const displayIdle = displayIdleSeconds;
-                    const displayActive = Math.max(0, displayTotalSeconds - displayIdle);
+                    const rawActive = Math.max(displayActivitySeconds, summaryData?.totalActivitySecondsToday || 0);
+                    const displayActive = Math.min(displayTotalSeconds, rawActive);
+                    const displayIdle = Math.max(0, displayTotalSeconds - displayActive);
                     const activePct = displayTotalSeconds > 0 ? Math.min(100, Math.round((displayActive / displayTotalSeconds) * 100)) : 0;
                     const idlePct = displayTotalSeconds > 0 ? Math.max(0, 100 - activePct) : 0;
                     return (
