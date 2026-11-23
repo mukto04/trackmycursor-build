@@ -3,7 +3,6 @@
 import React, { useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { MultiPlatformDownload } from '@/components/MultiPlatformDownloadModal';
 import { PricingForm } from './PricingForm';
 import { CompanyDashboardHero } from './CompanyDashboardHero';
 import styles from './premium-landing.module.css';
@@ -188,7 +187,9 @@ export default function PremiumLanding({ seatPrice = 1 }: { seatPrice?: number }
               <a className={styles.button} href="#pricing">
                 Start 14-Day Free Trial →
               </a>
-              <MultiPlatformDownload buttonClassName={styles.buttonSecondary} showAllPlatformsLink={false} />
+              <a className={styles.buttonSecondary} href="#desktop-app">
+                <span>⬇️</span> Download App
+              </a>
             </div>
 
             <div className={styles.socialProof}>
@@ -1454,8 +1455,8 @@ export default function PremiumLanding({ seatPrice = 1 }: { seatPrice?: number }
             <a href="#pricing" className={styles.footerCtaBtnPrimary}>
               Start 14-Day Free Trial →
             </a>
-            <a href="/TrackMyCursor-setup.exe" download className={styles.footerCtaBtnSecondary}>
-              <span>⬇</span> Download Desktop Client (.EXE)
+            <a href="#desktop-app" className={styles.footerCtaBtnSecondary}>
+              <span>⬇️</span> Download App
             </a>
           </div>
           <div className={styles.footerCtaTrustRow}>
