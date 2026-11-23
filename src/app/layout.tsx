@@ -1,11 +1,16 @@
 import type { Metadata } from "next";
-import { Inter } from "next/font/google";
+import { Outfit } from "next/font/google";
 import "./globals.css";
 import { BrowserAlertBridge } from '@/components/ui/BrowserAlertBridge';
 
 export const dynamic = 'force-dynamic';
 
-const inter = Inter({ subsets: ["latin"] });
+const outfit = Outfit({
+  subsets: ["latin"],
+  weight: ["300", "400", "500", "600", "700", "800", "900"],
+  variable: "--font-outfit",
+  display: "swap",
+});
 
 export const metadata: Metadata = {
   title: "TrackMyCursor",
@@ -26,7 +31,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" suppressHydrationWarning>
-      <body className={inter.className} suppressHydrationWarning>
+      <body className={`${outfit.className} ${outfit.variable}`} suppressHydrationWarning>
         <div style={{ minHeight: '100vh' }}>
           {children}
           <BrowserAlertBridge />
