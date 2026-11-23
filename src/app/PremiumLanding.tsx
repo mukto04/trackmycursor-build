@@ -81,7 +81,7 @@ export default function PremiumLanding({ seatPrice = 1 }: { seatPrice?: number }
       {/* ---------------- NAVIGATION HEADER ---------------- */}
       <header className={styles.header}>
         <Link href="/" onClick={() => setIsMobileMenuOpen(false)}>
-          <Image src="/images/logo.png" alt="TrackMyCursor" width={220} height={36} priority style={{ height: '36px', width: 'auto', objectFit: 'contain' }} />
+          <Image src="/images/trackmycursor-logo.png" alt="TrackMyCursor" width={220} height={36} priority style={{ height: '36px', width: 'auto', objectFit: 'contain' }} />
         </Link>
         <nav className={styles.nav}>
           <a href="#features">Features</a>
@@ -1481,7 +1481,7 @@ export default function PremiumLanding({ seatPrice = 1 }: { seatPrice?: number }
             <div className={styles.footerColBrand}>
               <Link href="/">
                 <Image
-                  src="/images/logo-light.png"
+                  src="/images/trackmycursor-logo-light.png"
                   alt="TrackMyCursor"
                   width={210}
                   height={34}

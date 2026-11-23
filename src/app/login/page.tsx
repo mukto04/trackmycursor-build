@@ -10,7 +10,7 @@ export default function LoginPage() {
         <div className={styles.header}>
           <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '1.5rem' }}>
             <Link href="/" aria-label="Go to TrackMyCursor home" style={{ display: 'inline-flex' }}>
-              <img src="/images/logo.png" alt="TrackMyCursor Logo" style={{ height: '40px', maxWidth: '250px', width: 'auto', objectFit: 'contain', cursor: 'pointer' }} />
+              <img src="/images/trackmycursor-logo.png" alt="TrackMyCursor Logo" style={{ height: '40px', maxWidth: '250px', width: 'auto', objectFit: 'contain', cursor: 'pointer' }} />
             </Link>
           </div>
           <h1 className={styles.title}>Welcome back</h1>
