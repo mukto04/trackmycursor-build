@@ -1961,9 +1961,7 @@ export default function DesktopTracker() {
                             {formatTime(displayActive)}
                           </div>
                           <div style={{ color: '#a3a3a3', fontSize: '14px' }}>
-                            {(summaryData?.rollingActivityScore !== undefined && summaryData.rollingActivityScore > 0)
-                              ? summaryData.rollingActivityScore
-                              : activePct}%
+                            {activePct}%
                           </div>
                         </div>
                         <div style={{ height: '4px', background: '#333', marginTop: '8px', borderRadius: '2px', display: 'flex', overflow: 'hidden' }}>
