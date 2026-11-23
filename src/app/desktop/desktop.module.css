@@ -12,37 +12,37 @@
 
 .dragRegion {
   position: relative;
-  height: 48px;
+  height: 50px;
   background-color: #111;
   -webkit-app-region: drag;
   display: flex;
-  justify-content: space-between;
   align-items: center;
-  padding: 0 10px;
-  padding-right: 135px; /* Leave space for native OS window controls */
   border-bottom: 1px solid #222;
   user-select: none;
-  gap: 8px;
+  padding: 0 1rem;
 }
 
 .headerLeft {
+  position: absolute;
+  left: 1rem;
   display: flex;
   align-items: center;
-  gap: 8px;
-  flex-shrink: 0;
   -webkit-app-region: no-drag;
 }
 
 .timerCenter {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 10px;
   white-space: nowrap;
   -webkit-app-region: no-drag;
 }
 
 .timeValue {
-  font-size: 1.35rem;
+  font-size: 1.65rem;
   font-weight: 600;
   color: #14b268; /* Brand Green timer */
   font-variant-numeric: tabular-nums;
@@ -52,13 +52,13 @@
 
 .timerControls {
   display: flex;
-  gap: 4px;
+  gap: 6px;
   -webkit-app-region: no-drag;
 }
 
 .controlBtn {
-  width: 26px;
-  height: 26px;
+  width: 28px;
+  height: 28px;
   border-radius: 50%;
   background-color: #064e3b;
   color: #14b268;

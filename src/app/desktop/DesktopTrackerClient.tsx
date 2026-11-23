@@ -1759,85 +1759,22 @@ export default function DesktopTracker() {
               </div>
             )}
           </div>
-
-          <div className={styles.timerCenter}>
-            <div className={styles.timeValue}>{formatTime(secondsElapsed)}</div>
-            <div className={styles.timerControls}>
-              <button className={styles.controlBtn} onClick={toggleManualTracking} title={trackingState === 'TRACKING' ? 'Pause' : 'Start'}>
-                {trackingState === 'TRACKING' ? (
-                  <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16"></rect><rect x="14" y="4" width="4" height="16"></rect></svg>
-                ) : (
-                  <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
-                )}
-              </button>
-              <button className={`${styles.controlBtn} ${styles.controlBtnStop}`} onClick={() => trackingState === 'TRACKING' && toggleManualTracking()} title="Stop">
-                <svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12"></rect></svg>
-              </button>
-            </div>
-          </div>
         </div>
 
-        {/* Center: Project Selector & Task Memo */}
-        <div className={styles.headerCenter}>
-          {projects.length > 0 && (
-            <div style={{ flexShrink: 0, width: '130px' }}>
-              <PremiumSelect
-                theme="obsidian"
-                size="sm"
-                fullWidth={true}
-                searchable
-                searchPlaceholder="Project..."
-                value={selectedProjectId || ''}
-                onChange={(val) => handleProjectSwitch(val || null, false)}
-                title="Select project to track time on"
-                options={[
-                  {
-                    value: '',
-                    label: '📁 No Project',
-                    badge: projectSecondsMap['__none__'] ? formatTime(projectSecondsMap['__none__']) : undefined,
-                  },
-                  ...projects.map((p) => ({
-                    value: p.id,
-                    label: `📁 ${p.name}`,
-                    badge: formatTime(projectSecondsMap[p.id] || 0),
-                  })),
-                ]}
-              />
-            </div>
-          )}
-
-          {/* TASK MEMO INPUT */}
-          <input
-            type="text"
-            placeholder="✏️ What are you working on?"
-            value={currentTaskMemo}
-            onChange={(e) => setCurrentTaskMemo(e.target.value)}
-            onBlur={() => handleUpdateTaskMemo(currentTaskMemo)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') {
-                (e.target as HTMLInputElement).blur();
-              }
-            }}
-            className={styles.taskMemoInput}
-            title="Task / Memo: type what you are working on"
-          />
-        </div>
-
-        {/* Right: Sync Status Badge */}
-        <div className={styles.headerRight}>
-          <div
-            className={styles.syncBadge}
-            title={isOffline ? 'Offline: logs are saved locally' : queuedCount > 0 ? `${queuedCount} items waiting to sync` : 'All logs synced with cloud'}
-          >
-            {syncing ? (
-              <span>🔄 Syncing...</span>
-            ) : isOffline ? (
-              <span>📡 Offline{queuedCount > 0 ? ` (${queuedCount})` : ''}</span>
-            ) : queuedCount > 0 ? (
-              <span>🔄 Queued ({queuedCount})</span>
-            ) : (
-              <span>☁️ Synced</span>
-            )}
+        {/* Center: Timer & Controls */}
+        <div className={styles.timerCenter}>
+          <div className={styles.timeValue}>{formatTime(secondsElapsed)}</div>
+          <div className={styles.timerControls}>
+            <button className={styles.controlBtn} onClick={toggleManualTracking} title={trackingState === 'TRACKING' ? 'Pause' : 'Start'}>
+              {trackingState === 'TRACKING' ? (
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16"></rect><rect x="14" y="4" width="4" height="16"></rect></svg>
+              ) : (
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
+              )}
+            </button>
+            <button className={`${styles.controlBtn} ${styles.controlBtnStop}`} onClick={() => trackingState === 'TRACKING' && toggleManualTracking()} title="Stop">
+              <svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12"></rect></svg>
+            </button>
           </div>
         </div>
       </div>
