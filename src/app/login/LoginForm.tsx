@@ -110,7 +110,24 @@ export function LoginForm() {
           </button>
         </div>
       </div>
-      <Link href="/forgot-password" className={styles.forgotPassword}>Forgot password?</Link>
+      <Link
+        href="/forgot-password"
+        className={styles.forgotPassword}
+        onClick={(e) => {
+          if (typeof window !== 'undefined' && (window as any).__TAURI__) {
+            e.preventDefault();
+            const win = window as any;
+            const url = `${window.location.origin}/forgot-password`;
+            if (win.__TAURI__?.core) {
+              win.__TAURI__.core.invoke('open_browser', { url }).catch(() => window.open(url, '_blank'));
+            } else {
+              window.open(url, '_blank');
+            }
+          }
+        }}
+      >
+        Forgot password?
+      </Link>
       {error && (
         <p className={styles.error} role="alert">
           <span aria-hidden="true">!</span>
