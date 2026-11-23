@@ -232,6 +232,46 @@ export default function DesktopTracker() {
   const [isNativeApp, setIsNativeApp] = useState(false);
   const [isCheckingNative, setIsCheckingNative] = useState(true);
   const [fullScreenImageObj, setFullScreenImageObj] = useState<{ id: string; url: string } | null>(null);
+  const [zoomScale, setZoomScale] = useState(1);
+  const [zoomOffset, setZoomOffset] = useState({ x: 0, y: 0 });
+  const [isDraggingZoom, setIsDraggingZoom] = useState(false);
+  const [dragStartPos, setDragStartPos] = useState({ x: 0, y: 0 });
+
+  const handleWheelZoom = (e: React.WheelEvent) => {
+    e.preventDefault();
+    const delta = e.deltaY < 0 ? 0.25 : -0.25;
+    setZoomScale((prev) => {
+      const next = Math.max(0.5, Math.min(5, Number((prev + delta).toFixed(2))));
+      if (next <= 1) {
+        setZoomOffset({ x: 0, y: 0 });
+      }
+      return next;
+    });
+  };
+
+  const handleZoomMouseDown = (e: React.MouseEvent) => {
+    if (zoomScale <= 1) return;
+    setIsDraggingZoom(true);
+    setDragStartPos({ x: e.clientX - zoomOffset.x, y: e.clientY - zoomOffset.y });
+  };
+
+  const handleZoomMouseMove = (e: React.MouseEvent) => {
+    if (!isDraggingZoom || zoomScale <= 1) return;
+    setZoomOffset({ x: e.clientX - dragStartPos.x, y: e.clientY - dragStartPos.y });
+  };
+
+  const handleZoomMouseUp = () => {
+    setIsDraggingZoom(false);
+  };
+
+  const handleZoomDoubleClick = () => {
+    if (zoomScale > 1) {
+      setZoomScale(1);
+      setZoomOffset({ x: 0, y: 0 });
+    } else {
+      setZoomScale(2);
+    }
+  };
 
   const playChime = (type: 'pause' | 'resume') => {
     try {
@@ -1086,29 +1126,6 @@ export default function DesktopTracker() {
       }
     } else if (autoStart) {
       await startTrackingLogic(false, newProj);
-    }
-  };
-
-  const handleDeleteScreenshot = async (id: string) => {
-    if (!window.confirm('Delete this screenshot? This permanently frees server storage.')) return;
-    try {
-      const res = await fetch('/api/tracker/screenshot/delete', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ screenshotId: id }),
-      });
-      const data = await res.json();
-      if (data.success) {
-        setScreenshots((prev) => prev.filter((s) => s.id !== id));
-        if (fullScreenImageObj?.id === id) {
-          setFullScreenImageObj(null);
-        }
-        notify('Screenshot Deleted', 'Screenshot removed permanently.');
-      } else {
-        alert(data.error || 'Could not delete screenshot');
-      }
-    } catch (err) {
-      console.error('Failed to delete screenshot:', err);
     }
   };
 
@@ -2525,7 +2542,15 @@ export default function DesktopTracker() {
                 screenshots.map(s => {
                   const displayImage = screenshotImages[s.id] || s.imageUrl;
                   return (
-                  <div key={s.id} onClick={() => setFullScreenImageObj({ id: s.id, url: displayImage })} style={{ cursor: 'pointer', position: 'relative', borderRadius: '6px', overflow: 'hidden', border: '1px solid #2a2a2a', backgroundColor: '#111', height: '110px' }}>
+                  <div
+                    key={s.id}
+                    onClick={() => {
+                      setZoomScale(1);
+                      setZoomOffset({ x: 0, y: 0 });
+                      setFullScreenImageObj({ id: s.id, url: displayImage });
+                    }}
+                    style={{ cursor: 'pointer', position: 'relative', borderRadius: '6px', overflow: 'hidden', border: '1px solid #2a2a2a', backgroundColor: '#111', height: '110px' }}
+                  >
                     {displayImage ? (
                       <img
                         loading="lazy"
@@ -2542,22 +2567,6 @@ export default function DesktopTracker() {
                     ) : (
                       <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#444', fontSize: '11px' }}>No image</div>
                     )}
-                    <button
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        handleDeleteScreenshot(s.id);
-                      }}
-                      title="Delete screenshot (permanently removes image and frees storage)"
-                      style={{
-                        position: 'absolute', top: '5px', right: '5px',
-                        background: 'rgba(0,0,0,0.7)', border: '1px solid #444',
-                        color: '#f87171', borderRadius: '4px', padding: '3px 6px',
-                        fontSize: '11px', cursor: 'pointer', zIndex: 10,
-                        lineHeight: 1,
-                      }}
-                    >
-                      🗑️
-                    </button>
                     <div style={{ display: 'none', position: 'absolute', inset: 0, alignItems: 'center', justifyContent: 'center', color: '#737373', fontSize: '11px' }}>Image unavailable</div>
                     <div style={{ position: 'absolute', bottom: 0, left: 0, width: '100%', padding: '4px 8px', background: 'linear-gradient(transparent, rgba(0,0,0,0.85))', color: '#3b82f6', fontSize: '10px', display: 'flex', justifyContent: 'space-between', boxSizing: 'border-box' }}>
                       <span>{new Date(s.createdAt).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit', second:'2-digit'})}</span>
@@ -2572,37 +2581,219 @@ export default function DesktopTracker() {
         </div>
       </div>
       
-      {/* FULLSCREEN IMAGE MODAL WITH DELETE BUTTON */}
+      {/* FULLSCREEN IMAGE MODAL WITH ZOOM & PAN CONTROLS (NO DELETE BUTTON) */}
       {(fullScreenImage || fullScreenImageObj) && (
-        <div style={{ position: 'fixed', top: 0, left: 0, width: '100%', height: '100%', background: 'rgba(0,0,0,0.92)', zIndex: 9999, display: 'flex', justifyContent: 'center', alignItems: 'center', WebkitAppRegion: 'no-drag' } as any}>
-          <div style={{ position: 'absolute', top: '20px', right: '20px', display: 'flex', gap: '10px', alignItems: 'center' }}>
-            {fullScreenImageObj && (
-              <button
-                onClick={() => handleDeleteScreenshot(fullScreenImageObj.id)}
-                style={{
-                  background: '#7f1d1d', border: '1px solid #ef4444', color: '#fecaca',
-                  borderRadius: '6px', padding: '6px 12px', fontSize: '12px', fontWeight: 600,
-                  cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '6px'
-                }}
-              >
-                🗑️ Delete Screenshot
-              </button>
-            )}
+        <div
+          style={{
+            position: 'fixed',
+            inset: 0,
+            background: 'rgba(0,0,0,0.94)',
+            backdropFilter: 'blur(6px)',
+            zIndex: 9999,
+            display: 'flex',
+            flexDirection: 'column',
+            justifyContent: 'center',
+            alignItems: 'center',
+            WebkitAppRegion: 'no-drag',
+            userSelect: 'none',
+          } as any}
+        >
+          {/* TOP CONTROLS TOOLBAR */}
+          <div
+            style={{
+              position: 'absolute',
+              top: '16px',
+              left: '50%',
+              transform: 'translateX(-50%)',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '8px',
+              background: 'rgba(18, 18, 18, 0.92)',
+              border: '1px solid rgba(255, 255, 255, 0.12)',
+              borderRadius: '30px',
+              padding: '6px 14px',
+              boxShadow: '0 8px 32px rgba(0,0,0,0.6)',
+              zIndex: 10001,
+            }}
+          >
             <button
+              type="button"
               onClick={() => {
-                setFullScreenImage(null);
-                setFullScreenImageObj(null);
+                setZoomScale((prev) => {
+                  const next = Math.max(0.5, Number((prev - 0.25).toFixed(2)));
+                  if (next <= 1) setZoomOffset({ x: 0, y: 0 });
+                  return next;
+                });
               }}
-              style={{ background: 'none', border: 'none', color: '#fff', cursor: 'pointer', padding: '8px' }}
+              disabled={zoomScale <= 0.5}
+              title="Zoom Out (−)"
+              style={{
+                background: zoomScale <= 0.5 ? '#1c1c1c' : '#27272a',
+                border: '1px solid rgba(255, 255, 255, 0.15)',
+                color: zoomScale <= 0.5 ? '#52525b' : '#fff',
+                borderRadius: '50%',
+                width: '30px',
+                height: '30px',
+                cursor: zoomScale <= 0.5 ? 'not-allowed' : 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                fontSize: '18px',
+                fontWeight: 700,
+                lineHeight: 1,
+              }}
             >
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+              −
+            </button>
+
+            <span
+              style={{
+                color: '#10b981',
+                fontSize: '13px',
+                fontWeight: 800,
+                minWidth: '54px',
+                textAlign: 'center',
+                fontFamily: 'monospace',
+                letterSpacing: '0.04em',
+              }}
+            >
+              {Math.round(zoomScale * 100)}%
+            </span>
+
+            <button
+              type="button"
+              onClick={() => {
+                setZoomScale((prev) => Math.min(5, Number((prev + 0.25).toFixed(2))));
+              }}
+              disabled={zoomScale >= 5}
+              title="Zoom In (+)"
+              style={{
+                background: zoomScale >= 5 ? '#1c1c1c' : '#27272a',
+                border: '1px solid rgba(255, 255, 255, 0.15)',
+                color: zoomScale >= 5 ? '#52525b' : '#fff',
+                borderRadius: '50%',
+                width: '30px',
+                height: '30px',
+                cursor: zoomScale >= 5 ? 'not-allowed' : 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                fontSize: '18px',
+                fontWeight: 700,
+                lineHeight: 1,
+              }}
+            >
+              +
+            </button>
+
+            <div style={{ width: '1px', height: '18px', background: 'rgba(255, 255, 255, 0.15)', margin: '0 4px' }} />
+
+            <button
+              type="button"
+              onClick={() => {
+                setZoomScale(1);
+                setZoomOffset({ x: 0, y: 0 });
+              }}
+              title="Reset Zoom to 100%"
+              style={{
+                background: zoomScale === 1 ? 'rgba(16, 185, 129, 0.15)' : '#27272a',
+                border: `1px solid ${zoomScale === 1 ? '#10b981' : 'rgba(255, 255, 255, 0.15)'}`,
+                color: zoomScale === 1 ? '#34d399' : '#e4e4e7',
+                borderRadius: '16px',
+                padding: '4px 10px',
+                cursor: 'pointer',
+                fontSize: '11px',
+                fontWeight: 700,
+              }}
+            >
+              100% Fit
             </button>
           </div>
-          <img
-            src={fullScreenImageObj?.url || fullScreenImage || ''}
-            alt="Fullscreen"
-            style={{ maxWidth: '90%', maxHeight: '88%', objectFit: 'contain', borderRadius: '4px' }}
-          />
+
+          {/* TOP RIGHT CLOSE BUTTON */}
+          <button
+            type="button"
+            onClick={() => {
+              setFullScreenImage(null);
+              setFullScreenImageObj(null);
+              setZoomScale(1);
+              setZoomOffset({ x: 0, y: 0 });
+            }}
+            title="Close Preview (Esc)"
+            style={{
+              position: 'absolute',
+              top: '16px',
+              right: '20px',
+              background: 'rgba(39, 39, 42, 0.8)',
+              border: '1px solid rgba(255, 255, 255, 0.15)',
+              color: '#fff',
+              cursor: 'pointer',
+              padding: '8px',
+              borderRadius: '50%',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              zIndex: 10001,
+              transition: 'background 0.15s',
+            }}
+          >
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
+
+          {/* ZOOMABLE & PAN-DRAGGABLE CONTAINER */}
+          <div
+            onWheel={handleWheelZoom}
+            onMouseDown={handleZoomMouseDown}
+            onMouseMove={handleZoomMouseMove}
+            onMouseUp={handleZoomMouseUp}
+            onMouseLeave={handleZoomMouseUp}
+            onDoubleClick={handleZoomDoubleClick}
+            style={{
+              width: '100%',
+              height: '100%',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              overflow: 'hidden',
+              cursor: zoomScale > 1 ? (isDraggingZoom ? 'grabbing' : 'grab') : 'zoom-in',
+            }}
+          >
+            <img
+              src={fullScreenImageObj?.url || fullScreenImage || ''}
+              alt="Fullscreen Screenshot"
+              draggable={false}
+              style={{
+                maxWidth: '92%',
+                maxHeight: '84%',
+                objectFit: 'contain',
+                borderRadius: '8px',
+                boxShadow: '0 25px 60px rgba(0, 0, 0, 0.8)',
+                transform: `translate(${zoomOffset.x}px, ${zoomOffset.y}px) scale(${zoomScale})`,
+                transformOrigin: 'center center',
+                transition: isDraggingZoom ? 'none' : 'transform 0.18s cubic-bezier(0.2, 0, 0, 1)',
+                pointerEvents: 'none',
+              }}
+            />
+          </div>
+
+          {/* HELPER HINT */}
+          <div
+            style={{
+              position: 'absolute',
+              bottom: '16px',
+              color: '#71717a',
+              fontSize: '11px',
+              fontWeight: 500,
+              letterSpacing: '0.02em',
+              pointerEvents: 'none',
+              zIndex: 10001,
+            }}
+          >
+            Scroll mouse wheel to Zoom • Drag to pan when zoomed • Double click to toggle 200%
+          </div>
         </div>
       )}
 

@@ -26,12 +26,11 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: 'Screenshot not found' }, { status: 404 });
     }
 
-    // Must be either the employee themselves, or a company admin in the same company
-    const isOwner = screenshot.userId === user.id;
-    const isAdmin = (user.role === 'COMPANY_ADMIN' || user.role === 'ADMIN') && screenshot.user.companyId === user.companyId;
+    // Employees cannot delete monitoring screenshots. Only company administrators can remove captures.
+    const isAdmin = (user.role === 'COMPANY_ADMIN' || user.role === 'ADMIN' || user.role === 'SUPERADMIN') && screenshot.user.companyId === user.companyId;
 
-    if (!isOwner && !isAdmin) {
-      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+    if (!isAdmin) {
+      return NextResponse.json({ error: 'Screenshots cannot be deleted by employees.' }, { status: 403 });
     }
 
     // Delete image file from filesystem if local
