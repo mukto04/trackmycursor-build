@@ -133,6 +133,79 @@ export async function addProject(companyId: string, name: string, description: s
   }
 }
 
+export async function editProject(companyId: string, projectId: string, name: string, description: string) {
+  try {
+    const admin = await getAdminContext();
+    if (!admin || (admin.role !== 'SUPERADMIN' && admin.companyId !== companyId)) {
+      return { success: false, error: 'Unauthorized' };
+    }
+
+    const cleanName = String(name || '').trim();
+    const cleanDescription = String(description || '').trim();
+    if (!cleanName || cleanName.length > 80) {
+      return { success: false, error: 'Project name is required and must be 80 characters or less' };
+    }
+
+    const project = await prisma.project.findFirst({
+      where: { id: projectId, companyId },
+    });
+    if (!project) return { success: false, error: 'Project not found' };
+
+    await prisma.project.update({
+      where: { id: projectId },
+      data: {
+        name: cleanName,
+        description: cleanDescription,
+      },
+    });
+
+    revalidatePath('/company-admin');
+    revalidatePath('/company-admin/settings');
+    revalidatePath('/dashboard');
+    revalidatePath('/dashboard/settings');
+    return { success: true };
+  } catch (error) {
+    console.error('Failed to edit project:', error);
+    return { success: false, error: 'Failed to update project' };
+  }
+}
+
+export async function deleteProject(companyId: string, projectId: string) {
+  try {
+    const admin = await getAdminContext();
+    if (!admin || (admin.role !== 'SUPERADMIN' && admin.companyId !== companyId)) {
+      return { success: false, error: 'Unauthorized' };
+    }
+
+    const project = await prisma.project.findFirst({
+      where: { id: projectId, companyId },
+      include: { _count: { select: { timeEntries: true } } },
+    });
+    if (!project) return { success: false, error: 'Project not found' };
+
+    // Unbind any time entries referencing this project so tracked work logs are preserved safely
+    if (project._count.timeEntries > 0) {
+      await prisma.timeEntry.updateMany({
+        where: { projectId: projectId },
+        data: { projectId: null },
+      });
+    }
+
+    await prisma.project.delete({
+      where: { id: projectId },
+    });
+
+    revalidatePath('/company-admin');
+    revalidatePath('/company-admin/settings');
+    revalidatePath('/dashboard');
+    revalidatePath('/dashboard/settings');
+    return { success: true };
+  } catch (error) {
+    console.error('Failed to delete project:', error);
+    return { success: false, error: 'Failed to delete project' };
+  }
+}
+
 export async function resetEmployeePassword(userId: string, newPassword: string) {
   try {
     const admin = await getAdminContext();

@@ -217,6 +217,20 @@ export default function DesktopTracker() {
   });
   const selectedProjectIdRef = React.useRef<string | null>(null);
   const [projectSecondsMap, setProjectSecondsMap] = useState<Record<string, number>>({});
+  const [isProjectDropdownOpen, setIsProjectDropdownOpen] = useState(false);
+  const [projectSearchQuery, setProjectSearchQuery] = useState('');
+  const projectDropdownRef = React.useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!isProjectDropdownOpen) return;
+    const handleClickOutside = (e: MouseEvent) => {
+      if (projectDropdownRef.current && !projectDropdownRef.current.contains(e.target as Node)) {
+        setIsProjectDropdownOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, [isProjectDropdownOpen]);
   const [screenshotsEnabled, setScreenshotsEnabled] = useState<boolean>(true);
   const screenshotsEnabledRef = React.useRef(screenshotsEnabled);
   const [captureIntervalMinutes, setCaptureIntervalMinutes] = useState<number>(5);
@@ -2014,130 +2028,323 @@ export default function DesktopTracker() {
                   })()}
                 </div>
 
-                {/* PROJECTS & LIVE PER-PROJECT TIME COUNTER */}
-                {projects.length > 0 && (
-                  <div>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
-                      <div style={{ color: '#a3a3a3', fontSize: '13px' }}>Projects</div>
-                      <div style={{ color: '#737373', fontSize: '10px' }}>Click to switch</div>
-                    </div>
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                      {projects.map((proj) => {
-                        const isSelected = selectedProjectId === proj.id;
-                        const isRunningThis = isSelected && trackingState === 'TRACKING';
-                        const projSecs = projectSecondsMap[proj.id] || 0;
-                        return (
-                          <div
-                            key={proj.id}
-                            onClick={() => handleProjectSwitch(proj.id, false)}
+                {/* COMPACT PROJECT DROPDOWN SELECTOR */}
+                {projects.length > 0 && (() => {
+                  const selectedProject = projects.find((p) => p.id === selectedProjectId) || null;
+                  const currentProjectSecs = selectedProjectId
+                    ? (projectSecondsMap[selectedProjectId] || 0)
+                    : (projectSecondsMap['__none__'] || 0);
+                  const isRunningActive = trackingState === 'TRACKING';
+                  const filteredProjects = projects.filter(
+                    (p) => !projectSearchQuery || p.name.toLowerCase().includes(projectSearchQuery.toLowerCase())
+                  );
+
+                  return (
+                    <div ref={projectDropdownRef} style={{ position: 'relative', marginBottom: '16px' }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
+                        <div style={{ color: '#a3a3a3', fontSize: '12px', fontWeight: 600 }}>Project</div>
+                        <div style={{ color: '#737373', fontSize: '10px' }}>
+                          {isProjectDropdownOpen ? 'Click project to select' : `${projects.length} available`}
+                        </div>
+                      </div>
+
+                      {/* TRIGGER CARD */}
+                      <div
+                        onClick={() => setIsProjectDropdownOpen((prev) => !prev)}
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'space-between',
+                          gap: '8px',
+                          padding: '7px 10px',
+                          borderRadius: '8px',
+                          backgroundColor: isRunningActive ? 'rgba(16, 185, 129, 0.12)' : '#1a1a1a',
+                          border: `1px solid ${
+                            isRunningActive
+                              ? 'rgba(16, 185, 129, 0.5)'
+                              : isProjectDropdownOpen
+                              ? '#10b981'
+                              : '#2a2a2a'
+                          }`,
+                          cursor: 'pointer',
+                          transition: 'all 0.15s ease',
+                          boxShadow: isRunningActive ? '0 0 10px rgba(16, 185, 129, 0.15)' : 'none',
+                        }}
+                      >
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0, flex: 1 }}>
+                          <span
                             style={{
-                              display: 'flex',
-                              alignItems: 'center',
-                              justifyContent: 'space-between',
-                              gap: '8px',
-                              padding: '7px 10px',
-                              borderRadius: '8px',
-                              backgroundColor: isRunningThis
-                                ? 'rgba(34, 197, 94, 0.12)'
-                                : isSelected
-                                ? '#242424'
-                                : '#181818',
-                              border: `1px solid ${isRunningThis ? 'rgba(34, 197, 94, 0.45)' : isSelected ? '#14b268' : '#262626'}`,
-                              cursor: 'pointer',
-                              transition: 'all 0.15s ease',
+                              width: '8px',
+                              height: '8px',
+                              borderRadius: '50%',
+                              backgroundColor: isRunningActive ? '#10b981' : selectedProjectId ? '#34d399' : '#6b7280',
+                              boxShadow: isRunningActive ? '0 0 8px #10b981' : 'none',
+                              flexShrink: 0,
+                            }}
+                          />
+                          <span
+                            style={{
+                              color: '#ffffff',
+                              fontSize: '12px',
+                              fontWeight: 600,
+                              overflow: 'hidden',
+                              textOverflow: 'ellipsis',
+                              whiteSpace: 'nowrap',
+                            }}
+                            title={selectedProject ? selectedProject.name : 'No Project'}
+                          >
+                            {selectedProject ? selectedProject.name : 'No Project'}
+                          </span>
+                        </div>
+
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexShrink: 0 }}>
+                          <span
+                            style={{
+                              fontFamily: 'monospace',
+                              fontSize: '11px',
+                              fontWeight: 600,
+                              color: isRunningActive ? '#34d399' : currentProjectSecs > 0 ? '#e5e5e5' : '#737373',
                             }}
                           >
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '7px', minWidth: 0 }}>
-                              <span
+                            {formatTime(currentProjectSecs)}
+                          </span>
+
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              if (isRunningActive) {
+                                stopTrackingLogic(false);
+                              } else {
+                                startTrackingLogic(false, selectedProjectId);
+                              }
+                            }}
+                            title={isRunningActive ? 'Stop tracking' : 'Start tracking'}
+                            style={{
+                              width: '22px',
+                              height: '22px',
+                              borderRadius: '5px',
+                              border: 'none',
+                              backgroundColor: isRunningActive ? 'rgba(239, 68, 68, 0.22)' : 'rgba(16, 185, 129, 0.22)',
+                              color: isRunningActive ? '#f87171' : '#34d399',
+                              fontSize: '10px',
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              cursor: 'pointer',
+                            }}
+                          >
+                            {isRunningActive ? '■' : '▶'}
+                          </button>
+
+                          <svg
+                            width="14"
+                            height="14"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="#9ca3af"
+                            strokeWidth="2.5"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            style={{
+                              transform: isProjectDropdownOpen ? 'rotate(180deg)' : 'rotate(0deg)',
+                              transition: 'transform 0.18s ease',
+                              marginLeft: '2px',
+                            }}
+                          >
+                            <polyline points="6 9 12 15 18 9" />
+                          </svg>
+                        </div>
+                      </div>
+
+                      {/* DROPDOWN MENU */}
+                      {isProjectDropdownOpen && (
+                        <div
+                          style={{
+                            position: 'absolute',
+                            top: 'calc(100% + 4px)',
+                            left: 0,
+                            right: 0,
+                            backgroundColor: '#161616',
+                            border: '1px solid #333333',
+                            borderRadius: '8px',
+                            boxShadow: '0 12px 28px rgba(0, 0, 0, 0.85)',
+                            zIndex: 100,
+                            padding: '6px',
+                          }}
+                        >
+                          {projects.length > 4 && (
+                            <div style={{ marginBottom: '5px', padding: '2px' }}>
+                              <input
+                                type="text"
+                                placeholder="🔍 Search projects..."
+                                value={projectSearchQuery}
+                                onChange={(e) => setProjectSearchQuery(e.target.value)}
+                                onClick={(e) => e.stopPropagation()}
                                 style={{
-                                  width: '7px',
-                                  height: '7px',
-                                  borderRadius: '50%',
-                                  backgroundColor: isRunningThis ? '#22c55e' : isSelected ? '#14b268' : '#525252',
-                                  boxShadow: isRunningThis ? '0 0 6px #22c55e' : 'none',
-                                  flexShrink: 0,
+                                  width: '100%',
+                                  padding: '5px 8px',
+                                  borderRadius: '5px',
+                                  border: '1px solid #2e2e2e',
+                                  backgroundColor: '#0c0c0c',
+                                  color: '#ffffff',
+                                  fontSize: '11px',
+                                  outline: 'none',
+                                  boxSizing: 'border-box',
                                 }}
                               />
-                              <span
-                                style={{
-                                  color: isSelected ? '#ffffff' : '#d4d4d4',
-                                  fontSize: '12px',
-                                  fontWeight: isSelected ? 600 : 500,
-                                  overflow: 'hidden',
-                                  textOverflow: 'ellipsis',
-                                  whiteSpace: 'nowrap',
-                                }}
-                                title={proj.name}
-                              >
-                                {proj.name}
-                              </span>
                             </div>
+                          )}
 
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexShrink: 0 }}>
+                          <div
+                            style={{
+                              maxHeight: '175px',
+                              overflowY: 'auto',
+                              display: 'flex',
+                              flexDirection: 'column',
+                              gap: '3px',
+                            }}
+                          >
+                            {filteredProjects.map((proj) => {
+                              const isSelected = selectedProjectId === proj.id;
+                              const isRunningThis = isSelected && isRunningActive;
+                              const projSecs = projectSecondsMap[proj.id] || 0;
+                              return (
+                                <div
+                                  key={proj.id}
+                                  onClick={() => {
+                                    handleProjectSwitch(proj.id, false);
+                                    setIsProjectDropdownOpen(false);
+                                  }}
+                                  style={{
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    justifyContent: 'space-between',
+                                    padding: '6px 8px',
+                                    borderRadius: '6px',
+                                    backgroundColor: isRunningThis
+                                      ? 'rgba(16, 185, 129, 0.16)'
+                                      : isSelected
+                                      ? '#252525'
+                                      : 'transparent',
+                                    border: `1px solid ${
+                                      isRunningThis
+                                        ? 'rgba(16, 185, 129, 0.45)'
+                                        : isSelected
+                                        ? '#10b981'
+                                        : 'transparent'
+                                    }`,
+                                    cursor: 'pointer',
+                                    transition: 'background 0.1s ease',
+                                  }}
+                                >
+                                  <div style={{ display: 'flex', alignItems: 'center', gap: '7px', minWidth: 0 }}>
+                                    <span
+                                      style={{
+                                        width: '6px',
+                                        height: '6px',
+                                        borderRadius: '50%',
+                                        backgroundColor: isRunningThis ? '#10b981' : isSelected ? '#34d399' : '#525252',
+                                        boxShadow: isRunningThis ? '0 0 6px #10b981' : 'none',
+                                        flexShrink: 0,
+                                      }}
+                                    />
+                                    <span
+                                      style={{
+                                        color: isSelected ? '#ffffff' : '#d4d4d4',
+                                        fontSize: '11.5px',
+                                        fontWeight: isSelected ? 600 : 400,
+                                        overflow: 'hidden',
+                                        textOverflow: 'ellipsis',
+                                        whiteSpace: 'nowrap',
+                                      }}
+                                      title={proj.name}
+                                    >
+                                      {proj.name}
+                                    </span>
+                                  </div>
+
+                                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexShrink: 0 }}>
+                                    <span
+                                      style={{
+                                        fontFamily: 'monospace',
+                                        fontSize: '11px',
+                                        color: isRunningThis ? '#34d399' : projSecs > 0 ? '#d4d4d4' : '#666666',
+                                      }}
+                                    >
+                                      {formatTime(projSecs)}
+                                    </span>
+                                    <button
+                                      type="button"
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        if (isRunningThis) {
+                                          stopTrackingLogic(false);
+                                        } else {
+                                          handleProjectSwitch(proj.id, true);
+                                        }
+                                        setIsProjectDropdownOpen(false);
+                                      }}
+                                      title={isRunningThis ? 'Stop tracking' : 'Start tracking this project'}
+                                      style={{
+                                        width: '18px',
+                                        height: '18px',
+                                        borderRadius: '4px',
+                                        border: 'none',
+                                        backgroundColor: isRunningThis
+                                          ? 'rgba(239, 68, 68, 0.22)'
+                                          : 'rgba(16, 185, 129, 0.22)',
+                                        color: isRunningThis ? '#f87171' : '#34d399',
+                                        fontSize: '9px',
+                                        display: 'inline-flex',
+                                        alignItems: 'center',
+                                        justifyContent: 'center',
+                                        cursor: 'pointer',
+                                      }}
+                                    >
+                                      {isRunningThis ? '■' : '▶'}
+                                    </button>
+                                  </div>
+                                </div>
+                              );
+                            })}
+
+                            {/* Option: No Project */}
+                            <div
+                              onClick={() => {
+                                handleProjectSwitch(null, false);
+                                setIsProjectDropdownOpen(false);
+                              }}
+                              style={{
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'space-between',
+                                padding: '6px 8px',
+                                borderRadius: '6px',
+                                backgroundColor: !selectedProjectId ? '#252525' : 'transparent',
+                                border: `1px solid ${!selectedProjectId ? '#525252' : 'transparent'}`,
+                                cursor: 'pointer',
+                                borderTop: '1px solid #282828',
+                                marginTop: '2px',
+                              }}
+                            >
+                              <span style={{ color: '#a3a3a3', fontSize: '11px' }}>— No Project</span>
                               <span
                                 style={{
                                   fontFamily: 'monospace',
-                                  fontSize: '12px',
-                                  fontWeight: 600,
-                                  color: isRunningThis ? '#4ade80' : projSecs > 0 ? '#e5e5e5' : '#737373',
+                                  fontSize: '11px',
+                                  color: !selectedProjectId && isRunningActive ? '#34d399' : '#737373',
                                 }}
                               >
-                                {formatTime(projSecs)}
+                                {formatTime(projectSecondsMap['__none__'] || 0)}
                               </span>
-                              <button
-                                type="button"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  if (isRunningThis) {
-                                    stopTrackingLogic(false);
-                                  } else {
-                                    handleProjectSwitch(proj.id, true);
-                                  }
-                                }}
-                                title={isRunningThis ? `Stop tracking ${proj.name}` : `Start tracking ${proj.name}`}
-                                style={{
-                                  width: '22px',
-                                  height: '22px',
-                                  borderRadius: '6px',
-                                  border: 'none',
-                                  backgroundColor: isRunningThis ? 'rgba(239, 68, 68, 0.2)' : 'rgba(20, 178, 104, 0.2)',
-                                  color: isRunningThis ? '#f87171' : '#4ade80',
-                                  fontSize: '10px',
-                                  display: 'inline-flex',
-                                  alignItems: 'center',
-                                  justifyContent: 'center',
-                                  cursor: 'pointer',
-                                }}
-                              >
-                                {isRunningThis ? '■' : '▶'}
-                              </button>
                             </div>
                           </div>
-                        );
-                      })}
-                      {(projectSecondsMap['__none__'] || 0) > 0 && (
-                        <div
-                          onClick={() => handleProjectSwitch(null, false)}
-                          style={{
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'space-between',
-                            padding: '6px 10px',
-                            borderRadius: '8px',
-                            backgroundColor: !selectedProjectId ? '#242424' : '#161616',
-                            border: `1px solid ${!selectedProjectId ? '#525252' : '#222'}`,
-                            cursor: 'pointer',
-                          }}
-                        >
-                          <span style={{ color: '#a3a3a3', fontSize: '11px' }}>No Project</span>
-                          <span style={{ fontFamily: 'monospace', fontSize: '11px', color: !selectedProjectId && trackingState === 'TRACKING' ? '#4ade80' : '#a3a3a3' }}>
-                            {formatTime(projectSecondsMap['__none__'] || 0)}
-                          </span>
                         </div>
                       )}
                     </div>
-                  </div>
-                )}
+                  );
+                })()}
 
                 <div>
                   <div style={{ color: '#a3a3a3', fontSize: '13px', marginBottom: '8px' }}>Top active apps</div>
