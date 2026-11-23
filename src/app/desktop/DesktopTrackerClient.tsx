@@ -240,6 +240,7 @@ export default function DesktopTracker() {
   const [currentTaskMemo, setCurrentTaskMemo] = useState('');
   const idleStartedAtRef = React.useRef<number | null>(null);
   const lastBrowserActivityRef = React.useRef<number>(Date.now());
+  const lastScreenshotNotifyRef = React.useRef<number>(0);
 
   useEffect(() => {
     const handleActivity = () => {
@@ -963,7 +964,10 @@ export default function DesktopTracker() {
       if (activeTabRef.current === 'screenshots') {
         refreshData();
       }
-      notify('Screenshot Taken', 'A periodic screenshot has been captured.');
+      if (Date.now() - lastScreenshotNotifyRef.current > 4000) {
+        lastScreenshotNotifyRef.current = Date.now();
+        notify('Screenshot Taken', 'A periodic screenshot has been captured.');
+      }
     } catch (error) {
       console.error('Failed to save screenshot:', error);
     }

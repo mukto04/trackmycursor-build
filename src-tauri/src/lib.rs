@@ -271,64 +271,48 @@ fn sample_input_events_native(_last_cursor: &mut (i32, i32)) -> (u64, u64) {
     }
 }
 
-fn capture_primary_screen() -> Option<String> {
-    let screens = screenshots::Screen::all().ok()?;
-    if screens.is_empty() { return None; }
-
-    let mut captures = Vec::new();
-    let mut min_x = i32::MAX;
-    let mut min_y = i32::MAX;
-    let mut max_x = i32::MIN;
-    let mut max_y = i32::MIN;
-
-    // Capture all screens and find bounding box
-    for screen in screens {
-        if let Ok(img) = screen.capture() {
-            let info = screen.display_info;
-            min_x = min_x.min(info.x);
-            min_y = min_y.min(info.y);
-            max_x = max_x.max(info.x + info.width as i32);
-            max_y = max_y.max(info.y + info.height as i32);
-            captures.push((info, img));
-        }
-    }
-
-    if captures.is_empty() { return None; }
-
-    let total_width = (max_x - min_x) as u32;
-    let total_height = (max_y - min_y) as u32;
-
-    // Create a blank black canvas covering all screens
-    let mut combined_rgba = image::RgbaImage::from_pixel(total_width, total_height, image::Rgba([0, 0, 0, 255]));
-
-    for (info, img) in captures {
-        let offset_x = (info.x - min_x) as i64;
-        let offset_y = (info.y - min_y) as i64;
-        
-        if let Some(rgba) = image::RgbaImage::from_raw(img.width(), img.height(), img.into_raw()) {
-            image::imageops::overlay(&mut combined_rgba, &rgba, offset_x, offset_y);
-        }
-    }
-
-    let dynamic = image::DynamicImage::ImageRgba8(combined_rgba);
-    
-    // Resize if width is larger than 1920 (to keep file size small for multi-monitor setups)
-    let target = if dynamic.width() > 1920 {
-        // Calculate new height maintaining aspect ratio
-        let new_height = (1920.0 / dynamic.width() as f32 * dynamic.height() as f32) as u32;
-        dynamic.resize_exact(1920, new_height, image::imageops::FilterType::Nearest)
-    } else {
-        dynamic
+fn capture_all_screens() -> Vec<String> {
+    let screens = match screenshots::Screen::all() {
+        Ok(s) => s,
+        Err(_) => return Vec::new(),
     };
+    if screens.is_empty() { return Vec::new(); }
 
-    let mut jpeg_bytes = Vec::new();
-    let mut cursor = std::io::Cursor::new(&mut jpeg_bytes);
-    if target.write_to(&mut cursor, image::ImageFormat::Jpeg).is_ok() {
-        let b64 = BASE64_STANDARD.encode(&jpeg_bytes);
-        return Some(format!("data:image/jpeg;base64,{}", b64));
+    let mut results = Vec::new();
+
+    // Sort screens by their horizontal x coordinate so Monitor 1, Monitor 2 are consistently ordered
+    let mut sorted_screens = screens;
+    sorted_screens.sort_by_key(|s| s.display_info.x);
+
+    for screen in sorted_screens {
+        if let Ok(img) = screen.capture() {
+            if let Some(rgba) = image::RgbaImage::from_raw(img.width(), img.height(), img.into_raw()) {
+                let dynamic = image::DynamicImage::ImageRgba8(rgba);
+
+                // Resize individual screen only if its native width is larger than 1920 (e.g. 4K monitor)
+                let target = if dynamic.width() > 1920 {
+                    let new_height = (1920.0 / dynamic.width() as f32 * dynamic.height() as f32) as u32;
+                    dynamic.resize_exact(1920, new_height, image::imageops::FilterType::Nearest)
+                } else {
+                    dynamic
+                };
+
+                let mut jpeg_bytes = Vec::new();
+                let mut cursor = std::io::Cursor::new(&mut jpeg_bytes);
+                if target.write_to(&mut cursor, image::ImageFormat::Jpeg).is_ok() {
+                    let b64 = BASE64_STANDARD.encode(&jpeg_bytes);
+                    results.push(format!("data:image/jpeg;base64,{}", b64));
+                }
+            }
+        }
     }
 
-    None
+    results
+}
+
+#[allow(dead_code)]
+fn capture_primary_screen() -> Option<String> {
+    capture_all_screens().into_iter().next()
 }
 
 // -------------------------------------------------------------
@@ -405,7 +389,7 @@ mod commands {
 
             // Capture first screenshot immediately on start ONLY if screenshots are enabled
             if screenshots_enabled {
-                if let Some(b64) = capture_primary_screen() {
+                for b64 in capture_all_screens() {
                     let _ = app_handle_clone.emit("screenshot-captured", b64);
                 }
             }
@@ -443,7 +427,7 @@ mod commands {
                 // Respect the exact capture interval configured by the company (skipped if disabled)
                 if screenshots_enabled && last_screenshot.elapsed() >= Duration::from_secs(interval_secs) {
                     last_screenshot = Instant::now();
-                    if let Some(b64) = capture_primary_screen() {
+                    for b64 in capture_all_screens() {
                         let _ = app_handle_clone.emit("screenshot-captured", b64);
                     }
                 }
