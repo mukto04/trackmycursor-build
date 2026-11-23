@@ -21,14 +21,92 @@ export function AdminSidebar({
   const pathname = usePathname();
 
   const navItems = [
-    { href: '/company-admin', icon: '📊', label: 'Dashboard' },
-    { href: '/company-admin/timesheets', icon: '⏱️', label: 'Timesheets' },
-    { href: '/company-admin/screenshots', icon: '📸', label: 'Screenshots' },
-    { href: '/company-admin/apps', icon: '💻', label: 'App Usage' },
-    { href: '/company-admin/reports', icon: '📈', label: 'Reports' },
-    { href: '/company-admin/employees', icon: '👥', label: 'Employees' },
-    { href: '/company-admin/subscriptions', icon: '💳', label: 'Subscriptions' },
-    { href: '/company-admin/settings', icon: '⚙️', label: 'Settings' },
+    {
+      href: '/company-admin',
+      label: 'Dashboard',
+      icon: (
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <rect x="3" y="3" width="7" height="7" />
+          <rect x="14" y="3" width="7" height="7" />
+          <rect x="14" y="14" width="7" height="7" />
+          <rect x="3" y="14" width="7" height="7" />
+        </svg>
+      ),
+    },
+    {
+      href: '/company-admin/timesheets',
+      label: 'Timesheets',
+      icon: (
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <circle cx="12" cy="12" r="10" />
+          <polyline points="12 6 12 12 16 14" />
+        </svg>
+      ),
+    },
+    {
+      href: '/company-admin/screenshots',
+      label: 'Screenshots',
+      icon: (
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
+          <circle cx="12" cy="13" r="4" />
+        </svg>
+      ),
+    },
+    {
+      href: '/company-admin/apps',
+      label: 'App Usage',
+      icon: (
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <rect x="2" y="3" width="20" height="14" rx="2" ry="2" />
+          <line x1="8" y1="21" x2="16" y2="21" />
+          <line x1="12" y1="17" x2="12" y2="21" />
+        </svg>
+      ),
+    },
+    {
+      href: '/company-admin/reports',
+      label: 'Reports',
+      icon: (
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <line x1="18" y1="20" x2="18" y2="10" />
+          <line x1="12" y1="20" x2="12" y2="4" />
+          <line x1="6" y1="20" x2="6" y2="14" />
+        </svg>
+      ),
+    },
+    {
+      href: '/company-admin/employees',
+      label: 'Employees',
+      icon: (
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+          <circle cx="9" cy="7" r="4" />
+          <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
+          <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+        </svg>
+      ),
+    },
+    {
+      href: '/company-admin/subscriptions',
+      label: 'Subscriptions',
+      icon: (
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <rect x="1" y="4" width="22" height="16" rx="2" ry="2" />
+          <line x1="1" y1="10" x2="23" y2="10" />
+        </svg>
+      ),
+    },
+    {
+      href: '/company-admin/settings',
+      label: 'Settings',
+      icon: (
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <circle cx="12" cy="12" r="3" />
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z" />
+        </svg>
+      ),
+    },
   ];
 
   return (
@@ -38,7 +116,8 @@ export function AdminSidebar({
           __html: `
         .admin-sidebar {
           width: 100%;
-          background-color: #0f172a;
+          background-color: #0c1512;
+          border-right: 1px solid #162c23;
           color: white;
           display: flex;
           flex-direction: column;
@@ -55,9 +134,9 @@ export function AdminSidebar({
         }
         .admin-nav {
           display: none;
-          padding: 1rem;
+          padding: 1rem 0.85rem;
           flex-direction: column;
-          gap: 0.5rem;
+          gap: 0.35rem;
           flex: 1;
         }
         .admin-nav.open {
@@ -72,11 +151,11 @@ export function AdminSidebar({
           display: flex;
           align-items: center;
           justify-content: center;
-          min-width: 42px;
-          min-height: 42px;
-          background: #1e293b;
-          border: 1px solid #334155;
-          color: white;
+          min-width: 40px;
+          min-height: 40px;
+          background: #142a21;
+          border: 1px solid #1f3d30;
+          color: #10b981;
           cursor: pointer;
           padding: 0.5rem;
           border-radius: 8px;
@@ -84,7 +163,8 @@ export function AdminSidebar({
           transition: all 0.15s ease;
         }
         .mobile-toggle:hover {
-          background: #334155;
+          background: #1a382b;
+          color: #34d399;
         }
         @media (min-width: 768px) {
           .mobile-toggle {
@@ -95,63 +175,70 @@ export function AdminSidebar({
           display: flex;
           align-items: center;
           gap: 0.75rem;
-          padding: 0.75rem 1rem;
+          padding: 0.65rem 0.85rem;
           border-radius: 8px;
-          color: #cbd5e1;
+          color: #94a3b8;
           text-decoration: none;
           font-size: 0.875rem;
           font-weight: 500;
-          transition: all 0.2s ease;
+          transition: all 0.15s ease;
         }
         .nav-link:hover {
-          background-color: #1e293b;
-          color: white;
+          background-color: #142a21;
+          color: #ecfdf5;
         }
         .nav-link.active {
-          background-color: #14b268;
+          background-color: #10b981;
           color: white;
+          font-weight: 600;
+          box-shadow: 0 4px 14px rgba(16, 185, 129, 0.35);
         }
         .admin-logout-button {
           width: 100%;
           margin-top: 0.75rem;
-          padding: 0.7rem 1rem;
-          border: 1px solid #334155;
+          padding: 0.65rem 1rem;
+          border: 1px solid #332024;
           border-radius: 8px;
-          background: transparent;
+          background: rgba(239, 68, 68, 0.08);
           color: #fca5a5;
           cursor: pointer;
-          font-size: 0.875rem;
-          font-weight: 700;
+          font-size: 0.84rem;
+          font-weight: 600;
           text-align: left;
+          transition: all 0.15s ease;
         }
         .admin-logout-button:hover {
-          background: #1e293b;
+          background: rgba(239, 68, 68, 0.2);
           color: #fecaca;
+          border-color: #ef4444;
         }
       `,
         }}
       />
       <div className="admin-sidebar">
-        <div style={{ padding: '1.25rem 1.5rem', borderBottom: '1px solid #1e293b', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        <div style={{ padding: '1.25rem 1.25rem', borderBottom: '1px solid #162c23', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           {logoUrl ? (
             <div style={{ flex: 1, display: 'flex', alignItems: 'center', overflow: 'hidden', paddingRight: '0.5rem' }}>
-              <img src={logoUrl} alt={companyName} style={{ maxHeight: '40px', maxWidth: '100%', objectFit: 'contain', display: 'block' }} />
+              <img src={logoUrl} alt={companyName} style={{ maxHeight: '38px', maxWidth: '100%', objectFit: 'contain', display: 'block' }} />
             </div>
           ) : (
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flex: 1, overflow: 'hidden', paddingRight: '0.5rem' }}>
+              <div style={{ width: '34px', height: '34px', borderRadius: '8px', background: 'linear-gradient(135deg, #10b981 0%, #059669 100%)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: '1rem', color: '#fff', flexShrink: 0 }}>
+                {companyName.substring(0, 1).toUpperCase()}
+              </div>
               <div style={{ minWidth: 0 }}>
-                <h2 style={{ fontSize: '1.125rem', fontWeight: 700, color: '#f8fafc', margin: 0, whiteSpace: 'nowrap', textOverflow: 'ellipsis', overflow: 'hidden' }}>{companyName}</h2>
-                <div style={{ fontSize: '0.75rem', color: '#94a3b8', marginTop: '0.25rem' }}>Workspace Admin</div>
+                <h2 style={{ fontSize: '1.05rem', fontWeight: 700, color: '#f8fafc', margin: 0, whiteSpace: 'nowrap', textOverflow: 'ellipsis', overflow: 'hidden' }}>{companyName}</h2>
+                <div style={{ fontSize: '0.72rem', color: '#10b981', fontWeight: 600, marginTop: '0.15rem' }}>Workspace Admin</div>
               </div>
             </div>
           )}
-          <button className="mobile-toggle" onClick={() => setIsOpen(!isOpen)}>
+          <button className="mobile-toggle" onClick={() => setIsOpen(!isOpen)} aria-label="Toggle navigation">
             {isOpen ? '✕' : '☰'}
           </button>
         </div>
         
         <nav className={`admin-nav ${isOpen ? 'open' : ''}`}>
-          {navItems.map(item => {
+          {navItems.map((item) => {
             const isActive = pathname === item.href;
             return (
               <Link 
@@ -161,13 +248,16 @@ export function AdminSidebar({
                 className={`nav-link ${isActive ? 'active' : ''}`}
                 onClick={() => setIsOpen(false)}
               >
-                <span>{item.icon}</span> {item.label}
+                <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', opacity: isActive ? 1 : 0.85 }}>
+                  {item.icon}
+                </span>
+                <span>{item.label}</span>
               </Link>
             );
           })}
         </nav>
 
-        <div style={{ padding: '1.25rem 1.5rem', borderTop: '1px solid #1e293b', display: isOpen ? 'block' : 'none' }} className="admin-nav-profile">
+        <div style={{ padding: '1.25rem 1.25rem', borderTop: '1px solid #162c23', display: isOpen ? 'block' : 'none' }} className="admin-nav-profile">
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
             {avatarUrl ? (
               <img
