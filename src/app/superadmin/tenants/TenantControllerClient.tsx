@@ -280,12 +280,19 @@ export default function TenantControllerClient({
             ) : (
               visibleCompanies.map((company, index) => {
                 let remainingDays: number | null = null;
+                let isExpired = company.subscriptionStatus === 'Expired' || company.subscriptionStatus === 'Terminated';
                 if (company.endDate) {
                   const diffTime = new Date(company.endDate).getTime() - Date.now();
-                  remainingDays = Math.max(0, Math.ceil(diffTime / (1000 * 60 * 60 * 24)));
+                  const days = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+                  if (days <= 0) {
+                    remainingDays = 0;
+                    isExpired = true;
+                  } else {
+                    remainingDays = days;
+                  }
                 }
                 const endDateStr = company.endDate
-                  ? new Date(company.endDate).toLocaleDateString()
+                  ? new Date(company.endDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
                   : 'No Expiry';
 
                 let statusLabel = 'Operational';
@@ -300,11 +307,16 @@ export default function TenantControllerClient({
                   border = 'rgba(239, 68, 68, 0.2)';
                 } else if (company.subscriptionStatus === 'Frozen') {
                   statusLabel = 'Frozen';
-                  statusColor = '#f59e0b';
-                  bg = 'rgba(245, 158, 11, 0.1)';
-                  border = 'rgba(245, 158, 11, 0.25)';
-                } else if (company.subscriptionStatus === 'Terminated' || company.subscriptionStatus === 'Expired') {
-                  statusLabel = company.subscriptionStatus;
+                  statusColor = '#60a5fa';
+                  bg = 'rgba(59, 130, 246, 0.12)';
+                  border = 'rgba(59, 130, 246, 0.3)';
+                } else if (company.subscriptionStatus === 'Terminated') {
+                  statusLabel = 'Terminated';
+                  statusColor = '#ef4444';
+                  bg = 'rgba(239, 68, 68, 0.08)';
+                  border = 'rgba(239, 68, 68, 0.2)';
+                } else if (isExpired || company.subscriptionStatus === 'Expired') {
+                  statusLabel = 'Expired';
                   statusColor = '#ef4444';
                   bg = 'rgba(239, 68, 68, 0.08)';
                   border = 'rgba(239, 68, 68, 0.2)';
@@ -381,14 +393,19 @@ export default function TenantControllerClient({
                       <div style={{ display: 'flex', gap: '0.9rem', alignItems: 'center' }}>
                         <div>
                           <div style={{ fontSize: '0.72rem', color: '#64748b', marginBottom: '2px' }}>Remaining</div>
-                          <div style={{ color: remainingDays === 0 ? '#ef4444' : 'white', fontWeight: 700, fontSize: '0.85rem' }}>
-                            {remainingDays !== null ? `${remainingDays} Days` : '—'}
+                          <div style={{ color: isExpired ? '#ef4444' : 'white', fontWeight: 700, fontSize: '0.85rem' }}>
+                            {remainingDays !== null ? (isExpired ? '0 Days' : `${remainingDays} Days`) : '—'}
                           </div>
+                          {isExpired && (
+                            <div style={{ fontSize: '0.68rem', color: '#ef4444', fontWeight: 600 }}>Expired</div>
+                          )}
                         </div>
                         <div style={{ width: '1px', height: '24px', backgroundColor: '#1f2937' }} />
                         <div>
                           <div style={{ fontSize: '0.72rem', color: '#64748b', marginBottom: '2px' }}>Until</div>
-                          <div style={{ color: '#94a3b8', fontSize: '0.84rem' }}>{endDateStr}</div>
+                          <div style={{ color: isExpired ? '#ef4444' : '#94a3b8', fontSize: '0.84rem', fontWeight: isExpired ? 600 : 400 }}>
+                            {endDateStr}
+                          </div>
                         </div>
                       </div>
                     </td>
