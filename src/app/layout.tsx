@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Outfit } from "next/font/google";
 import "./globals.css";
 import { BrowserAlertBridge } from '@/components/ui/BrowserAlertBridge';
+import { TauriUpdateNotification } from '@/components/TauriUpdateNotification';
 
 export const dynamic = 'force-dynamic';
 
@@ -41,6 +42,7 @@ export default function RootLayout({
       </head>
       <body className={`${outfit.className} ${outfit.variable}`} suppressHydrationWarning>
         <div style={{ minHeight: '100vh' }}>
+          <TauriUpdateNotification />
           {children}
           <BrowserAlertBridge />
         </div>

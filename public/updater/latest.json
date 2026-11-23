@@ -1,10 +1,10 @@
 {
   "version": "1.0.0",
-  "notes": "TrackMyCursor optimized centered layout (740x480).",
-  "pub_date": "2026-11-23T06:55:30.5814212Z",
+  "notes": "TrackMyCursor permanent release: JobObject process lifecycle, centered 740x480 layout, in-app auto updater.",
+  "pub_date": "2026-11-23T07:28:16.8777492Z",
   "platforms": {
     "windows-x86_64": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVST2NLTjJyUVhRUURNOGN3Y1ZOYTBELzdPZkUwOE5kSHEzRGJURDl4NEw3cXptTUlsM2hFdmFSNDhuOVhRYzVBWkE2K24vSmJWbzVDb01xdkNFLzVTZlg3dGNmN0gwcHdRPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk1NDE2NDc4CWZpbGU6VHJhY2tNeUN1cnNvcl8xLjAuMF94NjQtc2V0dXAuZXhlCmlOUFVDVmg5c25vOEIvc25JSTdGVjY2Yi82bG80bXZncytBaUo5Q1IxUVlkK0IyRmxoNW1sek1uZGhpcDREaU9yUTZ6RnBmRFlOa0FMKysrdEFFNkN3PT0K",
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVST2NLTjJyUVhRUU5lZkxjQWpNL3F5QWs2b1BYV0R6ZTdhemkyVWZHZzNtZVNLdldrNTUzZ0dkWXR4UlZVcElaNUJrK2FUWS9QMUx1SG5yYmRUOEV1QnRLM0ZjaUErYndJPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk1NDE4ODc5CWZpbGU6VHJhY2tNeUN1cnNvcl8xLjAuMF94NjQtc2V0dXAuZXhlClVrZ3JIMURjUTE0OVR2azhKM3ZtMGtNSEpvWDdweUsxcUlOcXMrSkowN3NGeTcwMzRkSENQTnZ6bGVEY1JFZFlMdGFySzIzTlRocDR5VGpJK0hqSUJnPT0K",
       "url": "http://localhost:3000/TrackMyCursor-setup.exe"
     }
   }
