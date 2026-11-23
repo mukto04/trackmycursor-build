@@ -238,9 +238,24 @@ export default function DesktopTracker() {
 
   // --- Task Memo & Modals & Audio Chime ---
   const [currentTaskMemo, setCurrentTaskMemo] = useState('');
-  const [showIdlePrompt, setShowIdlePrompt] = useState(false);
-  const [idleAwaySeconds, setIdleAwaySeconds] = useState(0);
   const idleStartedAtRef = React.useRef<number | null>(null);
+  const lastBrowserActivityRef = React.useRef<number>(Date.now());
+
+  useEffect(() => {
+    const handleActivity = () => {
+      lastBrowserActivityRef.current = Date.now();
+    };
+    window.addEventListener('mousemove', handleActivity, { passive: true });
+    window.addEventListener('keydown', handleActivity, { passive: true });
+    window.addEventListener('mousedown', handleActivity, { passive: true });
+    window.addEventListener('scroll', handleActivity, { passive: true });
+    return () => {
+      window.removeEventListener('mousemove', handleActivity);
+      window.removeEventListener('keydown', handleActivity);
+      window.removeEventListener('mousedown', handleActivity);
+      window.removeEventListener('scroll', handleActivity);
+    };
+  }, []);
 
   // --- Native Desktop Engine ---
   const [isNativeApp, setIsNativeApp] = useState(false);
@@ -1060,67 +1075,6 @@ export default function DesktopTracker() {
     }
   };
 
-  const handleDiscardIdleAndResume = async () => {
-    setShowIdlePrompt(false);
-    const idleStart = idleStartedAtRef.current;
-    if (timeEntryId && idleStart) {
-      try {
-        await fetchWithOfflineQueue('/api/tracker/idle-purge', 'POST', {
-          userId: realUserId,
-          timeEntryId,
-          idleStartedAt: new Date(idleStart).toISOString(),
-        });
-      } catch (err) {
-        console.error('Error purging idle session:', err);
-      }
-    }
-    // Remove idle screenshots from local gallery view
-    if (idleStart) {
-      setScreenshots((prev) => prev.filter((s) => new Date(s.createdAt).getTime() < idleStart));
-    }
-    // Note: secondsElapsed was already deducted by idleLimit*60 on auto-pause,
-    // so no further deduction is needed. Start fresh active session.
-    setTimeEntryId(null);
-    await startTrackingLogic(false);
-    notify('Away Time Discarded', 'Inactivity time and any idle screenshots were removed. Started fresh session.');
-    refreshData();
-  };
-
-  const handleKeepIdleAndResume = async () => {
-    setShowIdlePrompt(false);
-    // User chose to keep away time (e.g. offline meeting/call) — restore elapsed time
-    if (idleAwaySeconds > 0) {
-      setSecondsElapsed((prev) => prev + idleAwaySeconds);
-      setActivitySeconds((prev) => prev + idleAwaySeconds);
-    }
-    await startTrackingLogic(true);
-    notify('Resumed With Idle Time', 'Away time was counted towards your work.');
-  };
-
-  const handleDiscardAndStop = async () => {
-    setShowIdlePrompt(false);
-    const idleStart = idleStartedAtRef.current;
-    if (timeEntryId && idleStart) {
-      try {
-        await fetchWithOfflineQueue('/api/tracker/idle-purge', 'POST', {
-          userId: realUserId,
-          timeEntryId,
-          idleStartedAt: new Date(idleStart).toISOString(),
-        });
-      } catch (err) {
-        console.error('Error purging idle session:', err);
-      }
-    }
-    if (idleStart) {
-      setScreenshots((prev) => prev.filter((s) => new Date(s.createdAt).getTime() < idleStart));
-    }
-    // Away time was already deducted at auto-pause
-    setTimeEntryId(null);
-    setTrackingState('STOPPED');
-    notify('Tracker Stopped', 'Away time and any idle screenshots were removed.');
-    refreshData();
-  };
-
   const handleProjectSwitch = async (newProj: string | null, autoStart = false) => {
     const prevProj = selectedProjectIdRef.current;
     selectedProjectIdRef.current = newProj;
@@ -1248,15 +1202,21 @@ export default function DesktopTracker() {
       setSecondsElapsed((prev) => Math.max(0, prev - idleSecondsToDeduct));
       setActivitySeconds((prev) => Math.max(0, prev - idleSecondsToDeduct));
 
+      const currentProjKey = selectedProjectIdRef.current || '__none__';
+      setProjectSecondsMap((prev) => ({
+        ...prev,
+        [currentProjKey]: Math.max(0, (prev[currentProjKey] || 0) - idleSecondsToDeduct),
+      }));
+
       // Remove any screenshots taken during the inactive idle absence window
       const cutoffTime = Date.now() - (idleSecondsToDeduct * 1000);
       setScreenshots((prev) => prev.filter((s) => new Date(s.createdAt).getTime() <= cutoffTime));
     }
 
     notify(
-      isAutoPause ? 'Time Tracker Paused' : 'Time Tracker Stopped',
+      isAutoPause ? 'Time Tracker Auto-Paused' : 'Time Tracker Stopped',
       isAutoPause
-        ? `Paused due to inactivity. ${Math.round(idleSecondsToDeduct / 60)}m idle time was deducted.`
+        ? `Inactivity detected (${Math.round(idleSecondsToDeduct / 60)}m idle time was deducted).`
         : 'Timer has been stopped manually.'
     );
 
@@ -1284,48 +1244,53 @@ export default function DesktopTracker() {
     }
   };
 
-  // Idle check & Auto-Resume logic
+  // Idle check & Automatic Auto-Pause / Auto-Resume logic
   useEffect(() => {
     let idleCheckInterval: NodeJS.Timeout;
     
     idleCheckInterval = setInterval(async () => {
       let systemIdleTimeSecs = 0;
       if (typeof window !== 'undefined' && (window as any).electronAPI?.getSystemIdleTime) {
-        systemIdleTimeSecs = await (window as any).electronAPI.getSystemIdleTime();
+        try {
+          systemIdleTimeSecs = await (window as any).electronAPI.getSystemIdleTime();
+        } catch {
+          systemIdleTimeSecs = Math.floor((Date.now() - lastBrowserActivityRef.current) / 1000);
+        }
+      } else {
+        systemIdleTimeSecs = Math.floor((Date.now() - lastBrowserActivityRef.current) / 1000);
       }
         
-      // AUTO PAUSE
+      // AUTO PAUSE: Inactivity reached company idleLimit (e.g. 1 min)
       if (trackingState === 'TRACKING' && idleLimit > 0) {
         if (systemIdleTimeSecs >= (idleLimit * 60)) {
-            console.log('Idle limit reached. Auto-pausing tracker.');
-            const idleStartTimeMs = Date.now() - (idleLimit * 60 * 1000);
-            idleStartedAtRef.current = idleStartTimeMs;
-            playChime('pause');
-            stopTrackingLogic(true, idleLimit * 60);
+          console.log(`Idle limit reached (${idleLimit}m). Auto-pausing tracker and deducting idle time.`);
+          const idleStartTimeMs = Date.now() - (idleLimit * 60 * 1000);
+          idleStartedAtRef.current = idleStartTimeMs;
+          playChime('pause');
+          stopTrackingLogic(true, idleLimit * 60);
 
-            // Proactively prune idle screenshots and truncate session on server
-            if (realUserIdRef.current && timeEntryId) {
-              fetchWithOfflineQueue('/api/tracker/idle-purge', 'POST', {
-                userId: realUserIdRef.current,
-                timeEntryId,
-                idleStartedAt: new Date(idleStartTimeMs).toISOString(),
-              }).catch((e) => console.error('Error auto-purging idle time:', e));
-            }
+          // Proactively prune idle screenshots and truncate session on server
+          if (realUserIdRef.current && timeEntryId) {
+            fetchWithOfflineQueue('/api/tracker/idle-purge', 'POST', {
+              userId: realUserIdRef.current,
+              timeEntryId,
+              idleStartedAt: new Date(idleStartTimeMs).toISOString(),
+            }).catch((e) => console.error('Error auto-purging idle time:', e));
           }
         }
+      }
         
-        // AUTO RESUME / IDLE RETURN PROMPT
-        if (trackingState === 'AUTO_PAUSED') {
-          // If idle drops to near 0, user moved mouse/keyboard
-          if (systemIdleTimeSecs < 2 && !showIdlePrompt) {
-            console.log('Activity detected. Showing idle return prompt.');
-            const awaySecs = Math.max(idleLimit * 60, Math.floor((Date.now() - (idleStartedAtRef.current || (Date.now() - idleLimit * 60 * 1000))) / 1000));
-            setIdleAwaySeconds(awaySecs);
-            setShowIdlePrompt(true);
-            playChime('resume');
-          }
+      // AUTO RESUME: Activity detected on laptop! Automatically resume without any prompt!
+      if (trackingState === 'AUTO_PAUSED') {
+        // If idle drops to near 0, user moved mouse or keyboard!
+        if (systemIdleTimeSecs < 2) {
+          console.log('Activity detected on laptop! Auto-resuming tracking immediately.');
+          playChime('resume');
+          startTrackingLogic(true);
+          notify('Tracking Auto-Resumed', 'Activity detected on laptop. Timer resumed automatically.');
         }
-      }, 2000); // Check every 2 seconds for responsiveness
+      }
+    }, 1500); // Check every 1.5 seconds for instant responsiveness
     
     return () => clearInterval(idleCheckInterval);
   }, [trackingState, idleLimit, timeEntryId]);
@@ -3000,88 +2965,6 @@ export default function DesktopTracker() {
             }}
           >
             Scroll mouse wheel to Zoom • Drag to pan when zoomed • Double click to toggle 200%
-          </div>
-        </div>
-      )}
-
-
-      {/* IDLE RETURN MODAL (DISCARD VS KEEP AWAY TIME) */}
-      {showIdlePrompt && (
-        <div style={{
-          position: 'fixed', inset: 0, zIndex: 99999,
-          background: 'rgba(0,0,0,0.75)', backdropFilter: 'blur(4px)',
-          display: 'flex', alignItems: 'center', justifyContent: 'center',
-          WebkitAppRegion: 'no-drag'
-        } as any}>
-          <div style={{
-            background: '#171717', border: '1px solid #262626', borderRadius: '14px',
-            padding: '24px', maxWidth: '440px', width: '90%', boxShadow: '0 20px 40px rgba(0,0,0,0.5)',
-            display: 'flex', flexDirection: 'column', gap: '16px'
-          }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-              <div style={{ fontSize: '28px' }}>⏱️</div>
-              <div>
-                <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 700, color: '#f8fafc' }}>
-                  You were away for {formatMinSec(idleAwaySeconds)}
-                </h3>
-                <p style={{ margin: '4px 0 0', fontSize: '12px', color: '#94a3b8' }}>
-                  Inactivity was detected while tracking. What would you like to do with this idle time?
-                </p>
-              </div>
-            </div>
-
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-              <button
-                onClick={handleDiscardIdleAndResume}
-                style={{
-                  display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-                  padding: '10px 14px', background: '#1e293b', border: '1px solid #3b82f6',
-                  borderRadius: '8px', color: '#f8fafc', cursor: 'pointer', textAlign: 'left'
-                }}
-              >
-                <div>
-                  <div style={{ fontWeight: 600, fontSize: '13px', color: '#60a5fa' }}>
-                    🗑️ Discard Away Time & Resume
-                  </div>
-                  <div style={{ fontSize: '11px', color: '#94a3b8' }}>
-                    Recommended: do not bill break time. Continue tracking from now.
-                  </div>
-                </div>
-                <span style={{ fontSize: '12px', color: '#60a5fa' }}>→</span>
-              </button>
-
-              <button
-                onClick={handleKeepIdleAndResume}
-                style={{
-                  display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-                  padding: '10px 14px', background: '#18181b', border: '1px solid #27272a',
-                  borderRadius: '8px', color: '#f8fafc', cursor: 'pointer', textAlign: 'left'
-                }}
-              >
-                <div>
-                  <div style={{ fontWeight: 600, fontSize: '13px', color: '#e4e4e7' }}>
-                    ✅ Keep Away Time & Resume
-                  </div>
-                  <div style={{ fontSize: '11px', color: '#71717a' }}>
-                    Count this time (e.g. offline meeting, call, or reading).
-                  </div>
-                </div>
-                <span style={{ fontSize: '12px', color: '#a1a1aa' }}>→</span>
-              </button>
-
-              <button
-                onClick={handleDiscardAndStop}
-                style={{
-                  display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-                  padding: '8px 14px', background: 'transparent', border: '1px solid #ef444433',
-                  borderRadius: '8px', color: '#f87171', cursor: 'pointer', textAlign: 'left'
-                }}
-              >
-                <div style={{ fontSize: '12px', fontWeight: 500 }}>
-                  ⏹️ Discard Away Time & Stop Tracking
-                </div>
-              </button>
-            </div>
           </div>
         </div>
       )}
