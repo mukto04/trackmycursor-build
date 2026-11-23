@@ -244,7 +244,7 @@ export default function EmployeesManagerClient({
               padding: '0.55rem 1rem',
               borderRadius: '10px',
               backgroundColor: '#eff6ff',
-              color: '#2563eb',
+              color: '#14b268',
               textDecoration: 'none',
               fontSize: '0.84rem',
               fontWeight: 700,

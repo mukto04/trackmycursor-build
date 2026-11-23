@@ -11,7 +11,7 @@
 
 .frame:hover {
   transform: translateY(-4px);
-  box-shadow: 0 35px 80px -20px rgba(15, 23, 42, 0.18), 0 0 0 1px rgba(37, 99, 235, 0.2);
+  box-shadow: 0 35px 80px -20px rgba(15, 23, 42, 0.18), 0 0 0 1px rgba(20, 178, 104, 0.2);
 }
 
 .top {
@@ -95,7 +95,7 @@
 }
 
 .viewTabActive {
-  background: #2563eb !important;
+  background: #14b268 !important;
   color: #ffffff !important;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
 }
@@ -144,7 +144,7 @@
 
 .headingKicker {
   display: block;
-  color: #2563eb;
+  color: #14b268;
   font-size: 0.62rem;
   font-weight: 800;
   letter-spacing: 0.08em;
@@ -230,7 +230,7 @@
 
 .metricBadgeBlue {
   background: #eff6ff;
-  color: #2563eb;
+  color: #14b268;
   font-size: 0.58rem;
   font-weight: 800;
   padding: 0.12rem 0.35rem;
@@ -337,7 +337,7 @@
 }
 
 .cardHeader span {
-  color: #2563eb;
+  color: #14b268;
   font-size: 0.65rem;
   font-weight: 700;
   cursor: pointer;
@@ -354,7 +354,7 @@
 
 .chartBars i {
   flex: 1;
-  background: linear-gradient(180deg, #3b82f6 0%, #1d4ed8 100%);
+  background: linear-gradient(180deg, #3b82f6 0%, #109858 100%);
   border-radius: 3px 3px 0 0;
   animation: growBars 0.8s ease-out both;
   transform-origin: bottom;
@@ -542,8 +542,8 @@
 }
 
 .backToConsoleBtn:hover {
-  background: #2563eb;
-  border-color: #2563eb;
+  background: #14b268;
+  border-color: #14b268;
 }
 
 .dualScreenHeroDisplay {
@@ -640,8 +640,8 @@
 
 .widgetBadge {
   display: inline-block;
-  background: rgba(37, 99, 235, 0.2);
-  border: 1px solid rgba(37, 99, 235, 0.4);
+  background: rgba(20, 178, 104, 0.2);
+  border: 1px solid rgba(20, 178, 104, 0.4);
   color: #60a5fa;
   padding: 0.2rem 0.6rem;
   border-radius: 99px;
@@ -681,7 +681,7 @@
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
-  background: #2563eb;
+  background: #14b268;
   color: #ffffff;
   padding: 0.5rem 1rem;
   border-radius: 8px;
@@ -692,7 +692,7 @@
 }
 
 .downloadWidgetBtn:hover {
-  background: #1d4ed8;
+  background: #109858;
   transform: translateY(-2px);
 }
 

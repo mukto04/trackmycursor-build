@@ -238,7 +238,7 @@ export default function AppsUsageClient({ range, employees, apps }: AppsUsageCli
         <div style={kpiCard}>
           <div style={kpiTop}>
             <span style={kpiLabel}>MOST USED APP</span>
-            <span style={{ ...kpiIcon, backgroundColor: '#eff6ff', color: '#2563eb' }}>
+            <span style={{ ...kpiIcon, backgroundColor: '#eff6ff', color: '#14b268' }}>
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
                 <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
               </svg>
@@ -248,7 +248,7 @@ export default function AppsUsageClient({ range, employees, apps }: AppsUsageCli
             style={{
               ...kpiVal,
               fontSize: '1.35rem',
-              color: stats.topApp ? '#2563eb' : '#94a3b8',
+              color: stats.topApp ? '#14b268' : '#94a3b8',
               overflow: 'hidden',
               textOverflow: 'ellipsis',
               whiteSpace: 'nowrap',

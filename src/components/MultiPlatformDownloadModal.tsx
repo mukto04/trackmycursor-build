@@ -230,7 +230,7 @@ export function MultiPlatformDownload({
                       justifyContent: 'center',
                       gap: '0.5rem',
                       padding: '0.85rem 1rem',
-                      backgroundColor: '#2563eb',
+                      backgroundColor: '#14b268',
                       color: '#ffffff',
                       borderRadius: '10px',
                       fontWeight: 700,

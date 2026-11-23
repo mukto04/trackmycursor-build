@@ -83,8 +83,8 @@ export default function DateFilter({ currentFrom, currentTo }: DateFilterProps) 
     fontSize: '0.875rem',
     fontWeight: 600,
     cursor: 'pointer',
-    backgroundColor: preset === p ? '#2563eb' : 'white',
-    borderColor: preset === p ? '#2563eb' : '#e2e8f0',
+    backgroundColor: preset === p ? '#14b268' : 'white',
+    borderColor: preset === p ? '#14b268' : '#e2e8f0',
     color: preset === p ? 'white' : '#64748b',
     transition: 'all 0.15s ease',
   });
@@ -140,7 +140,7 @@ export default function DateFilter({ currentFrom, currentTo }: DateFilterProps) 
             disabled={isPending}
             style={{
               padding: '0.5rem 1.25rem',
-              backgroundColor: '#2563eb',
+              backgroundColor: '#14b268',
               color: 'white',
               borderRadius: '8px',
               border: 'none',

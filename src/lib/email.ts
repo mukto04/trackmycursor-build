@@ -84,7 +84,7 @@ export async function sendWelcomeEmail({
             <div style="background: #f1f5f9; border-radius: 10px; padding: 20px; margin-bottom: 24px;">
               <div style="margin-bottom: 12px;">
                 <div style="font-size: 11px; font-weight: 700; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 4px;">Login URL</div>
-                <a href="${loginUrl}" style="font-size: 14px; color: #2563eb; font-weight: 600; word-break: break-all;">${loginUrl}</a>
+                <a href="${loginUrl}" style="font-size: 14px; color: #14b268; font-weight: 600; word-break: break-all;">${loginUrl}</a>
               </div>
               <div style="margin-bottom: 12px;">
                 <div style="font-size: 11px; font-weight: 700; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 4px;">Email</div>
@@ -100,7 +100,7 @@ export async function sendWelcomeEmail({
             <div style="background: #fef9c3; border-radius: 8px; padding: 12px 16px; margin-bottom: 28px;">
               <p style="margin: 0; font-size: 13px; color: #854d0e;">⚠️ Please change your password after your first login.</p>
             </div>
-            <a href="${loginUrl}" style="display: block; text-align: center; background: #2563eb; color: white; padding: 14px 24px; border-radius: 10px; font-weight: 700; font-size: 15px; text-decoration: none;">
+            <a href="${loginUrl}" style="display: block; text-align: center; background: #14b268; color: white; padding: 14px 24px; border-radius: 10px; font-weight: 700; font-size: 15px; text-decoration: none;">
               Login to Dashboard →
             </a>
             <p style="text-align: center; margin: 24px 0 0; font-size: 12px; color: #94a3b8;">
@@ -155,7 +155,7 @@ export async function sendPurchaseAccessEmail({
               <tr><td style="padding:12px;">Payment received</td><td style="padding:12px;text-align:right;"><strong>${price}</strong></td></tr>
             </table>
             <p style="line-height:1.6;">Use the secure link below to set your administrator password. The link expires in 30 minutes.</p>
-            <p style="margin:28px 0;"><a href="${setupUrl}" style="display:inline-block;background:#2563eb;color:#fff;padding:13px 20px;border-radius:8px;font-weight:700;text-decoration:none;">Set password and sign in</a></p>
+            <p style="margin:28px 0;"><a href="${setupUrl}" style="display:inline-block;background:#14b268;color:#fff;padding:13px 20px;border-radius:8px;font-weight:700;text-decoration:none;">Set password and sign in</a></p>
             <p style="font-size:12px;color:#64748b;line-height:1.5;">Sign in with ${to}. If you did not make this purchase, contact TrackMyCursor support immediately.</p>
           </div>
         </div>`,
@@ -254,7 +254,7 @@ export async function sendPasswordResetLinkEmail({
         <div style="font-family: Arial, sans-serif; max-width: 520px; margin: 0 auto; padding: 32px 16px; color: #172033;">
           <h1 style="font-size: 24px; margin: 0 0 16px;">Reset your password</h1>
           <p style="line-height: 1.6;">Hi ${employeeName}, we received a request to reset your ${companyName} password.</p>
-          <p style="margin: 28px 0;"><a href="${resetUrl}" style="display: inline-block; background: #2563eb; color: #fff; padding: 12px 20px; border-radius: 8px; font-weight: 700; text-decoration: none;">Reset password</a></p>
+          <p style="margin: 28px 0;"><a href="${resetUrl}" style="display: inline-block; background: #14b268; color: #fff; padding: 12px 20px; border-radius: 8px; font-weight: 700; text-decoration: none;">Reset password</a></p>
           <p style="line-height: 1.6;">This link expires in 30 minutes and can be used once. If you did not request this change, you can ignore this email.</p>
         </div>
       `,
@@ -296,7 +296,7 @@ export async function sendDealMirrorRedemptionEmail({
         <div style="font-family: 'Inter', Arial, sans-serif; max-width: 580px; margin: 0 auto; background: #f8fafc; padding: 32px 16px; color: #0f172a;">
           <div style="background: #ffffff; border-radius: 16px; padding: 40px; box-shadow: 0 4px 20px rgba(0,0,0,0.06); border: 1px solid #e2e8f0;">
             <div style="text-align: center; margin-bottom: 24px;">
-              <div style="display: inline-block; background: #eff6ff; border-radius: 99px; padding: 10px 20px; font-size: 13px; font-weight: 800; color: #2563eb; letter-spacing: 0.05em; text-transform: uppercase;">
+              <div style="display: inline-block; background: #eff6ff; border-radius: 99px; padding: 10px 20px; font-size: 13px; font-weight: 800; color: #14b268; letter-spacing: 0.05em; text-transform: uppercase;">
                 ✨ DealMirror Official Activation
               </div>
             </div>
@@ -315,7 +315,7 @@ export async function sendDealMirrorRedemptionEmail({
                 </tr>
                 <tr>
                   <td style="padding: 8px 0; color: #64748b;">Active Team Seats:</td>
-                  <td style="padding: 8px 0; text-align: right; font-weight: 800; color: #2563eb;">${seatCount} Seats Included</td>
+                  <td style="padding: 8px 0; text-align: right; font-weight: 800; color: #14b268;">${seatCount} Seats Included</td>
                 </tr>
                 <tr>
                   <td style="padding: 8px 0; color: #64748b;">License Duration:</td>
@@ -332,7 +332,7 @@ export async function sendDealMirrorRedemptionEmail({
               </table>
             </div>
 
-            <a href="${loginUrl}" style="display: block; text-align: center; background: linear-gradient(135deg, #2563eb 0%, #10b981 100%); color: #ffffff; padding: 15px 28px; border-radius: 10px; font-weight: 800; font-size: 16px; text-decoration: none; box-shadow: 0 8px 20px rgba(37, 99, 235, 0.35);">
+            <a href="${loginUrl}" style="display: block; text-align: center; background: linear-gradient(135deg, #14b268 0%, #10b981 100%); color: #ffffff; padding: 15px 28px; border-radius: 10px; font-weight: 800; font-size: 16px; text-decoration: none; box-shadow: 0 8px 20px rgba(37, 99, 235, 0.35);">
               Sign In to Your Workspace Console →
             </a>
 
@@ -340,7 +340,7 @@ export async function sendDealMirrorRedemptionEmail({
               <p style="margin: 0 0 6px;">
                 Need help or onboarding assistance? We provide 24/7 dedicated support.
               </p>
-              <a href="https://wa.me/447882760266" target="_blank" rel="noreferrer" style="color: #2563eb; font-weight: 700; text-decoration: none;">
+              <a href="https://wa.me/447882760266" target="_blank" rel="noreferrer" style="color: #14b268; font-weight: 700; text-decoration: none;">
                 💬 Chat with Support on WhatsApp
               </a>
             </div>
@@ -401,7 +401,7 @@ export async function sendTrialApprovalEmail({
                 </tr>
                 <tr>
                   <td style="padding: 8px 0; color: #64748b;">Included Seats:</td>
-                  <td style="padding: 8px 0; text-align: right; font-weight: 800; color: #2563eb;">${seatCount} Employee Seats</td>
+                  <td style="padding: 8px 0; text-align: right; font-weight: 800; color: #14b268;">${seatCount} Employee Seats</td>
                 </tr>
                 <tr>
                   <td style="padding: 8px 0; color: #64748b;">Trial Duration:</td>
@@ -422,7 +422,7 @@ export async function sendTrialApprovalEmail({
               </table>
             </div>
 
-            <a href="${loginUrl}" style="display: block; text-align: center; background: linear-gradient(135deg, #2563eb 0%, #10b981 100%); color: #ffffff; padding: 15px 28px; border-radius: 10px; font-weight: 800; font-size: 16px; text-decoration: none; box-shadow: 0 8px 20px rgba(37, 99, 235, 0.35);">
+            <a href="${loginUrl}" style="display: block; text-align: center; background: linear-gradient(135deg, #14b268 0%, #10b981 100%); color: #ffffff; padding: 15px 28px; border-radius: 10px; font-weight: 800; font-size: 16px; text-decoration: none; box-shadow: 0 8px 20px rgba(37, 99, 235, 0.35);">
               Sign In to Your Workspace Console →
             </a>
 
@@ -430,7 +430,7 @@ export async function sendTrialApprovalEmail({
               <p style="margin: 0 0 6px;">
                 Have questions or need assistance setting up team members?
               </p>
-              <a href="https://wa.me/447882760266" target="_blank" rel="noreferrer" style="color: #2563eb; font-weight: 700; text-decoration: none;">
+              <a href="https://wa.me/447882760266" target="_blank" rel="noreferrer" style="color: #14b268; font-weight: 700; text-decoration: none;">
                 💬 Chat with Support on WhatsApp
               </a>
             </div>

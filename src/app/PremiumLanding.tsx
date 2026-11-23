@@ -399,14 +399,14 @@ export default function PremiumLanding({ seatPrice = 1 }: { seatPrice?: number }
 
             <div className={styles.appBreakdownMock}>
               <div className={styles.appItemCard}>
-                <div className={styles.appItemIcon} style={{ background: '#eff6ff', color: '#2563eb' }}>💻</div>
+                <div className={styles.appItemIcon} style={{ background: '#ebfbf3', color: '#14b268' }}>💻</div>
                 <div className={styles.appItemDetails}>
                   <div className={styles.appItemHeader}>
                     <span>VS Code</span>
-                    <span style={{ color: '#2563eb' }}>4h 18m (82%)</span>
+                    <span style={{ color: '#14b268' }}>4h 18m (82%)</span>
                   </div>
                   <div className={styles.appMeterBg}>
-                    <div className={styles.appMeterFill} style={{ width: '82%', background: '#2563eb' }} />
+                    <div className={styles.appMeterFill} style={{ width: '82%', background: '#14b268' }} />
                   </div>
                 </div>
               </div>
@@ -1040,7 +1040,7 @@ export default function PremiumLanding({ seatPrice = 1 }: { seatPrice?: number }
                     <div className={styles.mockTableCard}>
                       <div className={styles.mockTableRow}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
-                          <span style={{ width: '28px', height: '28px', borderRadius: '50%', background: '#2563eb', display: 'grid', placeItems: 'center', fontSize: '0.75rem', fontWeight: 800 }}>AR</span>
+                          <span style={{ width: '28px', height: '28px', borderRadius: '50%', background: '#14b268', display: 'grid', placeItems: 'center', fontSize: '0.75rem', fontWeight: 800 }}>AR</span>
                           <div>
                             <div style={{ fontSize: '0.8rem', fontWeight: 700, color: '#f8fafc' }}>Alex Rivera</div>
                             <div style={{ fontSize: '0.68rem', color: '#94a3b8' }}>alex@acmestudio.com</div>
@@ -1156,7 +1156,7 @@ export default function PremiumLanding({ seatPrice = 1 }: { seatPrice?: number }
                     <div className={styles.mockStreamCard}>
                       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
-                          <span style={{ width: '32px', height: '32px', borderRadius: '8px', background: 'linear-gradient(135deg, #2563eb, #3b82f6)', display: 'grid', placeItems: 'center', color: '#fff', fontWeight: 800, fontSize: '0.8rem' }}>AR</span>
+                          <span style={{ width: '32px', height: '32px', borderRadius: '8px', background: 'linear-gradient(135deg, #14b268, #10b981)', display: 'grid', placeItems: 'center', color: '#fff', fontWeight: 800, fontSize: '0.8rem' }}>AR</span>
                           <div>
                             <div style={{ fontSize: '0.84rem', fontWeight: 750, color: '#f8fafc' }}>Alex Rivera</div>
                             <div style={{ fontSize: '0.68rem', color: '#34d399', fontWeight: 700 }}>● Active Now (7h 32m today)</div>
@@ -1207,7 +1207,7 @@ export default function PremiumLanding({ seatPrice = 1 }: { seatPrice?: number }
       <section id="desktop-app" className={styles.desktopShowcaseSection}>
         <div className={styles.desktopShowcaseWrapper}>
           <div className={styles.desktopShowcaseContent}>
-            <span style={{ color: '#2563eb', fontSize: '0.78rem', fontWeight: 850, letterSpacing: '0.1em', textTransform: 'uppercase' }}>
+            <span style={{ color: '#14b268', fontSize: '0.78rem', fontWeight: 850, letterSpacing: '0.1em', textTransform: 'uppercase' }}>
               HIGH-PERFORMANCE DESKTOP CLIENT
             </span>
             <h2>Designed to stay quiet, fast &amp; reliable.</h2>
@@ -1271,7 +1271,7 @@ export default function PremiumLanding({ seatPrice = 1 }: { seatPrice?: number }
                   color: '#334155',
                 }}
               >
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', fontWeight: 800, color: '#1d4ed8', marginBottom: '0.5rem', fontSize: '0.84rem' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', fontWeight: 800, color: '#109858', marginBottom: '0.5rem', fontSize: '0.84rem' }}>
                   <span>💡</span>
                   <span>Installation &amp; Download Guide:</span>
                 </div>

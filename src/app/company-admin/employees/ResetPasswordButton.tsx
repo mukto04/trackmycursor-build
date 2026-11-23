@@ -162,7 +162,7 @@ export default function ResetPasswordButton({ userId, employeeName }: { userId: 
                     style={{
                       flex: 1, padding: '0.625rem',
                       borderRadius: '8px', border: 'none',
-                      backgroundColor: isPending ? '#93c5fd' : '#2563eb',
+                      backgroundColor: isPending ? '#93c5fd' : '#14b268',
                       color: 'white', fontWeight: 700,
                       fontSize: '0.875rem', cursor: isPending ? 'default' : 'pointer',
                     }}

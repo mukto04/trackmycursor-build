@@ -46,7 +46,7 @@ export default function ErrorBoundary({
           }}
           style={{
             padding: '0.75rem 1.5rem',
-            backgroundColor: '#2563eb',
+            backgroundColor: '#14b268',
             color: 'white',
             borderRadius: '8px',
             border: 'none',

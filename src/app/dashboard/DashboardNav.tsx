@@ -96,7 +96,7 @@ export function DashboardNav({
           color: white;
         }
         .emp-nav-link.active {
-          background-color: #2563eb;
+          background-color: #14b268;
           color: white;
         }
         .emp-logout-button {
@@ -140,7 +140,7 @@ export function DashboardNav({
             </div>
           ) : (
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flex: 1, overflow: 'hidden', paddingRight: '0.5rem' }}>
-              <div style={{ width: '32px', height: '32px', borderRadius: '8px', background: 'linear-gradient(135deg, #2563eb, #3b82f6)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'white', fontWeight: 800, fontSize: '0.9rem', flexShrink: 0 }}>
+              <div style={{ width: '32px', height: '32px', borderRadius: '8px', background: 'linear-gradient(135deg, #14b268, #3b82f6)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'white', fontWeight: 800, fontSize: '0.9rem', flexShrink: 0 }}>
                 {companyName.substring(0, 1).toUpperCase()}
               </div>
               <div style={{ minWidth: 0 }}>
@@ -198,7 +198,7 @@ export function DashboardNav({
                   width: '36px',
                   height: '36px',
                   borderRadius: '50%',
-                  backgroundColor: '#2563eb',
+                  backgroundColor: '#14b268',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',

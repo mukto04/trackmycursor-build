@@ -540,7 +540,7 @@ export default function TimesheetsClient({
         <div style={kpiCard}>
           <div style={kpiTop}>
             <span style={kpiLabel}>ACTIVE EMPLOYEES</span>
-            <span style={{ ...kpiIcon, backgroundColor: '#eff6ff', color: '#2563eb' }}>
+            <span style={{ ...kpiIcon, backgroundColor: '#eff6ff', color: '#14b268' }}>
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
                 <circle cx="9" cy="7" r="4" />

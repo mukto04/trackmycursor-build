@@ -334,7 +334,7 @@ export default async function EmployeeDashboardPage() {
           align-items: center;
           gap: 0.4rem;
           padding: 0.55rem 1.05rem;
-          background-color: #2563eb;
+          background-color: #14b268;
           color: #ffffff;
           border-radius: 10px;
           font-size: 0.825rem;
@@ -344,7 +344,7 @@ export default async function EmployeeDashboardPage() {
           transition: all 0.15s ease;
         }
         .emp-btn-primary:hover {
-          background-color: #1d4ed8;
+          background-color: #109858;
         }
         .emp-bar-item:hover .emp-bar-tooltip {
           opacity: 1 !important;
@@ -451,7 +451,7 @@ export default async function EmployeeDashboardPage() {
         <div style={kpiCard}>
           <div style={kpiTop}>
             <span style={kpiLabel}>Today&apos;s Work Time</span>
-            <div style={{ ...kpiIcon, backgroundColor: '#eff6ff', color: '#2563eb' }}>
+            <div style={{ ...kpiIcon, backgroundColor: '#eff6ff', color: '#14b268' }}>
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
                 <circle cx="12" cy="12" r="10" />
                 <polyline points="12 6 12 12 16 14" />
@@ -466,7 +466,7 @@ export default async function EmployeeDashboardPage() {
               </span>
             </div>
             <div style={{ marginTop: '0.45rem', display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
-              <span style={{ display: 'inline-flex', padding: '0.15rem 0.5rem', borderRadius: '6px', fontSize: '0.72rem', fontWeight: 700, backgroundColor: '#eff6ff', color: '#1d4ed8', border: '1px solid #bfdbfe' }}>
+              <span style={{ display: 'inline-flex', padding: '0.15rem 0.5rem', borderRadius: '6px', fontSize: '0.72rem', fontWeight: 700, backgroundColor: '#eff6ff', color: '#109858', border: '1px solid #bfdbfe' }}>
                 {formatDuration(totalSecondsSevenDays)}
               </span>
               <span style={{ fontSize: '0.75rem', color: '#94a3b8' }}>logged this week</span>
@@ -644,12 +644,12 @@ export default async function EmployeeDashboardPage() {
                         height: `${safeHeight}%`,
                         borderRadius: '8px 8px 0 0',
                         backgroundColor: day.isToday
-                          ? '#2563eb'
+                          ? '#14b268'
                           : day.seconds > 0
                           ? '#94a3b8'
                           : '#e2e8f0',
                         backgroundImage: day.isToday
-                          ? 'linear-gradient(180deg, #3b82f6 0%, #1d4ed8 100%)'
+                          ? 'linear-gradient(180deg, #3b82f6 0%, #109858 100%)'
                           : undefined,
                         boxShadow: day.isToday ? '0 4px 10px rgba(37, 99, 235, 0.3)' : undefined,
                         transition: 'all 0.3s ease',
@@ -658,7 +658,7 @@ export default async function EmployeeDashboardPage() {
 
                     {/* Date label */}
                     <div style={{ marginTop: '0.5rem', textAlign: 'center' }}>
-                      <div style={{ fontSize: '0.75rem', fontWeight: 700, color: day.isToday ? '#2563eb' : '#334155' }}>
+                      <div style={{ fontSize: '0.75rem', fontWeight: 700, color: day.isToday ? '#14b268' : '#334155' }}>
                         {day.dayName}
                       </div>
                       <div style={{ fontSize: '0.68rem', color: '#94a3b8', fontWeight: 600 }}>
@@ -674,13 +674,13 @@ export default async function EmployeeDashboardPage() {
           <div style={{ marginTop: '1.25rem', paddingTop: '0.9rem', borderTop: '1px solid #f1f5f9', display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.78rem', color: '#64748b', flexWrap: 'wrap', gap: '0.5rem' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
               <span style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-                <span style={{ width: '9px', height: '9px', borderRadius: '50%', backgroundColor: '#2563eb' }} /> Today&apos;s Hours
+                <span style={{ width: '9px', height: '9px', borderRadius: '50%', backgroundColor: '#14b268' }} /> Today&apos;s Hours
               </span>
               <span style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
                 <span style={{ width: '9px', height: '9px', borderRadius: '50%', backgroundColor: '#94a3b8' }} /> Past Workdays
               </span>
             </div>
-            <Link href="/dashboard/timesheets" prefetch={false} style={{ color: '#2563eb', fontWeight: 700, textDecoration: 'none' }}>
+            <Link href="/dashboard/timesheets" prefetch={false} style={{ color: '#14b268', fontWeight: 700, textDecoration: 'none' }}>
               Open Complete Timesheets →
             </Link>
           </div>
@@ -740,7 +740,7 @@ export default async function EmployeeDashboardPage() {
                 alignItems: 'center',
                 justifyContent: 'space-between',
                 padding: '0.75rem 1rem',
-                backgroundColor: '#2563eb',
+                backgroundColor: '#14b268',
                 color: '#ffffff',
                 borderRadius: '10px',
                 fontSize: '0.84rem',
@@ -853,7 +853,7 @@ export default async function EmployeeDashboardPage() {
                 Your personal logged work intervals and timers
               </p>
             </div>
-            <Link href="/dashboard/timesheets" prefetch={false} style={{ fontSize: '0.78rem', fontWeight: 700, color: '#2563eb', textDecoration: 'none' }}>
+            <Link href="/dashboard/timesheets" prefetch={false} style={{ fontSize: '0.78rem', fontWeight: 700, color: '#14b268', textDecoration: 'none' }}>
               View My Timesheets →
             </Link>
           </div>
@@ -1005,7 +1005,7 @@ export default async function EmployeeDashboardPage() {
                 </h2>
                 <p style={{ fontSize: '0.78rem', color: '#64748b', margin: '0.2rem 0 0' }}>Latest screen records</p>
               </div>
-              <Link href="/dashboard/screenshots" prefetch={false} style={{ fontSize: '0.78rem', fontWeight: 700, color: '#2563eb', textDecoration: 'none' }}>
+              <Link href="/dashboard/screenshots" prefetch={false} style={{ fontSize: '0.78rem', fontWeight: 700, color: '#14b268', textDecoration: 'none' }}>
                 Gallery →
               </Link>
             </div>

@@ -108,7 +108,7 @@ export function AdminSidebar({
           color: white;
         }
         .nav-link.active {
-          background-color: #2563eb;
+          background-color: #14b268;
           color: white;
         }
         .admin-logout-button {

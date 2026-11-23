@@ -289,9 +289,9 @@ export default function EmployeeTimesheetsClient({
           color: #0f172a;
         }
         .ts-pill.active {
-          background-color: #2563eb;
+          background-color: #14b268;
           color: #ffffff;
-          border-color: #2563eb;
+          border-color: #14b268;
           box-shadow: 0 2px 4px rgba(37, 99, 235, 0.25);
         }
         .ts-btn-export {
@@ -458,7 +458,7 @@ export default function EmployeeTimesheetsClient({
               onClick={handleCustomApply}
               style={{
                 padding: '0.42rem 0.85rem',
-                backgroundColor: '#2563eb',
+                backgroundColor: '#14b268',
                 color: 'white',
                 border: 'none',
                 borderRadius: '8px',
@@ -481,7 +481,7 @@ export default function EmployeeTimesheetsClient({
             <span style={{ fontSize: '0.72rem', fontWeight: 800, textTransform: 'uppercase', color: '#64748b', letterSpacing: '0.04em' }}>
               Total Logged Time
             </span>
-            <span style={{ width: '32px', height: '32px', borderRadius: '8px', backgroundColor: '#eff6ff', color: '#2563eb', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <span style={{ width: '32px', height: '32px', borderRadius: '8px', backgroundColor: '#eff6ff', color: '#14b268', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
               ⏱️
             </span>
           </div>
@@ -617,7 +617,7 @@ export default function EmployeeTimesheetsClient({
             No work sessions were tracked for the selected range. Try switching to Last 30 Days or start tracking from the desktop agent.
           </p>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
-            <button onClick={() => handlePreset('last30')} className="ts-btn-export" style={{ backgroundColor: '#2563eb' }}>
+            <button onClick={() => handlePreset('last30')} className="ts-btn-export" style={{ backgroundColor: '#14b268' }}>
               <span>📅</span> View Last 30 Days Records
             </button>
             <a
@@ -657,7 +657,7 @@ export default function EmployeeTimesheetsClient({
                     <span style={{ fontSize: '0.75rem', fontWeight: 600, color: '#64748b' }}>
                       {dayEntries.length} session(s)
                     </span>
-                    <span style={{ fontSize: '0.825rem', fontWeight: 800, color: '#2563eb', backgroundColor: '#eff6ff', padding: '0.2rem 0.65rem', borderRadius: '6px', border: '1px solid #bfdbfe' }}>
+                    <span style={{ fontSize: '0.825rem', fontWeight: 800, color: '#14b268', backgroundColor: '#eff6ff', padding: '0.2rem 0.65rem', borderRadius: '6px', border: '1px solid #bfdbfe' }}>
                       Daily Total: {formatDuration(dayTotalSeconds)}
                     </span>
                   </div>

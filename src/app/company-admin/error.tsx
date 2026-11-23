@@ -36,7 +36,7 @@ export default function CompanyAdminError({
         }}
         style={{
           padding: '0.625rem 1.25rem',
-          backgroundColor: '#2563eb',
+          backgroundColor: '#14b268',
           color: 'white',
           borderRadius: '8px',
           border: 'none',

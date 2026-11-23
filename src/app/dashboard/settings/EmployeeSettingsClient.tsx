@@ -246,7 +246,7 @@ export default function EmployeeSettingsClient({ user, trackingRules }: Employee
           justify-content: center;
           gap: 0.4rem;
           padding: 0.65rem 1.25rem;
-          background-color: #2563eb;
+          background-color: #14b268;
           color: #ffffff;
           border-radius: 9px;
           font-size: 0.85rem;
@@ -257,7 +257,7 @@ export default function EmployeeSettingsClient({ user, trackingRules }: Employee
           transition: all 0.15s ease;
         }
         .set-btn-primary:hover:not(:disabled) {
-          background-color: #1d4ed8;
+          background-color: #109858;
         }
         .set-btn-primary:disabled {
           opacity: 0.6;
@@ -294,7 +294,7 @@ export default function EmployeeSettingsClient({ user, trackingRules }: Employee
           background-color: #ffffff;
         }
         .set-input:focus {
-          border-color: #2563eb;
+          border-color: #14b268;
           box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
         }
         @media (max-width: 900px) {
@@ -350,7 +350,7 @@ export default function EmployeeSettingsClient({ user, trackingRules }: Employee
                 width: '76px',
                 height: '76px',
                 borderRadius: '50%',
-                backgroundColor: '#2563eb',
+                backgroundColor: '#14b268',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
@@ -400,7 +400,7 @@ export default function EmployeeSettingsClient({ user, trackingRules }: Employee
                 fontSize: '0.78rem',
               }}
             >
-              <div style={{ color: isTrackingSuspended ? '#dc2626' : '#1d4ed8' }}>Desktop Sync</div>
+              <div style={{ color: isTrackingSuspended ? '#dc2626' : '#109858' }}>Desktop Sync</div>
               <div style={{ fontWeight: 700, color: isTrackingSuspended ? '#991b1b' : '#1e40af', marginTop: '0.15rem' }}>
                 {isTrackingSuspended ? '⏸️ Access Paused' : '✓ Ready to Track'}
               </div>
@@ -436,7 +436,7 @@ export default function EmployeeSettingsClient({ user, trackingRules }: Employee
                   width: '64px',
                   height: '64px',
                   borderRadius: '50%',
-                  backgroundColor: '#2563eb',
+                  backgroundColor: '#14b268',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
@@ -715,7 +715,7 @@ export default function EmployeeSettingsClient({ user, trackingRules }: Employee
                   padding: '0.15rem 0.5rem',
                   borderRadius: '999px',
                   backgroundColor: isCustomIdle ? '#eff6ff' : '#f1f5f9',
-                  color: isCustomIdle ? '#2563eb' : '#64748b',
+                  color: isCustomIdle ? '#14b268' : '#64748b',
                   border: `1px solid ${isCustomIdle ? '#bfdbfe' : '#e2e8f0'}`,
                 }}
               >
@@ -741,7 +741,7 @@ export default function EmployeeSettingsClient({ user, trackingRules }: Employee
                   padding: '0.15rem 0.5rem',
                   borderRadius: '999px',
                   backgroundColor: !screenshotsEnabled ? '#fef2f2' : isCustomCapture ? '#eff6ff' : '#f1f5f9',
-                  color: !screenshotsEnabled ? '#dc2626' : isCustomCapture ? '#2563eb' : '#64748b',
+                  color: !screenshotsEnabled ? '#dc2626' : isCustomCapture ? '#14b268' : '#64748b',
                   border: `1px solid ${!screenshotsEnabled ? '#fecaca' : isCustomCapture ? '#bfdbfe' : '#e2e8f0'}`,
                 }}
               >

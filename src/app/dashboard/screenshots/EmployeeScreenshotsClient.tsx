@@ -172,9 +172,9 @@ export default function EmployeeScreenshotsClient({
           color: #0f172a;
         }
         .sc-pill.active {
-          background-color: #2563eb;
+          background-color: #14b268;
           color: #ffffff;
-          border-color: #2563eb;
+          border-color: #14b268;
           box-shadow: 0 2px 4px rgba(37, 99, 235, 0.25);
         }
         .sc-density-btn {
@@ -343,7 +343,7 @@ export default function EmployeeScreenshotsClient({
               onClick={handleCustomApply}
               style={{
                 padding: '0.42rem 0.85rem',
-                backgroundColor: '#2563eb',
+                backgroundColor: '#14b268',
                 color: 'white',
                 border: 'none',
                 borderRadius: '8px',
@@ -366,7 +366,7 @@ export default function EmployeeScreenshotsClient({
             <span style={{ fontSize: '0.72rem', fontWeight: 800, textTransform: 'uppercase', color: '#64748b', letterSpacing: '0.04em' }}>
               Screenshots In Range
             </span>
-            <span style={{ width: '34px', height: '34px', borderRadius: '8px', backgroundColor: '#eff6ff', color: '#2563eb', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <span style={{ width: '34px', height: '34px', borderRadius: '8px', backgroundColor: '#eff6ff', color: '#14b268', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
               📸
             </span>
           </div>

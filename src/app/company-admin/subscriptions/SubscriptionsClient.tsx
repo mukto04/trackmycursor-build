@@ -278,7 +278,7 @@ export default function SubscriptionsClient() {
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', fontWeight: 800, color: '#1e40af', fontSize: '1.1rem' }}>
               <span>🎉 14-Day Free Trial Active</span>
-              <span style={{ background: '#2563eb', color: '#ffffff', fontSize: '0.72rem', padding: '0.2rem 0.6rem', borderRadius: '99px', fontWeight: 800 }}>
+              <span style={{ background: '#14b268', color: '#ffffff', fontSize: '0.72rem', padding: '0.2rem 0.6rem', borderRadius: '99px', fontWeight: 800 }}>
                 {data.access.daysLeft} {data.access.daysLeft === 1 ? 'day' : 'days'} left
               </span>
             </div>
@@ -333,7 +333,7 @@ export default function SubscriptionsClient() {
               <h2 style={{ margin: 0, fontSize: '1.45rem', fontWeight: 800 }}>{subscription.plan} Plan</h2>
               <span
                 style={{
-                  color: isActive ? '#2563eb' : '#b45309',
+                  color: isActive ? '#14b268' : '#b45309',
                   background: isActive ? '#eff6ff' : '#fef3c7',
                   padding: '0.2rem 0.6rem',
                   borderRadius: '99px',
@@ -364,9 +364,9 @@ export default function SubscriptionsClient() {
                 gap: '0.5rem',
                 padding: '0.65rem 1.25rem',
                 borderRadius: '8px',
-                border: '1px solid #2563eb',
+                border: '1px solid #14b268',
                 background: isModifyingSeats ? '#eff6ff' : '#ffffff',
-                color: '#2563eb',
+                color: '#14b268',
                 fontWeight: 700,
                 fontSize: '0.875rem',
                 cursor: 'pointer',
@@ -419,7 +419,7 @@ export default function SubscriptionsClient() {
             <div style={{ color: '#56709a', fontSize: '0.7rem', fontWeight: 800, textTransform: 'uppercase', marginBottom: '0.5rem' }}>
               Subscription Price
             </div>
-            <strong style={{ fontSize: '1.35rem', color: '#2563eb' }}>
+            <strong style={{ fontSize: '1.35rem', color: '#14b268' }}>
               {money(total, subscription.currency)}/mo
             </strong>
             <div style={{ fontSize: '0.75rem', color: '#64748b', marginTop: '0.25rem' }}>
@@ -470,7 +470,7 @@ export default function SubscriptionsClient() {
                   max={1000}
                   value={targetSeats}
                   onChange={(e) => setTargetSeats(parseInt(e.target.value, 10))}
-                  style={{ flex: 1, accentColor: '#2563eb', height: '8px', cursor: 'pointer' }}
+                  style={{ flex: 1, accentColor: '#14b268', height: '8px', cursor: 'pointer' }}
                 />
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                   <button
@@ -539,9 +539,9 @@ export default function SubscriptionsClient() {
                       padding: '0.3rem 0.65rem',
                       borderRadius: '6px',
                       border: '1px solid',
-                      borderColor: targetSeats === preset ? '#2563eb' : '#cbd5e1',
+                      borderColor: targetSeats === preset ? '#14b268' : '#cbd5e1',
                       background: targetSeats === preset ? '#eff6ff' : '#ffffff',
-                      color: targetSeats === preset ? '#2563eb' : preset < activeEmployees ? '#cbd5e1' : '#475569',
+                      color: targetSeats === preset ? '#14b268' : preset < activeEmployees ? '#cbd5e1' : '#475569',
                       fontSize: '0.75rem',
                       fontWeight: 700,
                       cursor: preset < activeEmployees ? 'not-allowed' : 'pointer',
@@ -580,7 +580,7 @@ export default function SubscriptionsClient() {
                       fontSize: '0.8rem',
                       fontWeight: 700,
                       background: seatDifference > 0 ? '#eff6ff' : '#f8fafc',
-                      color: seatDifference > 0 ? '#2563eb' : '#64748b',
+                      color: seatDifference > 0 ? '#14b268' : '#64748b',
                     }}
                   >
                     {seatDifference > 0 ? `+${seatDifference} seats (${money(costDifference, subscription.currency)}/mo)` : `${seatDifference} seats`}
@@ -597,7 +597,7 @@ export default function SubscriptionsClient() {
                   padding: '0.75rem 1.75rem',
                   borderRadius: '8px',
                   border: 'none',
-                  background: targetSeats === subscription.seatCount ? '#94a3b8' : '#2563eb',
+                  background: targetSeats === subscription.seatCount ? '#94a3b8' : '#14b268',
                   color: '#ffffff',
                   fontWeight: 800,
                   fontSize: '0.9rem',
@@ -625,7 +625,7 @@ export default function SubscriptionsClient() {
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: '1.25rem', flexWrap: 'wrap' }}>
             <div>
-              <div style={{ color: '#2563eb', fontSize: '0.7rem', fontWeight: 800, textTransform: 'uppercase' }}>
+              <div style={{ color: '#14b268', fontSize: '0.7rem', fontWeight: 800, textTransform: 'uppercase' }}>
                 Default payment method
               </div>
               <strong style={{ fontSize: '1.05rem', color: '#0f172a' }}>
@@ -646,9 +646,9 @@ export default function SubscriptionsClient() {
                 gap: '0.4rem',
                 padding: '0.45rem 1rem',
                 backgroundColor: '#ffffff',
-                border: '1.5px solid #2563eb',
+                border: '1.5px solid #14b268',
                 borderRadius: '8px',
-                color: '#2563eb',
+                color: '#14b268',
                 fontSize: '0.85rem',
                 fontWeight: 700,
                 cursor: 'pointer',
@@ -835,7 +835,7 @@ export default function SubscriptionsClient() {
               type="button"
               onClick={() => handleUpdateCardSubmit({ preventDefault: () => undefined } as React.FormEvent)}
               disabled={isUpdatingCard}
-              style={{ width: '100%', padding: '0.8rem 1rem', borderRadius: '8px', border: 'none', background: '#2563eb', color: '#fff', fontWeight: 800, cursor: isUpdatingCard ? 'not-allowed' : 'pointer', marginBottom: '1rem' }}
+              style={{ width: '100%', padding: '0.8rem 1rem', borderRadius: '8px', border: 'none', background: '#14b268', color: '#fff', fontWeight: 800, cursor: isUpdatingCard ? 'not-allowed' : 'pointer', marginBottom: '1rem' }}
             >
               {isUpdatingCard ? 'Opening secure Stripe portal...' : 'Continue securely with Stripe'}
             </button>
@@ -984,7 +984,7 @@ export default function SubscriptionsClient() {
                     padding: '0.7rem 1.5rem',
                     borderRadius: '8px',
                     border: 'none',
-                    background: '#2563eb',
+                    background: '#14b268',
                     color: '#ffffff',
                     fontWeight: 800,
                     fontSize: '0.875rem',
@@ -1006,7 +1006,7 @@ export default function SubscriptionsClient() {
                   style={{
                     background: 'none',
                     border: 'none',
-                    color: '#2563eb',
+                    color: '#14b268',
                     fontSize: '0.82rem',
                     fontWeight: 600,
                     cursor: isOpeningPortal ? 'not-allowed' : 'pointer',

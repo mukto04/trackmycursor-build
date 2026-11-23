@@ -237,9 +237,9 @@ export default function EmployeeReportsClient({
           color: #0f172a;
         }
         .rp-pill.active {
-          background-color: #2563eb;
+          background-color: #14b268;
           color: #ffffff;
-          border-color: #2563eb;
+          border-color: #14b268;
           box-shadow: 0 2px 4px rgba(37, 99, 235, 0.25);
         }
         .rp-btn-export {
@@ -409,7 +409,7 @@ export default function EmployeeReportsClient({
               onClick={handleCustomApply}
               style={{
                 padding: '0.42rem 0.85rem',
-                backgroundColor: '#2563eb',
+                backgroundColor: '#14b268',
                 color: 'white',
                 border: 'none',
                 borderRadius: '8px',
@@ -432,7 +432,7 @@ export default function EmployeeReportsClient({
             <span style={{ fontSize: '0.72rem', fontWeight: 800, textTransform: 'uppercase', color: '#64748b', letterSpacing: '0.04em' }}>
               Total Work Hours
             </span>
-            <span style={{ width: '32px', height: '32px', borderRadius: '8px', backgroundColor: '#eff6ff', color: '#2563eb', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <span style={{ width: '32px', height: '32px', borderRadius: '8px', backgroundColor: '#eff6ff', color: '#14b268', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
               ⏱️
             </span>
           </div>
@@ -660,7 +660,7 @@ export default function EmployeeReportsClient({
               Day-by-day record of clock-in, clock-out, total hours, and activity
             </p>
           </div>
-          <span style={{ fontSize: '0.78rem', fontWeight: 700, color: '#2563eb', backgroundColor: '#eff6ff', padding: '0.25rem 0.65rem', borderRadius: '6px' }}>
+          <span style={{ fontSize: '0.78rem', fontWeight: 700, color: '#14b268', backgroundColor: '#eff6ff', padding: '0.25rem 0.65rem', borderRadius: '6px' }}>
             {dailyReports.length} Active Days
           </span>
         </div>
@@ -705,7 +705,7 @@ export default function EmployeeReportsClient({
                     <td style={{ padding: '0.85rem 0.5rem', color: '#334155', whiteSpace: 'nowrap' }}>
                       {formatClockTime(row.lastEnd)}
                     </td>
-                    <td style={{ padding: '0.85rem 0.5rem', fontFamily: 'monospace', fontWeight: 800, color: '#2563eb', whiteSpace: 'nowrap' }}>
+                    <td style={{ padding: '0.85rem 0.5rem', fontFamily: 'monospace', fontWeight: 800, color: '#14b268', whiteSpace: 'nowrap' }}>
                       {formatDuration(row.totalSeconds)}
                     </td>
                     <td style={{ padding: '0.85rem 0.5rem', whiteSpace: 'nowrap' }}>

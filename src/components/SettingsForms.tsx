@@ -139,7 +139,7 @@ export function ChangePasswordForm({ userId }: { userId: string }) {
       <button 
         type="submit" 
         disabled={loading}
-        style={{ alignSelf: 'flex-start', padding: '0.6rem 1.25rem', backgroundColor: '#2563eb', color: 'white', border: 'none', borderRadius: '6px', fontWeight: 600, cursor: 'pointer' }}
+        style={{ alignSelf: 'flex-start', padding: '0.6rem 1.25rem', backgroundColor: '#14b268', color: 'white', border: 'none', borderRadius: '6px', fontWeight: 600, cursor: 'pointer' }}
       >
         {loading ? 'Updating...' : 'Change Password'}
       </button>
