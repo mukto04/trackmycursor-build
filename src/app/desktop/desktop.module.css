@@ -12,89 +12,53 @@
 
 .dragRegion {
   position: relative;
-  height: 54px;
+  height: 48px;
   background-color: #111;
   -webkit-app-region: drag;
   display: flex;
-  justify-content: center;
+  justify-content: space-between;
   align-items: center;
+  padding: 0 10px;
+  padding-right: 135px; /* Leave space for native OS window controls */
   border-bottom: 1px solid #222;
   user-select: none;
+  gap: 8px;
 }
 
 .headerLeft {
-  position: absolute;
-  left: 1rem;
   display: flex;
   align-items: center;
-}
-
-.headerRight {
-  position: absolute;
-  right: calc(1rem + 130px); /* Space for native OS window controls */
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 0.6rem;
+  gap: 8px;
+  flex-shrink: 0;
+  -webkit-app-region: no-drag;
 }
 
 .timerCenter {
   display: flex;
   align-items: center;
-  justify-content: center;
-  gap: 8px;
+  gap: 6px;
   white-space: nowrap;
-}
-
-.timeValue {
-  font-size: 1.85rem;
-  font-weight: 500;
-  color: #14b268; /* Brand Green timer */
-  font-variant-numeric: tabular-nums;
   -webkit-app-region: no-drag;
 }
 
-@media (max-width: 820px) {
-  .timeValue {
-    font-size: 1.6rem;
-  }
-  .dragRegion {
-    padding: 0 0.5rem;
-  }
-  .headerRight {
-    gap: 0.4rem;
-  }
-}
-
-@media (max-width: 680px) {
-  .timeValue {
-    font-size: 1.35rem;
-  }
-  .headerLeft {
-    left: 0.5rem;
-  }
-  .headerRight {
-    right: 125px;
-    gap: 0.3rem;
-  }
-  .controlBtn {
-    width: 28px;
-    height: 28px;
-  }
-  .timerCenter {
-    gap: 5px;
-  }
+.timeValue {
+  font-size: 1.35rem;
+  font-weight: 600;
+  color: #14b268; /* Brand Green timer */
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.5px;
+  -webkit-app-region: no-drag;
 }
 
 .timerControls {
   display: flex;
-  gap: 6px;
+  gap: 4px;
   -webkit-app-region: no-drag;
 }
 
 .controlBtn {
-  width: 32px;
-  height: 32px;
+  width: 26px;
+  height: 26px;
   border-radius: 50%;
   background-color: #064e3b;
   color: #14b268;
@@ -104,6 +68,7 @@
   align-items: center;
   cursor: pointer;
   transition: all 0.2s;
+  padding: 0;
 }
 .controlBtn:hover {
   background-color: #14b268;
@@ -113,15 +78,65 @@
   background-color: #064e3b;
 }
 
+.headerCenter {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1;
+  min-width: 0;
+  -webkit-app-region: no-drag;
+}
+
+.taskMemoInput {
+  flex: 1;
+  min-width: 80px;
+  max-width: 200px;
+  background-color: #1c1c1c;
+  color: #e5e5e5;
+  border: 1px solid #333;
+  border-radius: 6px;
+  padding: 4px 8px;
+  font-size: 11px;
+  outline: none;
+  text-overflow: ellipsis;
+  transition: border-color 0.15s;
+}
+.taskMemoInput:focus {
+  border-color: #14b268;
+}
+
+.headerRight {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  -webkit-app-region: no-drag;
+}
+
+.syncBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 500;
+  background-color: rgba(20, 83, 45, 0.25);
+  color: #4ade80;
+  border: 1px solid rgba(22, 163, 74, 0.3);
+  white-space: nowrap;
+}
+
 /* Calendar Strip */
 .calendarStrip {
   display: flex;
   background-color: #141414;
   border-bottom: 1px solid #222;
-  padding: 6px 10px;
-  gap: 6px;
+  padding: 5px 8px;
+  gap: 5px;
   overflow-x: auto;
   cursor: grab;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
 }
 .calendarStrip:active {
   cursor: grabbing;
@@ -131,28 +146,36 @@
 }
 .dayCard {
   flex: 1 1 0;
-  min-width: 80px;
-  background-color: #222;
-  padding: 6px 8px;
+  min-width: 66px;
+  max-width: 95px;
+  background-color: #1c1c1c;
+  padding: 4px 6px;
   border-radius: 6px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  height: 46px;
+  height: 42px;
+  border: 1px solid transparent;
   transition: all 0.15s ease;
+  user-select: none;
+  overflow: hidden;
+}
+.dayCard:hover {
+  background-color: #242424;
 }
 .dayCardActive {
   background-color: #064e3b;
-  border: 1px solid #14b268;
+  border-color: #14b268;
 }
 .dayName {
-  font-size: 0.72rem;
+  font-size: 0.68rem;
   color: #a3a3a3;
+  line-height: 1;
 }
 .dayTime {
-  font-size: 0.82rem;
+  font-size: 0.78rem;
   color: #14b268;
-  align-self: flex-end;
+  line-height: 1;
 }
 
 /* Tabs */

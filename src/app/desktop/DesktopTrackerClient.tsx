@@ -1649,181 +1649,164 @@ export default function DesktopTracker() {
       )}
       {/* TOP HEADER (Drag Region) */}
       <div className={styles.dragRegion}>
-        <div className={`menu-container ${styles.headerLeft}`} style={{ position: 'absolute', left: isMacClient ? '5.5rem' : '1.5rem', display: 'flex', alignItems: 'center', zIndex: 99999 }}>
-          <div 
-            onClick={() => setIsMenuOpen(!isMenuOpen)}
-            style={{ 
-              width: '32px', height: '32px', borderRadius: '50%', backgroundColor: '#14b268', color: '#fff', 
-              display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '14px', fontWeight: 700,
-              cursor: 'pointer', WebkitAppRegion: 'no-drag', transition: 'background-color 0.2s', overflow: 'hidden'
-            } as any}
-            onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#109858'}
-            onMouseLeave={(e) => e.currentTarget.style.backgroundColor = '#14b268'}
-          >
-            {summaryData?.avatarUrl ? (
-              <img src={summaryData.avatarUrl} alt="Avatar" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-            ) : (
-              (userProfile?.name || userProfile?.email || 'A').substring(0, 1).toUpperCase()
-            )}
-          </div>
-          
-          {isMenuOpen && (
-            <div style={{
-              position: 'absolute', top: '100%', left: '0', marginTop: '8px', 
-              backgroundColor: '#171717', border: '1px solid #333', borderRadius: '10px',
-              boxShadow: '0 12px 28px rgba(0, 0, 0, 0.75)', width: '220px',
-              display: 'flex', flexDirection: 'column', overflow: 'hidden',
-              WebkitAppRegion: 'no-drag', zIndex: 99999
-            } as any}>
-              {/* User Profile Header */}
+        {/* Left: Avatar + Timer + Start/Stop */}
+        <div className={styles.headerLeft}>
+          <div className="menu-container" style={{ position: 'relative', flexShrink: 0 }}>
+            <div 
+              onClick={() => setIsMenuOpen(!isMenuOpen)}
+              style={{ 
+                width: '30px', height: '30px', borderRadius: '50%', backgroundColor: '#14b268', color: '#fff', 
+                display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '13px', fontWeight: 700,
+                cursor: 'pointer', WebkitAppRegion: 'no-drag', transition: 'background-color 0.2s', overflow: 'hidden'
+              } as any}
+              onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#109858'}
+              onMouseLeave={(e) => e.currentTarget.style.backgroundColor = '#14b268'}
+            >
+              {summaryData?.avatarUrl ? (
+                <img src={summaryData.avatarUrl} alt="Avatar" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+              ) : (
+                (userProfile?.name || userProfile?.email || 'A').substring(0, 1).toUpperCase()
+              )}
+            </div>
+            
+            {isMenuOpen && (
               <div style={{
-                padding: '12px 14px',
-                borderBottom: '1px solid #2a2a2a',
-                backgroundColor: '#1f1f1f',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '10px'
-              }}>
-                {summaryData?.avatarUrl ? (
-                  <img src={summaryData.avatarUrl} alt="Avatar" style={{ width: '34px', height: '34px', borderRadius: '50%', objectFit: 'cover', flexShrink: 0 }} />
-                ) : (
-                  <div style={{
-                    width: '34px', height: '34px', borderRadius: '50%',
-                    backgroundColor: '#14b268', color: '#ffffff',
-                    display: 'flex', alignItems: 'center', justifyContent: 'center',
-                    fontWeight: 700, fontSize: '14px', flexShrink: 0
-                  }}>
-                    {(userProfile?.name || userProfile?.email || 'A').substring(0, 1).toUpperCase()}
-                  </div>
-                )}
-                <div style={{ overflow: 'hidden' }}>
-                  <div style={{
-                    color: '#ffffff',
-                    fontSize: '13px',
-                    fontWeight: 600,
-                    whiteSpace: 'nowrap',
-                    textOverflow: 'ellipsis',
-                    overflow: 'hidden'
-                  }}>
-                    {userProfile?.name || 'User'}
-                  </div>
-                  <div style={{
-                    color: '#a3a3a3',
-                    fontSize: '11px',
-                    whiteSpace: 'nowrap',
-                    textOverflow: 'ellipsis',
-                    overflow: 'hidden'
-                  }}>
-                    {userProfile?.email || ''}
+                position: 'absolute', top: '100%', left: '0', marginTop: '8px', 
+                backgroundColor: '#171717', border: '1px solid #333', borderRadius: '10px',
+                boxShadow: '0 12px 28px rgba(0, 0, 0, 0.75)', width: '220px',
+                display: 'flex', flexDirection: 'column', overflow: 'hidden',
+                WebkitAppRegion: 'no-drag', zIndex: 99999
+              } as any}>
+                {/* User Profile Header */}
+                <div style={{
+                  padding: '12px 14px',
+                  borderBottom: '1px solid #2a2a2a',
+                  backgroundColor: '#1f1f1f',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '10px'
+                }}>
+                  {summaryData?.avatarUrl ? (
+                    <img src={summaryData.avatarUrl} alt="Avatar" style={{ width: '34px', height: '34px', borderRadius: '50%', objectFit: 'cover', flexShrink: 0 }} />
+                  ) : (
+                    <div style={{
+                      width: '34px', height: '34px', borderRadius: '50%',
+                      backgroundColor: '#14b268', color: '#ffffff',
+                      display: 'flex', alignItems: 'center', justifyContent: 'center',
+                      fontWeight: 700, fontSize: '14px', flexShrink: 0
+                    }}>
+                      {(userProfile?.name || userProfile?.email || 'A').substring(0, 1).toUpperCase()}
+                    </div>
+                  )}
+                  <div style={{ overflow: 'hidden' }}>
+                    <div style={{
+                      color: '#ffffff',
+                      fontSize: '13px',
+                      fontWeight: 600,
+                      whiteSpace: 'nowrap',
+                      textOverflow: 'ellipsis',
+                      overflow: 'hidden'
+                    }}>
+                      {userProfile?.name || 'User'}
+                    </div>
+                    <div style={{
+                      color: '#a3a3a3',
+                      fontSize: '11px',
+                      whiteSpace: 'nowrap',
+                      textOverflow: 'ellipsis',
+                      overflow: 'hidden'
+                    }}>
+                      {userProfile?.email || ''}
+                    </div>
                   </div>
                 </div>
-              </div>
 
-              <a href="/dashboard" style={{
-                padding: '10px 14px', color: '#e5e5e5', fontSize: '13px', textDecoration: 'none',
-                borderBottom: '1px solid #262626', transition: 'background-color 0.15s', cursor: 'pointer',
-                display: 'flex', alignItems: 'center', gap: '8px'
-              }}
-              onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#262626'}
-              onMouseLeave={(e) => e.currentTarget.style.backgroundColor = 'transparent'}
-              onClick={(event) => {
-                event.preventDefault();
-                const dashboardUrl = new URL('/dashboard', window.location.origin).toString();
-                const openedWindow = window.open(dashboardUrl, '_blank', 'noopener,noreferrer');
-                if (!openedWindow) window.location.assign(dashboardUrl);
-              }}
-              >
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#14b268" strokeWidth="2"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg>
-                Go to dashboard
-              </a>
-              
-              <button
-                onClick={async () => {
-                  await fetch('/api/auth/logout', { method: 'POST' });
-                  window.location.href = '/login';
-                }}
-                style={{
-                  padding: '10px 14px', color: '#ef4444', fontSize: '13px', textDecoration: 'none',
-                  background: 'transparent', border: 'none', width: '100%',
-                  transition: 'background-color 0.15s', cursor: 'pointer',
+                <a href="/dashboard" style={{
+                  padding: '10px 14px', color: '#e5e5e5', fontSize: '13px', textDecoration: 'none',
+                  borderBottom: '1px solid #262626', transition: 'background-color 0.15s', cursor: 'pointer',
                   display: 'flex', alignItems: 'center', gap: '8px'
                 }}
                 onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#262626'}
                 onMouseLeave={(e) => e.currentTarget.style.backgroundColor = 'transparent'}
-              >
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>
-                Log out
+                onClick={(event) => {
+                  event.preventDefault();
+                  const dashboardUrl = new URL('/dashboard', window.location.origin).toString();
+                  const openedWindow = window.open(dashboardUrl, '_blank', 'noopener,noreferrer');
+                  if (!openedWindow) window.location.assign(dashboardUrl);
+                }}
+                >
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#14b268" strokeWidth="2"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg>
+                  Go to dashboard
+                </a>
+                
+                <button
+                  onClick={async () => {
+                    await fetch('/api/auth/logout', { method: 'POST' });
+                    window.location.href = '/login';
+                  }}
+                  style={{
+                    padding: '10px 14px', color: '#ef4444', fontSize: '13px', textDecoration: 'none',
+                    background: 'transparent', border: 'none', width: '100%',
+                    transition: 'background-color 0.15s', cursor: 'pointer',
+                    display: 'flex', alignItems: 'center', gap: '8px'
+                  }}
+                  onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#262626'}
+                  onMouseLeave={(e) => e.currentTarget.style.backgroundColor = 'transparent'}
+                >
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>
+                  Log out
+                </button>
+              </div>
+            )}
+          </div>
+
+          <div className={styles.timerCenter}>
+            <div className={styles.timeValue}>{formatTime(secondsElapsed)}</div>
+            <div className={styles.timerControls}>
+              <button className={styles.controlBtn} onClick={toggleManualTracking} title={trackingState === 'TRACKING' ? 'Pause' : 'Start'}>
+                {trackingState === 'TRACKING' ? (
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16"></rect><rect x="14" y="4" width="4" height="16"></rect></svg>
+                ) : (
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
+                )}
+              </button>
+              <button className={`${styles.controlBtn} ${styles.controlBtnStop}`} onClick={() => trackingState === 'TRACKING' && toggleManualTracking()} title="Stop">
+                <svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12"></rect></svg>
               </button>
             </div>
-          )}
-        </div>
-        
-        <div className={styles.timerCenter}>
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#14b268" strokeWidth="2" style={{ WebkitAppRegion: 'no-drag' } as any}><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
-          <div className={styles.timeValue}>{formatTime(secondsElapsed)}</div>
-          
-          <div className={styles.timerControls}>
-            <button className={styles.controlBtn} onClick={toggleManualTracking} title={trackingState === 'TRACKING' ? 'Pause' : 'Start'}>
-              {trackingState === 'TRACKING' ? (
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16"></rect><rect x="14" y="4" width="4" height="16"></rect></svg>
-              ) : (
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
-              )}
-            </button>
-            <button className={`${styles.controlBtn} ${styles.controlBtnStop}`} onClick={() => trackingState === 'TRACKING' && toggleManualTracking()} title="Stop">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12"></rect></svg>
-            </button>
           </div>
         </div>
 
-        {/* Header Right: Project Selector & Sync Status Badge */}
-        <div className={styles.headerRight} style={{ WebkitAppRegion: 'no-drag', display: 'flex', alignItems: 'center', gap: '8px' } as any}>
-          <span
-            style={{
-              fontSize: '0.72rem',
-              padding: '0.2rem 0.55rem',
-              borderRadius: '6px',
-              background: 'rgba(34, 197, 94, 0.12)',
-              color: '#4ade80',
-              border: '1px solid rgba(34, 197, 94, 0.25)',
-              fontWeight: 600,
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '4px',
-              whiteSpace: 'nowrap',
-            }}
-            title="Running in Native Desktop Client with silent multi-monitor capture and active app tracking"
-          >
-            <span>💻</span>
-            <span>Native App</span>
-          </span>
+        {/* Center: Project Selector & Task Memo */}
+        <div className={styles.headerCenter}>
           {projects.length > 0 && (
-            <PremiumSelect
-              theme="obsidian"
-              size="sm"
-              fullWidth={false}
-              searchable
-              searchPlaceholder="Search project..."
-              value={selectedProjectId || ''}
-              onChange={(val) => handleProjectSwitch(val || null, false)}
-              style={{ maxWidth: '215px', minWidth: '155px' }}
-              title="Select project to track time on"
-              options={[
-                {
-                  value: '',
-                  label: '📁 No Project',
-                  badge: projectSecondsMap['__none__'] ? formatTime(projectSecondsMap['__none__']) : undefined,
-                },
-                ...projects.map((p) => ({
-                  value: p.id,
-                  label: `📁 ${p.name}`,
-                  badge: formatTime(projectSecondsMap[p.id] || 0),
-                })),
-              ]}
-            />
+            <div style={{ flexShrink: 0, width: '130px' }}>
+              <PremiumSelect
+                theme="obsidian"
+                size="sm"
+                fullWidth={true}
+                searchable
+                searchPlaceholder="Project..."
+                value={selectedProjectId || ''}
+                onChange={(val) => handleProjectSwitch(val || null, false)}
+                title="Select project to track time on"
+                options={[
+                  {
+                    value: '',
+                    label: '📁 No Project',
+                    badge: projectSecondsMap['__none__'] ? formatTime(projectSecondsMap['__none__']) : undefined,
+                  },
+                  ...projects.map((p) => ({
+                    value: p.id,
+                    label: `📁 ${p.name}`,
+                    badge: formatTime(projectSecondsMap[p.id] || 0),
+                  })),
+                ]}
+              />
+            </div>
           )}
 
-          {/* TASK MEMO INPUT ("What are you working on?") */}
+          {/* TASK MEMO INPUT */}
           <input
             type="text"
             placeholder="✏️ What are you working on?"
@@ -1835,33 +1818,15 @@ export default function DesktopTracker() {
                 (e.target as HTMLInputElement).blur();
               }
             }}
-            style={{
-              backgroundColor: '#1c1c1c',
-              color: '#e5e5e5',
-              border: '1px solid #333',
-              borderRadius: '6px',
-              padding: '4px 8px',
-              fontSize: '11px',
-              outline: 'none',
-              width: '160px',
-              textOverflow: 'ellipsis',
-            }}
+            className={styles.taskMemoInput}
             title="Task / Memo: type what you are working on"
           />
+        </div>
 
+        {/* Right: Sync Status Badge */}
+        <div className={styles.headerRight}>
           <div
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '5px',
-              padding: '3px 8px',
-              borderRadius: '999px',
-              fontSize: '11px',
-              fontWeight: 500,
-              backgroundColor: isOffline || queuedCount > 0 ? '#451a03' : '#14532d2b',
-              color: isOffline || queuedCount > 0 ? '#fbbf24' : '#4ade80',
-              border: `1px solid ${isOffline || queuedCount > 0 ? '#b45309' : '#16a34a44'}`,
-            }}
+            className={styles.syncBadge}
             title={isOffline ? 'Offline: logs are saved locally' : queuedCount > 0 ? `${queuedCount} items waiting to sync` : 'All logs synced with cloud'}
           >
             {syncing ? (
@@ -1994,7 +1959,8 @@ export default function DesktopTracker() {
           // Parse date for display
           const dParts = day.date.split('-');
           const d = new Date(parseInt(dParts[0]), parseInt(dParts[1]) - 1, parseInt(dParts[2]));
-          const displayDay = d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+          const shortWeekday = d.toLocaleDateString('en-US', { weekday: 'short' });
+          const shortDate = d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
           const daySeconds = isToday && trackingState === 'TRACKING' ? secondsElapsed : day.seconds;
 
           const isSelected = selectedDate ? day.date === selectedDate : isToday;
@@ -2011,18 +1977,20 @@ export default function DesktopTracker() {
               onClick={() => setSelectedDate(day.date)}
               style={{ cursor: 'pointer' }}
             >
-              <div className={styles.dayName} style={{ color: isSelected ? '#fff' : undefined }}>{displayDay}</div>
-              <div className={styles.dayTime} style={{ color: isSelected ? '#22c55e' : undefined, fontWeight: isSelected ? 600 : 400 }}>
-                {formatHourMin(daySeconds)}
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%', lineHeight: 1 }}>
+                <span className={styles.dayName} style={{ color: isSelected ? '#fff' : '#a3a3a3', fontWeight: isSelected ? 700 : 500 }}>{shortWeekday}</span>
+                <span style={{ fontSize: '9px', color: isSelected ? '#86efac' : '#737373', whiteSpace: 'nowrap' }}>{shortDate}</span>
               </div>
-              {/* Activity % bar */}
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', width: '100%', marginTop: '3px', lineHeight: 1 }}>
+                <span style={{ fontSize: '9px', color: isToday ? '#22c55e' : 'transparent', fontWeight: 600 }}>{isToday ? 'Today' : ''}</span>
+                <span className={styles.dayTime} style={{ color: isSelected ? '#22c55e' : '#e5e5e5', fontWeight: isSelected ? 700 : 500 }}>
+                  {formatHourMin(daySeconds)}
+                </span>
+              </div>
               {daySeconds > 0 && (
-                <div style={{ width: '100%', height: '3px', background: '#2a2a2a', marginTop: '5px', borderRadius: '2px', overflow: 'hidden' }}>
-                  <div style={{ height: '100%', width: `${actPct}%`, background: barColor, borderRadius: '2px', transition: 'width 0.4s' }} />
+                <div style={{ width: '100%', height: '2px', background: '#2a2a2a', marginTop: '3px', borderRadius: '1px', overflow: 'hidden' }}>
+                  <div style={{ height: '100%', width: `${actPct}%`, background: barColor, borderRadius: '1px' }} />
                 </div>
-              )}
-              {isToday && (
-                <div style={{ fontSize: '10px', color: '#22c55e', marginTop: '3px', fontWeight: 500, textAlign: 'center', width: '100%' }}>Today</div>
               )}
             </div>
           );
@@ -2081,9 +2049,9 @@ export default function DesktopTracker() {
       <div className={styles.contentWrapper}>
         <div className={styles.content}>
           {activeTab === 'summary' && (
-            <div style={{ display: 'flex', padding: '1.5rem', height: '100%', overflowY: 'auto' }}>
+            <div style={{ display: 'flex', padding: '0.85rem 1rem', height: '100%', overflowY: 'auto' }}>
               {/* LEFT COLUMN */}
-              <div style={{ width: '35%', paddingRight: '1.5rem', borderRight: '1px solid #333', display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
+              <div style={{ width: '34%', paddingRight: '1rem', borderRight: '1px solid #262626', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
                 {(() => {
                   const targetHours = Number(summaryData?.dailyTargetHours) || 8;
                   const targetSeconds = targetHours * 3600;
@@ -2306,7 +2274,7 @@ export default function DesktopTracker() {
               </div>
 
               {/* RIGHT COLUMN */}
-              <div style={{ width: '65%', paddingLeft: '1.5rem', display: 'flex', flexDirection: 'column', gap: '1.5rem', position: 'relative' }}>
+              <div style={{ width: '66%', paddingLeft: '1rem', display: 'flex', flexDirection: 'column', gap: '1rem', position: 'relative' }}>
                 {(() => {
                   // The API already returns arrays indexed by the user's local
                   // hour. Shifting them again moves every bar to the wrong slot.
