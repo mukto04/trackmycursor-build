@@ -95,8 +95,8 @@ export default function ScreenshotsFeedClient({
                 fontWeight: 600,
                 padding: '0.2rem 0.68rem',
                 borderRadius: '999px',
-                backgroundColor: '#eef2ff',
-                color: '#4338ca',
+                backgroundColor: '#ecfdf5',
+                color: '#059669',
                 border: '1px solid #c7d2fe',
               }}
             >
@@ -176,7 +176,7 @@ export default function ScreenshotsFeedClient({
         <div style={kpiCard}>
           <div style={kpiTop}>
             <span style={kpiLabel}>TEAM MEMBERS CAPTURED</span>
-            <span style={{ ...kpiIcon, backgroundColor: '#eef2ff', color: '#4f46e5' }}>
+            <span style={{ ...kpiIcon, backgroundColor: '#ecfdf5', color: '#10b981' }}>
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
                 <circle cx="9" cy="7" r="4" />
@@ -255,7 +255,7 @@ export default function ScreenshotsFeedClient({
                   borderRadius: '7px',
                   border: 'none',
                   backgroundColor: active ? '#ffffff' : 'transparent',
-                  color: active ? '#4f46e5' : '#64748b',
+                  color: active ? '#10b981' : '#64748b',
                   fontSize: '0.8rem',
                   fontWeight: active ? 700 : 600,
                   cursor: 'pointer',
@@ -379,8 +379,8 @@ export default function ScreenshotsFeedClient({
                 padding: '0.48rem 1rem',
                 borderRadius: '9px',
                 border: '1px solid #c7d2fe',
-                backgroundColor: '#eef2ff',
-                color: '#4338ca',
+                backgroundColor: '#ecfdf5',
+                color: '#059669',
                 fontSize: '0.8rem',
                 fontWeight: 700,
                 cursor: 'pointer',

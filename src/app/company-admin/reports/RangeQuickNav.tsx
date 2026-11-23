@@ -72,7 +72,7 @@ export function RangeQuickNav({
               borderRadius: '7px',
               border: 'none',
               backgroundColor: active ? '#ffffff' : 'transparent',
-              color: active ? '#4f46e5' : '#64748b',
+              color: active ? '#10b981' : '#64748b',
               fontSize: '0.78rem',
               fontWeight: active ? 700 : 600,
               cursor: 'pointer',

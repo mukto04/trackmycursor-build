@@ -267,12 +267,12 @@ export default function EmployeesManagerClient({
               padding: '0.58rem 1.15rem',
               borderRadius: '10px',
               border: 'none',
-              backgroundColor: '#4f46e5',
+              backgroundColor: '#10b981',
               color: '#ffffff',
               fontSize: '0.85rem',
               fontWeight: 700,
               cursor: 'pointer',
-              boxShadow: '0 4px 12px rgba(79, 70, 229, 0.28)',
+              boxShadow: '0 4px 12px rgba(16, 185, 129, 0.28)',
             }}
           >
             + Add Employee
@@ -301,8 +301,8 @@ export default function EmployeesManagerClient({
               width: '42px',
               height: '42px',
               borderRadius: '12px',
-              backgroundColor: '#eef2ff',
-              color: '#4f46e5',
+              backgroundColor: '#ecfdf5',
+              color: '#10b981',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
@@ -326,7 +326,7 @@ export default function EmployeesManagerClient({
                   style={{
                     width: `${seatPct}%`,
                     height: '100%',
-                    backgroundColor: seatPct >= 95 ? '#f59e0b' : '#4f46e5',
+                    backgroundColor: seatPct >= 95 ? '#f59e0b' : '#10b981',
                     borderRadius: '999px',
                   }}
                 />
@@ -363,9 +363,9 @@ export default function EmployeesManagerClient({
             style={{
               padding: '0.42rem 0.85rem',
               borderRadius: '999px',
-              backgroundColor: '#eef2ff',
+              backgroundColor: '#ecfdf5',
               border: '1px solid #c7d2fe',
-              color: '#4338ca',
+              color: '#059669',
               fontSize: '0.75rem',
               fontWeight: 700,
               letterSpacing: '0.02em',
@@ -483,8 +483,8 @@ export default function EmployeesManagerClient({
                           width: '38px',
                           height: '38px',
                           borderRadius: '50%',
-                          backgroundColor: '#eef2ff',
-                          color: '#4338ca',
+                          backgroundColor: '#ecfdf5',
+                          color: '#059669',
                           display: 'flex',
                           alignItems: 'center',
                           justifyContent: 'center',
@@ -549,7 +549,7 @@ export default function EmployeesManagerClient({
 
                   <td style={tdStyle}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
-                      <span style={{ color: '#4f46e5', fontSize: '0.7rem' }}>●</span>
+                      <span style={{ color: '#10b981', fontSize: '0.7rem' }}>●</span>
                       <span style={{ fontWeight: 600, color: '#0f172a', fontSize: '0.84rem' }}>
                         Every {effCapture} mins
                       </span>
@@ -694,8 +694,8 @@ export default function EmployeesManagerClient({
                     width: '34px',
                     height: '34px',
                     borderRadius: '10px',
-                    backgroundColor: '#eef2ff',
-                    color: '#4f46e5',
+                    backgroundColor: '#ecfdf5',
+                    color: '#10b981',
                     display: 'inline-flex',
                     alignItems: 'center',
                     justifyContent: 'center',
@@ -797,7 +797,7 @@ export default function EmployeesManagerClient({
                       padding: '0.6rem 0.9rem',
                       borderRadius: '9px',
                       border: 'none',
-                      backgroundColor: modalScreenshotsOn ? '#4f46e5' : 'transparent',
+                      backgroundColor: modalScreenshotsOn ? '#10b981' : 'transparent',
                       color: modalScreenshotsOn ? '#ffffff' : '#64748b',
                       fontWeight: 600,
                       fontSize: '0.84rem',
@@ -806,7 +806,7 @@ export default function EmployeesManagerClient({
                       alignItems: 'center',
                       justifyContent: 'center',
                       gap: '0.45rem',
-                      boxShadow: modalScreenshotsOn ? '0 2px 6px rgba(79, 70, 229, 0.25)' : 'none',
+                      boxShadow: modalScreenshotsOn ? '0 2px 6px rgba(16, 185, 129, 0.25)' : 'none',
                       transition: 'all 0.15s ease',
                     }}
                   >
@@ -942,12 +942,12 @@ export default function EmployeesManagerClient({
                       padding: '0.6rem 1.3rem',
                       borderRadius: '10px',
                       border: 'none',
-                      backgroundColor: '#4f46e5',
+                      backgroundColor: '#10b981',
                       color: '#ffffff',
                       fontSize: '0.84rem',
                       fontWeight: 600,
                       cursor: savingSettings ? 'wait' : 'pointer',
-                      boxShadow: '0 2px 8px rgba(79, 70, 229, 0.25)',
+                      boxShadow: '0 2px 8px rgba(16, 185, 129, 0.25)',
                     }}
                   >
                     {savingSettings ? 'Saving...' : 'Save Settings'}
@@ -1078,7 +1078,7 @@ export default function EmployeesManagerClient({
                     padding: '0.58rem 1.25rem',
                     borderRadius: '10px',
                     border: 'none',
-                    backgroundColor: '#4f46e5',
+                    backgroundColor: '#10b981',
                     color: '#ffffff',
                     fontWeight: 700,
                     fontSize: '0.84rem',
@@ -1125,8 +1125,8 @@ const customBadge: React.CSSProperties = {
   fontWeight: 700,
   padding: '0.12rem 0.48rem',
   borderRadius: '999px',
-  backgroundColor: '#eef2ff',
-  color: '#4f46e5',
+  backgroundColor: '#ecfdf5',
+  color: '#10b981',
   border: '1px solid #c7d2fe',
 };
 

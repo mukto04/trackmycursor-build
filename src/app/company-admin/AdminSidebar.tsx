@@ -179,11 +179,11 @@ export function AdminSidebar({
                   borderRadius: '50%',
                   objectFit: 'cover',
                   flexShrink: 0,
-                  border: '1.5px solid #3b82f6',
+                  border: '1.5px solid #10b981',
                 }}
               />
             ) : (
-              <div style={{ width: '36px', height: '36px', borderRadius: '50%', backgroundColor: '#3b82f6', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, fontSize: '0.875rem', flexShrink: 0 }}>
+              <div style={{ width: '36px', height: '36px', borderRadius: '50%', backgroundColor: '#10b981', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, fontSize: '0.875rem', flexShrink: 0 }}>
                 {(adminName || adminEmail || 'AD').substring(0, 2).toUpperCase()}
               </div>
             )}

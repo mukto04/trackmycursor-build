@@ -166,7 +166,7 @@ export default async function CompanyAdminDashboard() {
   // Top apps today
   const globalAppTimes = aggregateAppUsage(activitiesToday);
   const totalAppSeconds = Object.values(globalAppTimes).reduce((a, b) => a + b, 0);
-  const colorPalette = ['#4f46e5', '#0ea5e9', '#10b981', '#f59e0b', '#8b5cf6'];
+  const colorPalette = ['#10b981', '#0ea5e9', '#3b82f6', '#f59e0b', '#8b5cf6'];
   const topApps = Object.entries(globalAppTimes)
     .map(([name, seconds], idx) => ({
       name,
@@ -272,7 +272,7 @@ export default async function CompanyAdminDashboard() {
         <div style={kpiCard}>
           <div style={kpiTop}>
             <span style={kpiLabel}>TEAM &amp; SEATS</span>
-            <span style={{ ...kpiIcon, backgroundColor: '#eef2ff', color: '#4f46e5' }}>
+            <span style={{ ...kpiIcon, backgroundColor: '#ecfdf5', color: '#10b981' }}>
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
                 <circle cx="9" cy="7" r="4" />
@@ -288,7 +288,7 @@ export default async function CompanyAdminDashboard() {
             </span>
           </div>
           <div style={{ height: '5px', backgroundColor: '#f1f5f9', borderRadius: '999px', overflow: 'hidden', marginTop: '0.15rem' }}>
-            <div style={{ width: `${seatPct}%`, height: '100%', backgroundColor: '#4f46e5', borderRadius: '999px' }} />
+            <div style={{ width: `${seatPct}%`, height: '100%', backgroundColor: '#10b981', borderRadius: '999px' }} />
           </div>
         </div>
 
@@ -403,7 +403,7 @@ export default async function CompanyAdminDashboard() {
               <div style={{ fontSize: '0.68rem', fontWeight: 700, color: '#94a3b8', letterSpacing: '0.05em' }}>
                 7-DAY TOTAL
               </div>
-              <div style={{ fontSize: '1.1rem', fontWeight: 800, color: '#4338ca' }}>
+              <div style={{ fontSize: '1.1rem', fontWeight: 800, color: '#059669' }}>
                 {formatDuration(totalWeekSeconds)}
               </div>
             </div>
@@ -433,7 +433,7 @@ export default async function CompanyAdminDashboard() {
                     gap: '0.45rem',
                   }}
                 >
-                  <span style={{ fontSize: '0.7rem', fontWeight: 700, color: day.isToday ? '#4338ca' : day.seconds > 0 ? '#475569' : '#cbd5e1' }}>
+                  <span style={{ fontSize: '0.7rem', fontWeight: 700, color: day.isToday ? '#059669' : day.seconds > 0 ? '#475569' : '#cbd5e1' }}>
                     {day.seconds > 0 ? formatDuration(day.seconds) : '0m'}
                   </span>
                   <div
@@ -443,11 +443,11 @@ export default async function CompanyAdminDashboard() {
                       height: `${barPct}%`,
                       borderRadius: '8px 8px 4px 4px',
                       background: day.isToday
-                        ? 'linear-gradient(180deg, #6366f1 0%, #4338ca 100%)'
+                        ? 'linear-gradient(180deg, #34d399 0%, #059669 100%)'
                         : day.seconds > 0
-                        ? 'linear-gradient(180deg, #93c5fd 0%, #3b82f6 100%)'
+                        ? 'linear-gradient(180deg, #86efac 0%, #10b981 100%)'
                         : '#f1f5f9',
-                      border: day.isToday ? '1px solid #4f46e5' : day.seconds > 0 ? '1px solid #60a5fa' : '1px solid #e2e8f0',
+                      border: day.isToday ? '1px solid #059669' : day.seconds > 0 ? '1px solid #10b981' : '1px solid #e2e8f0',
                     }}
                   />
                   <span style={{ fontSize: '0.73rem', fontWeight: day.isToday ? 700 : 500, color: day.isToday ? '#0f172a' : '#64748b' }}>
@@ -500,8 +500,8 @@ export default async function CompanyAdminDashboard() {
                           width: '34px',
                           height: '34px',
                           borderRadius: '50%',
-                          backgroundColor: '#eef2ff',
-                          color: '#4338ca',
+                          backgroundColor: '#ecfdf5',
+                          color: '#059669',
                           display: 'flex',
                           alignItems: 'center',
                           justifyContent: 'center',
@@ -739,12 +739,12 @@ const primaryActionBtn: React.CSSProperties = {
   gap: '0.4rem',
   padding: '0.55rem 1.05rem',
   borderRadius: '10px',
-  backgroundColor: '#4f46e5',
+  backgroundColor: '#10b981',
   color: '#ffffff',
   fontSize: '0.83rem',
   fontWeight: 700,
   textDecoration: 'none',
-  boxShadow: '0 4px 12px rgba(79, 70, 229, 0.25)',
+  boxShadow: '0 4px 12px rgba(16, 185, 129, 0.25)',
 };
 
 const secondaryActionBtn: React.CSSProperties = {
@@ -839,7 +839,7 @@ const panelSub: React.CSSProperties = {
 const linkAction: React.CSSProperties = {
   fontSize: '0.78rem',
   fontWeight: 700,
-  color: '#4f46e5',
+  color: '#059669',
   textDecoration: 'none',
   whiteSpace: 'nowrap',
 };

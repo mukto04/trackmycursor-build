@@ -7,7 +7,7 @@ import AppsUsageClient, { AppUsageRowItem } from './AppsUsageClient';
 export const dynamic = 'force-dynamic';
 
 const colorPalette = [
-  '#4f46e5', '#0ea5e9', '#10b981', '#f59e0b', '#8b5cf6',
+  '#10b981', '#0ea5e9', '#10b981', '#f59e0b', '#8b5cf6',
   '#ec4899', '#06b6d4', '#14b8a6', '#f97316', '#6366f1',
 ];
 

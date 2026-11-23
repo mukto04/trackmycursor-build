@@ -64,7 +64,7 @@ export default async function EmployeeReportPage({
     return (
       <div style={{ backgroundColor: '#ffffff', borderRadius: '14px', border: '1px solid #e2e8f0', padding: '3rem', textAlign: 'center' }}>
         <p style={{ color: '#64748b', marginBottom: '1rem' }}>Employee not found.</p>
-        <Link href="/company-admin/reports" style={{ color: '#4f46e5', fontWeight: 700, textDecoration: 'none' }}>
+        <Link href="/company-admin/reports" style={{ color: '#10b981', fontWeight: 700, textDecoration: 'none' }}>
           ← Back to Reports
         </Link>
       </div>
@@ -170,8 +170,8 @@ export default async function EmployeeReportPage({
               width: '50px',
               height: '50px',
               borderRadius: '14px',
-              backgroundColor: '#eef2ff',
-              color: '#4338ca',
+              backgroundColor: '#ecfdf5',
+              color: '#059669',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
@@ -229,7 +229,7 @@ export default async function EmployeeReportPage({
               gap: '0.4rem',
               padding: '0.5rem 0.95rem',
               borderRadius: '10px',
-              backgroundColor: '#4f46e5',
+              backgroundColor: '#10b981',
               color: '#ffffff',
               fontSize: '0.8rem',
               fontWeight: 700,
@@ -246,7 +246,7 @@ export default async function EmployeeReportPage({
         <div style={kpiCard}>
           <div style={kpiTop}>
             <span style={kpiLabel}>TIME LOGGED</span>
-            <span style={{ ...kpiIcon, backgroundColor: '#eef2ff', color: '#4f46e5' }}>
+            <span style={{ ...kpiIcon, backgroundColor: '#ecfdf5', color: '#10b981' }}>
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
                 <circle cx="12" cy="12" r="10" />
                 <polyline points="12 6 12 12 16 14" />
@@ -408,7 +408,7 @@ export default async function EmployeeReportPage({
                       </span>
                     </div>
                     <div style={{ height: '7px', backgroundColor: '#f1f5f9', borderRadius: '999px', overflow: 'hidden' }}>
-                      <div style={{ width: `${pct}%`, height: '100%', backgroundColor: '#4f46e5', borderRadius: '999px' }} />
+                      <div style={{ width: `${pct}%`, height: '100%', backgroundColor: '#10b981', borderRadius: '999px' }} />
                     </div>
                   </div>
                 );
@@ -480,8 +480,8 @@ export default async function EmployeeReportPage({
             style={{
               padding: '0.42rem 0.85rem',
               borderRadius: '8px',
-              backgroundColor: '#eef2ff',
-              color: '#4338ca',
+              backgroundColor: '#ecfdf5',
+              color: '#059669',
               border: '1px solid #c7d2fe',
               fontSize: '0.78rem',
               fontWeight: 700,

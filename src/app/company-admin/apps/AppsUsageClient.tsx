@@ -151,8 +151,8 @@ export default function AppsUsageClient({ range, employees, apps }: AppsUsageCli
                 fontWeight: 600,
                 padding: '0.2rem 0.68rem',
                 borderRadius: '999px',
-                backgroundColor: '#eef2ff',
-                color: '#4338ca',
+                backgroundColor: '#ecfdf5',
+                color: '#059669',
                 border: '1px solid #c7d2fe',
               }}
             >
@@ -198,12 +198,12 @@ export default function AppsUsageClient({ range, employees, apps }: AppsUsageCli
               padding: '0.58rem 1.1rem',
               borderRadius: '10px',
               border: 'none',
-              backgroundColor: '#4f46e5',
+              backgroundColor: '#10b981',
               color: '#ffffff',
               fontSize: '0.84rem',
               fontWeight: 700,
               cursor: 'pointer',
-              boxShadow: '0 4px 12px rgba(79, 70, 229, 0.25)',
+              boxShadow: '0 4px 12px rgba(16, 185, 129, 0.25)',
             }}
           >
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
@@ -221,7 +221,7 @@ export default function AppsUsageClient({ range, employees, apps }: AppsUsageCli
         <div style={kpiCard}>
           <div style={kpiTop}>
             <span style={kpiLabel}>UNIQUE APPS LOGGED</span>
-            <span style={{ ...kpiIcon, backgroundColor: '#eef2ff', color: '#4f46e5' }}>
+            <span style={{ ...kpiIcon, backgroundColor: '#ecfdf5', color: '#10b981' }}>
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
                 <rect x="2" y="3" width="20" height="14" rx="2" ry="2" />
                 <line x1="8" y1="21" x2="16" y2="21" />
@@ -351,7 +351,7 @@ export default function AppsUsageClient({ range, employees, apps }: AppsUsageCli
                     borderRadius: '7px',
                     border: 'none',
                     backgroundColor: active ? '#ffffff' : 'transparent',
-                    color: active ? '#4f46e5' : '#64748b',
+                    color: active ? '#10b981' : '#64748b',
                     fontSize: '0.8rem',
                     fontWeight: active ? 700 : 600,
                     cursor: 'pointer',
@@ -390,8 +390,8 @@ export default function AppsUsageClient({ range, employees, apps }: AppsUsageCli
                     padding: '0.35rem 0.72rem',
                     borderRadius: '6px',
                     border: 'none',
-                    backgroundColor: active ? '#eef2ff' : 'transparent',
-                    color: active ? '#4338ca' : '#64748b',
+                    backgroundColor: active ? '#ecfdf5' : 'transparent',
+                    color: active ? '#059669' : '#64748b',
                     fontSize: '0.76rem',
                     fontWeight: active ? 700 : 600,
                     cursor: 'pointer',
@@ -515,8 +515,8 @@ export default function AppsUsageClient({ range, employees, apps }: AppsUsageCli
                   padding: '0.45rem 0.95rem',
                   borderRadius: '8px',
                   border: '1px solid #c7d2fe',
-                  backgroundColor: '#eef2ff',
-                  color: '#4338ca',
+                  backgroundColor: '#ecfdf5',
+                  color: '#059669',
                   fontSize: '0.8rem',
                   fontWeight: 700,
                   cursor: 'pointer',
@@ -637,8 +637,8 @@ export default function AppsUsageClient({ range, employees, apps }: AppsUsageCli
                                 width: '18px',
                                 height: '18px',
                                 borderRadius: '50%',
-                                backgroundColor: '#eef2ff',
-                                color: '#4338ca',
+                                backgroundColor: '#ecfdf5',
+                                color: '#059669',
                                 display: 'inline-flex',
                                 alignItems: 'center',
                                 justifyContent: 'center',

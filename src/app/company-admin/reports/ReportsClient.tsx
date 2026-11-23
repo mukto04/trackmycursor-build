@@ -210,8 +210,8 @@ export default function ReportsClient({ fromStr, toStr, rows }: ReportsClientPro
                 fontWeight: 600,
                 padding: '0.22rem 0.7rem',
                 borderRadius: '999px',
-                backgroundColor: '#eef2ff',
-                color: '#4338ca',
+                backgroundColor: '#ecfdf5',
+                color: '#059669',
                 border: '1px solid #c7d2fe',
               }}
             >
@@ -257,12 +257,12 @@ export default function ReportsClient({ fromStr, toStr, rows }: ReportsClientPro
               padding: '0.58rem 1.1rem',
               borderRadius: '10px',
               border: 'none',
-              backgroundColor: '#4f46e5',
+              backgroundColor: '#10b981',
               color: '#ffffff',
               fontSize: '0.84rem',
               fontWeight: 700,
               cursor: 'pointer',
-              boxShadow: '0 4px 12px rgba(79, 70, 229, 0.25)',
+              boxShadow: '0 4px 12px rgba(16, 185, 129, 0.25)',
             }}
           >
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
@@ -287,7 +287,7 @@ export default function ReportsClient({ fromStr, toStr, rows }: ReportsClientPro
         <div style={kpiCard}>
           <div style={kpiHeader}>
             <span style={kpiLabel}>TOTAL TIME LOGGED</span>
-            <span style={{ ...kpiIcon, backgroundColor: '#eef2ff', color: '#4f46e5' }}>
+            <span style={{ ...kpiIcon, backgroundColor: '#ecfdf5', color: '#10b981' }}>
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
                 <circle cx="12" cy="12" r="10" />
                 <polyline points="12 6 12 12 16 14" />
@@ -429,7 +429,7 @@ export default function ReportsClient({ fromStr, toStr, rows }: ReportsClientPro
                     borderRadius: '7px',
                     border: 'none',
                     backgroundColor: active ? '#ffffff' : 'transparent',
-                    color: active ? '#4f46e5' : '#64748b',
+                    color: active ? '#10b981' : '#64748b',
                     fontSize: '0.8rem',
                     fontWeight: active ? 700 : 600,
                     cursor: 'pointer',
@@ -466,7 +466,7 @@ export default function ReportsClient({ fromStr, toStr, rows }: ReportsClientPro
                   padding: '0.45rem 0.9rem',
                   borderRadius: '8px',
                   border: 'none',
-                  backgroundColor: '#4f46e5',
+                  backgroundColor: '#10b981',
                   color: '#ffffff',
                   fontSize: '0.8rem',
                   fontWeight: 700,
@@ -565,8 +565,8 @@ export default function ReportsClient({ fromStr, toStr, rows }: ReportsClientPro
                             width: '38px',
                             height: '38px',
                             borderRadius: '50%',
-                            backgroundColor: '#eef2ff',
-                            color: '#4338ca',
+                            backgroundColor: '#ecfdf5',
+                            color: '#059669',
                             display: 'flex',
                             alignItems: 'center',
                             justifyContent: 'center',
@@ -701,8 +701,8 @@ export default function ReportsClient({ fromStr, toStr, rows }: ReportsClientPro
                         alignItems: 'center',
                         gap: '0.35rem',
                         padding: '0.42rem 0.9rem',
-                        backgroundColor: '#eef2ff',
-                        color: '#4338ca',
+                        backgroundColor: '#ecfdf5',
+                        color: '#059669',
                         border: '1px solid #c7d2fe',
                         borderRadius: '8px',
                         fontSize: '0.78rem',

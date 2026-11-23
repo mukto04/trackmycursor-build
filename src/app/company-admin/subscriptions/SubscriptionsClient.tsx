@@ -282,7 +282,7 @@ export default function SubscriptionsClient() {
                 {data.access.daysLeft} {data.access.daysLeft === 1 ? 'day' : 'days'} left
               </span>
             </div>
-            <p style={{ margin: '0.35rem 0 0', color: '#3b82f6', fontSize: '0.875rem' }}>
+            <p style={{ margin: '0.35rem 0 0', color: '#059669', fontSize: '0.875rem' }}>
               Your entire team has full unrestricted access to all features. Your card on file will be charged automatically on <b>{formatDate(data.access.trialEndsAt)}</b>.
             </p>
           </div>

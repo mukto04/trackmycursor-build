@@ -279,8 +279,8 @@ export default function TimesheetsClient({
                 fontWeight: 600,
                 padding: '0.2rem 0.68rem',
                 borderRadius: '999px',
-                backgroundColor: '#eef2ff',
-                color: '#4338ca',
+                backgroundColor: '#ecfdf5',
+                color: '#059669',
                 border: '1px solid #c7d2fe',
               }}
             >
@@ -338,12 +338,12 @@ export default function TimesheetsClient({
               padding: '0.55rem 1.05rem',
               borderRadius: '10px',
               border: 'none',
-              backgroundColor: '#4f46e5',
+              backgroundColor: '#10b981',
               color: '#ffffff',
               fontSize: '0.83rem',
               fontWeight: 700,
               cursor: 'pointer',
-              boxShadow: '0 4px 12px rgba(79, 70, 229, 0.25)',
+              boxShadow: '0 4px 12px rgba(16, 185, 129, 0.25)',
             }}
           >
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
@@ -398,7 +398,7 @@ export default function TimesheetsClient({
                   borderRadius: '7px',
                   border: 'none',
                   backgroundColor: active ? '#ffffff' : 'transparent',
-                  color: active ? '#4f46e5' : '#64748b',
+                  color: active ? '#10b981' : '#64748b',
                   fontSize: '0.8rem',
                   fontWeight: active ? 700 : 600,
                   cursor: 'pointer',
@@ -438,8 +438,8 @@ export default function TimesheetsClient({
                   onClick={() => navigateParams({ mode: 'week', offset: 0 })}
                   style={{
                     ...weekBtnStyle,
-                    color: offset === 0 ? '#4f46e5' : '#334155',
-                    backgroundColor: offset === 0 ? '#eef2ff' : 'transparent',
+                    color: offset === 0 ? '#10b981' : '#334155',
+                    backgroundColor: offset === 0 ? '#ecfdf5' : 'transparent',
                   }}
                 >
                   This Week
@@ -469,8 +469,8 @@ export default function TimesheetsClient({
                   onClick={() => navigateParams({ mode: 'month', offset: 0 })}
                   style={{
                     ...weekBtnStyle,
-                    color: offset === 0 ? '#4f46e5' : '#334155',
-                    backgroundColor: offset === 0 ? '#eef2ff' : 'transparent',
+                    color: offset === 0 ? '#10b981' : '#334155',
+                    backgroundColor: offset === 0 ? '#ecfdf5' : 'transparent',
                   }}
                 >
                   This Month
@@ -505,7 +505,7 @@ export default function TimesheetsClient({
                   padding: '0.45rem 0.95rem',
                   borderRadius: '8px',
                   border: 'none',
-                  backgroundColor: '#4f46e5',
+                  backgroundColor: '#10b981',
                   color: '#ffffff',
                   fontSize: '0.8rem',
                   fontWeight: 700,
@@ -526,7 +526,7 @@ export default function TimesheetsClient({
             <span style={kpiLabel}>
               {mode === 'month' ? 'TOTAL HOURS THIS MONTH' : mode === 'custom' ? 'TOTAL HOURS IN RANGE' : 'TOTAL HOURS THIS WEEK'}
             </span>
-            <span style={{ ...kpiIcon, backgroundColor: '#eef2ff', color: '#4f46e5' }}>
+            <span style={{ ...kpiIcon, backgroundColor: '#ecfdf5', color: '#10b981' }}>
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
                 <circle cx="12" cy="12" r="10" />
                 <polyline points="12 6 12 12 16 14" />
@@ -631,7 +631,7 @@ export default function TimesheetsClient({
                   borderRadius: '7px',
                   border: 'none',
                   backgroundColor: active ? '#ffffff' : 'transparent',
-                  color: active ? '#4f46e5' : '#64748b',
+                  color: active ? '#10b981' : '#64748b',
                   fontSize: '0.79rem',
                   fontWeight: active ? 700 : 600,
                   cursor: 'pointer',
@@ -737,8 +737,8 @@ export default function TimesheetsClient({
                     padding: '0.3rem 0.7rem',
                     borderRadius: '7px',
                     border: '1px solid #c7d2fe',
-                    backgroundColor: '#eef2ff',
-                    color: '#4338ca',
+                    backgroundColor: '#ecfdf5',
+                    color: '#059669',
                     fontSize: '0.74rem',
                     fontWeight: 700,
                     cursor: 'pointer',
@@ -816,17 +816,17 @@ export default function TimesheetsClient({
                       padding: isWideMatrix ? '0.75rem 0.4rem' : '0.85rem 0.65rem',
                       fontSize: '0.72rem',
                       fontWeight: 700,
-                      color: wd.isToday ? '#4338ca' : wd.isWeekend ? '#94a3b8' : '#64748b',
+                      color: wd.isToday ? '#059669' : wd.isWeekend ? '#94a3b8' : '#64748b',
                       textAlign: 'center',
                       borderLeft: '1px solid #f1f5f9',
                       borderBottom: '1px solid #e2e8f0',
-                      backgroundColor: wd.isToday ? '#eef2ff' : wd.isWeekend ? '#f8fafc' : '#f8fafc',
+                      backgroundColor: wd.isToday ? '#ecfdf5' : wd.isWeekend ? '#f8fafc' : '#f8fafc',
                       minWidth: isWideMatrix ? '62px' : '82px',
                     }}
                   >
                     <div style={{ display: 'inline-flex', alignItems: 'center', gap: '3px' }}>
                       {wd.isToday && (
-                        <span style={{ width: '6px', height: '6px', borderRadius: '50%', backgroundColor: '#4f46e5' }} />
+                        <span style={{ width: '6px', height: '6px', borderRadius: '50%', backgroundColor: '#10b981' }} />
                       )}
                       <span>{wd.dayName}</span>
                     </div>
@@ -834,7 +834,7 @@ export default function TimesheetsClient({
                       style={{
                         fontSize: '0.68rem',
                         fontWeight: wd.isToday ? 700 : 500,
-                        color: wd.isToday ? '#4f46e5' : '#94a3b8',
+                        color: wd.isToday ? '#10b981' : '#94a3b8',
                         marginTop: '2px',
                         whiteSpace: 'nowrap',
                       }}
@@ -890,8 +890,8 @@ export default function TimesheetsClient({
                             width: '34px',
                             height: '34px',
                             borderRadius: '50%',
-                            backgroundColor: '#eef2ff',
-                            color: '#4338ca',
+                            backgroundColor: '#ecfdf5',
+                            color: '#059669',
                             display: 'flex',
                             alignItems: 'center',
                             justifyContent: 'center',
@@ -956,7 +956,7 @@ export default function TimesheetsClient({
                               display: 'inline-block',
                               padding: isWideMatrix ? '0.2rem 0.38rem' : '0.24rem 0.55rem',
                               borderRadius: '6px',
-                              backgroundColor: wd.isToday ? '#d1fae5' : '#eef2ff',
+                              backgroundColor: wd.isToday ? '#d1fae5' : '#ecfdf5',
                               color: wd.isToday ? '#065f46' : '#3730a3',
                               fontWeight: 700,
                               fontSize: isWideMatrix ? '0.74rem' : '0.8rem',
@@ -984,7 +984,7 @@ export default function TimesheetsClient({
                       textAlign: 'right',
                       fontWeight: 800,
                       fontSize: '0.9rem',
-                      color: row.totalSeconds > 0 ? '#4338ca' : '#94a3b8',
+                      color: row.totalSeconds > 0 ? '#059669' : '#94a3b8',
                       borderLeft: '1px solid #e2e8f0',
                       borderBottom: '1px solid #f1f5f9',
                       boxShadow: isWideMatrix ? '-4px 0 10px -4px rgba(15, 23, 42, 0.08)' : undefined,
@@ -1033,7 +1033,7 @@ export default function TimesheetsClient({
                           fontSize: isWideMatrix ? '0.75rem' : '0.82rem',
                           fontWeight: 700,
                           color: dayTotal > 0 ? '#0f172a' : '#94a3b8',
-                          backgroundColor: wd.isToday ? '#eef2ff' : '#f8fafc',
+                          backgroundColor: wd.isToday ? '#ecfdf5' : '#f8fafc',
                           borderLeft: '1px solid #f1f5f9',
                           borderTop: '2px solid #e2e8f0',
                         }}

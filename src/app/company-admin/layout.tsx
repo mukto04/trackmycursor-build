@@ -138,7 +138,7 @@ export default async function CompanyAdminLayout({
           <div className="admin-header-row">
             <div style={{ fontSize: '1.25rem', fontWeight: 700, color: '#0f172a' }}>Management Console</div>
             <div style={{ display: 'flex', gap: '1rem' }}>
-              <div style={{ padding: '0.5rem 1rem', backgroundColor: '#eff6ff', color: '#14b268', borderRadius: '99px', fontSize: '0.75rem', fontWeight: 600 }}>
+              <div style={{ padding: '0.5rem 1rem', backgroundColor: '#ecfdf5', color: '#10b981', border: '1px solid #d1fae5', borderRadius: '99px', fontSize: '0.75rem', fontWeight: 600 }}>
                 {company.plan} Plan
               </div>
             </div>

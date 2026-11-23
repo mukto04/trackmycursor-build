@@ -33,7 +33,7 @@ export function ImpersonationBanner({
   return (
     <div
       style={{
-        background: 'linear-gradient(90deg, #1e1b4b 0%, #1d4ed8 50%, #1e1b4b 100%)',
+        background: 'linear-gradient(90deg, #064e3b 0%, #059669 50%, #064e3b 100%)',
         color: '#ffffff',
         padding: '0.6rem 1.5rem',
         display: 'flex',
@@ -41,7 +41,7 @@ export function ImpersonationBanner({
         justifyContent: 'space-between',
         gap: '1rem',
         flexWrap: 'wrap',
-        borderBottom: '1px solid rgba(147, 197, 253, 0.3)',
+        borderBottom: '1px solid rgba(167, 243, 208, 0.3)',
         fontSize: '0.84rem',
         position: 'sticky',
         top: 0,
@@ -51,7 +51,7 @@ export function ImpersonationBanner({
       <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap' }}>
         <span
           style={{
-            backgroundColor: 'rgba(255, 255, 255, 0.16)',
+            backgroundColor: 'rgba(255, 255, 255, 0.2)',
             padding: '0.18rem 0.6rem',
             borderRadius: '999px',
             fontWeight: 700,
@@ -73,7 +73,7 @@ export function ImpersonationBanner({
         onClick={handleExit}
         style={{
           backgroundColor: '#ffffff',
-          color: '#1e3a8a',
+          color: '#065f46',
           border: 'none',
           borderRadius: '8px',
           padding: '0.38rem 0.9rem',

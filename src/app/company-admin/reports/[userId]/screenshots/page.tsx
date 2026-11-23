@@ -60,7 +60,7 @@ export default async function EmployeeScreenshotsPage({
     return (
       <div style={{ backgroundColor: '#ffffff', borderRadius: '14px', border: '1px solid #e2e8f0', padding: '3rem', textAlign: 'center' }}>
         <p style={{ color: '#64748b', marginBottom: '1rem' }}>Employee not found.</p>
-        <Link href="/company-admin/reports" style={{ color: '#4f46e5', fontWeight: 700, textDecoration: 'none' }}>
+        <Link href="/company-admin/reports" style={{ color: '#10b981', fontWeight: 700, textDecoration: 'none' }}>
           ← Back to Reports
         </Link>
       </div>
@@ -96,7 +96,7 @@ export default async function EmployeeScreenshotsPage({
           ← Reports Overview
         </Link>
         <span style={{ color: '#cbd5e1' }}>/</span>
-        <Link href={`/company-admin/reports/${user.id}?from=${fromStr}&to=${toStr}`} style={{ color: '#4f46e5', fontWeight: 600, textDecoration: 'none' }}>
+        <Link href={`/company-admin/reports/${user.id}?from=${fromStr}&to=${toStr}`} style={{ color: '#10b981', fontWeight: 600, textDecoration: 'none' }}>
           {user.name || user.email} Details
         </Link>
         <span style={{ color: '#cbd5e1' }}>/</span>
