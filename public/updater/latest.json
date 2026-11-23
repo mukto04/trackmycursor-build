@@ -1,10 +1,10 @@
 {
   "version": "1.0.0",
-  "notes": "TrackMyCursor desktop client with auto-update integration.",
-  "pub_date": "2026-11-23T06:22:36.496Z",
+  "notes": "TrackMyCursor desktop client 760x490 centered layout.",
+  "pub_date": "2026-11-23T06:32:00.871Z",
   "platforms": {
     "windows-x86_64": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVST2NLTjJyUVhRUUxhLzEweG5RVFRlU1JZekJ2TXU4MkJKY090TUZ5ZE5EYjE3R3Qwa3pUZ1J6OE1FeFQ0c1d0NG5WS2tGR3Vzbm9Eb1I1cU51aXowQm1tZjFqUGZ2VGcwPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk1NDE0OTU0CWZpbGU6VHJhY2tNeUN1cnNvcl8xLjAuMF94NjQtc2V0dXAuZXhlCmowSS9qdjlDTitBRGlnOS83Q1ZsVENEVXB1MitLSVJXbEJkRVVYMm41YTFUZ1dQakpTL2ZVcWc4R0MydnZtWGxmR29JRDh2aVpxa1hvR3ZsYnUzSERnPT0K",
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVST2NLTjJyUVhRUUw1KzBPRlRELyt2bkJtbUMvK2Vic2d1dnhsZGZZWnNXY2RSc2pXZHFtdW1DY2pEcVdIWk1UQkVwQWpGdkpIdTRxY1huSXFaMzZ5bkllNlVYVmJkd3dVPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk1NDE1NTE4CWZpbGU6VHJhY2tNeUN1cnNvcl8xLjAuMF94NjQtc2V0dXAuZXhlCm50NWVmRkdCRkIxVVpxWGVBQ2dCbTA1cncyRGcycVZqY1MveFVJTC9SYTExOUZmZUVMTHRwZ0lSNDA5U1c0NHlkdEFMSk9XYXNrUUhDZTNyZGRzZ0RnPT0K",
       "url": "http://localhost:3000/TrackMyCursor-setup.exe"
     }
   }
