@@ -508,6 +508,7 @@ pub fn run() {
         .setup(|app| {
             use tauri::Manager;
             if let Some(window) = app.get_webview_window("main") {
+                let _ = window.set_size(tauri::Size::Logical(tauri::LogicalSize { width: 740.0, height: 480.0 }));
                 let _ = window.center();
             }
             if cfg!(debug_assertions) {

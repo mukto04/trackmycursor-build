@@ -14,10 +14,10 @@
     "windows": [
       {
         "title": "TrackMyCursor",
-        "width": 760,
-        "height": 490,
-        "minWidth": 440,
-        "minHeight": 420,
+        "width": 740,
+        "height": 480,
+        "minWidth": 420,
+        "minHeight": 380,
         "resizable": true,
         "fullscreen": false,
         "center": true
@@ -57,7 +57,6 @@
     "updater": {
       "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDQwRDAwNUFENzZBMzcwNEUKUldST2NLTjJyUVhRUUZkeW9IaEhQYUNzTUp1QmdDZHRMQ1UybmJkOUN0UGJNQ09aNlkzc2pDYzgK",
       "endpoints": [
-        "http://localhost:3000/updater/latest.json",
         "https://trackmycursor.com/updater/latest.json"
       ]
     }
