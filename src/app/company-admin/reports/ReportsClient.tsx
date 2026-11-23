@@ -48,6 +48,35 @@ function formatDateReadable(iso: string) {
   return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
 }
 
+export function getActivityHealth(avgActivity: number, totalSeconds: number) {
+  if (totalSeconds <= 0) {
+    return {
+      label: 'No Activity',
+      color: '#94a3b8',
+      bg: '#f1f5f9',
+    };
+  }
+  if (avgActivity >= 70) {
+    return {
+      label: 'Healthy',
+      color: '#059669',
+      bg: '#ecfdf5',
+    };
+  }
+  if (avgActivity >= 40) {
+    return {
+      label: 'Moderate',
+      color: '#d97706',
+      bg: '#fef3c7',
+    };
+  }
+  return {
+    label: 'Low Health',
+    color: '#dc2626',
+    bg: '#fef2f2',
+  };
+}
+
 export default function ReportsClient({ fromStr, toStr, rows }: ReportsClientProps) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
@@ -158,7 +187,7 @@ export default function ReportsClient({ fromStr, toStr, rows }: ReportsClientPro
   }, [rows, search, sortBy]);
 
   const handleExportCsv = () => {
-    const header = ['Employee', 'Email', 'Time Logged', 'Active Time', 'Idle Time', 'Avg Activity (%)', 'Screenshots'];
+    const header = ['Employee', 'Email', 'Time Logged', 'Active Time', 'Idle Time', 'Avg Activity (%)', 'Health Status', 'Screenshots'];
     const csvRows = [
       header.join(','),
       ...filteredRows.map((r) =>
@@ -169,6 +198,7 @@ export default function ReportsClient({ fromStr, toStr, rows }: ReportsClientPro
           `"${formatDuration(r.activeSeconds)}"`,
           `"${formatDuration(r.idleSeconds)}"`,
           r.avgActivity,
+          `"${getActivityHealth(r.avgActivity, r.totalSeconds).label}"`,
           r.screenshotCount,
         ].join(',')
       ),
@@ -310,39 +340,51 @@ export default function ReportsClient({ fromStr, toStr, rows }: ReportsClientPro
               </svg>
             </span>
           </div>
-          <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.5rem' }}>
-            <span
-              style={{
-                ...kpiValue,
-                color:
-                  summary.totalSeconds === 0
-                    ? '#94a3b8'
-                    : summary.weightedActivity >= 70
-                    ? '#059669'
-                    : summary.weightedActivity >= 40
-                    ? '#d97706'
-                    : '#dc2626',
-              }}
-            >
-              {summary.weightedActivity}%
-            </span>
-            <span style={{ fontSize: '0.75rem', color: '#64748b', fontWeight: 500 }}>focus score</span>
-          </div>
-          <div style={{ height: '5px', backgroundColor: '#f1f5f9', borderRadius: '999px', overflow: 'hidden', marginTop: '0.2rem' }}>
-            <div
-              style={{
-                width: `${summary.weightedActivity}%`,
-                height: '100%',
-                backgroundColor:
-                  summary.weightedActivity >= 70
-                    ? '#10b981'
-                    : summary.weightedActivity >= 40
-                    ? '#f59e0b'
-                    : '#ef4444',
-                borderRadius: '999px',
-              }}
-            />
-          </div>
+          {(() => {
+            const teamHealth = getActivityHealth(summary.weightedActivity, summary.totalSeconds);
+            return (
+              <>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginTop: '0.25rem', marginBottom: '0.45rem', flexWrap: 'wrap' }}>
+                  <span
+                    style={{
+                      ...kpiValue,
+                      color: teamHealth.color,
+                    }}
+                  >
+                    {summary.weightedActivity}%
+                  </span>
+                  <span
+                    style={{
+                      fontSize: '0.72rem',
+                      fontWeight: 700,
+                      color: teamHealth.color,
+                      backgroundColor: teamHealth.bg,
+                      padding: '0.12rem 0.55rem',
+                      borderRadius: '999px',
+                      border: `1px solid ${teamHealth.color}30`,
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '0.3rem',
+                    }}
+                  >
+                    <span style={{ width: '5px', height: '5px', borderRadius: '50%', backgroundColor: teamHealth.color }} />
+                    Health: {teamHealth.label}
+                  </span>
+                </div>
+                <div style={{ height: '5px', backgroundColor: '#f1f5f9', borderRadius: '999px', overflow: 'hidden', marginTop: '0.2rem' }}>
+                  <div
+                    style={{
+                      width: `${summary.weightedActivity}%`,
+                      height: '100%',
+                      backgroundColor: teamHealth.color,
+                      borderRadius: '999px',
+                      transition: 'width 0.3s ease',
+                    }}
+                  />
+                </div>
+              </>
+            );
+          })()}
         </div>
 
         {/* Screenshots Captured */}
@@ -532,7 +574,7 @@ export default function ReportsClient({ fromStr, toStr, rows }: ReportsClientPro
             <tr style={{ backgroundColor: '#f8fafc', borderBottom: '1px solid #e2e8f0' }}>
               <th style={thStyle}>Employee</th>
               <th style={thStyle}>Time Logged</th>
-              <th style={thStyle}>Avg Activity</th>
+              <th style={thStyle}>Avg Activity & Health</th>
               <th style={thStyle}>Screenshots</th>
               <th style={{ ...thStyle, textAlign: 'right' }}>Details</th>
             </tr>
@@ -540,20 +582,9 @@ export default function ReportsClient({ fromStr, toStr, rows }: ReportsClientPro
           <tbody>
             {filteredRows.map((row) => {
               const hasTime = row.totalSeconds > 0;
-              const actColor = !hasTime
-                ? '#94a3b8'
-                : row.avgActivity >= 70
-                ? '#059669'
-                : row.avgActivity >= 40
-                ? '#d97706'
-                : '#dc2626';
-              const actBg = !hasTime
-                ? '#f1f5f9'
-                : row.avgActivity >= 70
-                ? '#ecfdf5'
-                : row.avgActivity >= 40
-                ? '#fef3c7'
-                : '#fef2f2';
+              const health = getActivityHealth(row.avgActivity, row.totalSeconds);
+              const actColor = health.color;
+              const actBg = health.bg;
 
               return (
                 <tr key={row.userId} style={{ borderBottom: '1px solid #f1f5f9' }}>
@@ -629,40 +660,66 @@ export default function ReportsClient({ fromStr, toStr, rows }: ReportsClientPro
                   </td>
 
                   <td style={tdStyle}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
-                      <div
-                        style={{
-                          height: '7px',
-                          width: '84px',
-                          borderRadius: '999px',
-                          backgroundColor: '#f1f5f9',
-                          overflow: 'hidden',
-                        }}
-                      >
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
                         <div
                           style={{
-                            height: '100%',
-                            width: `${row.avgActivity}%`,
+                            height: '7px',
+                            width: '84px',
                             borderRadius: '999px',
-                            backgroundColor: actColor,
-                            transition: 'width 0.3s ease',
+                            backgroundColor: '#f1f5f9',
+                            overflow: 'hidden',
+                            flexShrink: 0,
                           }}
-                        />
+                        >
+                          <div
+                            style={{
+                              height: '100%',
+                              width: `${row.avgActivity}%`,
+                              borderRadius: '999px',
+                              backgroundColor: actColor,
+                              transition: 'width 0.3s ease',
+                            }}
+                          />
+                        </div>
+                        <span
+                          style={{
+                            fontSize: '0.78rem',
+                            fontWeight: 700,
+                            color: actColor,
+                            minWidth: '36px',
+                          }}
+                        >
+                          {row.avgActivity}%
+                        </span>
                       </div>
-                      <span
-                        style={{
-                          fontSize: '0.76rem',
-                          fontWeight: 700,
-                          color: actColor,
-                          backgroundColor: actBg,
-                          padding: '0.18rem 0.55rem',
-                          borderRadius: '999px',
-                          minWidth: '42px',
-                          textAlign: 'center',
-                        }}
-                      >
-                        {row.avgActivity}%
-                      </span>
+                      <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
+                        <span
+                          style={{
+                            fontSize: '0.72rem',
+                            fontWeight: 700,
+                            color: actColor,
+                            backgroundColor: actBg,
+                            padding: '0.12rem 0.52rem',
+                            borderRadius: '999px',
+                            border: `1px solid ${actColor}25`,
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '0.3rem',
+                            lineHeight: 1.3,
+                          }}
+                        >
+                          <span
+                            style={{
+                              width: '5px',
+                              height: '5px',
+                              borderRadius: '50%',
+                              backgroundColor: actColor,
+                            }}
+                          />
+                          Health: {health.label}
+                        </span>
+                      </div>
                     </div>
                   </td>
 

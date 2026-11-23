@@ -128,6 +128,24 @@ export default async function EmployeeReportPage({
       ? '#d97706'
       : '#dc2626';
 
+  const actBg =
+    totalSeconds === 0
+      ? '#f1f5f9'
+      : metrics.averageScore >= 70
+      ? '#ecfdf5'
+      : metrics.averageScore >= 40
+      ? '#fef3c7'
+      : '#fef2f2';
+
+  const healthText =
+    totalSeconds === 0
+      ? 'No Activity'
+      : metrics.averageScore >= 70
+      ? 'Healthy'
+      : metrics.averageScore >= 40
+      ? 'Moderate'
+      : 'Low Health';
+
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '1.35rem' }}>
       {/* BREADCRUMB */}
@@ -268,7 +286,26 @@ export default async function EmployeeReportPage({
               </svg>
             </span>
           </div>
-          <div style={{ ...kpiVal, color: actColor }}>{metrics.averageScore}%</div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginTop: '0.2rem', marginBottom: '0.4rem', flexWrap: 'wrap' }}>
+            <div style={{ ...kpiVal, color: actColor }}>{metrics.averageScore}%</div>
+            <span
+              style={{
+                fontSize: '0.72rem',
+                fontWeight: 700,
+                color: actColor,
+                backgroundColor: actBg,
+                padding: '0.12rem 0.55rem',
+                borderRadius: '999px',
+                border: `1px solid ${actColor}25`,
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '0.3rem',
+              }}
+            >
+              <span style={{ width: '5px', height: '5px', borderRadius: '50%', backgroundColor: actColor }} />
+              Health: {healthText}
+            </span>
+          </div>
           <div style={{ height: '5px', backgroundColor: '#f1f5f9', borderRadius: '999px', overflow: 'hidden', marginTop: '0.2rem' }}>
             <div style={{ width: `${metrics.averageScore}%`, height: '100%', backgroundColor: actColor, borderRadius: '999px' }} />
           </div>
