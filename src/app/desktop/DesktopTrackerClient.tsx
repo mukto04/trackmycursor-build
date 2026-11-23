@@ -184,6 +184,7 @@ export default function DesktopTracker() {
   const [idleSeconds, setIdleSeconds] = useState(0);
   const [activeTab, setActiveTab] = useState('summary');
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
+  const [calendarOffset, setCalendarOffset] = useState(0);
   const [screenshots, setScreenshots] = useState<any[]>([]);
   const [screenshotImages, setScreenshotImages] = useState<Record<string, string>>({});
   const [timesheets, setTimesheets] = useState<any[]>([]);
@@ -1871,26 +1872,42 @@ export default function DesktopTracker() {
         </div>
         <div 
           style={{ color: '#14b268', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '4px', fontSize: '12px' }}
-          onClick={() => setSelectedDate(null)}
+          onClick={() => { setSelectedDate(null); setCalendarOffset(0); }}
         >
           Today <span>&gt;</span>
         </div>
       </div>
 
-      {/* CALENDAR STRIP (EXACTLY 7 DAYS: 3 PAST, TODAY CENTER, 3 FUTURE) */}
+      {/* CALENDAR STRIP (7 DAYS WITH PREV / NEXT ARROWS & SCROLL) */}
       <div 
         className={styles.calendarStrip}
         ref={scrollRef}
-        onMouseDown={onMouseDown}
-        onMouseLeave={onMouseLeave}
-        onMouseUp={onMouseUp}
-        onMouseMove={onMouseMove}
+        onWheel={(e) => {
+          if (e.deltaY < 0 || e.deltaX < 0) {
+            setCalendarOffset(prev => prev - 1);
+          } else if (e.deltaY > 0 || e.deltaX > 0) {
+            setCalendarOffset(prev => prev + 1);
+          }
+        }}
       >
-        {[-3, -2, -1, 0, 1, 2, 3].map((offset) => {
+        <button
+          type="button"
+          className={styles.calendarNavBtn}
+          onClick={() => setCalendarOffset(prev => prev - 1)}
+          title="Previous day"
+          aria-label="Previous day"
+        >
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+            <polyline points="15 18 9 12 15 6"></polyline>
+          </svg>
+        </button>
+
+        {[-3, -2, -1, 0, 1, 2, 3].map((baseOffset) => {
+          const offset = baseOffset + calendarOffset;
           const now = new Date();
           const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset);
           const dateStr = getLocalDateStr(d);
-          const isToday = offset === 0;
+          const isToday = getLocalDateStr(now) === dateStr;
           const isSelected = selectedDate ? selectedDate === dateStr : isToday;
 
           const shortWeekday = d.toLocaleDateString('en-US', { weekday: 'short' });
@@ -1906,7 +1923,7 @@ export default function DesktopTracker() {
 
           return (
             <div 
-              key={offset} 
+              key={dateStr} 
               className={`${styles.dayCard} ${isSelected ? styles.dayCardActive : ''}`}
               onClick={() => setSelectedDate(isToday ? null : dateStr)}
               style={{ cursor: 'pointer' }}
@@ -1935,6 +1952,18 @@ export default function DesktopTracker() {
             </div>
           );
         })}
+
+        <button
+          type="button"
+          className={styles.calendarNavBtn}
+          onClick={() => setCalendarOffset(prev => prev + 1)}
+          title="Next day"
+          aria-label="Next day"
+        >
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+            <polyline points="9 18 15 12 9 6"></polyline>
+          </svg>
+        </button>
       </div>
 
       {/* TABS BAR (TRACKABI STYLE) */}

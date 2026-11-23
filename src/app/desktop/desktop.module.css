@@ -129,12 +129,37 @@
 /* Calendar Strip */
 .calendarStrip {
   display: flex;
+  align-items: center;
   background-color: #141414;
   border-bottom: 1px solid #222;
-  padding: 6px 12px;
+  padding: 6px 8px;
   gap: 6px;
   overflow: hidden;
-  justify-content: space-between;
+  user-select: none;
+}
+.calendarNavBtn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 48px;
+  background-color: #1a1a1a;
+  border: 1px solid #2a2a2a;
+  border-radius: 6px;
+  color: #888;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  flex-shrink: 0;
+  padding: 0;
+}
+.calendarNavBtn:hover {
+  background-color: #262626;
+  color: #22c55e;
+  border-color: #166534;
+}
+.calendarNavBtn:active {
+  background-color: #1f1f1f;
+  transform: scale(0.95);
 }
 .calendarStrip::-webkit-scrollbar {
   display: none;
