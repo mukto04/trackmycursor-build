@@ -1877,7 +1877,7 @@ export default function DesktopTracker() {
         </div>
       </div>
 
-      {/* CALENDAR STRIP */}
+      {/* CALENDAR STRIP (EXACTLY 7 DAYS: 3 PAST, TODAY CENTER, 3 FUTURE) */}
       <div 
         className={styles.calendarStrip}
         ref={scrollRef}
@@ -1886,41 +1886,44 @@ export default function DesktopTracker() {
         onMouseUp={onMouseUp}
         onMouseMove={onMouseMove}
       >
-        {summaryData?.weeklyTotals ? summaryData.weeklyTotals.map((day: any, i: number) => {
-          // day.date is in YYYY-MM-DD local format from API
-          // Compare with today's local date
+        {[-3, -2, -1, 0, 1, 2, 3].map((offset) => {
           const now = new Date();
-          const todayLocal = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
-          const isToday = day.date === todayLocal;
-          
-          // Parse date for display
-          const dParts = day.date.split('-');
-          const d = new Date(parseInt(dParts[0]), parseInt(dParts[1]) - 1, parseInt(dParts[2]));
+          const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset);
+          const dateStr = getLocalDateStr(d);
+          const isToday = offset === 0;
+          const isSelected = selectedDate ? selectedDate === dateStr : isToday;
+
           const shortWeekday = d.toLocaleDateString('en-US', { weekday: 'short' });
           const shortDate = d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-          const daySeconds = isToday && trackingState === 'TRACKING' ? secondsElapsed : day.seconds;
 
-          const isSelected = selectedDate ? day.date === selectedDate : isToday;
+          const dayData = summaryData?.weeklyTotals?.find((w: any) => w.date === dateStr);
+          const daySeconds = isToday && trackingState === 'TRACKING' ? secondsElapsed : (dayData?.seconds || 0);
 
           const actPct = isToday && trackingState === 'TRACKING'
             ? (activitySeconds > 0 && secondsElapsed > 0 ? Math.round((activitySeconds / secondsElapsed) * 100) : 0)
-            : (day.activityPercent || 0);
+            : (dayData?.activityPercent || 0);
           const barColor = actPct >= 70 ? '#22c55e' : actPct >= 40 ? '#eab308' : actPct > 0 ? '#ef4444' : '#333';
 
           return (
             <div 
-              key={i} 
+              key={offset} 
               className={`${styles.dayCard} ${isSelected ? styles.dayCardActive : ''}`}
-              onClick={() => setSelectedDate(day.date)}
+              onClick={() => setSelectedDate(isToday ? null : dateStr)}
               style={{ cursor: 'pointer' }}
             >
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%', lineHeight: 1 }}>
-                <span className={styles.dayName} style={{ color: isSelected ? '#fff' : '#a3a3a3', fontWeight: isSelected ? 700 : 500 }}>{shortWeekday}</span>
-                <span style={{ fontSize: '9px', color: isSelected ? '#86efac' : '#737373', whiteSpace: 'nowrap' }}>{shortDate}</span>
+                <span className={styles.dayName} style={{ color: isSelected ? '#fff' : '#a3a3a3', fontWeight: isSelected ? 700 : 600 }}>
+                  {shortWeekday}
+                </span>
+                <span style={{ fontSize: '10px', color: isSelected ? '#86efac' : '#737373', whiteSpace: 'nowrap' }}>
+                  {shortDate}
+                </span>
               </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', width: '100%', marginTop: '3px', lineHeight: 1 }}>
-                <span style={{ fontSize: '9px', color: isToday ? '#22c55e' : 'transparent', fontWeight: 600 }}>{isToday ? 'Today' : ''}</span>
-                <span className={styles.dayTime} style={{ color: isSelected ? '#22c55e' : '#e5e5e5', fontWeight: isSelected ? 700 : 500 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', width: '100%', marginTop: '4px', lineHeight: 1 }}>
+                <span style={{ fontSize: '9.5px', color: isToday ? '#22c55e' : 'transparent', fontWeight: 700 }}>
+                  {isToday ? 'Today' : ''}
+                </span>
+                <span className={styles.dayTime} style={{ color: isSelected ? '#22c55e' : '#e5e5e5', fontWeight: isSelected ? 700 : 500, fontVariantNumeric: 'tabular-nums' }}>
                   {formatHourMin(daySeconds)}
                 </span>
               </div>
@@ -1931,12 +1934,7 @@ export default function DesktopTracker() {
               )}
             </div>
           );
-        }) : (
-          <div className={`${styles.dayCard} ${styles.dayCardActive}`}>
-             <div className={styles.dayName} style={{ color: '#fff' }}>Loading...</div>
-             <div className={styles.dayTime} style={{ color: '#fff' }}>0:00</div>
-          </div>
-        )}
+        })}
       </div>
 
       {/* TABS BAR (TRACKABI STYLE) */}

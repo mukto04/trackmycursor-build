@@ -131,34 +131,26 @@
   display: flex;
   background-color: #141414;
   border-bottom: 1px solid #222;
-  padding: 5px 8px;
-  gap: 5px;
-  overflow-x: auto;
-  cursor: grab;
-  scrollbar-width: none;
-  -ms-overflow-style: none;
-}
-.calendarStrip:active {
-  cursor: grabbing;
+  padding: 6px 12px;
+  gap: 6px;
+  overflow: hidden;
+  justify-content: space-between;
 }
 .calendarStrip::-webkit-scrollbar {
   display: none;
 }
 .dayCard {
   flex: 1 1 0;
-  min-width: 66px;
-  max-width: 95px;
   background-color: #1c1c1c;
-  padding: 4px 6px;
+  padding: 5px 8px;
   border-radius: 6px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  height: 42px;
+  height: 48px;
   border: 1px solid transparent;
   transition: all 0.15s ease;
   user-select: none;
-  overflow: hidden;
 }
 .dayCard:hover {
   background-color: #242424;
@@ -168,12 +160,12 @@
   border-color: #14b268;
 }
 .dayName {
-  font-size: 0.68rem;
+  font-size: 0.72rem;
   color: #a3a3a3;
   line-height: 1;
 }
 .dayTime {
-  font-size: 0.78rem;
+  font-size: 0.85rem;
   color: #14b268;
   line-height: 1;
 }
