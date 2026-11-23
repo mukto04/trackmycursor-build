@@ -6,6 +6,7 @@ interface ScreenshotItem {
   id: string;
   imageUrl: string;
   createdAt: string | Date;
+  activityScore?: number | null;
   user: {
     id: string;
     name: string | null;
@@ -271,6 +272,39 @@ export function UnifiedScreenshotStream({
                 Preview unavailable
                 <span style={{ fontSize: '0.7rem', color: '#64748b' }}>Unable to load this capture. Refresh to try again.</span>
               </div>}
+              {/* Activity Badge Top-Left */}
+              {typeof item.activityScore === 'number' && (
+                <span
+                  style={{
+                    position: 'absolute',
+                    top: '8px',
+                    left: '8px',
+                    backgroundColor: 'rgba(15, 23, 42, 0.78)',
+                    color: item.activityScore >= 70 ? '#34d399' : item.activityScore >= 40 ? '#fbbf24' : '#f87171',
+                    backdropFilter: 'blur(4px)',
+                    padding: '2px 7px',
+                    borderRadius: '4px',
+                    fontSize: '0.6875rem',
+                    fontWeight: 700,
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '4px',
+                    boxShadow: '0 1px 3px rgba(0,0,0,0.3)',
+                    zIndex: 2,
+                  }}
+                >
+                  <span
+                    style={{
+                      width: '6px',
+                      height: '6px',
+                      borderRadius: '50%',
+                      backgroundColor: item.activityScore >= 70 ? '#10b981' : item.activityScore >= 40 ? '#f59e0b' : '#ef4444',
+                    }}
+                  />
+                  {item.activityScore}% Activity
+                </span>
+              )}
+
               <span
                 style={{
                   position: 'absolute',
@@ -283,6 +317,7 @@ export function UnifiedScreenshotStream({
                   borderRadius: '4px',
                   fontSize: '0.6875rem',
                   fontWeight: 600,
+                  zIndex: 2,
                 }}
               >
                 {new Date(item.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
@@ -290,8 +325,8 @@ export function UnifiedScreenshotStream({
             </div>
 
             {/* Employee Footer */}
-            <div style={{ padding: '0.875rem 1rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderTop: '1px solid #f1f5f9' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', overflow: 'hidden' }}>
+            <div style={{ padding: '0.75rem 0.9rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderTop: '1px solid #f1f5f9', gap: '0.45rem' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', overflow: 'hidden', flex: '1 1 auto', minWidth: 0 }}>
                 <div
                   style={{
                     width: '24px',
@@ -314,7 +349,31 @@ export function UnifiedScreenshotStream({
                 </div>
               </div>
 
-              <div style={{ fontSize: '0.75rem', color: '#64748b' }}>
+              {/* Activity indicator bar & percentage */}
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', flexShrink: 0 }}>
+                <div style={{ width: '38px', height: '5px', backgroundColor: '#e2e8f0', borderRadius: '999px', overflow: 'hidden' }}>
+                  <div
+                    style={{
+                      width: `${item.activityScore ?? 0}%`,
+                      height: '100%',
+                      backgroundColor: (item.activityScore ?? 0) >= 70 ? '#10b981' : (item.activityScore ?? 0) >= 40 ? '#f59e0b' : '#ef4444',
+                      borderRadius: '999px',
+                    }}
+                  />
+                </div>
+                <span
+                  style={{
+                    fontSize: '0.72rem',
+                    fontWeight: 700,
+                    color: (item.activityScore ?? 0) >= 70 ? '#059669' : (item.activityScore ?? 0) >= 40 ? '#d97706' : '#dc2626',
+                    minWidth: '28px',
+                  }}
+                >
+                  {item.activityScore ?? 0}%
+                </span>
+              </div>
+
+              <div style={{ fontSize: '0.75rem', color: '#64748b', flexShrink: 0 }}>
                 {new Date(item.createdAt).toLocaleDateString([], { month: 'short', day: 'numeric' })}
               </div>
             </div>
@@ -381,8 +440,25 @@ export function UnifiedScreenshotStream({
                 {(activeItem.user?.name || activeItem.user?.email || 'User').substring(0, 2).toUpperCase()}
               </div>
               <div>
-                <div style={{ fontWeight: 600, fontSize: '0.9375rem', color: '#f8fafc' }}>
-                  {activeItem.user?.name || activeItem.user?.email || 'User'}
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                  <span style={{ fontWeight: 600, fontSize: '0.9375rem', color: '#f8fafc' }}>
+                    {activeItem.user?.name || activeItem.user?.email || 'User'}
+                  </span>
+                  {typeof activeItem.activityScore === 'number' && (
+                    <span
+                      style={{
+                        padding: '1px 8px',
+                        borderRadius: '999px',
+                        fontSize: '0.72rem',
+                        fontWeight: 700,
+                        backgroundColor: (activeItem.activityScore ?? 0) >= 70 ? 'rgba(16, 185, 129, 0.2)' : (activeItem.activityScore ?? 0) >= 40 ? 'rgba(245, 158, 11, 0.2)' : 'rgba(239, 68, 68, 0.2)',
+                        color: (activeItem.activityScore ?? 0) >= 70 ? '#34d399' : (activeItem.activityScore ?? 0) >= 40 ? '#fbbf24' : '#f87171',
+                        border: `1px solid ${(activeItem.activityScore ?? 0) >= 70 ? '#10b98150' : (activeItem.activityScore ?? 0) >= 40 ? '#f59e0b50' : '#ef444450'}`,
+                      }}
+                    >
+                      ● {activeItem.activityScore}% Activity
+                    </span>
+                  )}
                 </div>
                 <div style={{ fontSize: '0.75rem', color: '#94a3b8' }}>
                   Captured at: {new Date(activeItem.createdAt).toLocaleString()}

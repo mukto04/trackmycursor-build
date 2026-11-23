@@ -81,6 +81,7 @@ export default async function CompanyAdminScreenshotsPage({
     return {
       id: s.id,
       imageUrl,
+      activityScore: s.activityScore ?? 0,
       createdAt: s.createdAt.toISOString(),
       user: s.user,
     };

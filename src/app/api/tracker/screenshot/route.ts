@@ -13,6 +13,7 @@ export async function POST(req: Request) {
     const body = await req.json() as {
       userId?: string;
       imageUrl?: string;
+      activityScore?: number;
       offlineCreatedAt?: string;
     };
     const { userId, imageUrl } = body;
@@ -31,6 +32,20 @@ export async function POST(req: Request) {
         disabled: true,
         message: 'Screenshots are disabled for this account by company admin.',
       });
+    }
+
+    // Determine activity score at the moment of this capture
+    let activityScore = typeof body.activityScore === 'number' ? Math.max(0, Math.min(100, Math.round(body.activityScore))) : null;
+    if (activityScore === null) {
+      const recentLog = await prisma.activityLog.findFirst({
+        where: {
+          userId: auth.user.id,
+          createdAt: { gte: new Date(Date.now() - 180000) }
+        },
+        orderBy: { createdAt: 'desc' },
+        select: { productivityScore: true }
+      });
+      activityScore = recentLog ? recentLog.productivityScore : 0;
     }
 
     // Server-side lock: reject if user has no currently RUNNING (open) time entry
@@ -62,6 +77,7 @@ export async function POST(req: Request) {
       data: {
         userId,
         imageUrl: finalImageUrl,
+        activityScore: activityScore ?? 0,
         createdAt: parseOfflineDate(body.offlineCreatedAt),
       },
     });

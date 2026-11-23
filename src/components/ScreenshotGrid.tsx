@@ -5,6 +5,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 type ScreenshotItem = {
   id: string;
   imageUrl: string;
+  activityScore?: number | null;
   createdAt: Date | string;
 };
 
@@ -207,18 +208,67 @@ export function ScreenshotGrid({ screenshots }: { screenshots: ScreenshotItem[] 
     <>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 280px), 1fr))', gap: '1.25rem' }}>
         {screenshots.map((s, idx) => (
-          <div key={s.id} style={{ backgroundColor: 'white', border: '1px solid #e2e8f0', borderRadius: '8px', overflow: 'hidden' }}>
-            <img
-              loading="lazy"
-              src={loadedImages[s.id] || s.imageUrl} 
-              alt="Screenshot" 
-              style={{ width: '100%', height: 'auto', display: 'block', cursor: 'pointer', transition: 'opacity 0.2s' }} 
-              onClick={() => setCurrentIndex(idx)}
-              onMouseOver={(e) => (e.currentTarget.style.opacity = '0.8')}
-              onMouseOut={(e) => (e.currentTarget.style.opacity = '1')}
-            />
-            <div style={{ padding: '1rem', borderTop: '1px solid #e2e8f0', fontSize: '0.875rem', color: '#64748b' }}>
-              Captured at: {new Date(s.createdAt).toLocaleTimeString()}
+          <div key={s.id} style={{ backgroundColor: 'white', border: '1px solid #e2e8f0', borderRadius: '8px', overflow: 'hidden', position: 'relative' }}>
+            <div style={{ position: 'relative' }}>
+              <img
+                loading="lazy"
+                src={loadedImages[s.id] || s.imageUrl} 
+                alt="Screenshot" 
+                style={{ width: '100%', height: 'auto', display: 'block', cursor: 'pointer', transition: 'opacity 0.2s' }} 
+                onClick={() => setCurrentIndex(idx)}
+                onMouseOver={(e) => (e.currentTarget.style.opacity = '0.85')}
+                onMouseOut={(e) => (e.currentTarget.style.opacity = '1')}
+              />
+              {typeof s.activityScore === 'number' && (
+                <span
+                  style={{
+                    position: 'absolute',
+                    top: '8px',
+                    left: '8px',
+                    backgroundColor: 'rgba(15, 23, 42, 0.78)',
+                    color: s.activityScore >= 70 ? '#34d399' : s.activityScore >= 40 ? '#fbbf24' : '#f87171',
+                    backdropFilter: 'blur(4px)',
+                    padding: '2px 7px',
+                    borderRadius: '4px',
+                    fontSize: '0.6875rem',
+                    fontWeight: 700,
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '4px',
+                    boxShadow: '0 1px 3px rgba(0,0,0,0.3)',
+                  }}
+                >
+                  <span
+                    style={{
+                      width: '6px',
+                      height: '6px',
+                      borderRadius: '50%',
+                      backgroundColor: s.activityScore >= 70 ? '#10b981' : s.activityScore >= 40 ? '#f59e0b' : '#ef4444',
+                    }}
+                  />
+                  {s.activityScore}% Activity
+                </span>
+              )}
+            </div>
+            <div style={{ padding: '0.75rem 1rem', borderTop: '1px solid #e2e8f0', fontSize: '0.8125rem', color: '#64748b', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <span>Captured: {new Date(s.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+              {typeof s.activityScore === 'number' && (
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+                  <div style={{ width: '36px', height: '5px', backgroundColor: '#e2e8f0', borderRadius: '999px', overflow: 'hidden' }}>
+                    <div
+                      style={{
+                        width: `${s.activityScore}%`,
+                        height: '100%',
+                        backgroundColor: s.activityScore >= 70 ? '#10b981' : s.activityScore >= 40 ? '#f59e0b' : '#ef4444',
+                        borderRadius: '999px',
+                      }}
+                    />
+                  </div>
+                  <span style={{ fontSize: '0.75rem', fontWeight: 700, color: s.activityScore >= 70 ? '#059669' : s.activityScore >= 40 ? '#d97706' : '#dc2626' }}>
+                    {s.activityScore}%
+                  </span>
+                </div>
+              )}
             </div>
           </div>
         ))}
@@ -261,8 +311,25 @@ export function ScreenshotGrid({ screenshots }: { screenshots: ScreenshotItem[] 
             onClick={(e) => e.stopPropagation()}
           >
             <div>
-              <div style={{ fontWeight: 600, fontSize: '0.9375rem', color: '#f8fafc' }}>
-                Captured Screenshot
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                <span style={{ fontWeight: 600, fontSize: '0.9375rem', color: '#f8fafc' }}>
+                  Captured Screenshot
+                </span>
+                {typeof screenshots[currentIndex].activityScore === 'number' && (
+                  <span
+                    style={{
+                      padding: '1px 8px',
+                      borderRadius: '999px',
+                      fontSize: '0.72rem',
+                      fontWeight: 700,
+                      backgroundColor: (screenshots[currentIndex].activityScore ?? 0) >= 70 ? 'rgba(16, 185, 129, 0.2)' : (screenshots[currentIndex].activityScore ?? 0) >= 40 ? 'rgba(245, 158, 11, 0.2)' : 'rgba(239, 68, 68, 0.2)',
+                      color: (screenshots[currentIndex].activityScore ?? 0) >= 70 ? '#34d399' : (screenshots[currentIndex].activityScore ?? 0) >= 40 ? '#fbbf24' : '#f87171',
+                      border: `1px solid ${(screenshots[currentIndex].activityScore ?? 0) >= 70 ? '#10b98150' : (screenshots[currentIndex].activityScore ?? 0) >= 40 ? '#f59e0b50' : '#ef444450'}`,
+                    }}
+                  >
+                    ● {screenshots[currentIndex].activityScore}% Activity
+                  </span>
+                )}
               </div>
               <div style={{ fontSize: '0.75rem', color: '#94a3b8' }}>
                 {new Date(screenshots[currentIndex].createdAt).toLocaleString()}

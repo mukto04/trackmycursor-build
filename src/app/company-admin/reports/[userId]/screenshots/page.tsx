@@ -69,7 +69,7 @@ export default async function EmployeeScreenshotsPage({
 
   const screenshots = await prisma.screenshot.findMany({
     where: { userId: user.id, createdAt: { gte: fromDate, lte: toDate } },
-    select: { id: true, imageUrl: true, createdAt: true, userId: true },
+    select: { id: true, imageUrl: true, createdAt: true, userId: true, activityScore: true },
     orderBy: { createdAt: 'desc' },
     take: 120,
   });

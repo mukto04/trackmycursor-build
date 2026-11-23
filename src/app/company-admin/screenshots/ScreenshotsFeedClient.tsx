@@ -9,6 +9,7 @@ export interface ScreenshotFeedItem {
   id: string;
   imageUrl: string;
   createdAt: string;
+  activityScore?: number | null;
   user: {
     id: string;
     name: string | null;

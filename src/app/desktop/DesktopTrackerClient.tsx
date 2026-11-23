@@ -261,7 +261,7 @@ export default function DesktopTracker() {
   // --- Native Desktop Engine ---
   const [isNativeApp, setIsNativeApp] = useState(false);
   const [isCheckingNative, setIsCheckingNative] = useState(true);
-  const [fullScreenImageObj, setFullScreenImageObj] = useState<{ id: string; url: string } | null>(null);
+  const [fullScreenImageObj, setFullScreenImageObj] = useState<{ id: string; url: string; activityScore?: number | null; createdAt?: string } | null>(null);
   const [zoomScale, setZoomScale] = useState(1);
   const [zoomOffset, setZoomOffset] = useState({ x: 0, y: 0 });
   const [isDraggingZoom, setIsDraggingZoom] = useState(false);
@@ -927,9 +927,11 @@ export default function DesktopTracker() {
       if (!targetUid) return;
 
       const imageUrl = await compressScreenshot(base64Image);
+      const currentScore = secondsElapsed > 0 ? Math.min(100, Math.round((activitySeconds / secondsElapsed) * 100)) : 0;
       const saved = await fetchWithOfflineQueue('/api/tracker/screenshot', 'POST', {
         userId: targetUid,
         imageUrl,
+        activityScore: currentScore,
         offlineCreatedAt: new Date().toISOString()
       });
       if (saved?.success && saved.screenshot) {
@@ -2709,7 +2711,7 @@ export default function DesktopTracker() {
                     onClick={() => {
                       setZoomScale(1);
                       setZoomOffset({ x: 0, y: 0 });
-                      setFullScreenImageObj({ id: s.id, url: displayImage });
+                      setFullScreenImageObj({ id: s.id, url: displayImage, activityScore: s.activityScore, createdAt: s.createdAt });
                     }}
                     style={{ cursor: 'pointer', position: 'relative', borderRadius: '6px', overflow: 'hidden', border: '1px solid #2a2a2a', backgroundColor: '#111', height: '110px' }}
                   >
@@ -2730,9 +2732,43 @@ export default function DesktopTracker() {
                       <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#444', fontSize: '11px' }}>No image</div>
                     )}
                     <div style={{ display: 'none', position: 'absolute', inset: 0, alignItems: 'center', justifyContent: 'center', color: '#737373', fontSize: '11px' }}>Image unavailable</div>
-                    <div style={{ position: 'absolute', bottom: 0, left: 0, width: '100%', padding: '4px 8px', background: 'linear-gradient(transparent, rgba(0,0,0,0.85))', color: '#3b82f6', fontSize: '10px', display: 'flex', justifyContent: 'space-between', boxSizing: 'border-box' }}>
-                      <span>{new Date(s.createdAt).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit', second:'2-digit'})}</span>
-                      <span style={{ color: '#a3a3a3' }}>{new Date(s.createdAt).toLocaleDateString()}</span>
+                    
+                    {/* Top-left activity score badge */}
+                    {typeof s.activityScore === 'number' && (
+                      <span
+                        style={{
+                          position: 'absolute',
+                          top: '4px',
+                          left: '4px',
+                          backgroundColor: 'rgba(0, 0, 0, 0.78)',
+                          color: s.activityScore >= 70 ? '#34d399' : s.activityScore >= 40 ? '#fbbf24' : '#f87171',
+                          padding: '1px 5px',
+                          borderRadius: '3px',
+                          fontSize: '9px',
+                          fontWeight: 700,
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '3px',
+                          zIndex: 2,
+                        }}
+                      >
+                        <span
+                          style={{
+                            width: '5px',
+                            height: '5px',
+                            borderRadius: '50%',
+                            backgroundColor: s.activityScore >= 70 ? '#10b981' : s.activityScore >= 40 ? '#f59e0b' : '#ef4444',
+                          }}
+                        />
+                        {s.activityScore}%
+                      </span>
+                    )}
+
+                    <div style={{ position: 'absolute', bottom: 0, left: 0, width: '100%', padding: '4px 8px', background: 'linear-gradient(transparent, rgba(0,0,0,0.88))', color: '#fff', fontSize: '10px', display: 'flex', justifyContent: 'space-between', boxSizing: 'border-box', zIndex: 2 }}>
+                      <span>{new Date(s.createdAt).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}</span>
+                      <span style={{ color: (s.activityScore ?? 0) >= 70 ? '#34d399' : (s.activityScore ?? 0) >= 40 ? '#fbbf24' : '#f87171', fontWeight: 600 }}>
+                        {typeof s.activityScore === 'number' ? `${s.activityScore}% Active` : ''}
+                      </span>
                     </div>
                   </div>
                   );
@@ -2760,6 +2796,40 @@ export default function DesktopTracker() {
             userSelect: 'none',
           } as any}
         >
+          {/* TOP LEFT INFO PILL */}
+          <div
+            style={{
+              position: 'absolute',
+              top: '20px',
+              left: '20px',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '8px',
+              zIndex: 10001,
+            }}
+          >
+            {fullScreenImageObj?.createdAt && (
+              <span style={{ fontSize: '11px', color: '#94a3b8', background: 'rgba(0,0,0,0.6)', padding: '2px 8px', borderRadius: '4px' }}>
+                {new Date(fullScreenImageObj.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+              </span>
+            )}
+            {typeof fullScreenImageObj?.activityScore === 'number' && (
+              <span
+                style={{
+                  padding: '2px 8px',
+                  borderRadius: '999px',
+                  fontSize: '11px',
+                  fontWeight: 700,
+                  backgroundColor: fullScreenImageObj.activityScore >= 70 ? 'rgba(16, 185, 129, 0.2)' : fullScreenImageObj.activityScore >= 40 ? 'rgba(245, 158, 11, 0.2)' : 'rgba(239, 68, 68, 0.2)',
+                  color: fullScreenImageObj.activityScore >= 70 ? '#34d399' : fullScreenImageObj.activityScore >= 40 ? '#fbbf24' : '#f87171',
+                  border: `1px solid ${fullScreenImageObj.activityScore >= 70 ? '#10b98150' : fullScreenImageObj.activityScore >= 40 ? '#f59e0b50' : '#ef444450'}`,
+                }}
+              >
+                ● {fullScreenImageObj.activityScore}% Activity
+              </span>
+            )}
+          </div>
+
           {/* TOP CONTROLS TOOLBAR */}
           <div
             style={{
