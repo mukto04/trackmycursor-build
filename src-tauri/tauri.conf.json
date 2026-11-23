@@ -2,9 +2,9 @@
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "TrackMyCursor",
   "version": "1.0.0",
-  "identifier": "com.trackmycursor.app",
+  "identifier": "com.trackmycursor.tracker",
   "build": {
-    "frontendDist": "https://trackmycursor.com/desktop",
+    "frontendDist": "http://localhost:3000/desktop",
     "devUrl": "http://localhost:3000/desktop",
     "beforeDevCommand": "",
     "beforeBuildCommand": ""

@@ -5,6 +5,15 @@
   "windows": [
     "main"
   ],
+  "remote": {
+    "urls": [
+      "http://localhost:3000/*",
+      "http://localhost:*/*",
+      "http://127.0.0.1:*/*",
+      "https://*.trackmycursor.com/*",
+      "https://trackmycursor.com/*"
+    ]
+  },
   "permissions": [
     "core:default",
     "core:event:default",
