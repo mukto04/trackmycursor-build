@@ -1,11 +1,11 @@
 {
-  "version": "0.1.5",
-  "notes": "Uses the official SigmaTracker logo consistently for the desktop application and browser icon.",
-  "pub_date": "2026-10-08T18:30:00Z",
+  "version": "1.0.0",
+  "notes": "Uses the official TrackMyCursor branding and logo consistently for the desktop application and browser icon.",
+  "pub_date": "2026-11-23T10:00:00Z",
   "platforms": {
     "windows-x86_64": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTd3R1QVpVQVJyeGVhMFQ1c3BMekpYb0VEZkxySi9XTDVKdW5HR0VGR1g2K1NqS09QVnFjVWVuaE5CZFJkSExqd292am1BdGlqUXVMd09UMHozMVVhZW5WMkxBTE13eFFnPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzkxNDM2NTcwCWZpbGU6U2lnbWFUcmFja2VyXzAuMS41X3g2NC1zZXR1cC5leGUKWXdYY1BqZnRnQnVha2tZK0hJREdBSGdiZFNTL3U5ZnRJR1BMNFBkb2Rpb1FjVXhhUGNTcXRXaHV6TVVwb1hJM0pWMXZlL2svdVIwTGs0ZE9ObDAvQlE9PQo=",
-      "url": "https://sigma-tracker.pages.dev/SigmaTracker-setup.exe"
+      "signature": "",
+      "url": "https://trackmycursor.com/TrackMyCursor-setup.exe"
     }
   }
 }
