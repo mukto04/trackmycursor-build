@@ -20,6 +20,7 @@ export default async function TenantsControllerPage({
       orderBy: { createdAt: 'desc' },
       include: {
         _count: { select: { users: true } },
+        subscriptions: { orderBy: { createdAt: 'desc' }, take: 1, select: { currentPeriodEnd: true } },
       },
     }),
     prisma.timeEntry.findMany({
@@ -42,7 +43,7 @@ export default async function TenantsControllerPage({
     idleTimeoutMinutes: c.idleTimeoutMinutes,
     subscriptionStatus: c.subscriptionStatus,
     whatsappNumber: c.whatsappNumber || null,
-    endDate: c.endDate ? c.endDate.toISOString() : null,
+    endDate: (c.endDate || c.subscriptions?.[0]?.currentPeriodEnd) ? new Date(c.endDate || c.subscriptions[0].currentPeriodEnd!).toISOString() : null,
     usersCount: c._count.users,
     liveSessionsCount: liveCountByCompany.get(c.id) || 0,
   }));

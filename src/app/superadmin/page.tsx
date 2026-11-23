@@ -158,6 +158,22 @@ const styles = {
     fontSize: '0.75rem',
     fontWeight: 700,
   },
+  pillFrozen: {
+    backgroundColor: 'rgba(59, 130, 246, 0.15)',
+    color: '#60a5fa',
+    padding: '6px 12px',
+    borderRadius: '6px',
+    fontSize: '0.75rem',
+    fontWeight: 700,
+  },
+  pillPending: {
+    backgroundColor: 'rgba(245, 158, 11, 0.15)',
+    color: '#fbbf24',
+    padding: '6px 12px',
+    borderRadius: '6px',
+    fontSize: '0.75rem',
+    fontWeight: 700,
+  },
   pillExpired: {
     backgroundColor: 'rgba(239, 68, 68, 0.1)',
     color: '#ef4444',
@@ -191,7 +207,19 @@ export default async function SuperadminPage({ searchParams }: { searchParams: P
       },
       include: {
         users: { where: { role: 'ADMIN' }, select: { id: true, name: true, email: true } },
-        subscriptions: { orderBy: { createdAt: 'desc' }, take: 1, select: { unitAmount: true } },
+        subscriptions: {
+          orderBy: { createdAt: 'desc' },
+          take: 1,
+          select: {
+            id: true,
+            unitAmount: true,
+            status: true,
+            plan: true,
+            startedAt: true,
+            currentPeriodEnd: true,
+            trialEndsAt: true,
+          },
+        },
       },
       orderBy: { createdAt: 'desc' }
     }),
@@ -298,33 +326,58 @@ export default async function SuperadminPage({ searchParams }: { searchParams: P
           <tbody>
             {visibleCompanies.map((company, index) => {
               const adminUser = company.users[0];
-              const isExpired = company.subscriptionStatus === 'Expired' || (company.endDate && new Date(company.endDate).getTime() < Date.now());
-              
-              const pDate = company.purchaseDate ? new Date(company.purchaseDate).toLocaleDateString() : 'Jun 10, 2026';
-              const rDate = company.renewalDate ? new Date(company.renewalDate).toLocaleDateString() : 'Jun 16, 2026';
-              const eDate = company.endDate ? new Date(company.endDate).toLocaleDateString() : 'Jul 1, 2026';
-              
-              let remainingDays = 30;
-              if (company.endDate) {
-                const diffTime = new Date(company.endDate).getTime() - Date.now();
-                remainingDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-                if (remainingDays < 0) remainingDays = 0;
+              const latestSub = company.subscriptions?.[0];
+
+              // Effective dates resolved dynamically from company or active subscription
+              const effectivePurchaseDate = company.purchaseDate || latestSub?.startedAt || company.createdAt;
+              const effectiveRenewalDate = company.renewalDate || latestSub?.currentPeriodEnd || null;
+              const effectiveEndDate = company.endDate || latestSub?.currentPeriodEnd || company.trialEndsAt || null;
+
+              const pDate = effectivePurchaseDate
+                ? new Date(effectivePurchaseDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+                : '—';
+              const rDate = effectiveRenewalDate
+                ? new Date(effectiveRenewalDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+                : '—';
+              const eDate = effectiveEndDate
+                ? new Date(effectiveEndDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+                : 'No Expiry';
+
+              let remainingDays: number | null = null;
+              let isExpired = company.subscriptionStatus === 'Expired' || company.subscriptionStatus === 'Terminated';
+
+              if (effectiveEndDate) {
+                const diffTime = new Date(effectiveEndDate).getTime() - Date.now();
+                const days = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+                if (days <= 0) {
+                  remainingDays = 0;
+                  isExpired = true;
+                } else {
+                  remainingDays = days;
+                }
               }
 
               let statusLabel = company.subscriptionStatus;
               let statusStyle = styles.pillActive;
+
               if (company.subscriptionStatus === 'Deleted') {
                 statusLabel = '🗑️ Deleted';
                 statusStyle = styles.pillExpired;
-              } else if (isExpired) {
-                statusLabel = 'ⓧ Expired';
-                statusStyle = styles.pillExpired;
+              } else if (company.subscriptionStatus === 'Frozen') {
+                statusLabel = '❄️ Frozen';
+                statusStyle = styles.pillFrozen;
               } else if (company.subscriptionStatus === 'Terminated') {
                 statusLabel = 'ⓧ Terminated';
                 statusStyle = styles.pillExpired;
-              } else if (company.subscriptionStatus === 'Payment Pending') {
-                statusLabel = 'Payment Pending';
-                statusStyle = { ...styles.pillExpired, backgroundColor: 'rgba(245, 158, 11, 0.12)', color: '#fbbf24' };
+              } else if (company.subscriptionStatus === 'Expired' || isExpired) {
+                statusLabel = 'ⓧ Expired';
+                statusStyle = styles.pillExpired;
+              } else if (company.subscriptionStatus === 'Payment Pending' || company.subscriptionStatus === 'Past Due') {
+                statusLabel = company.subscriptionStatus;
+                statusStyle = styles.pillPending;
+              } else {
+                statusLabel = 'Active';
+                statusStyle = styles.pillActive;
               }
 
               return (
@@ -388,15 +441,15 @@ export default async function SuperadminPage({ searchParams }: { searchParams: P
 
                   <td style={styles.td}>
                     <div style={{ fontWeight: 600, color: isExpired ? '#ef4444' : '#f87171' }}>{eDate}</div>
-                    <div style={{ fontSize: '0.75rem', color: '#64748b' }}>⏱️ Expires</div>
+                    <div style={{ fontSize: '0.75rem', color: '#64748b' }}>⏱️ {effectiveEndDate ? 'Expires' : 'Validity'}</div>
                   </td>
 
                   <td style={styles.td}>
                     <div style={{ fontWeight: 700, fontSize: '1.25rem', color: isExpired ? '#ef4444' : 'white' }}>
-                      {remainingDays}
+                      {remainingDays !== null ? remainingDays : '—'}
                     </div>
                     <div style={{ fontSize: '0.75rem', color: isExpired ? '#ef4444' : '#64748b' }}>
-                      {isExpired ? 'Expired' : 'Days'}
+                      {isExpired ? 'Expired' : remainingDays !== null ? 'Days' : 'Lifetime'}
                     </div>
                   </td>
 
@@ -413,14 +466,14 @@ export default async function SuperadminPage({ searchParams }: { searchParams: P
                         name: company.name,
                         plan: company.plan,
                         paidSeats: company.paidSeats,
-                        endDate: company.endDate ? company.endDate.toISOString() : null,
+                        endDate: effectiveEndDate ? new Date(effectiveEndDate).toISOString() : null,
                         subscriptionStatus: company.subscriptionStatus,
                         adminId: adminUser?.id || null,
                         adminName: adminUser?.name || '',
                         adminEmail: adminUser?.email || '',
                         savedPassword: savedPasswordMap.get(company.id) || '',
-                        monthlySeatPrice: company.subscriptions?.[0]?.unitAmount
-                          ? company.subscriptions[0].unitAmount / 100
+                        monthlySeatPrice: latestSub?.unitAmount
+                          ? latestSub.unitAmount / 100
                           : 1,
                       }}
                     />

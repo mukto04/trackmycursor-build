@@ -38,7 +38,8 @@ export default function CompanyActionButtons({ company }: { company: CompanyActi
   const computeRemainingDays = () => {
     if (!company.endDate) return 30;
     const diffTime = new Date(company.endDate).getTime() - Date.now();
-    return Math.max(0, Math.ceil(diffTime / (1000 * 60 * 60 * 24)));
+    const days = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+    return days > 0 ? days : 30;
   };
 
   const [editForm, setEditForm] = useState({
