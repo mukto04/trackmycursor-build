@@ -2,6 +2,126 @@ import { prisma } from '@/lib/prisma';
 import { decryptSetting } from '@/lib/secure-settings';
 import nodemailer from 'nodemailer';
 
+function toBase64Utf8(str: string): string {
+  if (typeof Buffer !== 'undefined') {
+    return Buffer.from(str, 'utf-8').toString('base64');
+  }
+  return btoa(unescape(encodeURIComponent(str)));
+}
+
+async function sendSmtpViaCloudflareSockets({
+  host,
+  port,
+  user,
+  pass,
+  from,
+  fromName,
+  to,
+  subject,
+  html,
+}: {
+  host: string;
+  port: number;
+  user: string;
+  pass: string;
+  from: string;
+  fromName: string;
+  to: string;
+  subject: string;
+  html: string;
+}): Promise<boolean> {
+  const cfSocketsModule = 'cloudflare:sockets';
+  // @ts-ignore
+  const { connect } = await import(/* webpackIgnore: true */ cfSocketsModule);
+  if (!connect) {
+    throw new Error('cloudflare:sockets connect function not available');
+  }
+
+  const socket = connect(
+    { hostname: host, port },
+    { secureTransport: port === 465 ? 'on' : 'off' }
+  );
+
+  const writer = socket.writable.getWriter();
+  const reader = socket.readable.getReader();
+  const encoder = new TextEncoder();
+  const decoder = new TextDecoder();
+
+  let buffer = '';
+
+  async function readReply(): Promise<string> {
+    while (true) {
+      const lineEnd = buffer.indexOf('\n');
+      if (lineEnd !== -1) {
+        const line = buffer.slice(0, lineEnd + 1);
+        buffer = buffer.slice(lineEnd + 1);
+        if (line.length >= 4 && line[3] === '-') {
+          continue; // multi-line SMTP continuation
+        }
+        return line.trim();
+      }
+      const { value, done } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+    }
+    return buffer.trim();
+  }
+
+  async function sendCommand(cmd: string, expectedCode?: string): Promise<string> {
+    await writer.write(encoder.encode(cmd + '\r\n'));
+    const reply = await readReply();
+    if (expectedCode && !reply.startsWith(expectedCode)) {
+      throw new Error(`SMTP command "${cmd.substring(0, 15)}..." failed: ${reply}`);
+    }
+    return reply;
+  }
+
+  try {
+    const greeting = await readReply();
+    if (!greeting.startsWith('220')) {
+      throw new Error(`Invalid SMTP greeting: ${greeting}`);
+    }
+
+    await sendCommand('EHLO trackmycursor.com', '250');
+    await sendCommand('AUTH LOGIN', '334');
+    await sendCommand(toBase64Utf8(user), '334');
+    await sendCommand(toBase64Utf8(pass), '235');
+
+    await sendCommand(`MAIL FROM:<${from}>`, '250');
+    await sendCommand(`RCPT TO:<${to}>`, '250');
+    await sendCommand('DATA', '354');
+
+    const encodedSubject = `=?UTF-8?B?${toBase64Utf8(subject)}?=`;
+    const encodedBody = toBase64Utf8(html);
+
+    const emailHeaders = [
+      `From: ${fromName} <${from}>`,
+      `To: <${to}>`,
+      `Subject: ${encodedSubject}`,
+      `MIME-Version: 1.0`,
+      `Content-Type: text/html; charset=UTF-8`,
+      `Content-Transfer-Encoding: base64`,
+      ``,
+      encodedBody,
+      `.`,
+    ].join('\r\n');
+
+    await sendCommand(emailHeaders, '250');
+
+    try {
+      await sendCommand('QUIT');
+    } catch {}
+
+    return true;
+  } finally {
+    try {
+      writer.releaseLock();
+      reader.releaseLock();
+      await socket.close();
+    } catch {}
+  }
+}
+
 async function sendEmailViaApi({
   to,
   from,
@@ -23,6 +143,35 @@ async function sendEmailViaApi({
       return false;
     }
 
+    // Detect Cloudflare Workers environment
+    const isCloudflare =
+      typeof (globalThis as any).WebSocketPair !== 'undefined' ||
+      (typeof navigator !== 'undefined' && (navigator as any).userAgent?.includes('Cloudflare-Workers'));
+
+    if (isCloudflare) {
+      try {
+        console.log(`[sendEmailViaApi] Attempting native Cloudflare Socket delivery to ${to}...`);
+        const sent = await sendSmtpViaCloudflareSockets({
+          host: smtpHost,
+          port: smtpPort,
+          user: smtpUser,
+          pass: smtpPassword,
+          from,
+          fromName,
+          to,
+          subject,
+          html,
+        });
+        if (sent) {
+          console.log(`[sendEmailViaApi] Successfully delivered email to ${to} via Cloudflare Sockets`);
+          return true;
+        }
+      } catch (cfErr) {
+        console.warn('[sendEmailViaApi] Cloudflare Socket SMTP failed, attempting fallback:', cfErr);
+      }
+    }
+
+    // Node.js runtime fallback via nodemailer
     const transporter = nodemailer.createTransport({
       host: smtpHost,
       port: smtpPort,

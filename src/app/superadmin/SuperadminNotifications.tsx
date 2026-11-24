@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useRef, useMemo } from 'react';
+import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { AdminNotification } from '../api/superadmin/notifications/route';
@@ -31,9 +32,56 @@ export default function SuperadminNotifications({ onCountsUpdate }: SuperadminNo
   const [readIds, setReadIds] = useState<Set<string>>(new Set());
   const [activeTab, setActiveTab] = useState<'all' | 'user' | 'trial' | 'purchase'>('all');
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [mounted, setMounted] = useState(false);
+  const [popoverPos, setPopoverPos] = useState<React.CSSProperties>({
+    top: '70px',
+    left: '290px',
+    width: '380px',
+    maxHeight: 'calc(100vh - 100px)',
+  });
 
   const containerRef = useRef<HTMLDivElement>(null);
+  const buttonRef = useRef<HTMLButtonElement>(null);
   const prevIdsRef = useRef<Set<string>>(new Set());
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  const updatePosition = () => {
+    if (!buttonRef.current) return;
+    const rect = buttonRef.current.getBoundingClientRect();
+    const isDesktop = typeof window !== 'undefined' && window.innerWidth >= 900;
+    if (isDesktop) {
+      setPopoverPos({
+        top: `${Math.max(16, Math.min(window.innerHeight - 520, rect.top))}px`,
+        left: `${Math.min(window.innerWidth - 400, Math.max(285, rect.right + 12))}px`,
+        width: '380px',
+        maxHeight: 'calc(100vh - 40px)',
+      });
+    } else {
+      setPopoverPos({
+        top: `${rect.bottom + 8}px`,
+        left: '12px',
+        right: '12px',
+        maxWidth: '400px',
+        margin: '0 auto',
+        maxHeight: 'calc(100vh - 90px)',
+      });
+    }
+  };
+
+  useEffect(() => {
+    if (isOpen) {
+      updatePosition();
+      window.addEventListener('resize', updatePosition);
+      window.addEventListener('scroll', updatePosition, true);
+      return () => {
+        window.removeEventListener('resize', updatePosition);
+        window.removeEventListener('scroll', updatePosition, true);
+      };
+    }
+  }, [isOpen]);
 
   // Load read notifications from localStorage
   useEffect(() => {
@@ -199,6 +247,7 @@ export default function SuperadminNotifications({ onCountsUpdate }: SuperadminNo
 
       {/* Bell Button */}
       <button
+        ref={buttonRef}
         type="button"
         onClick={() => setIsOpen(!isOpen)}
         aria-label="View Notifications"
@@ -254,25 +303,33 @@ export default function SuperadminNotifications({ onCountsUpdate }: SuperadminNo
         )}
       </button>
 
-      {/* Dropdown Popover */}
-      {isOpen && (
-        <div
-          style={{
-            position: 'absolute',
-            top: 'calc(100% + 10px)',
-            right: '0',
-            width: '380px',
-            maxWidth: '90vw',
-            backgroundColor: '#0f172a',
-            border: '1px solid #1e293b',
-            borderRadius: '16px',
-            boxShadow: '0 20px 40px rgba(0, 0, 0, 0.65)',
-            zIndex: 9999,
-            overflow: 'hidden',
-            display: 'flex',
-            flexDirection: 'column',
-          }}
-        >
+      {/* Dropdown Popover (Rendered in portal to avoid sidebar clipping) */}
+      {mounted && isOpen && createPortal(
+        <>
+          <div
+            onClick={() => setIsOpen(false)}
+            style={{
+              position: 'fixed',
+              inset: 0,
+              backgroundColor: 'rgba(0, 0, 0, 0.35)',
+              zIndex: 999990,
+            }}
+          />
+          <div
+            style={{
+              ...popoverPos,
+              position: 'fixed',
+              backgroundColor: '#0f172a',
+              border: '1px solid #1e293b',
+              borderRadius: '16px',
+              boxShadow: '0 20px 50px rgba(0, 0, 0, 0.85)',
+              zIndex: 999999,
+              overflow: 'hidden',
+              display: 'flex',
+              flexDirection: 'column',
+              animation: 'fadeIn 0.2s ease',
+            }}
+          >
           {/* Popover Header */}
           <div
             style={{
@@ -469,7 +526,9 @@ export default function SuperadminNotifications({ onCountsUpdate }: SuperadminNo
             Auto-refreshes every 20 seconds
           </div>
         </div>
-      )}
-    </div>
-  );
+      </>,
+      document.body
+    )}
+  </div>
+);
 }
