@@ -1,0 +1,544 @@
+'use client';
+
+import React, { useState, useMemo } from 'react';
+import Link from 'next/link';
+
+export interface RegisteredUserItem {
+  id: string;
+  name: string;
+  email: string;
+  whatsappNumber: string | null;
+  role: string;
+  createdAt: string;
+  company: {
+    id: string;
+    name: string;
+    plan: string;
+    paidSeats: number;
+    subscriptionStatus: string;
+    trialEndsAt: string | null;
+    createdAt: string;
+    teamCount: number;
+  };
+}
+
+export default function NewUsersTable({
+  initialUsers,
+}: {
+  initialUsers: RegisteredUserItem[];
+}) {
+  const [users] = useState<RegisteredUserItem[]>(initialUsers);
+  const [searchTerm, setSearchTerm] = useState('');
+  const [statusFilter, setStatusFilter] = useState<'all' | 'free' | 'subscribed' | 'trial'>('all');
+  const [copiedId, setCopiedId] = useState<string | null>(null);
+
+  const getUserStatus = (u: RegisteredUserItem) => {
+    const comp = u.company;
+    const isTrial = comp.subscriptionStatus === 'Trialing' || (comp.trialEndsAt && new Date(comp.trialEndsAt) > new Date());
+    if (isTrial) {
+      return { key: 'trial', label: 'Trialing', color: '#38bdf8', bg: 'rgba(56, 189, 248, 0.12)', border: 'rgba(56, 189, 248, 0.3)' };
+    }
+    if (comp.subscriptionStatus === 'Active' && comp.paidSeats > 0) {
+      return { key: 'subscribed', label: `Active (${comp.paidSeats} Seats)`, color: '#4ade80', bg: 'rgba(74, 222, 128, 0.12)', border: 'rgba(74, 222, 128, 0.3)' };
+    }
+    if (comp.subscriptionStatus === 'Cancelled' || comp.subscriptionStatus === 'Frozen') {
+      return { key: 'frozen', label: comp.subscriptionStatus, color: '#f87171', bg: 'rgba(248, 113, 113, 0.12)', border: 'rgba(248, 113, 113, 0.3)' };
+    }
+    return { key: 'free', label: 'Free Exploration', color: '#a78bfa', bg: 'rgba(167, 139, 250, 0.12)', border: 'rgba(167, 139, 250, 0.3)' };
+  };
+
+  const stats = useMemo(() => {
+    let free = 0;
+    let subscribed = 0;
+    let trial = 0;
+    let withWhatsApp = 0;
+
+    users.forEach((u) => {
+      const st = getUserStatus(u);
+      if (st.key === 'free') free++;
+      if (st.key === 'subscribed') subscribed++;
+      if (st.key === 'trial') trial++;
+      if (u.whatsappNumber && u.whatsappNumber.trim()) withWhatsApp++;
+    });
+
+    return { total: users.length, free, subscribed, trial, withWhatsApp };
+  }, [users]);
+
+  const filteredUsers = useMemo(() => {
+    return users.filter((u) => {
+      const st = getUserStatus(u);
+      if (statusFilter !== 'all') {
+        if (statusFilter === 'free' && st.key !== 'free') return false;
+        if (statusFilter === 'subscribed' && st.key !== 'subscribed') return false;
+        if (statusFilter === 'trial' && st.key !== 'trial') return false;
+      }
+
+      if (searchTerm.trim()) {
+        const q = searchTerm.toLowerCase().trim();
+        const matchesName = (u.name || '').toLowerCase().includes(q);
+        const matchesEmail = (u.email || '').toLowerCase().includes(q);
+        const matchesCompany = (u.company?.name || '').toLowerCase().includes(q);
+        const matchesWhatsApp = (u.whatsappNumber || '').toLowerCase().includes(q);
+        return matchesName || matchesEmail || matchesCompany || matchesWhatsApp;
+      }
+
+      return true;
+    });
+  }, [users, statusFilter, searchTerm]);
+
+  function cleanPhone(phone: string) {
+    return phone.replace(/[^0-9]/g, '');
+  }
+
+  function handleCopy(text: string, id: string) {
+    navigator.clipboard.writeText(text);
+    setCopiedId(id);
+    setTimeout(() => setCopiedId(null), 2000);
+  }
+
+  function formatDate(iso: string) {
+    try {
+      const d = new Date(iso);
+      return d.toLocaleDateString('en-US', {
+        month: 'short',
+        day: 'numeric',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+      });
+    } catch {
+      return iso;
+    }
+  }
+
+  return (
+    <div style={{ maxWidth: '1400px', margin: '0 auto' }}>
+      {/* Header */}
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '2rem', flexWrap: 'wrap', gap: '1rem' }}>
+        <div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '0.5rem' }}>
+            <div style={{ width: '36px', height: '36px', borderRadius: '10px', backgroundColor: 'rgba(59, 130, 246, 0.15)', border: '1px solid rgba(59, 130, 246, 0.3)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#60a5fa' }}>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
+                <circle cx="9" cy="7" r="4"/>
+                <path d="M22 21v-2a4 4 0 0 0-3-3.87"/>
+                <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+              </svg>
+            </div>
+            <h1 style={{ fontSize: '1.75rem', fontWeight: 800, margin: 0, color: '#f8fafc', letterSpacing: '-0.02em' }}>
+              New Users & Registrations
+            </h1>
+          </div>
+          <p style={{ margin: 0, fontSize: '0.9rem', color: '#94a3b8' }}>
+            All registered company accounts, verified contacts, WhatsApp numbers, and live subscription status.
+          </p>
+        </div>
+
+        <div style={{ display: 'flex', gap: '0.75rem' }}>
+          <Link
+            href="/superadmin/trials"
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '0.5rem',
+              padding: '0.625rem 1rem',
+              borderRadius: '8px',
+              backgroundColor: '#1e293b',
+              border: '1px solid #334155',
+              color: '#e2e8f0',
+              textDecoration: 'none',
+              fontSize: '0.85rem',
+              fontWeight: 600,
+            }}
+          >
+            Review Free Trials →
+          </Link>
+          <Link
+            href="/superadmin/tenants"
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '0.5rem',
+              padding: '0.625rem 1rem',
+              borderRadius: '8px',
+              backgroundColor: '#3b82f6',
+              color: 'white',
+              textDecoration: 'none',
+              fontSize: '0.85rem',
+              fontWeight: 600,
+            }}
+          >
+            Manage Instances →
+          </Link>
+        </div>
+      </div>
+
+      {/* KPI Cards */}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '1rem', marginBottom: '1.75rem' }}>
+        <div style={{ backgroundColor: '#0f172a', border: '1px solid #1e293b', borderRadius: '12px', padding: '1.25rem' }}>
+          <div style={{ fontSize: '0.75rem', textTransform: 'uppercase', color: '#64748b', fontWeight: 700, letterSpacing: '0.05em', marginBottom: '0.35rem' }}>
+            Total Registrations
+          </div>
+          <div style={{ fontSize: '1.85rem', fontWeight: 800, color: '#f8fafc' }}>
+            {stats.total}
+          </div>
+          <div style={{ fontSize: '0.75rem', color: '#94a3b8', marginTop: '0.25rem' }}>
+            Verified accounts in system
+          </div>
+        </div>
+
+        <div style={{ backgroundColor: '#0f172a', border: '1px solid rgba(167, 139, 250, 0.25)', borderRadius: '12px', padding: '1.25rem' }}>
+          <div style={{ fontSize: '0.75rem', textTransform: 'uppercase', color: '#a78bfa', fontWeight: 700, letterSpacing: '0.05em', marginBottom: '0.35rem' }}>
+            Free Exploration (Leads)
+          </div>
+          <div style={{ fontSize: '1.85rem', fontWeight: 800, color: '#c4b5fd' }}>
+            {stats.free}
+          </div>
+          <div style={{ fontSize: '0.75rem', color: '#94a3b8', marginTop: '0.25rem' }}>
+            Exploring workspace & features
+          </div>
+        </div>
+
+        <div style={{ backgroundColor: '#0f172a', border: '1px solid rgba(74, 222, 128, 0.25)', borderRadius: '12px', padding: '1.25rem' }}>
+          <div style={{ fontSize: '0.75rem', textTransform: 'uppercase', color: '#4ade80', fontWeight: 700, letterSpacing: '0.05em', marginBottom: '0.35rem' }}>
+            Active Subscribed
+          </div>
+          <div style={{ fontSize: '1.85rem', fontWeight: 800, color: '#86efac' }}>
+            {stats.subscribed}
+          </div>
+          <div style={{ fontSize: '0.75rem', color: '#94a3b8', marginTop: '0.25rem' }}>
+            Paid active seats
+          </div>
+        </div>
+
+        <div style={{ backgroundColor: '#0f172a', border: '1px solid rgba(34, 197, 94, 0.25)', borderRadius: '12px', padding: '1.25rem' }}>
+          <div style={{ fontSize: '0.75rem', textTransform: 'uppercase', color: '#22c55e', fontWeight: 700, letterSpacing: '0.05em', marginBottom: '0.35rem' }}>
+            WhatsApp Connected
+          </div>
+          <div style={{ fontSize: '1.85rem', fontWeight: 800, color: '#4ade80' }}>
+            {stats.withWhatsApp}
+          </div>
+          <div style={{ fontSize: '0.75rem', color: '#94a3b8', marginTop: '0.25rem' }}>
+            Direct 1-click WhatsApp ready
+          </div>
+        </div>
+      </div>
+
+      {/* Filter and Search Bar */}
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem', gap: '1rem', flexWrap: 'wrap' }}>
+        {/* Status Filter Tabs */}
+        <div style={{ display: 'flex', gap: '0.35rem', backgroundColor: '#0f172a', border: '1px solid #1e293b', borderRadius: '10px', padding: '0.25rem' }}>
+          {[
+            { id: 'all', label: `All (${stats.total})` },
+            { id: 'free', label: `Free Exploration (${stats.free})` },
+            { id: 'subscribed', label: `Subscribed (${stats.subscribed})` },
+            { id: 'trial', label: `Trial (${stats.trial})` },
+          ].map((tab) => (
+            <button
+              key={tab.id}
+              onClick={() => setStatusFilter(tab.id as any)}
+              style={{
+                padding: '0.45rem 0.85rem',
+                borderRadius: '8px',
+                border: 'none',
+                background: statusFilter === tab.id ? '#3b82f6' : 'transparent',
+                color: statusFilter === tab.id ? '#ffffff' : '#94a3b8',
+                fontSize: '0.8rem',
+                fontWeight: 600,
+                cursor: 'pointer',
+                transition: 'all 0.15s ease',
+              }}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
+
+        {/* Search input */}
+        <div style={{ position: 'relative', minWidth: '320px' }}>
+          <input
+            type="text"
+            placeholder="Search name, company, email, WhatsApp..."
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            style={{
+              width: '100%',
+              padding: '0.6rem 1rem 0.6rem 2.5rem',
+              backgroundColor: '#0f172a',
+              border: '1px solid #1e293b',
+              borderRadius: '8px',
+              color: '#f8fafc',
+              fontSize: '0.85rem',
+              outline: 'none',
+              boxSizing: 'border-box',
+            }}
+          />
+          <svg
+            style={{ position: 'absolute', left: '0.85rem', top: '50%', transform: 'translateY(-50%)', color: '#64748b' }}
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <circle cx="11" cy="11" r="8"/>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+          </svg>
+        </div>
+      </div>
+
+      {/* Users Table */}
+      <div style={{ backgroundColor: '#0f172a', border: '1px solid #1e293b', borderRadius: '12px', overflow: 'hidden' }}>
+        <div style={{ overflowX: 'auto' }}>
+          <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '0.85rem' }}>
+            <thead>
+              <tr style={{ backgroundColor: '#131e33', borderBottom: '1px solid #1e293b', color: '#94a3b8', fontSize: '0.75rem', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+                <th style={{ padding: '0.85rem 1.25rem' }}>User / Admin</th>
+                <th style={{ padding: '0.85rem 1rem' }}>Company</th>
+                <th style={{ padding: '0.85rem 1rem' }}>Email & Verified</th>
+                <th style={{ padding: '0.85rem 1rem' }}>WhatsApp Number</th>
+                <th style={{ padding: '0.85rem 1rem' }}>Status</th>
+                <th style={{ padding: '0.85rem 1rem' }}>Registered At</th>
+                <th style={{ padding: '0.85rem 1.25rem', textAlign: 'right' }}>Direct Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              {filteredUsers.length === 0 ? (
+                <tr>
+                  <td colSpan={7} style={{ padding: '3.5rem 1rem', textAlign: 'center', color: '#64748b' }}>
+                    <div style={{ fontSize: '1rem', fontWeight: 600, color: '#94a3b8', marginBottom: '0.5rem' }}>
+                      No registered users found
+                    </div>
+                    <div>{searchTerm ? `No users match "${searchTerm}"` : 'Registered user accounts will show here.'}</div>
+                  </td>
+                </tr>
+              ) : (
+                filteredUsers.map((item) => {
+                  const status = getUserStatus(item);
+                  const cleanWh = item.whatsappNumber ? cleanPhone(item.whatsappNumber) : '';
+                  const initials = (item.name || item.email || 'U').substring(0, 2).toUpperCase();
+
+                  return (
+                    <tr
+                      key={item.id}
+                      style={{
+                        borderBottom: '1px solid #1e293b',
+                        transition: 'background-color 0.15s ease',
+                      }}
+                      onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = '#131c31')}
+                      onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = 'transparent')}
+                    >
+                      {/* Name / Avatar / Role */}
+                      <td style={{ padding: '1rem 1.25rem' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+                          <div
+                            style={{
+                              width: '36px',
+                              height: '36px',
+                              borderRadius: '9999px',
+                              backgroundColor: '#1e293b',
+                              border: '1px solid #334155',
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              color: '#38bdf8',
+                              fontWeight: 700,
+                              fontSize: '0.8rem',
+                              flexShrink: 0,
+                            }}
+                          >
+                            {initials}
+                          </div>
+                          <div>
+                            <div style={{ fontWeight: 700, color: '#f8fafc', fontSize: '0.9rem' }}>
+                              {item.name || 'Unnamed User'}
+                            </div>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', marginTop: '0.15rem' }}>
+                              <span
+                                style={{
+                                  fontSize: '0.68rem',
+                                  padding: '0.1rem 0.4rem',
+                                  borderRadius: '4px',
+                                  backgroundColor: item.role === 'ADMIN' ? 'rgba(59, 130, 246, 0.15)' : 'rgba(148, 163, 184, 0.1)',
+                                  color: item.role === 'ADMIN' ? '#60a5fa' : '#94a3b8',
+                                  fontWeight: 600,
+                                }}
+                              >
+                                {item.role}
+                              </span>
+                              {item.company?.teamCount > 1 && (
+                                <span style={{ fontSize: '0.7rem', color: '#64748b' }}>
+                                  ({item.company.teamCount} members)
+                                </span>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+                      </td>
+
+                      {/* Company Name */}
+                      <td style={{ padding: '1rem' }}>
+                        <div style={{ fontWeight: 600, color: '#e2e8f0' }}>
+                          {item.company?.name || '—'}
+                        </div>
+                        <div style={{ fontSize: '0.72rem', color: '#64748b', marginTop: '0.15rem' }}>
+                          ID: {item.company?.id?.substring(0, 10)}...
+                        </div>
+                      </td>
+
+                      {/* Email */}
+                      <td style={{ padding: '1rem' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                          <span style={{ color: '#cbd5e1', fontWeight: 500 }}>{item.email}</span>
+                          <button
+                            onClick={() => handleCopy(item.email, `email-${item.id}`)}
+                            title="Copy email"
+                            style={{
+                              background: 'transparent',
+                              border: 'none',
+                              color: copiedId === `email-${item.id}` ? '#4ade80' : '#64748b',
+                              cursor: 'pointer',
+                              padding: '2px',
+                              display: 'inline-flex',
+                            }}
+                          >
+                            {copiedId === `email-${item.id}` ? (
+                              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+                            ) : (
+                              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                            )}
+                          </button>
+                        </div>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', marginTop: '0.2rem' }}>
+                          <span style={{ display: 'inline-block', width: '6px', height: '6px', borderRadius: '50%', backgroundColor: '#22c55e' }} />
+                          <span style={{ fontSize: '0.7rem', color: '#4ade80', fontWeight: 600 }}>OTP Verified</span>
+                        </div>
+                      </td>
+
+                      {/* WhatsApp Number */}
+                      <td style={{ padding: '1rem' }}>
+                        {item.whatsappNumber ? (
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                            <span style={{ color: '#f8fafc', fontWeight: 600, fontFamily: 'monospace' }}>
+                              {item.whatsappNumber}
+                            </span>
+                            <a
+                              href={`https://wa.me/${cleanWh}?text=${encodeURIComponent(`Hello ${item.name || ''}, thank you for registering with TrackMyCursor!`)}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              title="Chat on WhatsApp"
+                              style={{
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                width: '26px',
+                                height: '26px',
+                                borderRadius: '6px',
+                                backgroundColor: 'rgba(34, 197, 94, 0.15)',
+                                color: '#22c55e',
+                                textDecoration: 'none',
+                                transition: 'all 0.15s ease',
+                              }}
+                            >
+                              <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
+                                <path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.711 2.598 2.664-.698c.969.586 1.761.859 2.796.859 3.179 0 5.768-2.587 5.768-5.766 0-3.18-2.588-5.766-5.768-5.766zm9.969 5.766c0 5.514-4.486 10-10 10-1.802 0-3.488-.479-4.945-1.312l-5.055 1.374 1.399-4.938c-.908-1.503-1.424-3.267-1.424-5.124 0-5.514 4.486-10 10-10 5.514 0 10 4.486 10 10z"/>
+                              </svg>
+                            </a>
+                          </div>
+                        ) : (
+                          <span style={{ color: '#64748b', fontSize: '0.78rem' }}>Not provided</span>
+                        )}
+                      </td>
+
+                      {/* Status */}
+                      <td style={{ padding: '1rem' }}>
+                        <span
+                          style={{
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '0.4rem',
+                            padding: '0.25rem 0.65rem',
+                            borderRadius: '9999px',
+                            backgroundColor: status.bg,
+                            border: `1px solid ${status.border}`,
+                            color: status.color,
+                            fontSize: '0.75rem',
+                            fontWeight: 700,
+                          }}
+                        >
+                          <span style={{ width: '6px', height: '6px', borderRadius: '50%', backgroundColor: status.color }} />
+                          {status.label}
+                        </span>
+                      </td>
+
+                      {/* Registered Date */}
+                      <td style={{ padding: '1rem', color: '#94a3b8', fontSize: '0.8rem' }}>
+                        {formatDate(item.createdAt)}
+                      </td>
+
+                      {/* Direct Actions */}
+                      <td style={{ padding: '1rem 1.25rem', textAlign: 'right' }}>
+                        <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem' }}>
+                          {item.whatsappNumber && (
+                            <a
+                              href={`https://wa.me/${cleanWh}?text=${encodeURIComponent(`Hello ${item.name || ''}, this is TrackMyCursor support. How can we help your team onboard?`)}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              style={{
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: '0.35rem',
+                                padding: '0.4rem 0.75rem',
+                                borderRadius: '6px',
+                                backgroundColor: 'rgba(34, 197, 94, 0.15)',
+                                border: '1px solid rgba(34, 197, 94, 0.3)',
+                                color: '#4ade80',
+                                textDecoration: 'none',
+                                fontSize: '0.78rem',
+                                fontWeight: 600,
+                              }}
+                            >
+                              <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor">
+                                <path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.711 2.598 2.664-.698c.969.586 1.761.859 2.796.859 3.179 0 5.768-2.587 5.768-5.766 0-3.18-2.588-5.766-5.768-5.766zm9.969 5.766c0 5.514-4.486 10-10 10-1.802 0-3.488-.479-4.945-1.312l-5.055 1.374 1.399-4.938c-.908-1.503-1.424-3.267-1.424-5.124 0-5.514 4.486-10 10-10 5.514 0 10 4.486 10 10z"/>
+                              </svg>
+                              WhatsApp
+                            </a>
+                          )}
+                          <a
+                            href={`mailto:${item.email}?subject=Welcome to TrackMyCursor`}
+                            style={{
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: '0.35rem',
+                              padding: '0.4rem 0.65rem',
+                              borderRadius: '6px',
+                              backgroundColor: '#1e293b',
+                              border: '1px solid #334155',
+                              color: '#cbd5e1',
+                              textDecoration: 'none',
+                              fontSize: '0.78rem',
+                              fontWeight: 600,
+                            }}
+                          >
+                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                              <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/>
+                              <polyline points="22,6 12,13 2,6"/>
+                            </svg>
+                            Email
+                          </a>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  );
+}

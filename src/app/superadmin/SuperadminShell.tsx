@@ -99,6 +99,12 @@ export default function SuperadminShell({ children, name, email }: { children: R
       isActive: pathname === '/superadmin/dashboard'
     },
     {
+      href: '/superadmin/users',
+      title: 'New Users',
+      subtitle: 'Registered accounts & status',
+      isActive: pathname.startsWith('/superadmin/users')
+    },
+    {
       href: '/superadmin/purchases',
       title: 'New Purchases',
       subtitle: 'View recent orders',

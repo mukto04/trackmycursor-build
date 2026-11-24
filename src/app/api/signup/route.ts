@@ -16,17 +16,62 @@ export async function POST(req: Request) {
       companyName?: string;
       name?: string;
       email?: string;
+      whatsappNumber?: string;
       password?: string;
+      otpCode?: string;
     };
 
     const companyName = String(body.companyName || '').trim();
     const name = String(body.name || '').trim();
     const email = String(body.email || '').trim().toLowerCase();
+    const whatsappNumber = String(body.whatsappNumber || '').trim();
     const password = String(body.password || '');
+    const otpCode = String(body.otpCode || '').trim();
 
-    if (!companyName || !name || !email || password.length < 8) {
-      return NextResponse.json({ error: 'Company, name, email and an 8+ character password are required' }, { status: 400 });
+    if (!companyName || !name || !email || !whatsappNumber || password.length < 8) {
+      return NextResponse.json(
+        { error: 'Company Name, Your Name, Email, WhatsApp Number, and an 8+ character password are required.' },
+        { status: 400 }
+      );
     }
+
+    if (!otpCode || otpCode.length !== 6) {
+      return NextResponse.json({ error: 'A 6-digit email verification code is required.' }, { status: 400 });
+    }
+
+    // Verify OTP from database
+    const otpSetting = await prisma.setting.findUnique({
+      where: { key: `signup_otp_${email}` },
+    });
+
+    if (!otpSetting?.value) {
+      return NextResponse.json(
+        { error: 'Verification code not found or expired. Please click "Send Code" to request a new one.' },
+        { status: 400 }
+      );
+    }
+
+    try {
+      const parsed = JSON.parse(otpSetting.value) as { code: string; expiresAt: number };
+      if (Date.now() > parsed.expiresAt) {
+        await prisma.setting.delete({ where: { key: `signup_otp_${email}` } }).catch(() => {});
+        return NextResponse.json(
+          { error: 'Verification code has expired. Please request a new code.' },
+          { status: 400 }
+        );
+      }
+      if (parsed.code !== otpCode) {
+        return NextResponse.json(
+          { error: 'Invalid verification code. Please check your email and try again.' },
+          { status: 400 }
+        );
+      }
+    } catch {
+      return NextResponse.json({ error: 'Invalid verification data. Please request a new code.' }, { status: 400 });
+    }
+
+    // Delete used OTP
+    await prisma.setting.delete({ where: { key: `signup_otp_${email}` } }).catch(() => {});
 
     const existingUser = await prisma.user.findUnique({ where: { email } });
     if (existingUser) {
@@ -37,6 +82,7 @@ export async function POST(req: Request) {
     const company = await prisma.company.create({
       data: {
         name: companyName,
+        whatsappNumber,
         plan: 'FREE',
         paidSeats: 0,
         subscriptionStatus: 'Free',
@@ -44,6 +90,7 @@ export async function POST(req: Request) {
           create: {
             name,
             email,
+            whatsappNumber,
             password: hashedPassword,
             role: 'ADMIN',
           },

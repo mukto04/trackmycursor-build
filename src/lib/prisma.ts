@@ -16,7 +16,7 @@ function getPrisma(): PrismaClient {
         worker.prisma = new PrismaClient();
       }
     }
-    return worker.prisma;
+    return worker.prisma!;
   }
 
   const connectionString = process.env.DATABASE_URL;
@@ -34,7 +34,7 @@ function getPrisma(): PrismaClient {
       globalForPrisma.trackerPrisma = new PrismaClient();
     }
   }
-  return globalForPrisma.trackerPrisma;
+  return globalForPrisma.trackerPrisma!;
 }
 
 // Keep existing callers while opening a separate database client for each Worker request.

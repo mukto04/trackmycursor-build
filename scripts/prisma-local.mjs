@@ -1,4 +1,6 @@
-import 'dotenv/config';
+try {
+  await import('dotenv/config');
+} catch {}
 import { spawnSync } from 'node:child_process';
 import { closeSync, openSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';

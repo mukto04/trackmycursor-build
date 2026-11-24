@@ -41,7 +41,7 @@ type Data = {
   activeEmployeeCount?: number;
   access?: AccessStatus;
   billing: { stripeConfigured: boolean };
-  company: { purchaseDate: string | null; trialEndsAt: string | null; subscriptions: Subscription[] };
+  company: { purchaseDate: string | null; trialEndsAt: string | null; paidSeats?: number; subscriptions: Subscription[] };
 };
 
 const card: React.CSSProperties = {
@@ -110,7 +110,7 @@ export default function SubscriptionsClient() {
   if (!data) return <p style={{ color: '#64748b' }}>Loading subscriptions...</p>;
 
   const subscription = data.company.subscriptions[0];
-  if (!subscription || data.company.paidSeats <= 0) {
+  if (!subscription || (data.company.paidSeats ?? 0) <= 0) {
     return (
       <FreeWorkspaceSubscribeView
         stripeConfigured={data.billing.stripeConfigured}

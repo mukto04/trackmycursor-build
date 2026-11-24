@@ -566,3 +566,56 @@ export async function sendDailyTargetMissedAlertEmail({
     return { success: false, error: String(error) };
   }
 }
+
+export async function sendVerificationOtpEmail({
+  to,
+  name,
+  code,
+}: {
+  to: string;
+  name?: string;
+  code: string;
+}) {
+  try {
+    const { from, fromName } = await getEmailConfig();
+    const sent = await sendEmailViaApi({
+      to,
+      from,
+      fromName: fromName || 'TrackMyCursor',
+      subject: `${code} is your TrackMyCursor verification code`,
+      html: `
+        <div style="font-family: Arial, sans-serif; max-width: 520px; margin: 0 auto; padding: 32px 20px; color: #0f172a; background-color: #ffffff; border-radius: 12px; border: 1px solid #e2e8f0;">
+          <div style="text-align: center; margin-bottom: 24px;">
+            <h2 style="margin: 0; color: #10b981; font-size: 22px; font-weight: 800;">TrackMyCursor</h2>
+            <p style="margin: 6px 0 0; color: #64748b; font-size: 14px;">Workforce Monitoring & Time Tracking</p>
+          </div>
+          
+          <h3 style="font-size: 18px; margin: 0 0 12px; color: #0f172a;">Verify your email address</h3>
+          <p style="font-size: 14px; color: #334155; line-height: 1.6; margin: 0 0 20px;">
+            Hi ${name || 'there'},<br/>
+            Thank you for registering with TrackMyCursor. Please use the verification code below to complete your company workspace registration:
+          </p>
+
+          <div style="background-color: #f0fdf4; border: 2px dashed #10b981; border-radius: 12px; padding: 20px; text-align: center; margin: 24px 0;">
+            <div style="font-size: 11px; text-transform: uppercase; letter-spacing: 0.1em; color: #059669; font-weight: 700; margin-bottom: 6px;">Your 6-Digit Verification Code</div>
+            <div style="font-size: 34px; font-weight: 800; letter-spacing: 8px; color: #047857; font-family: monospace;">${code}</div>
+            <div style="font-size: 12px; color: #64748b; margin-top: 8px;">Valid for 10 minutes</div>
+          </div>
+
+          <p style="font-size: 13px; color: #64748b; line-height: 1.5; margin: 0;">
+            If you did not initiate this request, you can safely ignore this email.
+          </p>
+
+          <hr style="border: 0; border-top: 1px solid #f1f5f9; margin: 28px 0 16px;" />
+          <div style="text-align: center; font-size: 11px; color: #94a3b8;">
+            Sent by TrackMyCursor • <a href="https://trackmycursor.com" style="color: #10b981; text-decoration: none;">trackmycursor.com</a>
+          </div>
+        </div>
+      `,
+    });
+    return { success: sent };
+  } catch (err: any) {
+    console.error('Failed to send verification OTP email:', err);
+    return { success: false, error: err.message };
+  }
+}

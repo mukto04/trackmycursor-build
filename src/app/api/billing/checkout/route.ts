@@ -56,6 +56,7 @@ export async function POST(req: Request) {
     payment = await prisma.payment.create({
       data: {
         id: crypto.randomUUID(),
+        companyId: user.companyId,
         subscriptionId: subscription.id,
         amount: seats * unitAmount,
         currency: 'usd',
