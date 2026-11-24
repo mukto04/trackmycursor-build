@@ -4,10 +4,17 @@ import { prisma } from '@/lib/prisma';
 export const dynamic = 'force-dynamic';
 
 export default async function Home() {
-  const seatSetting = await prisma.setting.findUnique({
-    where: { key: 'seat_price_usd' },
-  });
-  const seatPrice = seatSetting ? parseFloat(seatSetting.value) || 1 : 1;
+  let seatPrice = 1;
+  try {
+    const seatSetting = await prisma.setting.findUnique({
+      where: { key: 'seat_price_usd' },
+    });
+    if (seatSetting) {
+      seatPrice = parseFloat(seatSetting.value) || 1;
+    }
+  } catch (err) {
+    console.warn('[Landing Page] Dynamic seat price fetch bypassed:', err);
+  }
 
   return <PremiumLanding seatPrice={seatPrice} />;
 }

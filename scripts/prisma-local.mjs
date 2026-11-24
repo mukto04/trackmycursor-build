@@ -17,9 +17,7 @@ if (process.env.DATABASE_URL?.startsWith('file:')) {
   const definitions = schema.slice(datasource).replace('"postgresql"', '"sqlite"');
   const localSchema = new URL('prisma/.local-schema.prisma', root);
   writeFileSync(localSchema, `generator client {
-  provider            = "prisma-client"
-  output              = "../src/generated/prisma"
-  importFileExtension = "ts"
+  provider = "prisma-client-js"
 }
 
 ${definitions}`);
