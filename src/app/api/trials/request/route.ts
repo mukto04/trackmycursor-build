@@ -48,12 +48,12 @@ export async function POST(req: Request) {
       include: { company: true },
     });
 
-    if (existingUser) {
+    if (existingUser && (existingUser.company?.subscriptionStatus === 'Trialing' || existingUser.company?.subscriptionStatus === 'Active')) {
       return NextResponse.json(
         {
-          error: `An account with email ${cleanEmail} already exists (${existingUser.company?.name || 'Workspace'}). Please log in directly or contact support on WhatsApp.`,
+          error: `Your workspace "${existingUser.company?.name}" is already ${existingUser.company.subscriptionStatus}. You can manage team members from your admin console!`,
         },
-        { status: 409 }
+        { status: 400 }
       );
     }
 

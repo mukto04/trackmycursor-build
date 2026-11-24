@@ -171,6 +171,26 @@ export async function POST(req: Request) {
               : { subscriptionStatus: 'Active', purchaseDate: now, renewalDate: nextRenewal },
           }),
         ]);
+
+        // Send payment confirmation email to company admin
+        try {
+          const companyWithAdmin = await prisma.company.findUnique({
+            where: { id: metadata.companyId },
+            include: { users: { where: { role: 'ADMIN' }, take: 1 } },
+          });
+          const adminUser = companyWithAdmin?.users[0];
+          if (adminUser) {
+            await sendPurchaseAccessEmail({
+              to: adminUser.email,
+              companyName: companyWithAdmin.name,
+              seatCount: targetSeatCount || companyWithAdmin.paidSeats,
+              amountCents: payment.amount || 0,
+              currency: 'usd',
+            });
+          }
+        } catch (mailErr) {
+          console.warn('Failed to send purchase confirmation email:', mailErr);
+        }
       } catch (error) {
         console.error('Error activating manual subscription:', error);
         return NextResponse.json({ received: false, error: 'Unable to activate subscription' }, { status: 500 });
@@ -194,20 +214,18 @@ export async function POST(req: Request) {
           include: { company: { include: { subscriptions: { orderBy: { createdAt: 'desc' }, take: 1 } } } },
         });
         if (existingUser) {
-          // Stripe may retry after a connection interruption. Reissue a short-lived
-          // setup link rather than creating a second company for the same purchase.
           const subscription = existingUser.company.subscriptions[0];
-          const setupUrl = await createPasswordSetupUrl(existingUser.id, process.env.NEXTAUTH_URL || new URL(req.url).origin);
+          // User already exists and created their password during registration.
+          // Send a clean purchase confirmation receipt with direct login link.
           const delivery = await sendPurchaseAccessEmail({
             to: email,
             companyName: existingUser.company.name,
             seatCount: subscription?.seatCount || existingUser.company.paidSeats,
             amountCents: subscription ? subscription.seatCount * subscription.unitAmount : 0,
             currency: subscription?.currency || 'usd',
-            setupUrl,
           });
-          if (!delivery.success) return NextResponse.json({ received: false, error: 'Account created but the access email could not be delivered.' }, { status: 500 });
-          return NextResponse.json({ received: true, accessEmail: 'reissued' });
+          if (!delivery.success) return NextResponse.json({ received: false, error: 'Payment confirmed but receipt email could not be delivered.' }, { status: 500 });
+          return NextResponse.json({ received: true, accessEmail: 'confirmation_sent' });
         }
 
         const subscriptionId = crypto.randomUUID();

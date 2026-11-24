@@ -35,70 +35,100 @@ export async function approveTrialRequest(requestId: string) {
     const cleanCompany = request.companyName.trim();
     const seatCount = Math.max(1, request.seatCount || 10);
 
-    // Verify user doesn't already exist
+    // Check if user already registered on the website
     const existingUser = await prisma.user.findUnique({
       where: { email: cleanEmail },
+      include: { company: true },
     });
-
-    if (existingUser) {
-      return {
-        success: false,
-        error: `User ${cleanEmail} already has an active account. Please check the Tenants manager.`,
-      };
-    }
-
-    // Generate random 10-character temporary password
-    const plainPassword = 'Trial#' + crypto.randomBytes(4).toString('hex') + '!';
-    const hashedPassword = await bcrypt.hash(plainPassword, 10);
 
     const now = new Date();
     const trialEndsAt = new Date();
     trialEndsAt.setDate(trialEndsAt.getDate() + 14);
 
-    const subscriptionId = crypto.randomUUID();
+    let targetCompanyId: string;
+    let targetCompanyName = cleanCompany;
+    let plainPassword: string | undefined = undefined;
 
-    // Create Company, User, and Trial Subscription
-    const company = await prisma.company.create({
-      data: {
-        name: cleanCompany,
-        plan: 'PRO',
-        paidSeats: seatCount,
-        subscriptionStatus: 'Trialing',
-        whatsappNumber: request.whatsappNumber,
-        purchaseDate: now,
-        trialEndsAt: trialEndsAt,
-        subscriptions: {
-          create: {
-            id: subscriptionId,
-            plan: 'PRO',
-            seatCount: seatCount,
-            unitAmount: 100, // $1/seat nominal price
-            currency: 'usd',
-            interval: 'month',
-            status: 'Trialing',
-            startedAt: now,
-            trialEndsAt: trialEndsAt,
+    if (existingUser) {
+      // User registered on the website! Seamlessly activate 14-day Free Trial on their existing company workspace
+      targetCompanyId = existingUser.companyId;
+      targetCompanyName = existingUser.company?.name || cleanCompany;
+
+      await prisma.company.update({
+        where: { id: targetCompanyId },
+        data: {
+          plan: 'PRO',
+          paidSeats: seatCount,
+          subscriptionStatus: 'Trialing',
+          trialEndsAt: trialEndsAt,
+          whatsappNumber: request.whatsappNumber || existingUser.company?.whatsappNumber,
+        },
+      });
+
+      const subscriptionId = crypto.randomUUID();
+      await prisma.subscription.create({
+        data: {
+          id: subscriptionId,
+          companyId: targetCompanyId,
+          plan: 'PRO',
+          seatCount: seatCount,
+          unitAmount: 100,
+          currency: 'usd',
+          interval: 'month',
+          status: 'Trialing',
+          startedAt: now,
+          trialEndsAt: trialEndsAt,
+        },
+      });
+    } else {
+      // Fallback: If user had not registered yet, generate temporary credentials
+      plainPassword = 'Trial#' + crypto.randomBytes(4).toString('hex') + '!';
+      const hashedPassword = await bcrypt.hash(plainPassword, 10);
+      const subscriptionId = crypto.randomUUID();
+
+      const company = await prisma.company.create({
+        data: {
+          name: cleanCompany,
+          plan: 'PRO',
+          paidSeats: seatCount,
+          subscriptionStatus: 'Trialing',
+          whatsappNumber: request.whatsappNumber,
+          purchaseDate: now,
+          trialEndsAt: trialEndsAt,
+          subscriptions: {
+            create: {
+              id: subscriptionId,
+              plan: 'PRO',
+              seatCount: seatCount,
+              unitAmount: 100, // $1/seat nominal price
+              currency: 'usd',
+              interval: 'month',
+              status: 'Trialing',
+              startedAt: now,
+              trialEndsAt: trialEndsAt,
+            },
+          },
+          users: {
+            create: {
+              email: cleanEmail,
+              name: `${cleanCompany} Admin`,
+              password: hashedPassword,
+              role: 'ADMIN',
+              whatsappNumber: request.whatsappNumber,
+            },
           },
         },
-        users: {
-          create: {
-            email: cleanEmail,
-            name: `${cleanCompany} Admin`,
-            password: hashedPassword,
-            role: 'ADMIN',
-            whatsappNumber: request.whatsappNumber,
-          },
-        },
-      },
-    });
+      });
+      targetCompanyId = company.id;
 
-    // Store encrypted password for superadmin recovery
-    const encryptedAdminPass = await encryptSetting(plainPassword);
-    await prisma.setting.upsert({
-      where: { key: `company_admin_pass_${company.id}` },
-      update: { value: encryptedAdminPass },
-      create: { key: `company_admin_pass_${company.id}`, value: encryptedAdminPass },
-    });
+      // Store encrypted password for superadmin recovery
+      const encryptedAdminPass = await encryptSetting(plainPassword);
+      await prisma.setting.upsert({
+        where: { key: `company_admin_pass_${company.id}` },
+        update: { value: encryptedAdminPass },
+        create: { key: `company_admin_pass_${company.id}`, value: encryptedAdminPass },
+      });
+    }
 
     // Update TrialRequest
     await prisma.trialRequest.update({
@@ -106,16 +136,16 @@ export async function approveTrialRequest(requestId: string) {
       data: {
         status: 'APPROVED',
         approvedAt: now,
-        companyId: company.id,
+        companyId: targetCompanyId,
       },
     });
 
-    // Send Welcome Email
+    // Send Welcome / Trial Approval Email
     const appUrl = process.env.NEXTAUTH_URL || 'https://trackmycursor.com';
     try {
       await sendTrialApprovalEmail({
         to: cleanEmail,
-        companyName: cleanCompany,
+        companyName: targetCompanyName,
         seatCount,
         trialDays: 14,
         loginUrl: `${appUrl}/login`,
@@ -128,14 +158,17 @@ export async function approveTrialRequest(requestId: string) {
     revalidatePath('/superadmin');
     revalidatePath('/superadmin/trials');
     revalidatePath('/superadmin/tenants');
+    revalidatePath('/superadmin/users');
 
     return {
       success: true,
-      companyId: company.id,
-      companyName: cleanCompany,
+      companyId: targetCompanyId,
+      companyName: targetCompanyName,
       adminEmail: cleanEmail,
       tempPassword: plainPassword,
-      message: `Trial approved! Workspace created with ${seatCount} seats for 14 days.`,
+      message: existingUser
+        ? `Trial approved! Upgraded ${targetCompanyName} to 14-day PRO trial (${seatCount} seats).`
+        : `Trial approved! Workspace created with ${seatCount} seats for 14 days.`,
     };
   } catch (error) {
     console.error('Failed to approve trial request:', error);

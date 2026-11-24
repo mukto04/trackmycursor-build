@@ -131,7 +131,7 @@ export async function sendPurchaseAccessEmail({
   seatCount: number;
   amountCents: number;
   currency: string;
-  setupUrl: string;
+  setupUrl?: string;
 }) {
   try {
     const { from, fromName } = await getEmailConfig();
@@ -139,23 +139,33 @@ export async function sendPurchaseAccessEmail({
       style: 'currency',
       currency: currency.toUpperCase(),
     }).format(amountCents / 100);
+
+    const actionHtml = setupUrl
+      ? `
+        <p style="line-height:1.6;">Use the secure link below to set your administrator password. The link expires in 30 minutes.</p>
+        <p style="margin:28px 0;"><a href="${setupUrl}" style="display:inline-block;background:#14b268;color:#fff;padding:13px 20px;border-radius:8px;font-weight:700;text-decoration:none;">Set password and sign in</a></p>
+      `
+      : `
+        <p style="line-height:1.6;">Your subscription is now active! You can access your workspace console anytime with your existing password:</p>
+        <p style="margin:28px 0;"><a href="https://trackmycursor.com/company-admin" style="display:inline-block;background:#14b268;color:#fff;padding:13px 22px;border-radius:8px;font-weight:700;text-decoration:none;">Go to Company Admin Console →</a></p>
+      `;
+
     const delivered = await sendEmailViaApi({
       to,
       from,
       fromName,
-      subject: `Your TrackMyCursor workspace is ready`,
+      subject: setupUrl ? `Your TrackMyCursor workspace is ready` : `🎉 Payment Confirmed — ${companyName} Subscription Active`,
       html: `
         <div style="font-family:Arial,sans-serif;max-width:560px;margin:0 auto;padding:32px 16px;color:#172033;">
           <div style="border:1px solid #dbe4f0;border-radius:12px;padding:32px;">
-            <h1 style="margin:0 0 12px;font-size:24px;">Your workspace is active</h1>
+            <h1 style="margin:0 0 12px;font-size:24px;">${setupUrl ? 'Your workspace is active' : 'Payment Confirmed & Subscription Active'}</h1>
             <p style="line-height:1.6;">Your payment was confirmed and <strong>${companyName}</strong> is ready to use.</p>
             <table style="width:100%;border-collapse:collapse;margin:24px 0;background:#f8fafc;">
               <tr><td style="padding:12px;border-bottom:1px solid #e2e8f0;">Plan</td><td style="padding:12px;border-bottom:1px solid #e2e8f0;text-align:right;"><strong>Pro</strong></td></tr>
               <tr><td style="padding:12px;border-bottom:1px solid #e2e8f0;">Seats activated</td><td style="padding:12px;border-bottom:1px solid #e2e8f0;text-align:right;"><strong>${seatCount}</strong></td></tr>
               <tr><td style="padding:12px;">Payment received</td><td style="padding:12px;text-align:right;"><strong>${price}</strong></td></tr>
             </table>
-            <p style="line-height:1.6;">Use the secure link below to set your administrator password. The link expires in 30 minutes.</p>
-            <p style="margin:28px 0;"><a href="${setupUrl}" style="display:inline-block;background:#14b268;color:#fff;padding:13px 20px;border-radius:8px;font-weight:700;text-decoration:none;">Set password and sign in</a></p>
+            ${actionHtml}
             <p style="font-size:12px;color:#64748b;line-height:1.5;">Sign in with ${to}. If you did not make this purchase, contact TrackMyCursor support immediately.</p>
           </div>
         </div>`,
@@ -417,7 +427,10 @@ export async function sendTrialApprovalEmail({
                   <td style="padding: 8px 0; color: #64748b;">Temporary Password:</td>
                   <td style="padding: 8px 0; text-align: right; font-weight: 800; color: #d97706; font-family: monospace;">${tempPassword}</td>
                 </tr>`
-                    : ''
+                    : `<tr>
+                  <td style="padding: 8px 0; color: #64748b;">Password:</td>
+                  <td style="padding: 8px 0; text-align: right; font-weight: 700; color: #059669;">Use your account password</td>
+                </tr>`
                 }
               </table>
             </div>
