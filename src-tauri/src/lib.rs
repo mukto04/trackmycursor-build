@@ -284,7 +284,16 @@ fn capture_all_screens() -> Vec<String> {
     let mut sorted_screens = screens;
     sorted_screens.sort_by_key(|s| s.display_info.x);
 
-    for screen in sorted_screens {
+    // Deduplicate screens by physical display ID so virtual or cloned adapters never double-capture
+    let mut seen_ids = std::collections::HashSet::new();
+    let mut unique_screens = Vec::new();
+    for s in sorted_screens {
+        if seen_ids.insert(s.display_info.id) {
+            unique_screens.push(s);
+        }
+    }
+
+    for screen in unique_screens {
         if let Ok(img) = screen.capture() {
             if let Some(rgba) = image::RgbaImage::from_raw(img.width(), img.height(), img.into_raw()) {
                 let dynamic = image::DynamicImage::ImageRgba8(rgba);

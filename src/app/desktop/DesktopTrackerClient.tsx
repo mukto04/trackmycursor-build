@@ -22,7 +22,27 @@ function initNativeBridge() {
         }),
         stopTracking: () => core.invoke('stop_tracking'),
         onScreenshot: (callback: (b64: string) => void) => {
-          event.listen('screenshot-captured', (e: any) => callback(e.payload));
+          let unlistenFn: (() => void) | null = null;
+          let isDestroyed = false;
+          if (event?.listen) {
+            event.listen('screenshot-captured', (e: any) => {
+              if (!isDestroyed) {
+                callback(e.payload);
+              }
+            }).then((unlisten: () => void) => {
+              if (isDestroyed) {
+                unlisten();
+              } else {
+                unlistenFn = unlisten;
+              }
+            });
+          }
+          return () => {
+            isDestroyed = true;
+            if (unlistenFn) {
+              unlistenFn();
+            }
+          };
         },
         getSystemIdleTime: () => core.invoke('get_system_idle_time'),
         getActivityStats: () => core.invoke('get_activity_stats'),
@@ -245,6 +265,7 @@ export default function DesktopTracker() {
   const activitySecondsRef = React.useRef(0);
   const latestActivityScoreRef = React.useRef(0);
   const recentIntervalScoresRef = React.useRef<number[]>([]);
+  const recentScreenPayloadsRef = React.useRef<{ snippet: string; time: number }[]>([]);
   const saveScreenshotToDbRef = React.useRef<((base64: string) => Promise<void>) | null>(null);
 
   useEffect(() => {
@@ -949,6 +970,16 @@ export default function DesktopTracker() {
       }
       if (!targetUid) return;
 
+      // Duplicate screen capture protection (drop identical payloads received within 4 seconds)
+      const now = Date.now();
+      recentScreenPayloadsRef.current = recentScreenPayloadsRef.current.filter((item) => now - item.time < 4000);
+      const snippet = `${base64Image.length}_${base64Image.slice(0, 48)}_${base64Image.slice(-48)}`;
+      if (recentScreenPayloadsRef.current.some((item) => item.snippet === snippet)) {
+        console.warn('Duplicate screenshot rejected (already processed within last 4s).');
+        return;
+      }
+      recentScreenPayloadsRef.current.push({ snippet, time: now });
+
       const imageUrl = await compressScreenshot(base64Image);
       
       // Calculate interval-specific activity score (averaging the 10s intervals since last capture)
@@ -1006,13 +1037,19 @@ export default function DesktopTracker() {
     saveScreenshotToDbRef.current = saveScreenshotToDb;
   });
 
-  // Screenshot listener for native Tauri
+  // Screenshot listener for native Tauri with unlisten cleanup
   useEffect(() => {
+    let unlisten: (() => void) | undefined;
     if (typeof window !== 'undefined' && (window as any).electronAPI?.onScreenshot) {
-      (window as any).electronAPI.onScreenshot((base64Image: string) => {
+      unlisten = (window as any).electronAPI.onScreenshot((base64Image: string) => {
         saveScreenshotToDbRef.current?.(base64Image);
       });
     }
+    return () => {
+      if (typeof unlisten === 'function') {
+        unlisten();
+      }
+    };
   }, []);
 
   const notify = async (title: string, body: string) => {
