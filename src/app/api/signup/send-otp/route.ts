@@ -13,9 +13,11 @@ export async function POST(req: Request) {
       );
     }
 
-    const body = (await req.json()) as { email?: string; name?: string; companyName?: string };
+    const body = (await req.json()) as { email?: string; name?: string; companyName?: string; whatsappNumber?: string };
     const email = String(body.email || '').trim().toLowerCase();
     const name = String(body.name || '').trim();
+    const companyName = String(body.companyName || '').trim();
+    const whatsappNumber = String(body.whatsappNumber || '').trim();
 
     if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       return NextResponse.json({ error: 'Please enter a valid work email address.' }, { status: 400 });
@@ -39,6 +41,20 @@ export async function POST(req: Request) {
       where: { key: `signup_otp_${email}` },
       update: { value: otpData },
       create: { key: `signup_otp_${email}`, value: otpData },
+    });
+
+    // Save unverified lead record so Superadmin can view unverified attempts
+    const unverifiedData = JSON.stringify({
+      name,
+      companyName: companyName || 'Pending Workspace',
+      email,
+      whatsappNumber: whatsappNumber || null,
+      createdAt: new Date().toISOString(),
+    });
+    await prisma.setting.upsert({
+      where: { key: `signup_unverified_${email}` },
+      update: { value: unverifiedData },
+      create: { key: `signup_unverified_${email}`, value: unverifiedData },
     });
 
     const emailRes = await sendVerificationOtpEmail({

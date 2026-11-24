@@ -1,7 +1,8 @@
 'use client';
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useTransition } from 'react';
 import Link from 'next/link';
+import { deleteUnverifiedLead, deleteRegisteredUser } from './actions';
 
 export interface RegisteredUserItem {
   id: string;
@@ -10,6 +11,7 @@ export interface RegisteredUserItem {
   whatsappNumber: string | null;
   role: string;
   createdAt: string;
+  isUnverified?: boolean;
   company: {
     id: string;
     name: string;
@@ -19,6 +21,7 @@ export interface RegisteredUserItem {
     trialEndsAt: string | null;
     createdAt: string;
     teamCount: number;
+    isUnverified?: boolean;
   };
 }
 
@@ -27,12 +30,22 @@ export default function NewUsersTable({
 }: {
   initialUsers: RegisteredUserItem[];
 }) {
-  const [users] = useState<RegisteredUserItem[]>(initialUsers);
+  const [users, setUsers] = useState<RegisteredUserItem[]>(initialUsers);
   const [searchTerm, setSearchTerm] = useState('');
-  const [statusFilter, setStatusFilter] = useState<'all' | 'free' | 'subscribed' | 'trial'>('all');
+  const [statusFilter, setStatusFilter] = useState<'all' | 'unverified' | 'free' | 'subscribed' | 'trial'>('all');
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [isPending, startTransition] = useTransition();
 
   const getUserStatus = (u: RegisteredUserItem) => {
+    if (u.isUnverified || u.company?.isUnverified || u.company?.subscriptionStatus === 'Unverified') {
+      return {
+        key: 'unverified',
+        label: 'Unverified',
+        color: '#eab308',
+        bg: 'rgba(234, 179, 8, 0.12)',
+        border: 'rgba(234, 179, 8, 0.35)',
+      };
+    }
     const comp = u.company;
     const isTrial = comp.subscriptionStatus === 'Trialing' || (comp.trialEndsAt && new Date(comp.trialEndsAt) > new Date());
     if (isTrial) {
@@ -48,6 +61,7 @@ export default function NewUsersTable({
   };
 
   const stats = useMemo(() => {
+    let unverified = 0;
     let free = 0;
     let subscribed = 0;
     let trial = 0;
@@ -55,19 +69,22 @@ export default function NewUsersTable({
 
     users.forEach((u) => {
       const st = getUserStatus(u);
-      if (st.key === 'free') free++;
-      if (st.key === 'subscribed') subscribed++;
-      if (st.key === 'trial') trial++;
+      if (st.key === 'unverified') unverified++;
+      else if (st.key === 'free') free++;
+      else if (st.key === 'subscribed') subscribed++;
+      else if (st.key === 'trial') trial++;
+
       if (u.whatsappNumber && u.whatsappNumber.trim()) withWhatsApp++;
     });
 
-    return { total: users.length, free, subscribed, trial, withWhatsApp };
+    return { total: users.length, unverified, free, subscribed, trial, withWhatsApp };
   }, [users]);
 
   const filteredUsers = useMemo(() => {
     return users.filter((u) => {
       const st = getUserStatus(u);
       if (statusFilter !== 'all') {
+        if (statusFilter === 'unverified' && st.key !== 'unverified') return false;
         if (statusFilter === 'free' && st.key !== 'free') return false;
         if (statusFilter === 'subscribed' && st.key !== 'subscribed') return false;
         if (statusFilter === 'trial' && st.key !== 'trial') return false;
@@ -96,6 +113,30 @@ export default function NewUsersTable({
     setTimeout(() => setCopiedId(null), 2000);
   }
 
+  function handleDelete(item: RegisteredUserItem) {
+    const isUnv = item.isUnverified || item.company?.isUnverified;
+    const msg = isUnv
+      ? `Are you sure you want to delete unverified lead "${item.email}"?`
+      : `Are you sure you want to delete user "${item.name || item.email}" (${item.company?.name})?`;
+
+    if (!confirm(msg)) return;
+
+    startTransition(async () => {
+      let res;
+      if (isUnv) {
+        res = await deleteUnverifiedLead(item.email);
+      } else {
+        res = await deleteRegisteredUser(item.id);
+      }
+
+      if (res.success) {
+        setUsers((prev) => prev.filter((u) => u.id !== item.id));
+      } else {
+        alert(res.error || 'Failed to delete');
+      }
+    });
+  }
+
   function formatDate(iso: string) {
     try {
       const d = new Date(iso);
@@ -112,13 +153,13 @@ export default function NewUsersTable({
   }
 
   return (
-    <div style={{ maxWidth: '1400px', margin: '0 auto' }}>
+    <div style={{ maxWidth: '1440px', margin: '0 auto' }}>
       {/* Header */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '2rem', flexWrap: 'wrap', gap: '1rem' }}>
         <div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '0.5rem' }}>
-            <div style={{ width: '36px', height: '36px', borderRadius: '10px', backgroundColor: 'rgba(59, 130, 246, 0.15)', border: '1px solid rgba(59, 130, 246, 0.3)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#60a5fa' }}>
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <div style={{ width: '38px', height: '38px', borderRadius: '10px', backgroundColor: 'rgba(59, 130, 246, 0.15)', border: '1px solid rgba(59, 130, 246, 0.3)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#60a5fa' }}>
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
                 <circle cx="9" cy="7" r="4"/>
                 <path d="M22 21v-2a4 4 0 0 0-3-3.87"/>
@@ -130,7 +171,7 @@ export default function NewUsersTable({
             </h1>
           </div>
           <p style={{ margin: 0, fontSize: '0.9rem', color: '#94a3b8' }}>
-            All registered company accounts, verified contacts, WhatsApp numbers, and live subscription status.
+            All registered company accounts, verified contacts, WhatsApp numbers, unverified attempts, and live subscription status.
           </p>
         </div>
 
@@ -174,33 +215,45 @@ export default function NewUsersTable({
       </div>
 
       {/* KPI Cards */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '1rem', marginBottom: '1.75rem' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '1rem', marginBottom: '1.75rem' }}>
         <div style={{ backgroundColor: '#0f172a', border: '1px solid #1e293b', borderRadius: '12px', padding: '1.25rem' }}>
-          <div style={{ fontSize: '0.75rem', textTransform: 'uppercase', color: '#64748b', fontWeight: 700, letterSpacing: '0.05em', marginBottom: '0.35rem' }}>
-            Total Registrations
+          <div style={{ fontSize: '0.72rem', textTransform: 'uppercase', color: '#64748b', fontWeight: 700, letterSpacing: '0.05em', marginBottom: '0.35rem' }}>
+            Total Registered
           </div>
           <div style={{ fontSize: '1.85rem', fontWeight: 800, color: '#f8fafc' }}>
             {stats.total}
           </div>
           <div style={{ fontSize: '0.75rem', color: '#94a3b8', marginTop: '0.25rem' }}>
-            Verified accounts in system
+            All accounts in system
+          </div>
+        </div>
+
+        <div style={{ backgroundColor: '#0f172a', border: '1px solid rgba(234, 179, 8, 0.25)', borderRadius: '12px', padding: '1.25rem' }}>
+          <div style={{ fontSize: '0.72rem', textTransform: 'uppercase', color: '#eab308', fontWeight: 700, letterSpacing: '0.05em', marginBottom: '0.35rem' }}>
+            Unverified (Pending)
+          </div>
+          <div style={{ fontSize: '1.85rem', fontWeight: 800, color: '#fef08a' }}>
+            {stats.unverified}
+          </div>
+          <div style={{ fontSize: '0.75rem', color: '#94a3b8', marginTop: '0.25rem' }}>
+            Entered details, OTP pending
           </div>
         </div>
 
         <div style={{ backgroundColor: '#0f172a', border: '1px solid rgba(167, 139, 250, 0.25)', borderRadius: '12px', padding: '1.25rem' }}>
-          <div style={{ fontSize: '0.75rem', textTransform: 'uppercase', color: '#a78bfa', fontWeight: 700, letterSpacing: '0.05em', marginBottom: '0.35rem' }}>
-            Free Exploration (Leads)
+          <div style={{ fontSize: '0.72rem', textTransform: 'uppercase', color: '#a78bfa', fontWeight: 700, letterSpacing: '0.05em', marginBottom: '0.35rem' }}>
+            Free Exploration
           </div>
           <div style={{ fontSize: '1.85rem', fontWeight: 800, color: '#c4b5fd' }}>
             {stats.free}
           </div>
           <div style={{ fontSize: '0.75rem', color: '#94a3b8', marginTop: '0.25rem' }}>
-            Exploring workspace & features
+            Active workspace setup leads
           </div>
         </div>
 
         <div style={{ backgroundColor: '#0f172a', border: '1px solid rgba(74, 222, 128, 0.25)', borderRadius: '12px', padding: '1.25rem' }}>
-          <div style={{ fontSize: '0.75rem', textTransform: 'uppercase', color: '#4ade80', fontWeight: 700, letterSpacing: '0.05em', marginBottom: '0.35rem' }}>
+          <div style={{ fontSize: '0.72rem', textTransform: 'uppercase', color: '#4ade80', fontWeight: 700, letterSpacing: '0.05em', marginBottom: '0.35rem' }}>
             Active Subscribed
           </div>
           <div style={{ fontSize: '1.85rem', fontWeight: 800, color: '#86efac' }}>
@@ -212,14 +265,14 @@ export default function NewUsersTable({
         </div>
 
         <div style={{ backgroundColor: '#0f172a', border: '1px solid rgba(34, 197, 94, 0.25)', borderRadius: '12px', padding: '1.25rem' }}>
-          <div style={{ fontSize: '0.75rem', textTransform: 'uppercase', color: '#22c55e', fontWeight: 700, letterSpacing: '0.05em', marginBottom: '0.35rem' }}>
-            WhatsApp Connected
+          <div style={{ fontSize: '0.72rem', textTransform: 'uppercase', color: '#22c55e', fontWeight: 700, letterSpacing: '0.05em', marginBottom: '0.35rem' }}>
+            WhatsApp Ready
           </div>
           <div style={{ fontSize: '1.85rem', fontWeight: 800, color: '#4ade80' }}>
             {stats.withWhatsApp}
           </div>
           <div style={{ fontSize: '0.75rem', color: '#94a3b8', marginTop: '0.25rem' }}>
-            Direct 1-click WhatsApp ready
+            Direct 1-click contact ready
           </div>
         </div>
       </div>
@@ -227,9 +280,10 @@ export default function NewUsersTable({
       {/* Filter and Search Bar */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem', gap: '1rem', flexWrap: 'wrap' }}>
         {/* Status Filter Tabs */}
-        <div style={{ display: 'flex', gap: '0.35rem', backgroundColor: '#0f172a', border: '1px solid #1e293b', borderRadius: '10px', padding: '0.25rem' }}>
+        <div style={{ display: 'flex', gap: '0.35rem', backgroundColor: '#0f172a', border: '1px solid #1e293b', borderRadius: '10px', padding: '0.25rem', flexWrap: 'wrap' }}>
           {[
             { id: 'all', label: `All (${stats.total})` },
+            { id: 'unverified', label: `Unverified (${stats.unverified})` },
             { id: 'free', label: `Free Exploration (${stats.free})` },
             { id: 'subscribed', label: `Subscribed (${stats.subscribed})` },
             { id: 'trial', label: `Trial (${stats.trial})` },
@@ -298,11 +352,11 @@ export default function NewUsersTable({
               <tr style={{ backgroundColor: '#131e33', borderBottom: '1px solid #1e293b', color: '#94a3b8', fontSize: '0.75rem', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
                 <th style={{ padding: '0.85rem 1.25rem' }}>User / Admin</th>
                 <th style={{ padding: '0.85rem 1rem' }}>Company</th>
-                <th style={{ padding: '0.85rem 1rem' }}>Email & Verified</th>
+                <th style={{ padding: '0.85rem 1rem' }}>Email & Verification</th>
                 <th style={{ padding: '0.85rem 1rem' }}>WhatsApp Number</th>
                 <th style={{ padding: '0.85rem 1rem' }}>Status</th>
-                <th style={{ padding: '0.85rem 1rem' }}>Registered At</th>
-                <th style={{ padding: '0.85rem 1.25rem', textAlign: 'right' }}>Direct Action</th>
+                <th style={{ padding: '0.85rem 1rem' }}>Date & Time</th>
+                <th style={{ padding: '0.85rem 1.25rem', textAlign: 'right' }}>Actions</th>
               </tr>
             </thead>
             <tbody>
@@ -310,16 +364,21 @@ export default function NewUsersTable({
                 <tr>
                   <td colSpan={7} style={{ padding: '3.5rem 1rem', textAlign: 'center', color: '#64748b' }}>
                     <div style={{ fontSize: '1rem', fontWeight: 600, color: '#94a3b8', marginBottom: '0.5rem' }}>
-                      No registered users found
+                      No users found
                     </div>
-                    <div>{searchTerm ? `No users match "${searchTerm}"` : 'Registered user accounts will show here.'}</div>
+                    <div>{searchTerm ? `No users match "${searchTerm}"` : 'User registrations and unverified attempts will appear here.'}</div>
                   </td>
                 </tr>
               ) : (
                 filteredUsers.map((item) => {
                   const status = getUserStatus(item);
+                  const isUnv = status.key === 'unverified';
                   const cleanWh = item.whatsappNumber ? cleanPhone(item.whatsappNumber) : '';
                   const initials = (item.name || item.email || 'U').substring(0, 2).toUpperCase();
+
+                  const whatsappMessage = isUnv
+                    ? `Hello ${item.name || ''}, we noticed you started creating your TrackMyCursor workspace for "${item.company?.name}". Do you need any assistance verifying your email or completing setup?`
+                    : `Hello ${item.name || ''}, this is TrackMyCursor support. How can we help your team onboard?`;
 
                   return (
                     <tr
@@ -339,12 +398,12 @@ export default function NewUsersTable({
                               width: '36px',
                               height: '36px',
                               borderRadius: '9999px',
-                              backgroundColor: '#1e293b',
-                              border: '1px solid #334155',
+                              backgroundColor: isUnv ? '#1e2433' : '#1e293b',
+                              border: isUnv ? '1px dashed #eab308' : '1px solid #334155',
                               display: 'flex',
                               alignItems: 'center',
                               justifyContent: 'center',
-                              color: '#38bdf8',
+                              color: isUnv ? '#eab308' : '#38bdf8',
                               fontWeight: 700,
                               fontSize: '0.8rem',
                               flexShrink: 0,
@@ -354,7 +413,7 @@ export default function NewUsersTable({
                           </div>
                           <div>
                             <div style={{ fontWeight: 700, color: '#f8fafc', fontSize: '0.9rem' }}>
-                              {item.name || 'Unnamed User'}
+                              {item.name || 'Anonymous User'}
                             </div>
                             <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', marginTop: '0.15rem' }}>
                               <span
@@ -362,12 +421,16 @@ export default function NewUsersTable({
                                   fontSize: '0.68rem',
                                   padding: '0.1rem 0.4rem',
                                   borderRadius: '4px',
-                                  backgroundColor: item.role === 'ADMIN' ? 'rgba(59, 130, 246, 0.15)' : 'rgba(148, 163, 184, 0.1)',
-                                  color: item.role === 'ADMIN' ? '#60a5fa' : '#94a3b8',
+                                  backgroundColor: isUnv
+                                    ? 'rgba(234, 179, 8, 0.15)'
+                                    : item.role === 'ADMIN'
+                                    ? 'rgba(59, 130, 246, 0.15)'
+                                    : 'rgba(148, 163, 184, 0.1)',
+                                  color: isUnv ? '#facc15' : item.role === 'ADMIN' ? '#60a5fa' : '#94a3b8',
                                   fontWeight: 600,
                                 }}
                               >
-                                {item.role}
+                                {isUnv ? 'Pending Signup' : item.role}
                               </span>
                               {item.company?.teamCount > 1 && (
                                 <span style={{ fontSize: '0.7rem', color: '#64748b' }}>
@@ -385,7 +448,7 @@ export default function NewUsersTable({
                           {item.company?.name || '—'}
                         </div>
                         <div style={{ fontSize: '0.72rem', color: '#64748b', marginTop: '0.15rem' }}>
-                          ID: {item.company?.id?.substring(0, 10)}...
+                          {isUnv ? 'Registration Incomplete' : `ID: ${item.company?.id?.substring(0, 10)}...`}
                         </div>
                       </td>
 
@@ -413,8 +476,17 @@ export default function NewUsersTable({
                           </button>
                         </div>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', marginTop: '0.2rem' }}>
-                          <span style={{ display: 'inline-block', width: '6px', height: '6px', borderRadius: '50%', backgroundColor: '#22c55e' }} />
-                          <span style={{ fontSize: '0.7rem', color: '#4ade80', fontWeight: 600 }}>OTP Verified</span>
+                          {isUnv ? (
+                            <>
+                              <span style={{ display: 'inline-block', width: '6px', height: '6px', borderRadius: '50%', backgroundColor: '#eab308' }} />
+                              <span style={{ fontSize: '0.7rem', color: '#facc15', fontWeight: 600 }}>Email Verification Pending</span>
+                            </>
+                          ) : (
+                            <>
+                              <span style={{ display: 'inline-block', width: '6px', height: '6px', borderRadius: '50%', backgroundColor: '#22c55e' }} />
+                              <span style={{ fontSize: '0.7rem', color: '#4ade80', fontWeight: 600 }}>OTP Verified</span>
+                            </>
+                          )}
                         </div>
                       </td>
 
@@ -426,7 +498,7 @@ export default function NewUsersTable({
                               {item.whatsappNumber}
                             </span>
                             <a
-                              href={`https://wa.me/${cleanWh}?text=${encodeURIComponent(`Hello ${item.name || ''}, thank you for registering with TrackMyCursor!`)}`}
+                              href={`https://wa.me/${cleanWh}?text=${encodeURIComponent(whatsappMessage)}`}
                               target="_blank"
                               rel="noopener noreferrer"
                               title="Chat on WhatsApp"
@@ -481,10 +553,10 @@ export default function NewUsersTable({
 
                       {/* Direct Actions */}
                       <td style={{ padding: '1rem 1.25rem', textAlign: 'right' }}>
-                        <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem' }}>
+                        <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}>
                           {item.whatsappNumber && (
                             <a
-                              href={`https://wa.me/${cleanWh}?text=${encodeURIComponent(`Hello ${item.name || ''}, this is TrackMyCursor support. How can we help your team onboard?`)}`}
+                              href={`https://wa.me/${cleanWh}?text=${encodeURIComponent(whatsappMessage)}`}
                               target="_blank"
                               rel="noopener noreferrer"
                               style={{
@@ -507,8 +579,11 @@ export default function NewUsersTable({
                               WhatsApp
                             </a>
                           )}
+
                           <a
-                            href={`mailto:${item.email}?subject=Welcome to TrackMyCursor`}
+                            href={`mailto:${item.email}?subject=${encodeURIComponent(
+                              isUnv ? `Complete your TrackMyCursor workspace setup` : `Welcome to TrackMyCursor`
+                            )}`}
                             style={{
                               display: 'inline-flex',
                               alignItems: 'center',
@@ -529,6 +604,31 @@ export default function NewUsersTable({
                             </svg>
                             Email
                           </a>
+
+                          <button
+                            type="button"
+                            onClick={() => handleDelete(item)}
+                            disabled={isPending}
+                            title={isUnv ? 'Delete unverified lead' : 'Delete user account'}
+                            style={{
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              width: '28px',
+                              height: '28px',
+                              borderRadius: '6px',
+                              backgroundColor: 'rgba(239, 68, 68, 0.1)',
+                              border: '1px solid rgba(239, 68, 68, 0.25)',
+                              color: '#f87171',
+                              cursor: 'pointer',
+                              padding: 0,
+                            }}
+                          >
+                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                              <polyline points="3 6 5 6 21 6"/>
+                              <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+                            </svg>
+                          </button>
                         </div>
                       </td>
                     </tr>

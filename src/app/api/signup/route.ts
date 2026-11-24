@@ -70,8 +70,12 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: 'Invalid verification data. Please request a new code.' }, { status: 400 });
     }
 
-    // Delete used OTP
-    await prisma.setting.delete({ where: { key: `signup_otp_${email}` } }).catch(() => {});
+    // Delete used OTP and unverified lead record
+    await prisma.setting.deleteMany({
+      where: {
+        key: { in: [`signup_otp_${email}`, `signup_unverified_${email}`] },
+      },
+    }).catch(() => {});
 
     const existingUser = await prisma.user.findUnique({ where: { email } });
     if (existingUser) {
