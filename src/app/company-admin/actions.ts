@@ -109,7 +109,7 @@ export async function updateDailyTarget(companyId: string, hours: number, alerts
     const admin = await getAdminContext();
     if (!admin || admin.companyId !== companyId) return { success: false, error: 'Unauthorized' };
 
-    const safeHours = Math.max(1, Math.min(24, Math.round((Number(hours) || 8) * 10) / 10));
+    const safeHours = Math.max(0.5, Math.min(24, Math.round((Number(hours) || 8) * 100) / 100));
     await prisma.company.update({
       where: { id: admin.companyId },
       data: {
