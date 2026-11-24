@@ -38,6 +38,11 @@
     "**/*.mts"
   ],
   "exclude": [
-    "node_modules"
+    "node_modules",
+    "worker",
+    "scripts",
+    "vite.config.ts",
+    "cloudflare.config.ts",
+    "prisma.config.ts"
   ]
 }

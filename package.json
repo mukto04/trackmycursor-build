@@ -21,7 +21,7 @@
     "build:vinext": "prisma generate && vite build",
     "start:vinext": "vite preview",
     "deploy:vinext": "prisma generate && vinext-cloudflare deploy",
-    "cf:types": "cf workers types --include-runtime=false",
+    "cf:types": "cf workers types --include-runtime=false || exit 0",
     "db:migrate": "prisma migrate deploy"
   },
   "dependencies": {

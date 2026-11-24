@@ -132,7 +132,7 @@ export async function POST(req: Request) {
         const now = new Date();
         const nextRenewal = new Date(now);
         nextRenewal.setMonth(nextRenewal.getMonth() + 1);
-        const payment = await prisma.payment.findUnique({ where: { id: metadata.paymentId }, select: { status: true, metadata: true } });
+        const payment = await prisma.payment.findUnique({ where: { id: metadata.paymentId }, select: { status: true, metadata: true, amount: true } });
         if (!payment || payment.status !== 'Pending') {
           return NextResponse.json({ received: true, duplicate: true });
         }
