@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
@@ -22,6 +23,7 @@ export function SignupForm() {
   const [loading, setLoading] = useState(false);
   const [countdown, setCountdown] = useState(0);
   const [showPassword, setShowPassword] = useState(false);
+  const [isAlreadyRegistered, setIsAlreadyRegistered] = useState(false);
 
   useEffect(() => {
     let timer: NodeJS.Timeout;
@@ -58,11 +60,15 @@ export function SignupForm() {
           name: form.name,
           companyName: form.companyName,
           whatsappNumber: form.whatsappNumber,
+          password: form.password,
         }),
       });
-      const data = (await res.json()) as { error?: string; message?: string; sent?: boolean };
+      const data = (await res.json()) as { error?: string; message?: string; sent?: boolean; alreadyRegistered?: boolean };
 
       if (!res.ok) {
+        if (data.alreadyRegistered || res.status === 409) {
+          setIsAlreadyRegistered(true);
+        }
         setError(data.error || 'Failed to send verification code.');
         setLoading(false);
         return;
@@ -126,6 +132,7 @@ export function SignupForm() {
           name: form.name,
           companyName: form.companyName,
           whatsappNumber: form.whatsappNumber,
+          isResend: true,
         }),
       });
       const data = (await res.json()) as { error?: string; message?: string };
@@ -323,7 +330,28 @@ export function SignupForm() {
 
       {error && <p className={styles.error}>{error}</p>}
 
-      <Button type="submit" variant="primary" fullWidth size="lg" className={styles.submitBtn} disabled={loading}>
+      {isAlreadyRegistered && (
+        <Link
+          href="/login"
+          style={{
+            display: 'block',
+            textAlign: 'center',
+            backgroundColor: '#059669',
+            color: '#ffffff',
+            padding: '0.75rem 1rem',
+            borderRadius: '8px',
+            fontWeight: 700,
+            textDecoration: 'none',
+            fontSize: '0.9rem',
+            marginBottom: '1rem',
+            boxShadow: '0 4px 12px rgba(5, 150, 105, 0.3)',
+          }}
+        >
+          Sign In & Verify Your Account →
+        </Link>
+      )}
+
+      <Button type="submit" variant="primary" fullWidth size="lg" className={styles.submitBtn} disabled={loading || isAlreadyRegistered}>
         {loading ? 'Sending Verification Code...' : 'Verify Email & Continue →'}
       </Button>
 

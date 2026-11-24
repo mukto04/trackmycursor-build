@@ -17,6 +17,14 @@ export function LoginForm() {
   const [isPasswordVisible, setIsPasswordVisible] = useState(false);
   const [isNativeApp, setIsNativeApp] = useState(false);
 
+  // Unverified user login verification state
+  const [isVerifying, setIsVerifying] = useState(false);
+  const [otpCode, setOtpCode] = useState('');
+  const [unverifiedData, setUnverifiedData] = useState<any>(null);
+  const [resendCountdown, setResendCountdown] = useState(60);
+  const [newPassword, setNewPassword] = useState('');
+  const [isResending, setIsResending] = useState(false);
+
   useEffect(() => {
     if (typeof window !== 'undefined') {
       const isNative = Boolean(
@@ -29,6 +37,14 @@ export function LoginForm() {
       setIsNativeApp(isNative);
     }
   }, []);
+
+  useEffect(() => {
+    let timer: NodeJS.Timeout;
+    if (resendCountdown > 0 && isVerifying) {
+      timer = setTimeout(() => setResendCountdown((c) => c - 1), 1000);
+    }
+    return () => clearTimeout(timer);
+  }, [resendCountdown, isVerifying]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -52,6 +68,11 @@ export function LoginForm() {
 
       if (!res.ok) {
         setError(data?.error || 'Invalid email or password');
+      } else if (data?.unverified) {
+        setIsVerifying(true);
+        setUnverifiedData(data);
+        setResendCountdown(60);
+        setError('');
       } else {
         const callbackUrl = searchParams.get('callbackUrl');
         const role = data?.user?.role;
@@ -75,6 +96,180 @@ export function LoginForm() {
       setIsLoading(false);
     }
   };
+
+  const handleVerifyOtp = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!otpCode || otpCode.trim().length !== 6) {
+      setError('Please enter the 6-digit verification code.');
+      return;
+    }
+    setIsLoading(true);
+    setError('');
+
+    try {
+      const res = await fetch('/api/signup', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: email.trim().toLowerCase(),
+          password: password || newPassword,
+          otpCode: otpCode.trim(),
+          name: unverifiedData?.name,
+          companyName: unverifiedData?.companyName,
+          whatsappNumber: unverifiedData?.whatsappNumber,
+        }),
+      });
+
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data?.error || 'Verification failed. Please check your code.');
+        setIsLoading(false);
+        return;
+      }
+
+      window.location.href = data?.redirectTo || '/company-admin';
+    } catch {
+      setError('Connection error. Please try again.');
+      setIsLoading(false);
+    }
+  };
+
+  const handleResendOtp = async () => {
+    if (resendCountdown > 0 || isResending) return;
+    setIsResending(true);
+    setError('');
+    try {
+      const res = await fetch('/api/signup/send-otp', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: email.trim().toLowerCase(),
+          isResend: true,
+        }),
+      });
+      const data = await res.json();
+      if (res.ok) {
+        setResendCountdown(60);
+      } else {
+        setError(data?.error || 'Failed to resend code.');
+      }
+    } catch {
+      setError('Failed to resend verification code.');
+    } finally {
+      setIsResending(false);
+    }
+  };
+
+  if (isVerifying) {
+    return (
+      <form className={styles.form} onSubmit={handleVerifyOtp}>
+        <div
+          style={{
+            backgroundColor: '#f0fdf4',
+            border: '1px solid #bbf7d0',
+            borderRadius: '10px',
+            padding: '1rem',
+            textAlign: 'center',
+            marginBottom: '1rem',
+          }}
+        >
+          <div style={{ fontSize: '1.5rem', marginBottom: '0.25rem' }}>✉️</div>
+          <div style={{ fontSize: '0.95rem', fontWeight: 700, color: '#166534' }}>Verify Your Email</div>
+          <p style={{ margin: '0.35rem 0 0', fontSize: '0.82rem', color: '#4b5563', lineHeight: 1.4 }}>
+            We sent a 6-digit verification code to <strong style={{ color: '#0f172a' }}>{email}</strong>. Enter it below to complete your registration and log in.
+          </p>
+        </div>
+
+        <div className={styles.field}>
+          <label className={styles.label} htmlFor="otpCode" style={{ textAlign: 'center', display: 'block' }}>
+            6-Digit Verification Code
+          </label>
+          <Input
+            id="otpCode"
+            type="text"
+            maxLength={6}
+            autoFocus
+            pattern="\d{6}"
+            value={otpCode}
+            onChange={(e) => {
+              setOtpCode(e.target.value.replace(/\D/g, ''));
+              if (error) setError('');
+            }}
+            placeholder="1 2 3 4 5 6"
+            style={{
+              textAlign: 'center',
+              fontSize: '1.4rem',
+              letterSpacing: '0.35em',
+              fontWeight: 800,
+            }}
+            required
+          />
+        </div>
+
+        {!unverifiedData?.hasPassword && !password && (
+          <div className={styles.field}>
+            <label className={styles.label} htmlFor="newPassword">Set Your Account Password</label>
+            <Input
+              id="newPassword"
+              type="password"
+              minLength={8}
+              value={newPassword}
+              onChange={(e) => setNewPassword(e.target.value)}
+              placeholder="Minimum 8 characters"
+              required
+            />
+          </div>
+        )}
+
+        {error && (
+          <p className={styles.error} role="alert">
+            <span aria-hidden="true">!</span>
+            {error}
+          </p>
+        )}
+
+        <Button type="submit" disabled={isLoading} className={styles.submitBtn}>
+          {isLoading ? 'Verifying...' : 'Verify & Log In →'}
+        </Button>
+
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '0.85rem', fontSize: '0.82rem' }}>
+          <button
+            type="button"
+            onClick={() => {
+              setIsVerifying(false);
+              setError('');
+            }}
+            style={{
+              background: 'none',
+              border: 'none',
+              color: '#64748b',
+              cursor: 'pointer',
+              fontWeight: 600,
+              padding: 0,
+            }}
+          >
+            ← Back to sign in
+          </button>
+
+          <button
+            type="button"
+            onClick={handleResendOtp}
+            disabled={resendCountdown > 0 || isResending}
+            style={{
+              background: 'none',
+              border: 'none',
+              color: resendCountdown > 0 ? '#94a3b8' : '#10b981',
+              cursor: resendCountdown > 0 ? 'default' : 'pointer',
+              fontWeight: 600,
+              padding: 0,
+            }}
+          >
+            {resendCountdown > 0 ? `Resend in ${resendCountdown}s` : 'Resend code'}
+          </button>
+        </div>
+      </form>
+    );
+  }
 
   return (
     <form className={styles.form} onSubmit={handleSubmit}>

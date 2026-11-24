@@ -5,6 +5,7 @@ import bcrypt from 'bcryptjs';
 import { checkRateLimit, getClientIp } from '@/lib/rate-limit';
 import { shouldUseSecureCookies } from '@/lib/request-security';
 import { isUserDisabled } from '@/lib/tracker-api';
+import { sendVerificationOtpEmail } from '@/lib/email';
 
 export const dynamic = 'force-dynamic';
 
@@ -86,6 +87,51 @@ export async function POST(req: NextRequest | Request) {
     const user = await prisma.user.findUnique({ where: { email: cleanEmail } });
 
     if (!user) {
+      // Check if user has an unverified signup record
+      const unverifiedSetting = await prisma.setting.findUnique({
+        where: { key: `signup_unverified_${cleanEmail}` },
+      });
+
+      if (unverifiedSetting?.value) {
+        let unverifiedData: any = {};
+        try {
+          unverifiedData = JSON.parse(unverifiedSetting.value);
+        } catch {}
+
+        // Verify password if one was stored
+        if (unverifiedData.hashedPassword) {
+          const isPassValid = await bcrypt.compare(cleanPassword, unverifiedData.hashedPassword).catch(() => false);
+          if (!isPassValid) {
+            return NextResponse.json({ error: 'Invalid email or password' }, { status: 401 });
+          }
+        }
+
+        // Account is valid but unverified! Generate OTP and send email so user can verify on login
+        const code = String(Math.floor(100000 + Math.random() * 900000));
+        const expiresAt = Date.now() + 10 * 60 * 1000;
+        await prisma.setting.upsert({
+          where: { key: `signup_otp_${cleanEmail}` },
+          update: { value: JSON.stringify({ code, expiresAt }) },
+          create: { key: `signup_otp_${cleanEmail}`, value: JSON.stringify({ code, expiresAt }) },
+        });
+
+        await sendVerificationOtpEmail({
+          to: cleanEmail,
+          name: unverifiedData.name,
+          code,
+        });
+
+        return NextResponse.json({
+          unverified: true,
+          email: cleanEmail,
+          name: unverifiedData.name || '',
+          companyName: unverifiedData.companyName || '',
+          whatsappNumber: unverifiedData.whatsappNumber || '',
+          hasPassword: Boolean(unverifiedData.hashedPassword),
+          message: 'Your registration is not verified yet. A 6-digit verification code has been sent to your email.',
+        });
+      }
+
       return NextResponse.json({ error: 'Invalid email or password' }, { status: 401 });
     }
 

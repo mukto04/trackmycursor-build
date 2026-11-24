@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import bcrypt from 'bcryptjs';
 import { prisma } from '@/lib/prisma';
 import { sendVerificationOtpEmail } from '@/lib/email';
 import { checkRateLimit, getClientIp } from '@/lib/rate-limit';
@@ -13,21 +14,48 @@ export async function POST(req: Request) {
       );
     }
 
-    const body = (await req.json()) as { email?: string; name?: string; companyName?: string; whatsappNumber?: string };
+    const body = (await req.json()) as {
+      email?: string;
+      name?: string;
+      companyName?: string;
+      whatsappNumber?: string;
+      password?: string;
+      isResend?: boolean;
+    };
     const email = String(body.email || '').trim().toLowerCase();
     const name = String(body.name || '').trim();
     const companyName = String(body.companyName || '').trim();
     const whatsappNumber = String(body.whatsappNumber || '').trim();
+    const password = String(body.password || '');
+    const isResend = Boolean(body.isResend);
 
     if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       return NextResponse.json({ error: 'Please enter a valid work email address.' }, { status: 400 });
     }
 
-    // Check if user already exists
+    // 1. Check if user is already verified and exists in User table
     const existing = await prisma.user.findUnique({ where: { email } });
     if (existing) {
       return NextResponse.json(
-        { error: 'An account already exists with this email. Please sign in.' },
+        {
+          error: 'An account already exists with this email. Please sign in.',
+          alreadyRegistered: true,
+        },
+        { status: 409 }
+      );
+    }
+
+    // 2. Check if user already initiated registration previously (Unverified lead)
+    const existingUnverified = await prisma.setting.findUnique({
+      where: { key: `signup_unverified_${email}` },
+    });
+
+    if (existingUnverified && !isResend) {
+      return NextResponse.json(
+        {
+          error: 'An account with this email is already registered. Please log in to complete verification.',
+          alreadyRegistered: true,
+        },
         { status: 409 }
       );
     }
@@ -43,23 +71,40 @@ export async function POST(req: Request) {
       create: { key: `signup_otp_${email}`, value: otpData },
     });
 
-    // Save unverified lead record so Superadmin can view unverified attempts
-    const unverifiedData = JSON.stringify({
-      name,
-      companyName: companyName || 'Pending Workspace',
-      email,
-      whatsappNumber: whatsappNumber || null,
-      createdAt: new Date().toISOString(),
-    });
-    await prisma.setting.upsert({
-      where: { key: `signup_unverified_${email}` },
-      update: { value: unverifiedData },
-      create: { key: `signup_unverified_${email}`, value: unverifiedData },
-    });
+    let recipientName = name;
+
+    if (!existingUnverified) {
+      // First-time signup initiation: hash password and save lead record
+      let hashedPassword = '';
+      if (password && password.length >= 8) {
+        hashedPassword = await bcrypt.hash(password, 10);
+      }
+
+      const unverifiedData = JSON.stringify({
+        name,
+        companyName: companyName || 'Pending Workspace',
+        email,
+        whatsappNumber: whatsappNumber || null,
+        hashedPassword,
+        createdAt: new Date().toISOString(),
+      });
+
+      await prisma.setting.create({
+        data: { key: `signup_unverified_${email}`, value: unverifiedData },
+      });
+    } else {
+      // For resend, use existing name if name was not provided
+      try {
+        const parsed = JSON.parse(existingUnverified.value);
+        if (!recipientName && parsed.name) {
+          recipientName = parsed.name;
+        }
+      } catch {}
+    }
 
     const emailRes = await sendVerificationOtpEmail({
       to: email,
-      name,
+      name: recipientName,
       code,
     });
 
