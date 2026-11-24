@@ -495,10 +495,16 @@ export async function sendDailyTargetMissedAlertEmail({
             </p>
 
             <div style="background: #f8fafc; border-radius: 14px; padding: 22px; border: 1px solid #e2e8f0; margin-bottom: 24px;">
-              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-                <span style="font-size: 12px; font-weight: 700; color: #64748b; text-transform: uppercase; letter-spacing: 0.05em;">Target Completion</span>
-                <span style="font-size: 14px; font-weight: 800; color: ${completionPercent >= 75 ? '#059669' : completionPercent >= 50 ? '#d97706' : '#dc2626'};">${completionPercent}% Achieved</span>
-              </div>
+              <table style="width: 100%; border-collapse: collapse; margin-bottom: 8px;">
+                <tr>
+                  <td style="font-size: 12px; font-weight: 700; color: #64748b; text-transform: uppercase; letter-spacing: 0.05em; text-align: left; padding: 0;">
+                    Target Completion
+                  </td>
+                  <td style="font-size: 14px; font-weight: 800; color: ${completionPercent >= 75 ? '#059669' : completionPercent >= 50 ? '#d97706' : '#dc2626'}; text-align: right; padding: 0;">
+                    ${completionPercent}% Achieved
+                  </td>
+                </tr>
+              </table>
               
               <div style="height: 8px; background: #e2e8f0; border-radius: 99px; overflow: hidden; margin-bottom: 18px;">
                 <div style="height: 100%; width: ${Math.min(100, Math.max(0, completionPercent))}%; background: ${completionPercent >= 75 ? '#10b981' : completionPercent >= 50 ? '#f59e0b' : '#ef4444'}; border-radius: 99px;"></div>
