@@ -31,7 +31,7 @@ export async function processDailyTargetAlerts({
     year: 'numeric',
   });
 
-  const loginUrl = process.env.NEXTAUTH_URL || 'http://localhost:3000';
+  const loginUrl = process.env.NEXTAUTH_URL || 'https://trackmycursor.com';
 
   // Find companies with alerts enabled (or the specific requested company)
   const whereCompany: any = {

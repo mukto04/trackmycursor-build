@@ -4,7 +4,7 @@
   "version": "1.0.0",
   "identifier": "com.trackmycursor.tracker",
   "build": {
-    "frontendDist": "https://trackmycursor.appdevsx.workers.dev/desktop",
+    "frontendDist": "https://trackmycursor.com/desktop",
     "devUrl": "http://localhost:3000/desktop",
     "beforeDevCommand": "",
     "beforeBuildCommand": ""
@@ -59,7 +59,7 @@
     "updater": {
       "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDQwRDAwNUFENzZBMzcwNEUKUldST2NLTjJyUVhRUUZkeW9IaEhQYUNzTUp1QmdDZHRMQ1UybmJkOUN0UGJNQ09aNlkzc2pDYzgK",
       "endpoints": [
-        "https://trackmycursor.appdevsx.workers.dev/updater/latest.json"
+        "https://trackmycursor.com/updater/latest.json"
       ]
     }
   }

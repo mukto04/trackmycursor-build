@@ -65,7 +65,7 @@ export async function addEmployee(companyId: string, name: string, email: string
       },
     });
 
-    const loginUrl = process.env.NEXTAUTH_URL || 'http://localhost:3000';
+    const loginUrl = process.env.NEXTAUTH_URL || 'https://trackmycursor.com';
     runInBackground(sendWelcomeEmail({
       to: cleanEmail,
       employeeName: cleanName,
@@ -259,7 +259,7 @@ export async function resetEmployeePassword(userId: string, newPassword: string)
       include: { company: true },
     });
 
-    const loginUrl = process.env.NEXTAUTH_URL || 'http://localhost:3000';
+    const loginUrl = process.env.NEXTAUTH_URL || 'https://trackmycursor.com';
     runInBackground(sendPasswordResetEmail({
       to: user.email,
       employeeName: user.name || user.email,

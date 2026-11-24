@@ -14,6 +14,7 @@ const outfit = Outfit({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(process.env.NEXTAUTH_URL || 'https://trackmycursor.com'),
   title: "TrackMyCursor",
   description: "Employee time tracking, native cursor & activity monitoring, and automated screenshots.",
   icons: {

@@ -16,7 +16,7 @@ The migration creates the PostgreSQL schema. For an existing SQLite deployment, 
 
 ## Deploy a Worker
 
-Connect Cloudflare Workers Builds to `main` in `appdevsx/track-my-cursor` to deploy pushes to `trackmycursor.appdevsx.workers.dev`. Use `npx prisma generate` as the build command and `npx cf deploy` as the deploy command. The Worker uses the `trackmycursor-production` Hyperdrive config and the private `trackmycursor-production-screenshots` bucket. Set the `TRACKMYCURSOR_HYPERDRIVE_ID` build variable when changing the Hyperdrive config. Apply migrations to the production database before deploying.
+Connect Cloudflare Workers Builds to `main` in `appdevsx/track-my-cursor` to deploy pushes to `trackmycursor.com` (or `trackmycursor.appdevsx.workers.dev`). Use `npx prisma generate` as the build command and `npx cf deploy` as the deploy command. The Worker uses the `trackmycursor-production` Hyperdrive config and the private `trackmycursor-production-screenshots` bucket. Set the `TRACKMYCURSOR_HYPERDRIVE_ID` build variable when changing the Hyperdrive config. Apply migrations to the production database before deploying.
 
 Use the Cloudflare dashboard or a private secrets file outside the repository to set `NEXTAUTH_SECRET` to a value of at least 32 characters. Set `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, and the `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, and `SMTP_PASS` values for the environment when enabling billing and email.
 
@@ -32,4 +32,4 @@ For later code-only deploys, use `npm run deploy:vinext` after setting the same 
 - Verify screenshot upload, authorized retrieval, deletion, and rejection of requests from another company. Confirm the image response includes `Cache-Control: private, no-store`.
 - Verify password reset email and deliver a signed Stripe test-mode webhook to `/api/webhook`. Switch Stripe to the production URL and live credentials at cutover.
 - Verify the Windows installer and updater from a separate machine. Build and sign new desktop installers when changing the embedded production URL.
-- Verify HTTPS and `/api/health` at `https://trackmycursor.appdevsx.workers.dev` after deploying the production Worker.
+- Verify HTTPS and `/api/health` at `https://trackmycursor.com` after deploying the production Worker.

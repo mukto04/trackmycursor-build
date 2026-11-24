@@ -17,7 +17,7 @@ export default defineConfig({
     env: {
       ASSETS: bindings.assets(),
       NEXTAUTH_SECRET: bindings.secret(),
-      NEXTAUTH_URL: bindings.text("https://trackmycursor.appdevsx.workers.dev"),
+      NEXTAUTH_URL: bindings.text("https://trackmycursor.com"),
       DATABASE: bindings.hyperdrive({ id: hyperdriveId }),
       SCREENSHOTS: bindings.r2({ name: "trackmycursor-production-screenshots" }),
     },

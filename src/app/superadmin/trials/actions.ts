@@ -111,7 +111,7 @@ export async function approveTrialRequest(requestId: string) {
     });
 
     // Send Welcome Email
-    const appUrl = process.env.NEXTAUTH_URL || 'http://localhost:3000';
+    const appUrl = process.env.NEXTAUTH_URL || 'https://trackmycursor.com';
     try {
       await sendTrialApprovalEmail({
         to: cleanEmail,
