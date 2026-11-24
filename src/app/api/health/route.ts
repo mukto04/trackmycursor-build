@@ -12,10 +12,14 @@ export async function GET() {
       { status: 'ok', timestamp: new Date().toISOString() },
       { headers: { 'Cache-Control': 'no-store' } }
     );
-  } catch (error) {
+  } catch (error: any) {
     console.error('Health check failed:', error);
     return NextResponse.json(
-      { status: 'unhealthy' },
+      {
+        status: 'unhealthy',
+        error: error?.message || String(error),
+        name: error?.name,
+      },
       { status: 503, headers: { 'Cache-Control': 'no-store' } }
     );
   }

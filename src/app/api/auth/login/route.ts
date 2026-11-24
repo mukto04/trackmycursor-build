@@ -132,7 +132,7 @@ export async function POST(req: NextRequest | Request) {
   } catch (err: any) {
     console.error('[Login] Unexpected login error:', err);
     return NextResponse.json(
-      { error: 'An unexpected authentication error occurred. Please try again.' },
+      { error: err?.message || 'An unexpected authentication error occurred. Please try again.' },
       { status: 500 }
     );
   }

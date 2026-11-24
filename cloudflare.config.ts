@@ -7,6 +7,7 @@ export default defineConfig({
     name: "trackmycursor",
     entrypoint: "./worker/index.ts",
     compatibilityDate: "2026-11-24",
+    compatibilityFlags: ["nodejs_compat"],
     workersDev: true,
     previewUrls: false,
     observability: { enabled: true, headSamplingRate: 0.1 },
