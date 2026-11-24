@@ -47,7 +47,7 @@ export default async function TimesheetsPage({
   const fromDate = new Date(`${fromStr}T00:00:00`);
   const toDate = new Date(`${toStr}T23:59:59.999`);
 
-  const [rawEntries, allProjects] = await Promise.all([
+  const [rawEntries, allProjects, companyRecord] = await Promise.all([
     prisma.timeEntry.findMany({
       where: {
         userId: user.id,
@@ -72,7 +72,14 @@ export default async function TimesheetsPage({
       },
       orderBy: { name: 'asc' },
     }),
+    user.companyId
+      ? prisma.company.findUnique({
+          where: { id: user.companyId },
+          select: { dailyTargetHours: true },
+        })
+      : null,
   ]);
+  const dailyTargetHours = companyRecord?.dailyTargetHours ?? 8.0;
 
   const serializedEntries: TimesheetEntryItem[] = rawEntries.map((e) => ({
     id: e.id,
@@ -89,6 +96,7 @@ export default async function TimesheetsPage({
       toStr={toStr}
       entries={serializedEntries}
       allProjects={allProjects}
+      dailyTargetHours={dailyTargetHours}
     />
   );
 }

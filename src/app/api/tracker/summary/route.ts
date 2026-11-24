@@ -20,7 +20,9 @@ export async function GET(req: Request) {
     const targetSetting = user?.companyId
       ? await prisma.setting.findUnique({ where: { key: `company_target_hours_${user.companyId}` } })
       : null;
-    const dailyTargetHours = targetSetting?.value ? Math.max(1, Math.min(24, Number(targetSetting.value) || 8)) : 8;
+    const dailyTargetHours = user?.company?.dailyTargetHours ?? (
+      targetSetting?.value ? Math.max(1, Math.min(24, Number(targetSetting.value) || 8)) : 8
+    );
 
     const { searchParams } = new URL(req.url);
     const dateParam = searchParams.get('date');

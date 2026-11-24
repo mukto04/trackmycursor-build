@@ -17,6 +17,8 @@ export async function GET() {
       name: true,
       logoUrl: true,
       idleTimeoutMinutes: true,
+      dailyTargetHours: true,
+      targetAlertsEnabled: true,
       plan: true,
       paidSeats: true,
       subscriptionStatus: true,

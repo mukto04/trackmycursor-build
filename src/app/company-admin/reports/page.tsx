@@ -31,12 +31,19 @@ export default async function ReportsPage({
   ({ fromDate, toDate } = clampDateRange(fromDate, toDate));
 
   const company = await requireAdminCompany('/company-admin/reports');
-  const users = await prisma.user.findMany({
-    where: { companyId: company.companyId, role: 'EMPLOYEE' },
-    select: { id: true, name: true, email: true },
-    orderBy: { name: 'asc' },
-    take: 200,
-  });
+  const [companyRecord, users] = await Promise.all([
+    prisma.company.findUnique({
+      where: { id: company.companyId },
+      select: { dailyTargetHours: true },
+    }),
+    prisma.user.findMany({
+      where: { companyId: company.companyId, role: 'EMPLOYEE' },
+      select: { id: true, name: true, email: true },
+      orderBy: { name: 'asc' },
+      take: 200,
+    }),
+  ]);
+  const dailyTargetHours = companyRecord?.dailyTargetHours ?? 8.0;
   const userIds = users.map((user) => user.id);
 
   const [timeEntries, activities, screenshots] =
@@ -109,5 +116,5 @@ export default async function ReportsPage({
     };
   });
 
-  return <ReportsClient fromStr={fromStr} toStr={toStr} rows={rows} companyName={company.companyName} />;
+  return <ReportsClient fromStr={fromStr} toStr={toStr} rows={rows} companyName={company.companyName} dailyTargetHours={dailyTargetHours} />;
 }

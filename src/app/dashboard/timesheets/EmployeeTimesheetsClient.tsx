@@ -19,6 +19,7 @@ interface EmployeeTimesheetsClientProps {
   toStr: string;
   entries: TimesheetEntryItem[];
   allProjects: { id: string; name: string }[];
+  dailyTargetHours?: number;
 }
 
 type Preset = 'today' | 'yesterday' | 'thisWeek' | 'last7' | 'thisMonth' | 'last30' | 'all' | 'custom';
@@ -78,9 +79,24 @@ export default function EmployeeTimesheetsClient({
   toStr,
   entries,
   allProjects,
+  dailyTargetHours = 8.0,
 }: EmployeeTimesheetsClientProps) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
+
+  const daysInRange = useMemo(() => {
+    try {
+      const [fy, fm, fd] = fromStr.split('-').map(Number);
+      const [ty, tm, td] = toStr.split('-').map(Number);
+      const d1 = new Date(fy, fm - 1, fd);
+      const d2 = new Date(ty, tm - 1, td);
+      const diffDays = Math.round((d2.getTime() - d1.getTime()) / (1000 * 60 * 60 * 24)) + 1;
+      return Math.max(1, diffDays);
+    } catch {
+      return 1;
+    }
+  }, [fromStr, toStr]);
+  const expectedSeconds = Math.round(daysInRange * dailyTargetHours * 3600);
 
   const [search, setSearch] = useState('');
   const [selectedProjectId, setSelectedProjectId] = useState<string>('ALL');
@@ -489,8 +505,19 @@ export default function EmployeeTimesheetsClient({
             <div style={{ fontSize: '1.65rem', fontWeight: 800, color: '#0f172a', letterSpacing: '-0.02em' }}>
               {formatDuration(totalSeconds)}
             </div>
-            <div style={{ fontSize: '0.75rem', color: '#64748b', marginTop: '0.25rem' }}>
-              Across selected date range
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', marginTop: '0.25rem', flexWrap: 'wrap' }}>
+              <span style={{ fontSize: '0.74rem', color: '#64748b' }}>
+                Target: {dailyTargetHours}h/day ({formatDuration(expectedSeconds)})
+              </span>
+              {totalSeconds >= expectedSeconds ? (
+                <span style={{ fontSize: '0.7rem', fontWeight: 700, color: '#059669', backgroundColor: '#ecfdf5', padding: '0.1rem 0.4rem', borderRadius: '6px' }}>
+                  ✓ Target Met (+{formatDuration(totalSeconds - expectedSeconds)})
+                </span>
+              ) : (
+                <span style={{ fontSize: '0.7rem', fontWeight: 700, color: '#dc2626', backgroundColor: '#fef2f2', padding: '0.1rem 0.4rem', borderRadius: '6px' }}>
+                  -{formatDuration(expectedSeconds - totalSeconds)}
+                </span>
+              )}
             </div>
           </div>
         </div>

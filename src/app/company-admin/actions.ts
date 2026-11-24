@@ -104,6 +104,31 @@ export async function updateIdleTimeout(companyId: string, minutes: number) {
   }
 }
 
+export async function updateDailyTarget(companyId: string, hours: number, alertsEnabled: boolean) {
+  try {
+    const admin = await getAdminContext();
+    if (!admin || admin.companyId !== companyId) return { success: false, error: 'Unauthorized' };
+
+    const safeHours = Math.max(1, Math.min(24, Math.round((Number(hours) || 8) * 10) / 10));
+    await prisma.company.update({
+      where: { id: admin.companyId },
+      data: {
+        dailyTargetHours: safeHours,
+        targetAlertsEnabled: Boolean(alertsEnabled),
+      },
+    });
+    revalidatePath('/company-admin');
+    revalidatePath('/company-admin/settings');
+    revalidatePath('/company-admin/reports');
+    revalidatePath('/dashboard');
+    revalidatePath('/dashboard/timesheets');
+    return { success: true };
+  } catch (error) {
+    console.error('Error updating daily target:', error);
+    return { success: false, error: 'Internal server error' };
+  }
+}
+
 export async function addProject(companyId: string, name: string, description: string) {
   try {
     const admin = await getAdminContext();

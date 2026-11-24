@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState, useTransition } from 'react';
 import { IdleTimeoutForm } from '../IdleTimeoutForm';
+import { DailyTargetForm } from '../DailyTargetForm';
 import { AddProjectForm } from '../Forms';
 import { ImageUploadForm, ChangePasswordForm } from '@/components/SettingsForms';
 import { editProject, deleteProject } from '../actions';
@@ -9,11 +10,14 @@ import { ConfirmationDialog } from '@/components/ui/ConfirmationDialog';
 
 type SettingsData = {
   userId: string;
+  adminEmail?: string;
   retentionDays?: number;
   company: {
     id: string;
     logoUrl: string | null;
     idleTimeoutMinutes: number;
+    dailyTargetHours?: number;
+    targetAlertsEnabled?: boolean;
     projects: { id: string; name: string; description: string | null }[];
   };
 };
@@ -97,6 +101,21 @@ export default function SettingsClient() {
           Configure auto-pause inactivity limits and periodic screenshot intervals for all tracking agents.
         </p>
         <IdleTimeoutForm companyId={company.id} initialValue={company.idleTimeoutMinutes} />
+      </div>
+
+      <div style={cardStyle}>
+        <h2 style={{ fontSize: '1.125rem', fontWeight: 700, color: '#0f172a', marginTop: 0, marginBottom: '0.5rem' }}>
+          🎯 Daily Target Hours &amp; Employee Alerts
+        </h2>
+        <p style={{ color: '#64748b', fontSize: '0.875rem', marginBottom: '1.25rem' }}>
+          Set the required daily working hours for your team. If an employee logs less than this target, the system can automatically send an encouraging notification email the next morning.
+        </p>
+        <DailyTargetForm
+          companyId={company.id}
+          initialTargetHours={company.dailyTargetHours ?? 8.0}
+          initialAlertsEnabled={company.targetAlertsEnabled ?? true}
+          adminEmail={data.adminEmail || ''}
+        />
       </div>
 
       {/* Read-only Platform Backup & Retention Policy Notice */}

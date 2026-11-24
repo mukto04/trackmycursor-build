@@ -50,6 +50,7 @@ interface TimesheetsClientProps {
   days: TimesheetDayColumn[];
   rows: TimesheetRowItem[];
   exportData: TimesheetExportItem[];
+  dailyTargetHours?: number;
 }
 
 function formatDuration(seconds: number) {
@@ -77,10 +78,15 @@ export default function TimesheetsClient({
   days,
   rows,
   exportData,
+  dailyTargetHours = 8.0,
 }: TimesheetsClientProps) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [refreshing, setRefreshing] = useState(false);
+
+  const targetSecondsPerDay = dailyTargetHours * 3600;
+  const workdayCount = days.filter((d) => !d.isWeekend).length || days.length;
+  const totalExpectedSeconds = workdayCount * targetSecondsPerDay;
 
   const [filterTab, setFilterTab] = useState<'all' | 'logged' | 'zero'>('all');
   const [selectedUserId, setSelectedUserId] = useState('all');
@@ -860,7 +866,10 @@ export default function TimesheetsClient({
                     boxShadow: isWideMatrix ? '-4px 0 10px -4px rgba(15, 23, 42, 0.08)' : undefined,
                   }}
                 >
-                  {mode === 'month' ? 'Month Total' : mode === 'custom' ? 'Total' : 'Weekly Total'}
+                  <div>{mode === 'month' ? 'Month Total' : mode === 'custom' ? 'Total' : 'Weekly Total'}</div>
+                  <div style={{ fontSize: '0.68rem', fontWeight: 500, color: '#64748b' }}>
+                    Target: {dailyTargetHours}h/d
+                  </div>
                 </th>
               </tr>
             </thead>
@@ -956,13 +965,14 @@ export default function TimesheetsClient({
                               display: 'inline-block',
                               padding: isWideMatrix ? '0.2rem 0.38rem' : '0.24rem 0.55rem',
                               borderRadius: '6px',
-                              backgroundColor: wd.isToday ? '#d1fae5' : '#ecfdf5',
-                              color: wd.isToday ? '#065f46' : '#3730a3',
+                              backgroundColor: secs >= targetSecondsPerDay ? '#d1fae5' : wd.isToday ? '#ecfdf5' : '#f1f5f9',
+                              color: secs >= targetSecondsPerDay ? '#065f46' : '#334155',
+                              border: `1px solid ${secs >= targetSecondsPerDay ? '#a7f3d0' : '#e2e8f0'}`,
                               fontWeight: 700,
                               fontSize: isWideMatrix ? '0.74rem' : '0.8rem',
                               textDecoration: 'none',
                             }}
-                            title={`${wd.label}: ${formatDuration(secs)}`}
+                            title={`${wd.label}: ${formatDuration(secs)} (${secs >= targetSecondsPerDay ? 'Target met' : `${formatDuration(targetSecondsPerDay - secs)} under ${dailyTargetHours}h target`})`}
                           >
                             {formatHourMin(secs)}
                           </Link>
@@ -984,14 +994,33 @@ export default function TimesheetsClient({
                       textAlign: 'right',
                       fontWeight: 800,
                       fontSize: '0.9rem',
-                      color: row.totalSeconds > 0 ? '#059669' : '#94a3b8',
+                      color: row.totalSeconds > 0 ? '#0f172a' : '#94a3b8',
                       borderLeft: '1px solid #e2e8f0',
                       borderBottom: '1px solid #f1f5f9',
                       boxShadow: isWideMatrix ? '-4px 0 10px -4px rgba(15, 23, 42, 0.08)' : undefined,
                       whiteSpace: 'nowrap',
                     }}
                   >
-                    {formatDuration(row.totalSeconds)}
+                    <div>{formatDuration(row.totalSeconds)}</div>
+                    {row.totalSeconds > 0 && (
+                      <div
+                        style={{
+                          fontSize: '0.68rem',
+                          fontWeight: 700,
+                          color: row.totalSeconds >= totalExpectedSeconds ? '#059669' : '#b91c1c',
+                          marginTop: '2px',
+                        }}
+                        title={
+                          row.totalSeconds >= totalExpectedSeconds
+                            ? `+${formatDuration(row.totalSeconds - totalExpectedSeconds)} over ${formatDuration(totalExpectedSeconds)} target`
+                            : `-${formatDuration(totalExpectedSeconds - row.totalSeconds)} below ${formatDuration(totalExpectedSeconds)} target`
+                        }
+                      >
+                        {row.totalSeconds >= totalExpectedSeconds
+                          ? `+${formatDuration(row.totalSeconds - totalExpectedSeconds)}`
+                          : `-${formatDuration(totalExpectedSeconds - row.totalSeconds)}`}
+                      </div>
+                    )}
                   </td>
                 </tr>
               ))}

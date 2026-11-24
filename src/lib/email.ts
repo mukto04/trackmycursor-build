@@ -445,3 +445,124 @@ export async function sendTrialApprovalEmail({
     return { success: false, error: String(error) };
   }
 }
+
+export async function sendDailyTargetMissedAlertEmail({
+  to,
+  employeeName,
+  companyName,
+  targetHoursFormatted,
+  loggedHoursFormatted,
+  shortfallHoursFormatted,
+  completionPercent,
+  dateFormatted,
+  loginUrl,
+}: {
+  to: string;
+  employeeName: string;
+  companyName: string;
+  targetHoursFormatted: string;
+  loggedHoursFormatted: string;
+  shortfallHoursFormatted: string;
+  completionPercent: number;
+  dateFormatted: string;
+  loginUrl: string;
+}) {
+  try {
+    const { from, fromName } = await getEmailConfig();
+    const delivered = await sendEmailViaApi({
+      to,
+      from,
+      fromName: `${companyName} via TrackMyCursor`,
+      subject: `🎯 Daily Target Alert: ${dateFormatted} (${loggedHoursFormatted} of ${targetHoursFormatted} target)`,
+      html: `
+        <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; max-width: 580px; margin: 0 auto; background: #f8fafc; padding: 32px 16px; color: #0f172a;">
+          <div style="background: #ffffff; border-radius: 18px; padding: 36px 32px; box-shadow: 0 4px 20px rgba(0,0,0,0.05); border: 1px solid #e2e8f0;">
+            
+            {/* WORKING MOTIVATION STICKER / HERO BADGE */}
+            <div style="text-align: center; margin-bottom: 24px;">
+              <div style="display: inline-block; background: #fef3c7; border: 2px solid #fde68a; border-radius: 20px; padding: 16px 24px; box-shadow: 0 4px 12px rgba(245, 158, 11, 0.12);">
+                <div style="font-size: 38px; line-height: 1; margin-bottom: 6px;">💼 ⏳ 🎯</div>
+                <div style="font-size: 13px; font-weight: 800; color: #b45309; letter-spacing: 0.05em; text-transform: uppercase;">
+                  Daily Goal Check-in
+                </div>
+              </div>
+            </div>
+
+            <h1 style="margin: 0 0 8px; font-size: 22px; font-weight: 800; color: #0f172a; text-align: center; letter-spacing: -0.02em;">
+              Hello, ${employeeName}!
+            </h1>
+            <p style="margin: 0 0 24px; font-size: 14px; color: #64748b; text-align: center; line-height: 1.6;">
+              This is an automated performance update from <strong>${companyName}</strong> for <strong>${dateFormatted}</strong>. You logged <strong>${loggedHoursFormatted}</strong> out of your required <strong>${targetHoursFormatted}</strong> daily goal.
+            </p>
+
+            {/* PROGRESS SUMMARY CARD */}
+            <div style="background: #f8fafc; border-radius: 14px; padding: 22px; border: 1px solid #e2e8f0; margin-bottom: 24px;">
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                <span style="font-size: 12px; font-weight: 700; color: #64748b; text-transform: uppercase; letter-spacing: 0.05em;">Target Completion</span>
+                <span style="font-size: 14px; font-weight: 800; color: ${completionPercent >= 75 ? '#059669' : completionPercent >= 50 ? '#d97706' : '#dc2626'};">${completionPercent}% Achieved</span>
+              </div>
+              
+              {/* Progress Bar */}
+              <div style="height: 8px; background: #e2e8f0; border-radius: 99px; overflow: hidden; margin-bottom: 18px;">
+                <div style="height: 100%; width: ${Math.min(100, Math.max(0, completionPercent))}%; background: ${completionPercent >= 75 ? '#10b981' : completionPercent >= 50 ? '#f59e0b' : '#ef4444'}; border-radius: 99px;"></div>
+              </div>
+
+              <table style="width: 100%; border-collapse: collapse; font-size: 13px;">
+                <tr>
+                  <td style="padding: 7px 0; color: #64748b;">Company Workspace:</td>
+                  <td style="padding: 7px 0; text-align: right; font-weight: 700; color: #0f172a;">${companyName}</td>
+                </tr>
+                <tr>
+                  <td style="padding: 7px 0; color: #64748b;">Working Date:</td>
+                  <td style="padding: 7px 0; text-align: right; font-weight: 700; color: #0f172a;">${dateFormatted}</td>
+                </tr>
+                <tr>
+                  <td style="padding: 7px 0; color: #64748b;">Daily Required Target:</td>
+                  <td style="padding: 7px 0; text-align: right; font-weight: 800; color: #14b268;">${targetHoursFormatted}</td>
+                </tr>
+                <tr>
+                  <td style="padding: 7px 0; color: #64748b;">Time Logged in Tracker:</td>
+                  <td style="padding: 7px 0; text-align: right; font-weight: 800; color: #0f172a;">${loggedHoursFormatted}</td>
+                </tr>
+                <tr style="border-top: 1px dashed #cbd5e1;">
+                  <td style="padding: 9px 0 2px; color: #dc2626; font-weight: 700;">Remaining Shortfall:</td>
+                  <td style="padding: 9px 0 2px; text-align: right; font-weight: 800; color: #dc2626; font-size: 14px;">-${shortfallHoursFormatted}</td>
+                </tr>
+              </table>
+            </div>
+
+            {/* HELPFUL GUIDANCE NOTE */}
+            <div style="background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 10px; padding: 14px 16px; margin-bottom: 26px;">
+              <p style="margin: 0; font-size: 13px; color: #1e40af; line-height: 1.55;">
+                💡 <strong>Did you work offline?</strong> If you had client meetings, field visits, or technical interruptions, please notify your team administrator or submit manual time if permitted by your company.
+              </p>
+            </div>
+
+            {/* ACTION CTA */}
+            <div style="text-align: center; margin-bottom: 8px;">
+              <a href="${loginUrl}/dashboard/timesheets" style="display: inline-block; background: #14b268; color: #ffffff; padding: 14px 32px; border-radius: 10px; font-weight: 700; font-size: 15px; text-decoration: none; box-shadow: 0 4px 12px rgba(20, 178, 104, 0.28);">
+                View Timesheet & Logs →
+              </a>
+            </div>
+
+            {/* FOOTER */}
+            <div style="margin-top: 32px; padding-top: 20px; border-top: 1px solid #f1f5f9; text-align: center; font-size: 12px; color: #94a3b8; line-height: 1.5;">
+              <p style="margin: 0 0 4px;">
+                Sent on behalf of <strong>${companyName}</strong> by <strong>TrackMyCursor</strong>.
+              </p>
+              <p style="margin: 0;">
+                You received this notification according to your organization's daily work targets.
+              </p>
+            </div>
+
+          </div>
+        </div>
+      `,
+    });
+    if (!delivered) return { success: false, error: 'Email delivery is not configured.' };
+    return { success: true };
+  } catch (error) {
+    console.error('Failed to send daily target missed alert email:', error);
+    return { success: false, error: String(error) };
+  }
+}

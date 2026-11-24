@@ -23,6 +23,7 @@ interface ReportsClientProps {
   toStr: string;
   rows: ReportRowItem[];
   companyName?: string;
+  dailyTargetHours?: number;
 }
 
 type Preset = 'today' | 'yesterday' | 'last7' | 'last30' | 'custom';
@@ -79,13 +80,27 @@ export function getActivityHealth(avgActivity: number, totalSeconds: number) {
   };
 }
 
-export default function ReportsClient({ fromStr, toStr, rows, companyName }: ReportsClientProps) {
+export default function ReportsClient({ fromStr, toStr, rows, companyName, dailyTargetHours = 8.0 }: ReportsClientProps) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [search, setSearch] = useState('');
   const [sortBy, setSortBy] = useState('hours');
   const [refreshing, setRefreshing] = useState(false);
   const [exportingPdf, setExportingPdf] = useState(false);
+
+  const daysInRange = useMemo(() => {
+    try {
+      const [fy, fm, fd] = fromStr.split('-').map(Number);
+      const [ty, tm, td] = toStr.split('-').map(Number);
+      const d1 = new Date(fy, fm - 1, fd);
+      const d2 = new Date(ty, tm - 1, td);
+      const diffDays = Math.round((d2.getTime() - d1.getTime()) / (1000 * 60 * 60 * 24)) + 1;
+      return Math.max(1, diffDays);
+    } catch {
+      return 1;
+    }
+  }, [fromStr, toStr]);
+  const expectedSeconds = Math.round(daysInRange * dailyTargetHours * 3600);
 
   const [preset, setPreset] = useState<Preset>(() => {
     const todayStr = getLocalDateStr(new Date());
@@ -399,6 +414,9 @@ export default function ReportsClient({ fromStr, toStr, rows, companyName }: Rep
           <div style={kpiValue}>{formatDuration(summary.totalSeconds)}</div>
           <div style={kpiFoot}>
             Active {formatDuration(summary.totalActiveSeconds)} • Idle {formatDuration(summary.totalIdleSeconds)}
+            <span style={{ display: 'block', marginTop: '0.25rem', color: '#059669', fontWeight: 600, fontSize: '0.72rem' }}>
+              🎯 Target: {dailyTargetHours}h / day per employee
+            </span>
           </div>
         </div>
 
@@ -645,7 +663,12 @@ export default function ReportsClient({ fromStr, toStr, rows, companyName }: Rep
           <thead>
             <tr style={{ backgroundColor: '#f8fafc', borderBottom: '1px solid #e2e8f0' }}>
               <th style={thStyle}>Employee</th>
-              <th style={thStyle}>Time Logged</th>
+              <th style={thStyle}>
+                Time Logged
+                <span style={{ display: 'block', fontSize: '0.68rem', fontWeight: 500, color: '#64748b' }}>
+                  Target: {dailyTargetHours}h/day ({formatDuration(expectedSeconds)})
+                </span>
+              </th>
               <th style={thStyle}>Avg Activity & Health</th>
               <th style={thStyle}>Screenshots</th>
               <th style={{ ...thStyle, textAlign: 'right' }}>Details</th>
@@ -721,8 +744,55 @@ export default function ReportsClient({ fromStr, toStr, rows, companyName }: Rep
                   </td>
 
                   <td style={tdStyle}>
-                    <div style={{ fontWeight: 700, fontSize: '0.95rem', color: hasTime ? '#0f172a' : '#94a3b8' }}>
-                      {formatDuration(row.totalSeconds)}
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+                      <span style={{ fontWeight: 700, fontSize: '0.95rem', color: hasTime ? '#0f172a' : '#94a3b8' }}>
+                        {formatDuration(row.totalSeconds)}
+                      </span>
+                      {(() => {
+                        const diff = row.totalSeconds - expectedSeconds;
+                        if (row.totalSeconds >= expectedSeconds) {
+                          return (
+                            <span
+                              style={{
+                                fontSize: '0.68rem',
+                                fontWeight: 700,
+                                color: '#059669',
+                                backgroundColor: '#ecfdf5',
+                                border: '1px solid #a7f3d0',
+                                padding: '0.12rem 0.4rem',
+                                borderRadius: '999px',
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: '2px',
+                              }}
+                              title={`Target reached! +${formatDuration(diff)} above ${formatDuration(expectedSeconds)} target`}
+                            >
+                              ✓ Target Met (+{formatDuration(diff)})
+                            </span>
+                          );
+                        } else {
+                          const shortfall = expectedSeconds - row.totalSeconds;
+                          return (
+                            <span
+                              style={{
+                                fontSize: '0.68rem',
+                                fontWeight: 700,
+                                color: '#b91c1c',
+                                backgroundColor: '#fef2f2',
+                                border: '1px solid #fecaca',
+                                padding: '0.12rem 0.4rem',
+                                borderRadius: '999px',
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: '2px',
+                              }}
+                              title={`Shortfall: -${formatDuration(shortfall)} below ${formatDuration(expectedSeconds)} target`}
+                            >
+                              -{formatDuration(shortfall)}
+                            </span>
+                          );
+                        }
+                      })()}
                     </div>
                     {hasTime && (
                       <div style={{ fontSize: '0.72rem', color: '#64748b', marginTop: '0.12rem' }}>

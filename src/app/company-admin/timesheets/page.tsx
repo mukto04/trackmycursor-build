@@ -62,12 +62,19 @@ export default async function CompanyAdminTimesheetsPage({
   const offset = Number.isFinite(rawOffset) ? rawOffset : 0;
 
   const company = await requireAdminCompany('/company-admin/timesheets');
-  const employees = await prisma.user.findMany({
-    where: { companyId: company.companyId, role: 'EMPLOYEE' },
-    select: { id: true, name: true, email: true },
-    orderBy: { name: 'asc' },
-    take: 200,
-  });
+  const [companyRecord, employees] = await Promise.all([
+    prisma.company.findUnique({
+      where: { id: company.companyId },
+      select: { dailyTargetHours: true },
+    }),
+    prisma.user.findMany({
+      where: { companyId: company.companyId, role: 'EMPLOYEE' },
+      select: { id: true, name: true, email: true },
+      orderBy: { name: 'asc' },
+      take: 200,
+    }),
+  ]);
+  const dailyTargetHours = companyRecord?.dailyTargetHours ?? 8.0;
 
   const now = new Date();
   const todayStr = getLocalDateStr(now);
@@ -232,6 +239,7 @@ export default async function CompanyAdminTimesheetsPage({
       days={days}
       rows={rows}
       exportData={exportData}
+      dailyTargetHours={dailyTargetHours}
     />
   );
 }

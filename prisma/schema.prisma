@@ -26,6 +26,8 @@ model Company {
   plan               String    @default("FREE")
   paidSeats          Int       @default(0)
   idleTimeoutMinutes Int       @default(10)
+  dailyTargetHours   Float     @default(8.0)
+  targetAlertsEnabled Boolean   @default(true)
   subscriptionStatus String    @default("Active")
   whatsappNumber     String?
   purchaseDate       DateTime?

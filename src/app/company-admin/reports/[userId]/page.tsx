@@ -36,9 +36,9 @@ function formatDateReadable(iso: string) {
 function parseRange(fromStr: string, toStr: string) {
   const [fy, fm, fd] = fromStr.split('-').map(Number);
   const [ty, tm, td] = toStr.split('-').map(Number);
-  const fromDate = new Date(fy, fm - 1, fd, 0, 0, 0, 0);
-  const toDate = new Date(ty, tm - 1, td, 23, 59, 59, 999);
-  return clampDateRange(fromDate, toDate);
+  const fromDateOrig = new Date(fy, fm - 1, fd, 0, 0, 0, 0);
+  const toDateOrig = new Date(ty, tm - 1, td, 23, 59, 59, 999);
+  return clampDateRange(fromDateOrig, toDateOrig);
 }
 
 export default async function EmployeeReportPage({
@@ -56,10 +56,19 @@ export default async function EmployeeReportPage({
   const { fromDate, toDate } = parseRange(fromStr, toStr);
   const company = await requireAdminCompany(`/company-admin/reports/${userId}`);
 
-  const user = await prisma.user.findFirst({
-    where: { id: userId, companyId: company.companyId },
-    select: { id: true, name: true, email: true },
-  });
+  const [user, companyRecord] = await Promise.all([
+    prisma.user.findFirst({
+      where: { id: userId, companyId: company.companyId },
+      select: { id: true, name: true, email: true },
+    }),
+    prisma.company.findUnique({
+      where: { id: company.companyId },
+      select: { dailyTargetHours: true },
+    }),
+  ]);
+  const dailyTargetHours = companyRecord?.dailyTargetHours ?? 8.0;
+  const daysInRange = Math.max(1, Math.round((toDate.getTime() - fromDate.getTime()) / (1000 * 60 * 60 * 24)));
+  const expectedSeconds = Math.round(daysInRange * dailyTargetHours * 3600);
 
   if (!user) {
     return (
@@ -302,6 +311,20 @@ export default async function EmployeeReportPage({
           <div style={kpiVal}>{formatDuration(totalSeconds)}</div>
           <div style={kpiSub}>
             Active {formatDuration(metrics.activeSeconds)} • Idle {formatDuration(metrics.idleSeconds)}
+          </div>
+          <div style={{ marginTop: '0.45rem', display: 'flex', alignItems: 'center', gap: '0.4rem', flexWrap: 'wrap' }}>
+            <span style={{ fontSize: '0.72rem', color: '#64748b' }}>
+              Target: {dailyTargetHours}h/day ({formatDuration(expectedSeconds)})
+            </span>
+            {totalSeconds >= expectedSeconds ? (
+              <span style={{ fontSize: '0.68rem', fontWeight: 700, color: '#059669', backgroundColor: '#ecfdf5', padding: '0.1rem 0.4rem', borderRadius: '6px' }}>
+                ✓ Target Met (+{formatDuration(totalSeconds - expectedSeconds)})
+              </span>
+            ) : (
+              <span style={{ fontSize: '0.68rem', fontWeight: 700, color: '#dc2626', backgroundColor: '#fef2f2', padding: '0.1rem 0.4rem', borderRadius: '6px' }}>
+                Shortfall (-{formatDuration(expectedSeconds - totalSeconds)})
+              </span>
+            )}
           </div>
         </div>
 
