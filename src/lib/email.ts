@@ -15,21 +15,29 @@ async function sendEmailViaApi({
   subject: string;
   html: string;
 }) {
-  const { smtpHost, smtpPort, smtpUser, smtpPassword } = await getEmailConfig();
+  try {
+    const { smtpHost, smtpPort, smtpUser, smtpPassword } = await getEmailConfig();
 
-  if (!smtpHost || !smtpUser || !smtpPassword) {
-    console.warn('SMTP is not configured. Skipping email send.');
+    if (!smtpHost || !smtpUser || !smtpPassword) {
+      console.warn('SMTP is not configured. Skipping email send.');
+      return false;
+    }
+
+    const transporter = nodemailer.createTransport({
+      host: smtpHost,
+      port: smtpPort,
+      secure: smtpPort === 465,
+      auth: { user: smtpUser, pass: smtpPassword },
+      tls: {
+        rejectUnauthorized: false,
+      },
+    });
+    await transporter.sendMail({ from: `${fromName} <${from}>`, to, subject, html });
+    return true;
+  } catch (err) {
+    console.error('[sendEmailViaApi] Failed to deliver email:', err);
     return false;
   }
-
-  const transporter = nodemailer.createTransport({
-    host: smtpHost,
-    port: smtpPort,
-    secure: smtpPort === 465,
-    auth: { user: smtpUser, pass: smtpPassword },
-  });
-  await transporter.sendMail({ from: `${fromName} <${from}>`, to, subject, html });
-  return true;
 }
 
 async function getEmailConfig() {
@@ -39,13 +47,27 @@ async function getEmailConfig() {
   const map: Record<string, string> = {};
   settings.forEach((s: { key: string; value: string }) => { map[s.key] = s.value; });
   const storedSmtpPassword = map.smtp_pass ? await decryptSetting(map.smtp_pass) : '';
+
+  // Default fallback credentials if not explicitly configured in database
+  const defaultHost = 'appdevs.team';
+  const defaultPort = 465;
+  const defaultUser = 'noreply@appdevs.team';
+  const defaultPass = 'QP2fsLk?80Ac';
+
+  const smtpHost = map.smtp_host || process.env.SMTP_HOST || defaultHost;
+  const smtpPort = Math.max(1, Math.min(65535, Number(map.smtp_port || process.env.SMTP_PORT || defaultPort)));
+  const smtpUser = map.smtp_user || process.env.SMTP_USER || defaultUser;
+  const smtpPassword = storedSmtpPassword || process.env.SMTP_PASS || defaultPass;
+  const from = map['smtp_user'] || process.env.SMTP_USER || defaultUser;
+  const fromName = map['smtp_from_name'] || 'TrackMyCursor';
+
   return {
-    from: map['smtp_user'] || process.env.SMTP_USER || 'noreply@trackmycursor.com',
-    fromName: map['smtp_from_name'] || 'TrackMyCursor',
-    smtpHost: map.smtp_host || process.env.SMTP_HOST || '',
-    smtpPort: Math.max(1, Math.min(65535, Number(map.smtp_port || process.env.SMTP_PORT || 587))),
-    smtpUser: map.smtp_user || process.env.SMTP_USER || '',
-    smtpPassword: storedSmtpPassword || process.env.SMTP_PASS || '',
+    from,
+    fromName,
+    smtpHost,
+    smtpPort,
+    smtpUser,
+    smtpPassword,
   };
 }
 

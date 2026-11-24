@@ -63,10 +63,18 @@ export async function POST(req: Request) {
       code,
     });
 
+    if (!emailRes.success) {
+      console.error('[send-otp] Verification email delivery failed:', emailRes.error);
+      return NextResponse.json(
+        { error: 'Failed to deliver verification code to your email. Please verify your email address or try again.' },
+        { status: 500 }
+      );
+    }
+
     return NextResponse.json({
       ok: true,
       message: 'A 6-digit verification code has been sent to your email.',
-      sent: emailRes.success,
+      sent: true,
     });
   } catch (error) {
     console.error('Failed to send verification code:', error);
