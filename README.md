@@ -10,6 +10,8 @@ npm run db:migrate
 npm run dev
 ```
 
+For local SQLite, set `DATABASE_URL="file:./dev.db"` and run `npm run db:push` in place of `npm run db:migrate`. Both options use the same models. Cloudflare Workers uses PostgreSQL.
+
 Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
 
 You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.

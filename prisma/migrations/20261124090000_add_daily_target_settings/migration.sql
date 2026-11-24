@@ -1,0 +1,7 @@
+BEGIN;
+
+ALTER TABLE "Company"
+    ADD COLUMN "dailyTargetHours" DOUBLE PRECISION NOT NULL DEFAULT 8.0,
+    ADD COLUMN "targetAlertsEnabled" BOOLEAN NOT NULL DEFAULT true;
+
+COMMIT;

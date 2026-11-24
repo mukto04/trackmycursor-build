@@ -16,7 +16,7 @@ The migration creates the PostgreSQL schema. For an existing SQLite deployment, 
 
 ## Deploy a Worker
 
-Connect Cloudflare Workers Builds to `main` in `appdevsx/track-my-cursor` to deploy pushes to `trackmycursor.com` (or `trackmycursor.appdevsx.workers.dev`). Use `npx prisma generate` as the build command and `npx cf deploy` as the deploy command. The Worker uses the `trackmycursor-production` Hyperdrive config and the private `trackmycursor-production-screenshots` bucket. Set the `TRACKMYCURSOR_HYPERDRIVE_ID` build variable when changing the Hyperdrive config. Apply migrations to the production database before deploying.
+Cloudflare Workers Builds deploys pushes to `main` in `appdevsx/track-my-cursor` to `trackmycursor.com` and `trackmycursor.appdevsx.workers.dev`. The build command is `npx prisma generate && npx cf build` and the deploy command is `npx cf deploy --prebuilt`. Preview builds are disabled. The Worker uses the `trackmycursor-production` Hyperdrive config and the private `trackmycursor-production-screenshots` bucket. Set `TRACKMYCURSOR_HYPERDRIVE_ID` in the build settings when changing the Hyperdrive config. Apply production migrations before pushing code that requires a new schema.
 
 Use the Cloudflare dashboard or a private secrets file outside the repository to set `NEXTAUTH_SECRET` to a value of at least 32 characters. Set `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, and the `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, and `SMTP_PASS` values for the environment when enabling billing and email.
 
@@ -25,6 +25,8 @@ npx cf deploy --secrets-file /path/to/private/worker-secrets.json
 ```
 
 For later code-only deploys, use `npm run deploy:vinext` after setting the same environment values.
+
+To create the first superadmin, set `SUPERADMIN_EMAIL` and a unique `SUPERADMIN_PASSWORD` in your local environment and run `node create-superadmin.js` with the direct PostgreSQL connection configured.
 
 ## Verify before cutover
 
