@@ -218,9 +218,9 @@ export default function SuperadminShell({ children, name, email }: { children: R
             }
             .sa-main-content {
               flex: 1;
+              min-width: 0;
+              width: 100%;
               overflow-y: auto;
-              max-width: 100vw;
-              overflow-x: hidden;
               background-color: #0a0f1c;
             }
           `,

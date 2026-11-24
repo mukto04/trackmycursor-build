@@ -10,7 +10,7 @@ export default async function TrialsPage() {
   });
 
   return (
-    <div style={{ padding: '2rem', backgroundColor: '#0a0f1c', minHeight: '100vh', color: '#e2e8f0' }}>
+    <div style={{ padding: '1.75rem 2rem', backgroundColor: '#0a0f1c', minHeight: '100vh', color: '#e2e8f0', width: '100%', boxSizing: 'border-box' }}>
       <TrialsQueueManager initialRequests={JSON.parse(JSON.stringify(requests))} />
     </div>
   );
