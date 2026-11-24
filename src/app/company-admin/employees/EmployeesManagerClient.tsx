@@ -52,6 +52,7 @@ export default function EmployeesManagerClient({
 
   // Add Employee modal state
   const [showAddModal, setShowAddModal] = useState(false);
+  const [showPaywallModal, setShowPaywallModal] = useState(false);
   const [addForm, setAddForm] = useState({ name: '', email: '', password: '' });
   const [addError, setAddError] = useState<string | null>(null);
   const [isAdding, startAddTransition] = useTransition();
@@ -182,6 +183,11 @@ export default function EmployeesManagerClient({
         // Reload fresh list from server
         window.location.reload();
       } else {
+        if ((res as any).requiresSubscription) {
+          setShowAddModal(false);
+          setShowPaywallModal(true);
+          return;
+        }
         setAddError(res.error || 'Failed to add employee.');
       }
     });
@@ -257,8 +263,12 @@ export default function EmployeesManagerClient({
           <button
             type="button"
             onClick={() => {
-              setAddError(null);
-              setShowAddModal(true);
+              if (paidSeats <= 0) {
+                setShowPaywallModal(true);
+              } else {
+                setAddError(null);
+                setShowAddModal(true);
+              }
             }}
             style={{
               display: 'inline-flex',
@@ -279,6 +289,68 @@ export default function EmployeesManagerClient({
           </button>
         </div>
       </div>
+
+      {/* FREE EXPLORATION UPGRADE BANNER */}
+      {paidSeats <= 0 && (
+        <div
+          style={{
+            backgroundColor: '#052e16',
+            border: '1px solid #166534',
+            borderRadius: '14px',
+            padding: '1.25rem 1.5rem',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            flexWrap: 'wrap',
+            gap: '1rem',
+            boxShadow: '0 6px 16px rgba(16, 185, 129, 0.1)',
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.9rem' }}>
+            <div
+              style={{
+                width: '42px',
+                height: '42px',
+                borderRadius: '10px',
+                backgroundColor: 'rgba(16, 185, 129, 0.2)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                fontSize: '1.35rem',
+                flexShrink: 0,
+              }}
+            >
+              💎
+            </div>
+            <div>
+              <div style={{ fontSize: '0.96rem', fontWeight: 800, color: '#f8fafc' }}>
+                Free Exploration Workspace (0 Active Seats)
+              </div>
+              <div style={{ fontSize: '0.82rem', color: '#94a3b8', marginTop: '0.2rem' }}>
+                You have full access to explore reports, timesheets, and configure workspace targets. Subscribe to a plan to invite employees and track real-time activity.
+              </div>
+            </div>
+          </div>
+          <Link
+            href="/company-admin/subscriptions"
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '0.45rem',
+              padding: '0.62rem 1.35rem',
+              borderRadius: '9px',
+              backgroundColor: '#10b981',
+              color: '#ffffff',
+              fontWeight: 700,
+              fontSize: '0.85rem',
+              textDecoration: 'none',
+              boxShadow: '0 4px 14px rgba(16, 185, 129, 0.35)',
+            }}
+          >
+            Choose Subscription Plan →
+          </Link>
+        </div>
+      )}
 
       {/* SEAT ALLOCATION & COMPANY DEFAULTS BANNER */}
       <div
@@ -1089,6 +1161,137 @@ export default function EmployeesManagerClient({
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* SUBSCRIPTION PAYWALL MODAL */}
+      {showPaywallModal && (
+        <div
+          style={{
+            position: 'fixed',
+            inset: 0,
+            backgroundColor: 'rgba(15, 23, 42, 0.65)',
+            backdropFilter: 'blur(5px)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            zIndex: 1100,
+            padding: '1rem',
+          }}
+          onClick={() => setShowPaywallModal(false)}
+        >
+          <div
+            style={{
+              backgroundColor: '#ffffff',
+              borderRadius: '20px',
+              width: '100%',
+              maxWidth: '480px',
+              padding: '2rem',
+              boxShadow: '0 25px 60px rgba(15, 23, 42, 0.35)',
+              color: '#0f172a',
+            }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div style={{ textAlign: 'center', marginBottom: '1.5rem' }}>
+              <div
+                style={{
+                  width: '56px',
+                  height: '56px',
+                  borderRadius: '16px',
+                  background: 'linear-gradient(135deg, #10b981 0%, #059669 100%)',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  fontSize: '1.75rem',
+                  boxShadow: '0 8px 20px rgba(16, 185, 129, 0.3)',
+                  marginBottom: '1rem',
+                }}
+              >
+                💎
+              </div>
+              <h3 style={{ margin: 0, fontSize: '1.35rem', fontWeight: 800, color: '#0f172a' }}>
+                Subscribe to Add Team Members
+              </h3>
+              <p style={{ margin: '0.5rem 0 0', fontSize: '0.88rem', color: '#64748b', lineHeight: 1.5 }}>
+                You are currently exploring TrackMyCursor on a Free Workspace plan. Choose an affordable subscription plan to invite employees, capture automated screenshots, and track focus velocity.
+              </p>
+            </div>
+
+            <div
+              style={{
+                backgroundColor: '#f8fafc',
+                border: '1px solid #e2e8f0',
+                borderRadius: '12px',
+                padding: '1rem',
+                marginBottom: '1.5rem',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '0.65rem',
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', fontSize: '0.84rem', color: '#334155', fontWeight: 600 }}>
+                <span style={{ color: '#10b981', fontWeight: 800 }}>✓</span> Automated dual-screen panoramic screenshots
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', fontSize: '0.84rem', color: '#334155', fontWeight: 600 }}>
+                <span style={{ color: '#10b981', fontWeight: 800 }}>✓</span> Real-time cursor & keyboard focus monitoring
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', fontSize: '0.84rem', color: '#334155', fontWeight: 600 }}>
+                <span style={{ color: '#10b981', fontWeight: 800 }}>✓</span> Automated daily target missed alert emails
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', fontSize: '0.84rem', color: '#334155', fontWeight: 600 }}>
+                <span style={{ color: '#10b981', fontWeight: 800 }}>✓</span> Exportable verified timesheets & payroll reports
+              </div>
+            </div>
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+              <button
+                type="button"
+                onClick={() => {
+                  setShowPaywallModal(false);
+                  router.push('/company-admin/subscriptions?reason=add_employee');
+                }}
+                style={{
+                  width: '100%',
+                  padding: '0.85rem 1.5rem',
+                  borderRadius: '10px',
+                  border: 'none',
+                  backgroundColor: '#10b981',
+                  color: '#ffffff',
+                  fontWeight: 800,
+                  fontSize: '0.95rem',
+                  cursor: 'pointer',
+                  boxShadow: '0 4px 14px rgba(16, 185, 129, 0.35)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: '0.5rem',
+                  transition: 'background-color 0.15s ease',
+                }}
+                onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = '#059669')}
+                onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = '#10b981')}
+              >
+                Go to Subscriptions & Upgrade →
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setShowPaywallModal(false)}
+                style={{
+                  width: '100%',
+                  padding: '0.7rem',
+                  borderRadius: '10px',
+                  border: '1px solid #e2e8f0',
+                  backgroundColor: '#ffffff',
+                  color: '#64748b',
+                  fontWeight: 600,
+                  fontSize: '0.85rem',
+                  cursor: 'pointer',
+                }}
+              >
+                Continue Exploring Free Features
+              </button>
+            </div>
           </div>
         </div>
       )}

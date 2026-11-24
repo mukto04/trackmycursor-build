@@ -302,6 +302,68 @@ export default async function CompanyAdminDashboard() {
         </div>
       </div>
 
+      {/* FREE EXPLORATION BANNER */}
+      {paidSeats <= 0 && (
+        <div
+          style={{
+            backgroundColor: '#052e16',
+            border: '1px solid #166534',
+            borderRadius: '14px',
+            padding: '1.25rem 1.5rem',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            flexWrap: 'wrap',
+            gap: '1rem',
+            boxShadow: '0 4px 14px rgba(16, 185, 129, 0.1)',
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.9rem' }}>
+            <div
+              style={{
+                width: '42px',
+                height: '42px',
+                borderRadius: '10px',
+                backgroundColor: 'rgba(16, 185, 129, 0.2)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                fontSize: '1.35rem',
+                flexShrink: 0,
+              }}
+            >
+              🚀
+            </div>
+            <div>
+              <div style={{ fontSize: '0.96rem', fontWeight: 800, color: '#f8fafc' }}>
+                Welcome to your workspace! You are in Free Exploration Mode
+              </div>
+              <div style={{ fontSize: '0.82rem', color: '#94a3b8', marginTop: '0.2rem' }}>
+                Feel free to set up projects, customize work hour targets, and test reports. When you are ready to invite your employees and monitor tracking, activate your subscription.
+              </div>
+            </div>
+          </div>
+          <Link
+            href="/company-admin/subscriptions"
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '0.45rem',
+              padding: '0.62rem 1.35rem',
+              borderRadius: '9px',
+              backgroundColor: '#10b981',
+              color: '#ffffff',
+              fontWeight: 700,
+              fontSize: '0.85rem',
+              textDecoration: 'none',
+              boxShadow: '0 4px 14px rgba(16, 185, 129, 0.35)',
+            }}
+          >
+            Choose Subscription Plan →
+          </Link>
+        </div>
+      )}
+
       {/* 4 EXECUTIVE KPI CARDS */}
       <div className="admin-kpi-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(215px, 1fr))', gap: '1rem' }}>
         {/* Team & Seats */}

@@ -17,6 +17,10 @@ export function AddEmployeeForm({ companyId }: { companyId: string }) {
         setForm({ name: '', email: '', password: '' });
         alert('Employee added successfully!');
       } else {
+        if ((res as any).requiresSubscription) {
+          window.location.href = '/company-admin/subscriptions?reason=add_employee';
+          return;
+        }
         alert(res.error);
       }
     });

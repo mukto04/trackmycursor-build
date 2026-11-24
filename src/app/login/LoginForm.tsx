@@ -153,26 +153,39 @@ export function LoginForm() {
       </Button>
 
       {!isNativeApp && (
-        <div style={{ textAlign: 'center', marginTop: '0.65rem' }}>
-          <Link
-            href="/"
-            className={styles.backLink}
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '6px',
-              color: '#64748b',
-              fontWeight: 600,
-              fontSize: '0.875rem',
-              textDecoration: 'none',
-              transition: 'color 0.15s ease',
-            }}
-            onMouseEnter={(e) => (e.currentTarget.style.color = '#10b981')}
-            onMouseLeave={(e) => (e.currentTarget.style.color = '#64748b')}
-          >
-            ← Back to home
-          </Link>
-        </div>
+        <>
+          <div style={{ textAlign: 'center', marginTop: '1rem', fontSize: '0.875rem', color: '#64748b' }}>
+            New company?{' '}
+            <Link
+              href="/signup"
+              style={{ color: '#10b981', fontWeight: 700, textDecoration: 'none' }}
+              onMouseEnter={(e) => (e.currentTarget.style.textDecoration = 'underline')}
+              onMouseLeave={(e) => (e.currentTarget.style.textDecoration = 'none')}
+            >
+              Create free account →
+            </Link>
+          </div>
+          <div style={{ textAlign: 'center', marginTop: '0.65rem' }}>
+            <Link
+              href="/"
+              className={styles.backLink}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '6px',
+                color: '#64748b',
+                fontWeight: 600,
+                fontSize: '0.875rem',
+                textDecoration: 'none',
+                transition: 'color 0.15s ease',
+              }}
+              onMouseEnter={(e) => (e.currentTarget.style.color = '#10b981')}
+              onMouseLeave={(e) => (e.currentTarget.style.color = '#64748b')}
+            >
+              ← Back to home
+            </Link>
+          </div>
+        </>
       )}
     </form>
   );

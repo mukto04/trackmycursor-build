@@ -41,12 +41,24 @@ export async function addEmployee(companyId: string, name: string, email: string
       return { success: false, error: 'Name, email and an 8+ character password are required' };
     }
 
-    const seatLimit = Math.max(1, admin.company?.paidSeats || 3);
+    const seatLimit = admin.company?.paidSeats || 0;
+    if (seatLimit <= 0) {
+      return {
+        success: false,
+        requiresSubscription: true,
+        error: 'A subscription is required to add team members. Please choose a plan in Subscriptions.',
+      };
+    }
+
     const usedSeats = await prisma.user.count({
       where: { companyId: admin.companyId, role: 'EMPLOYEE' },
     });
     if (usedSeats >= seatLimit) {
-      return { success: false, error: `Seat limit reached. Your current plan allows ${seatLimit} users.` };
+      return {
+        success: false,
+        requiresSubscription: true,
+        error: `Seat limit reached. Your current plan allows ${seatLimit} user${seatLimit > 1 ? 's' : ''}. Please add more seats in Subscriptions.`,
+      };
     }
 
     const existing = await prisma.user.findUnique({ where: { email: cleanEmail } });

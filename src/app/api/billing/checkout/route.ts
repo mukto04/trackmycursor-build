@@ -18,7 +18,9 @@ export async function POST(req: Request) {
   const user = await prisma.user.findUnique({ where: { id: session.user.id }, select: { companyId: true, role: true, email: true } });
   if (!user?.companyId || !['ADMIN', 'SUPERADMIN'].includes(user.role)) return NextResponse.json({ error: 'Unauthorized' }, { status: 403 });
 
-  const subscription = await prisma.subscription.findFirst({
+  const body = (await req.json().catch(() => ({}))) as { requestedSeats?: number };
+
+  let subscription = await prisma.subscription.findFirst({
     where: { companyId: user.companyId },
     include: {
       company: { select: { name: true } },
@@ -26,8 +28,42 @@ export async function POST(req: Request) {
     },
     orderBy: { createdAt: 'desc' },
   });
-  const payment = subscription?.payments[0];
-  if (!subscription || !payment) return NextResponse.json({ error: 'No payment is currently due.' }, { status: 400 });
+  let payment = subscription?.payments[0];
+
+  // If the workspace does not have an active subscription or pending payment, create one on the fly
+  if (!subscription || !payment) {
+    const { getSeatPriceCents } = await import('@/lib/pricing-settings');
+    const unitAmount = await getSeatPriceCents();
+    const seats = Math.max(1, Math.min(500, Number(body.requestedSeats || 5)));
+    const subId = subscription?.id || crypto.randomUUID();
+
+    if (!subscription) {
+      subscription = await prisma.subscription.create({
+        data: {
+          id: subId,
+          companyId: user.companyId,
+          plan: 'PRO',
+          seatCount: seats,
+          unitAmount,
+          currency: 'usd',
+          interval: 'month',
+          status: 'Payment Pending',
+        },
+        include: { company: { select: { name: true } }, payments: true },
+      });
+    }
+
+    payment = await prisma.payment.create({
+      data: {
+        id: crypto.randomUUID(),
+        subscriptionId: subscription.id,
+        amount: seats * unitAmount,
+        currency: 'usd',
+        status: 'Pending',
+        description: `TrackMyCursor PRO plan (${seats} seat${seats === 1 ? '' : 's'})`,
+      },
+    });
+  }
 
   const stripeKey = await getStripeSecretKey();
   if (!isStripeConfigured(stripeKey)) return NextResponse.json({ error: 'Payments are not configured. Please contact TrackMyCursor support.' }, { status: 503 });

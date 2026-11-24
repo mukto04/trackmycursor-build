@@ -33,40 +33,13 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: 'An account already exists for this email' }, { status: 409 });
     }
 
-    const [trialDays, unitAmount] = await Promise.all([getTrialDaysSetting(), getSeatPriceCents()]);
-    const now = new Date();
-    const trialEndsAt = new Date(now.getTime() + trialDays * 24 * 60 * 60 * 1000);
-    const subscriptionId = crypto.randomUUID();
     const hashedPassword = await bcrypt.hash(password, 10);
     const company = await prisma.company.create({
       data: {
         name: companyName,
-        plan: 'PRO',
-        paidSeats: 3,
-        subscriptionStatus: 'Trialing',
-        trialEndsAt,
-        renewalDate: trialEndsAt,
-        subscriptions: {
-          create: {
-            id: subscriptionId,
-            plan: 'PRO',
-            seatCount: 3,
-            unitAmount,
-            status: 'Trialing',
-            trialEndsAt,
-            currentPeriodEnd: trialEndsAt,
-          },
-        },
-        payments: {
-          create: {
-            id: crypto.randomUUID(),
-            subscriptionId,
-            amount: 0,
-            status: 'Paid',
-            description: `${trialDays}-day free trial`,
-            paidAt: now,
-          },
-        },
+        plan: 'FREE',
+        paidSeats: 0,
+        subscriptionStatus: 'Free',
         users: {
           create: {
             name,

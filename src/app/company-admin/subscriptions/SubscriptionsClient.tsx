@@ -110,12 +110,13 @@ export default function SubscriptionsClient() {
   if (!data) return <p style={{ color: '#64748b' }}>Loading subscriptions...</p>;
 
   const subscription = data.company.subscriptions[0];
-  if (!subscription) {
+  if (!subscription || data.company.paidSeats <= 0) {
     return (
-      <div style={{ ...card, padding: '2rem' }}>
-        <h1 style={{ margin: 0, color: '#102b4e' }}>Your Subscriptions</h1>
-        <p style={{ color: '#64748b' }}>No subscription is assigned to this workspace yet.</p>
-      </div>
+      <FreeWorkspaceSubscribeView
+        stripeConfigured={data.billing.stripeConfigured}
+        currency={subscription?.currency || 'usd'}
+        unitAmount={subscription?.unitAmount || 100}
+      />
     );
   }
 
@@ -1020,6 +1021,215 @@ export default function SubscriptionsClient() {
           </div>
         </div>
       )}
+    </div>
+  );
+}
+
+function FreeWorkspaceSubscribeView({
+  stripeConfigured,
+  currency = 'usd',
+  unitAmount = 100,
+}: {
+  stripeConfigured: boolean;
+  currency?: string;
+  unitAmount?: number;
+}) {
+  const [seats, setSeats] = useState(5);
+  const [loading, setLoading] = useState(false);
+  const [checkoutError, setCheckoutError] = useState('');
+  const [isFromAddEmployee, setIsFromAddEmployee] = useState(false);
+
+  useEffect(() => {
+    if (typeof window !== 'undefined' && window.location.search.includes('reason=add_employee')) {
+      setIsFromAddEmployee(true);
+    }
+  }, []);
+
+  const totalMonthly = (seats * unitAmount) / 100;
+
+  const handleSubscribe = async () => {
+    setLoading(true);
+    setCheckoutError('');
+    try {
+      const res = await fetch('/api/billing/checkout', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ requestedSeats: seats }),
+      });
+      const result = (await res.json()) as { url?: string; error?: string };
+      if (!res.ok || !result.url) {
+        throw new Error(result.error || 'Unable to open checkout.');
+      }
+      window.location.assign(result.url);
+    } catch (err: any) {
+      setCheckoutError(err.message || 'Unable to initiate checkout.');
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div style={{ maxWidth: '820px', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '1.75rem' }}>
+      {isFromAddEmployee && (
+        <div
+          style={{
+            backgroundColor: '#eff6ff',
+            border: '1px solid #bfdbfe',
+            borderRadius: '12px',
+            padding: '1.15rem 1.4rem',
+            display: 'flex',
+            alignItems: 'center',
+            gap: '0.85rem',
+            color: '#1e40af',
+          }}
+        >
+          <span style={{ fontSize: '1.4rem' }}>💡</span>
+          <div style={{ fontSize: '0.88rem', lineHeight: 1.5 }}>
+            <strong>Ready to invite your team?</strong> Adding team members requires an active seat plan. Select how many seats your company needs below to proceed.
+          </div>
+        </div>
+      )}
+
+      <div style={{ ...card, padding: '2.5rem' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '1rem', borderBottom: '1px solid #f1f5f9', paddingBottom: '1.5rem', marginBottom: '2rem' }}>
+          <div>
+            <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', backgroundColor: '#ecfdf5', color: '#059669', fontSize: '0.75rem', fontWeight: 800, padding: '0.2rem 0.65rem', borderRadius: '999px', marginBottom: '0.5rem', textTransform: 'uppercase' }}>
+              Free Workspace Exploration
+            </div>
+            <h2 style={{ margin: 0, fontSize: '1.65rem', fontWeight: 800, color: '#0f172a' }}>
+              Activate Team Tracking Subscription
+            </h2>
+            <p style={{ margin: '0.45rem 0 0', color: '#64748b', fontSize: '0.92rem' }}>
+              Choose the number of employee seats to unlock automated screenshots, desktop tracking, and daily target reports.
+            </p>
+          </div>
+          <div style={{ textAlign: 'right' }}>
+            <div style={{ fontSize: '1.75rem', fontWeight: 800, color: '#0f172a' }}>
+              ${totalMonthly.toFixed(2)}
+              <span style={{ fontSize: '0.85rem', fontWeight: 500, color: '#64748b' }}> / month</span>
+            </div>
+            <div style={{ fontSize: '0.78rem', color: '#10b981', fontWeight: 700, marginTop: '0.15rem' }}>
+              ${(unitAmount / 100).toFixed(2)} per seat / mo
+            </div>
+          </div>
+        </div>
+
+        {/* SEAT SELECTOR */}
+        <div style={{ marginBottom: '2rem' }}>
+          <label style={{ display: 'block', fontSize: '0.88rem', fontWeight: 700, color: '#1e293b', marginBottom: '0.75rem' }}>
+            Select Team Size ({seats} Employee Seats)
+          </label>
+          <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', marginBottom: '1rem' }}>
+            {[3, 5, 10, 15, 25, 50].map((preset) => (
+              <button
+                key={preset}
+                type="button"
+                onClick={() => setSeats(preset)}
+                style={{
+                  padding: '0.55rem 1.15rem',
+                  borderRadius: '8px',
+                  border: seats === preset ? '2px solid #10b981' : '1px solid #cbd5e1',
+                  backgroundColor: seats === preset ? '#ecfdf5' : '#ffffff',
+                  color: seats === preset ? '#065f46' : '#334155',
+                  fontWeight: 700,
+                  fontSize: '0.85rem',
+                  cursor: 'pointer',
+                  transition: 'all 0.15s ease',
+                }}
+              >
+                {preset} Seats
+              </button>
+            ))}
+          </div>
+
+          <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
+            <input
+              type="range"
+              min={1}
+              max={100}
+              value={seats}
+              onChange={(e) => setSeats(Math.max(1, parseInt(e.target.value, 10) || 1))}
+              style={{ flex: 1, accentColor: '#10b981', height: '6px', cursor: 'pointer' }}
+            />
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+              <input
+                type="number"
+                min={1}
+                max={500}
+                value={seats}
+                onChange={(e) => setSeats(Math.max(1, parseInt(e.target.value, 10) || 1))}
+                style={{
+                  width: '70px',
+                  padding: '0.45rem',
+                  borderRadius: '6px',
+                  border: '1px solid #cbd5e1',
+                  textAlign: 'center',
+                  fontWeight: 700,
+                  fontSize: '0.9rem',
+                }}
+              />
+              <span style={{ fontSize: '0.82rem', color: '#64748b' }}>seats</span>
+            </div>
+          </div>
+        </div>
+
+        {/* INCLUDED FEATURES */}
+        <div style={{ backgroundColor: '#f8fafc', borderRadius: '12px', border: '1px solid #e2e8f0', padding: '1.25rem', marginBottom: '2rem' }}>
+          <div style={{ fontSize: '0.82rem', fontWeight: 800, color: '#475569', textTransform: 'uppercase', letterSpacing: '0.04em', marginBottom: '0.75rem' }}>
+            Everything Included in Your Plan:
+          </div>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '0.75rem' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.84rem', color: '#334155' }}>
+              <span style={{ color: '#10b981', fontWeight: 800 }}>✓</span> Dual-screen automated screenshots
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.84rem', color: '#334155' }}>
+              <span style={{ color: '#10b981', fontWeight: 800 }}>✓</span> Real-time cursor & keyboard telemetry
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.84rem', color: '#334155' }}>
+              <span style={{ color: '#10b981', fontWeight: 800 }}>✓</span> Automated daily target missed alert emails
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.84rem', color: '#334155' }}>
+              <span style={{ color: '#10b981', fontWeight: 800 }}>✓</span> 1-click exportable timesheets & PDF reports
+            </div>
+          </div>
+        </div>
+
+        {checkoutError && (
+          <div style={{ padding: '0.75rem 1rem', borderRadius: '8px', backgroundColor: '#fef2f2', border: '1px solid #fecaca', color: '#dc2626', fontSize: '0.85rem', fontWeight: 600, marginBottom: '1.25rem' }}>
+            {checkoutError}
+          </div>
+        )}
+
+        <button
+          type="button"
+          onClick={handleSubscribe}
+          disabled={loading}
+          style={{
+            width: '100%',
+            padding: '0.95rem 2rem',
+            borderRadius: '10px',
+            border: 'none',
+            backgroundColor: '#10b981',
+            color: '#ffffff',
+            fontWeight: 800,
+            fontSize: '1rem',
+            cursor: loading ? 'wait' : 'pointer',
+            boxShadow: '0 4px 14px rgba(16, 185, 129, 0.35)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: '0.5rem',
+            transition: 'background-color 0.15s ease',
+          }}
+          onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = '#059669')}
+          onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = '#10b981')}
+        >
+          {loading ? 'Opening Stripe Checkout...' : `Subscribe with Card (${money(seats * unitAmount, currency)}/mo) →`}
+        </button>
+
+        <div style={{ textAlign: 'center', marginTop: '1rem', fontSize: '0.78rem', color: '#94a3b8' }}>
+          🔒 Payments secured by Stripe. Cancel, upgrade, or modify seats anytime.
+        </div>
+      </div>
     </div>
   );
 }
