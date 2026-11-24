@@ -43,13 +43,18 @@ export function LoginForm() {
         body: JSON.stringify({ email: cleanEmail, password }),
       });
 
+      let data: any = null;
+      try {
+        data = await res.json();
+      } catch {
+        // Fallback when response is non-JSON
+      }
+
       if (!res.ok) {
-        const data = (await res.json()) as { error?: string };
-        setError(data.error || 'Invalid email or password');
+        setError(data?.error || 'Invalid email or password');
       } else {
-        const data = (await res.json()) as { user?: { role?: string } };
         const callbackUrl = searchParams.get('callbackUrl');
-        const role = data.user?.role;
+        const role = data?.user?.role;
         const roleHome = role === 'SUPERADMIN' ? '/superadmin/dashboard' : role === 'ADMIN' ? '/company-admin' : '/dashboard';
         const allowedCallback =
           callbackUrl &&
@@ -65,7 +70,7 @@ export function LoginForm() {
         window.location.href = targetUrl;
       }
     } catch {
-      setError('Something went wrong. Please try again.');
+      setError('Connection error. Please try again.');
     } finally {
       setIsLoading(false);
     }
