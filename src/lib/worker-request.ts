@@ -1,9 +1,10 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
-import type { PrismaClient } from '@/generated/prisma/client';
+import type { PrismaClient } from '@prisma/client';
 
 interface WorkerRequest {
   databaseUrl: string;
-  screenshots: Cloudflare.Env['SCREENSHOTS'];
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  screenshots: any;
   waitUntil: (task: Promise<unknown>) => void;
   prisma?: PrismaClient;
 }

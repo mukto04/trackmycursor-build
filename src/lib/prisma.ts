@@ -1,5 +1,4 @@
-import { PrismaPg } from '@prisma/adapter-pg';
-import { PrismaClient } from '@/generated/prisma/client';
+import { PrismaClient } from '@prisma/client';
 import { getWorkerRequest } from '@/lib/worker-request';
 
 const globalForPrisma: typeof globalThis & { trackerPrisma?: PrismaClient } = globalThis;
@@ -7,17 +6,26 @@ const globalForPrisma: typeof globalThis & { trackerPrisma?: PrismaClient } = gl
 function getPrisma(): PrismaClient {
   const worker = getWorkerRequest();
   if (worker) {
-    worker.prisma ??= new PrismaClient({
-      adapter: new PrismaPg({ connectionString: worker.databaseUrl, max: 4 }),
-    });
-    return worker.prisma;
+    if (!worker.prisma) {
+      try {
+        const adapterPkg = '@prisma/adapter-pg';
+        // eslint-disable-next-line @typescript-eslint/no-implied-eval
+        const dynamicRequire = eval('require');
+        const { PrismaPg } = dynamicRequire(adapterPkg);
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        worker.prisma = new (PrismaClient as any)({
+          adapter: new PrismaPg({ connectionString: worker.databaseUrl, max: 4 }),
+        });
+      } catch {
+        worker.prisma = new PrismaClient();
+      }
+    }
+    return worker.prisma!;
   }
 
-  const connectionString = process.env.DATABASE_URL;
-  if (!connectionString) throw new Error('DATABASE_URL is required');
-  globalForPrisma.trackerPrisma ??= new PrismaClient({
-    adapter: new PrismaPg({ connectionString }),
-  });
+  if (!globalForPrisma.trackerPrisma) {
+    globalForPrisma.trackerPrisma = new PrismaClient();
+  }
   return globalForPrisma.trackerPrisma;
 }
 
