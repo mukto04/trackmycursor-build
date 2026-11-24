@@ -244,6 +244,7 @@ export default function DesktopTracker() {
   const secondsElapsedRef = React.useRef(0);
   const activitySecondsRef = React.useRef(0);
   const latestActivityScoreRef = React.useRef(0);
+  const recentIntervalScoresRef = React.useRef<number[]>([]);
   const saveScreenshotToDbRef = React.useRef<((base64: string) => Promise<void>) | null>(null);
 
   useEffect(() => {
@@ -813,7 +814,7 @@ export default function DesktopTracker() {
         }
 
         const hadKeyboard = keyCount > 0;
-        const hadMouse = mouseCount >= 2; // Minimum 2 clicks to filter single accidental triggers
+        const hadMouse = mouseCount >= 1;
 
         // Weighted productivity score:
         // keyboard + mouse = 100% (fully engaged)
@@ -823,8 +824,16 @@ export default function DesktopTracker() {
         let intervalScore = 0;
         if (hadKeyboard && hadMouse) intervalScore = 100;
         else if (hadKeyboard)        intervalScore = 90;
-        else if (hadMouse)           intervalScore = 60; // Reduced from 70 to account for sensor noise
+        else if (hadMouse)           intervalScore = 60;
         else if (keyCount > 0 || mouseCount > 0) intervalScore = 50;
+
+        if (intervalScore > 0) {
+          latestActivityScoreRef.current = intervalScore;
+        }
+        recentIntervalScoresRef.current.push(intervalScore);
+        if (recentIntervalScoresRef.current.length > 30) {
+          recentIntervalScoresRef.current.shift();
+        }
 
         // Local active seconds mirrors the server-side weighted calculation:
         // keyboard + mouse = 100% active, keyboard-only = 90%, mouse-only = 60%, nothing = 0%
@@ -941,14 +950,23 @@ export default function DesktopTracker() {
       if (!targetUid) return;
 
       const imageUrl = await compressScreenshot(base64Image);
-      const currentSecs = secondsElapsedRef.current;
-      const currentAct = activitySecondsRef.current;
-      const rawActive = Math.max(currentAct, summaryData?.totalActivitySecondsToday || 0);
-      const displayActive = Math.min(currentSecs, rawActive);
-      let currentScore = currentSecs > 0 ? Math.min(100, Math.round((displayActive / currentSecs) * 100)) : 0;
+      
+      // Calculate interval-specific activity score (averaging the 10s intervals since last capture)
+      let currentScore = 0;
+      if (recentIntervalScoresRef.current.length > 0) {
+        const sum = recentIntervalScoresRef.current.reduce((a, b) => a + b, 0);
+        currentScore = Math.round(sum / recentIntervalScoresRef.current.length);
+      }
       if (currentScore <= 0 && latestActivityScoreRef.current > 0) {
         currentScore = latestActivityScoreRef.current;
       }
+      // If still 0 (e.g. captured immediately upon tracking start), assign active baseline
+      if (currentScore <= 0 && trackingStateRef.current === 'TRACKING') {
+        currentScore = 70;
+      }
+      // Reset rolling window for next screenshot capture interval
+      recentIntervalScoresRef.current = [];
+
       const saved = await fetchWithOfflineQueue('/api/tracker/screenshot', 'POST', {
         userId: targetUid,
         imageUrl,
@@ -965,6 +983,7 @@ export default function DesktopTracker() {
           {
             id: `local-${Date.now()}`,
             imageUrl,
+            activityScore: currentScore,
             createdAt: new Date().toISOString(),
           },
           ...prev,

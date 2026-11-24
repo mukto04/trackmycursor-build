@@ -13,7 +13,6 @@ export async function proxy(req: NextRequest) {
   const isProtectedRoute = path.startsWith('/superadmin') || 
                            path.startsWith('/company-admin') || 
                            path.startsWith('/employee') ||
-                           path.startsWith('/desktop') ||
                            path.startsWith('/dashboard');
 
   if (!user && isProtectedRoute) {
@@ -49,7 +48,6 @@ export const config = {
     '/superadmin/:path*',
     '/company-admin/:path*',
     '/employee/:path*',
-    '/desktop/:path*',
     '/dashboard/:path*',
   ],
 };
