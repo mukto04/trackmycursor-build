@@ -35,17 +35,59 @@ export async function POST(req: Request) {
     }
 
     // Determine activity score at the moment of this capture
-    let activityScore = typeof body.activityScore === 'number' ? Math.max(0, Math.min(100, Math.round(body.activityScore))) : null;
+    let activityScore: number | null =
+      typeof body.activityScore === 'number' && body.activityScore > 0
+        ? Math.max(0, Math.min(100, Math.round(body.activityScore)))
+        : null;
+
     if (activityScore === null) {
-      const recentLog = await prisma.activityLog.findFirst({
+      // 1. Check recent activity log with positive score within 5 minutes
+      const positiveRecentLog = await prisma.activityLog.findFirst({
         where: {
           userId: auth.user.id,
-          createdAt: { gte: new Date(Date.now() - 180000) }
+          createdAt: { gte: new Date(Date.now() - 300000) },
+          productivityScore: { gt: 0 },
         },
         orderBy: { createdAt: 'desc' },
-        select: { productivityScore: true }
+        select: { productivityScore: true },
       });
-      activityScore = recentLog ? recentLog.productivityScore : 0;
+
+      if (positiveRecentLog && typeof positiveRecentLog.productivityScore === 'number') {
+        activityScore = positiveRecentLog.productivityScore;
+      } else {
+        // 2. Check any recent log within 5 minutes
+        const anyRecentLog = await prisma.activityLog.findFirst({
+          where: {
+            userId: auth.user.id,
+            createdAt: { gte: new Date(Date.now() - 300000) },
+          },
+          orderBy: { createdAt: 'desc' },
+          select: { productivityScore: true },
+        });
+
+        if (anyRecentLog && typeof anyRecentLog.productivityScore === 'number') {
+          activityScore = anyRecentLog.productivityScore;
+        } else {
+          // 3. Fallback to today's cumulative average productivity score
+          const startOfToday = new Date();
+          startOfToday.setHours(0, 0, 0, 0);
+          const todayLogs = await prisma.activityLog.findMany({
+            where: {
+              userId: auth.user.id,
+              createdAt: { gte: startOfToday },
+            },
+            select: { productivityScore: true },
+            take: 500,
+          });
+
+          if (todayLogs.length > 0) {
+            const sum = todayLogs.reduce((acc, l) => acc + (l.productivityScore || 0), 0);
+            activityScore = Math.round(sum / todayLogs.length);
+          } else {
+            activityScore = typeof body.activityScore === 'number' ? body.activityScore : 0;
+          }
+        }
+      }
     }
 
     // Server-side lock: reject if user has no currently RUNNING (open) time entry

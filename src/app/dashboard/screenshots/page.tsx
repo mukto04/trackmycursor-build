@@ -71,6 +71,7 @@ export default async function ScreenshotsPage({
       id: s.id,
       imageUrl,
       createdAt: s.createdAt.toISOString(),
+      activityScore: s.activityScore,
       user: s.user,
     };
   });

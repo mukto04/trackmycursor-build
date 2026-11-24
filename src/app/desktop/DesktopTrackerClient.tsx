@@ -241,6 +241,10 @@ export default function DesktopTracker() {
   const idleStartedAtRef = React.useRef<number | null>(null);
   const lastBrowserActivityRef = React.useRef<number>(Date.now());
   const lastScreenshotNotifyRef = React.useRef<number>(0);
+  const secondsElapsedRef = React.useRef(0);
+  const activitySecondsRef = React.useRef(0);
+  const latestActivityScoreRef = React.useRef(0);
+  const saveScreenshotToDbRef = React.useRef<((base64: string) => Promise<void>) | null>(null);
 
   useEffect(() => {
     const handleActivity = () => {
@@ -887,6 +891,16 @@ export default function DesktopTracker() {
     captureIntervalMinutesRef.current = captureIntervalMinutes;
   }, [captureIntervalMinutes]);
 
+  useEffect(() => {
+    secondsElapsedRef.current = secondsElapsed;
+    activitySecondsRef.current = activitySeconds;
+    const rawActive = Math.max(activitySeconds, summaryData?.totalActivitySecondsToday || 0);
+    const displayActive = Math.min(secondsElapsed, rawActive);
+    const activePct = secondsElapsed > 0 ? Math.min(100, Math.round((displayActive / secondsElapsed) * 100)) : 0;
+    if (activePct > 0) {
+      latestActivityScoreRef.current = activePct;
+    }
+  }, [secondsElapsed, activitySeconds, summaryData]);
 
   // Centralized screenshot persistence (used by both native Tauri and web browser capture)
   const saveScreenshotToDb = async (base64Image: string) => {
@@ -927,7 +941,14 @@ export default function DesktopTracker() {
       if (!targetUid) return;
 
       const imageUrl = await compressScreenshot(base64Image);
-      const currentScore = secondsElapsed > 0 ? Math.min(100, Math.round((activitySeconds / secondsElapsed) * 100)) : 0;
+      const currentSecs = secondsElapsedRef.current;
+      const currentAct = activitySecondsRef.current;
+      const rawActive = Math.max(currentAct, summaryData?.totalActivitySecondsToday || 0);
+      const displayActive = Math.min(currentSecs, rawActive);
+      let currentScore = currentSecs > 0 ? Math.min(100, Math.round((displayActive / currentSecs) * 100)) : 0;
+      if (currentScore <= 0 && latestActivityScoreRef.current > 0) {
+        currentScore = latestActivityScoreRef.current;
+      }
       const saved = await fetchWithOfflineQueue('/api/tracker/screenshot', 'POST', {
         userId: targetUid,
         imageUrl,
@@ -962,11 +983,15 @@ export default function DesktopTracker() {
     }
   };
 
+  useEffect(() => {
+    saveScreenshotToDbRef.current = saveScreenshotToDb;
+  });
+
   // Screenshot listener for native Tauri
   useEffect(() => {
     if (typeof window !== 'undefined' && (window as any).electronAPI?.onScreenshot) {
       (window as any).electronAPI.onScreenshot((base64Image: string) => {
-        saveScreenshotToDb(base64Image);
+        saveScreenshotToDbRef.current?.(base64Image);
       });
     }
   }, []);
