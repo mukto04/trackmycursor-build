@@ -58,15 +58,19 @@ const SaveButton = ({ label, isPending, variant = 'primary' }: any) => {
 
 export function BrandingForm({ initialSettings }: { initialSettings: any }) {
   const [isPending, startTransition] = useTransition();
-  const [title, setTitle] = useState(initialSettings.login_title || 'AppDevs HR Master Access');
-  const [subtitle, setSubtitle] = useState(initialSettings.login_subtitle || 'Restricted to AppDevs Administrators only.');
+  const [title, setTitle] = useState(initialSettings.login_title || 'Welcome back');
+  const [subtitle, setSubtitle] = useState(initialSettings.login_subtitle || "Log in to manage your team's time.");
+  const [status, setStatus] = useState<string | null>(null);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     startTransition(async () => {
-      await updateSetting('login_title', title);
-      await updateSetting('login_subtitle', subtitle);
-      alert('Branding updated successfully!');
+      setStatus(null);
+      await Promise.all([
+        updateSetting('login_title', title),
+        updateSetting('login_subtitle', subtitle),
+      ]);
+      setStatus('Branding updated successfully! Reflects instantly on login.');
     });
   };
 
@@ -76,6 +80,23 @@ export function BrandingForm({ initialSettings }: { initialSettings: any }) {
         <DarkInput label="Login Page Title" value={title} onChange={(e:any) => setTitle(e.target.value)} />
         <DarkInput label="Login Page Subtitle" value={subtitle} onChange={(e:any) => setSubtitle(e.target.value)} />
       </div>
+      {status && (
+        <p
+          role="status"
+          style={{
+            margin: 0,
+            padding: '0.75rem 1rem',
+            borderRadius: '8px',
+            background: '#052e16',
+            border: '1px solid #166534',
+            color: '#bbf7d0',
+            fontSize: '0.875rem',
+            fontWeight: 600,
+          }}
+        >
+          {status}
+        </p>
+      )}
       <SaveButton label="💾 Save System Configurations" isPending={isPending} />
     </form>
   );
@@ -83,30 +104,55 @@ export function BrandingForm({ initialSettings }: { initialSettings: any }) {
 
 export function SecurityForm() {
   const [isPending, startTransition] = useTransition();
+  const [currentPass, setCurrentPass] = useState('');
   const [newPass, setNewPass] = useState('');
   const [confirmPass, setConfirmPass] = useState('');
+  const [status, setStatus] = useState<{ tone: 'success' | 'error'; text: string } | null>(null);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (newPass !== confirmPass) return alert("Passwords don't match!");
+    if (newPass !== confirmPass) {
+      setStatus({ tone: 'error', text: "Passwords don't match!" });
+      return;
+    }
     
     startTransition(async () => {
-      const res = await updateMasterSecret(newPass);
+      setStatus(null);
+      const res = await updateMasterSecret(newPass, currentPass);
       if (res.success) {
+        setCurrentPass('');
         setNewPass('');
         setConfirmPass('');
-        alert('Master secret updated!');
+        setStatus({ tone: 'success', text: 'Master secret password updated successfully!' });
+      } else {
+        setStatus({ tone: 'error', text: res.error || 'Failed to update password.' });
       }
     });
   };
 
   return (
     <form onSubmit={handleSubmit} style={{ marginTop: '1.5rem', display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
-      <DarkInput label="Current Password" type="password" placeholder="••••••••" />
+      <DarkInput label="Current Password" type="password" value={currentPass} onChange={(e:any) => setCurrentPass(e.target.value)} placeholder="••••••••" />
       <div style={{ display: 'flex', gap: '1rem' }}>
-        <DarkInput label="New Password" type="password" value={newPass} onChange={(e:any) => setNewPass(e.target.value)} />
-        <DarkInput label="Confirm New" type="password" value={confirmPass} onChange={(e:any) => setConfirmPass(e.target.value)} />
+        <DarkInput label="New Password" type="password" value={newPass} onChange={(e:any) => setNewPass(e.target.value)} placeholder="At least 8 characters" />
+        <DarkInput label="Confirm New" type="password" value={confirmPass} onChange={(e:any) => setConfirmPass(e.target.value)} placeholder="Confirm new password" />
       </div>
+      {status && (
+        <p
+          role="status"
+          style={{
+            margin: 0,
+            padding: '0.75rem 1rem',
+            borderRadius: '8px',
+            background: status.tone === 'success' ? '#052e16' : '#450a0a',
+            border: `1px solid ${status.tone === 'success' ? '#166534' : '#b91c1c'}`,
+            color: status.tone === 'success' ? '#bbf7d0' : '#fecaca',
+            fontSize: '0.875rem',
+          }}
+        >
+          {status.text}
+        </p>
+      )}
       <SaveButton label="🛡️ Update Master Secret" variant="danger" isPending={isPending} />
     </form>
   );

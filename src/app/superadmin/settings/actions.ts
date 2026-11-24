@@ -58,11 +58,21 @@ export async function updateSetting(key: string, value: string) {
   }
 }
 
-export async function updateMasterSecret(newPass: string) {
+export async function updateMasterSecret(newPass: string, currentPass?: string) {
   try {
     const superAdmin = await getSuperadminUser();
     if (!superAdmin) return { success: false, error: 'Unauthorized' };
     if (!newPass || newPass.length < 8) return { success: false, error: 'Password must be at least 8 characters' };
+
+    if (currentPass && currentPass.trim()) {
+      const user = await prisma.user.findUnique({ where: { id: superAdmin.id } });
+      if (user) {
+        const matches = await bcrypt.compare(currentPass.trim(), user.password).catch(() => false);
+        if (!matches) {
+          return { success: false, error: 'Current password is incorrect.' };
+        }
+      }
+    }
 
     const hashedPassword = await bcrypt.hash(newPass, 10);
     await prisma.user.update({
