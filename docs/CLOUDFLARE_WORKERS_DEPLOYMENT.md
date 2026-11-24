@@ -16,7 +16,7 @@ The migration creates the PostgreSQL schema. For an existing SQLite deployment, 
 
 ## Deploy a Worker
 
-Cloudflare Workers Builds deploys the `main` branch of `appdevsx/track-my-cursor` to `trackmycursor.appdevsx.workers.dev`. Its build command is `npx prisma generate` and its deploy command is `npx cf deploy`. Set the `TRACKMYCURSOR_HYPERDRIVE_ID` build variable to the production database's Hyperdrive config ID. Apply migrations to the production database before deploying. The Worker uses the private `trackmycursor-production-screenshots` bucket and returns a service-unavailable response until its database and authentication are configured.
+Connect Cloudflare Workers Builds to `main` in `appdevsx/track-my-cursor` to deploy pushes to `trackmycursor.appdevsx.workers.dev`. Use `npx prisma generate` as the build command and `npx cf deploy` as the deploy command. The Worker uses the `trackmycursor-production` Hyperdrive config and the private `trackmycursor-production-screenshots` bucket. Set the `TRACKMYCURSOR_HYPERDRIVE_ID` build variable when changing the Hyperdrive config. Apply migrations to the production database before deploying.
 
 Use the Cloudflare dashboard or a private secrets file outside the repository to set `NEXTAUTH_SECRET` to a value of at least 32 characters. Set `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, and the `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, and `SMTP_PASS` values for the environment when enabling billing and email.
 
