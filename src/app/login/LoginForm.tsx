@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Button } from '@/components/ui/Button';
@@ -15,6 +15,20 @@ export function LoginForm() {
   const [error, setError] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [isPasswordVisible, setIsPasswordVisible] = useState(false);
+  const [isNativeApp, setIsNativeApp] = useState(false);
+
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      const isNative = Boolean(
+        (window as any).__TAURI__ ||
+        (window as any).electronAPI ||
+        navigator.userAgent.includes('TrackMyCursorNative') ||
+        navigator.userAgent.includes('Electron') ||
+        window.location.search.includes('isNative=true')
+      );
+      setIsNativeApp(isNative);
+    }
+  }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -137,6 +151,29 @@ export function LoginForm() {
       <Button type="submit" disabled={isLoading} className={styles.submitBtn}>
         {isLoading ? 'Signing in...' : 'Sign In'}
       </Button>
+
+      {!isNativeApp && (
+        <div style={{ textAlign: 'center', marginTop: '0.65rem' }}>
+          <Link
+            href="/"
+            className={styles.backLink}
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '6px',
+              color: '#64748b',
+              fontWeight: 600,
+              fontSize: '0.875rem',
+              textDecoration: 'none',
+              transition: 'color 0.15s ease',
+            }}
+            onMouseEnter={(e) => (e.currentTarget.style.color = '#10b981')}
+            onMouseLeave={(e) => (e.currentTarget.style.color = '#64748b')}
+          >
+            ← Back to home
+          </Link>
+        </div>
+      )}
     </form>
   );
 }
