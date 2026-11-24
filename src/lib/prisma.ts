@@ -1,4 +1,5 @@
 import { PrismaClient } from '@prisma/client';
+import { PrismaPg } from '@prisma/adapter-pg';
 import { getWorkerRequest } from '@/lib/worker-request';
 
 const globalForPrisma: typeof globalThis & { trackerPrisma?: PrismaClient } = globalThis;
@@ -6,30 +7,18 @@ const globalForPrisma: typeof globalThis & { trackerPrisma?: PrismaClient } = gl
 function getPrisma(): PrismaClient {
   const worker = getWorkerRequest();
   if (worker) {
-    if (!worker.prisma) {
-      try {
-        const { PrismaPg } = require('@prisma/adapter-pg');
-        worker.prisma = new (PrismaClient as any)({
-          adapter: new PrismaPg({ connectionString: worker.databaseUrl, max: 4 }),
-        });
-      } catch {
-        worker.prisma = new PrismaClient();
-      }
-    }
+    worker.prisma ??= new (PrismaClient as any)({
+      adapter: new PrismaPg({ connectionString: worker.databaseUrl, max: 4 }),
+    });
     return worker.prisma!;
   }
 
   const connectionString = process.env.DATABASE_URL;
   if (!globalForPrisma.trackerPrisma) {
     if (connectionString && !connectionString.startsWith('file:')) {
-      try {
-        const { PrismaPg } = require('@prisma/adapter-pg');
-        globalForPrisma.trackerPrisma = new (PrismaClient as any)({
-          adapter: new PrismaPg({ connectionString }),
-        });
-      } catch {
-        globalForPrisma.trackerPrisma = new PrismaClient();
-      }
+      globalForPrisma.trackerPrisma = new (PrismaClient as any)({
+        adapter: new PrismaPg({ connectionString }),
+      });
     } else {
       globalForPrisma.trackerPrisma = new PrismaClient();
     }
