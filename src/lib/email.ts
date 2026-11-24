@@ -478,7 +478,6 @@ export async function sendDailyTargetMissedAlertEmail({
         <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; max-width: 580px; margin: 0 auto; background: #f8fafc; padding: 32px 16px; color: #0f172a;">
           <div style="background: #ffffff; border-radius: 18px; padding: 36px 32px; box-shadow: 0 4px 20px rgba(0,0,0,0.05); border: 1px solid #e2e8f0;">
             
-            {/* WORKING MOTIVATION STICKER / HERO BADGE */}
             <div style="text-align: center; margin-bottom: 24px;">
               <div style="display: inline-block; background: #fef3c7; border: 2px solid #fde68a; border-radius: 20px; padding: 16px 24px; box-shadow: 0 4px 12px rgba(245, 158, 11, 0.12);">
                 <div style="font-size: 38px; line-height: 1; margin-bottom: 6px;">💼 ⏳ 🎯</div>
@@ -495,14 +494,12 @@ export async function sendDailyTargetMissedAlertEmail({
               This is an automated performance update from <strong>${companyName}</strong> for <strong>${dateFormatted}</strong>. You logged <strong>${loggedHoursFormatted}</strong> out of your required <strong>${targetHoursFormatted}</strong> daily goal.
             </p>
 
-            {/* PROGRESS SUMMARY CARD */}
             <div style="background: #f8fafc; border-radius: 14px; padding: 22px; border: 1px solid #e2e8f0; margin-bottom: 24px;">
               <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
                 <span style="font-size: 12px; font-weight: 700; color: #64748b; text-transform: uppercase; letter-spacing: 0.05em;">Target Completion</span>
                 <span style="font-size: 14px; font-weight: 800; color: ${completionPercent >= 75 ? '#059669' : completionPercent >= 50 ? '#d97706' : '#dc2626'};">${completionPercent}% Achieved</span>
               </div>
               
-              {/* Progress Bar */}
               <div style="height: 8px; background: #e2e8f0; border-radius: 99px; overflow: hidden; margin-bottom: 18px;">
                 <div style="height: 100%; width: ${Math.min(100, Math.max(0, completionPercent))}%; background: ${completionPercent >= 75 ? '#10b981' : completionPercent >= 50 ? '#f59e0b' : '#ef4444'}; border-radius: 99px;"></div>
               </div>
@@ -531,21 +528,18 @@ export async function sendDailyTargetMissedAlertEmail({
               </table>
             </div>
 
-            {/* HELPFUL GUIDANCE NOTE */}
             <div style="background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 10px; padding: 14px 16px; margin-bottom: 26px;">
               <p style="margin: 0; font-size: 13px; color: #1e40af; line-height: 1.55;">
-                💡 <strong>Did you work offline?</strong> If you had client meetings, field visits, or technical interruptions, please notify your team administrator or submit manual time if permitted by your company.
+                💪 <strong>Keep up the momentum!</strong> Please make sure your TrackMyCursor desktop app is running and active during your scheduled work hours to hit today&apos;s goal.
               </p>
             </div>
 
-            {/* ACTION CTA */}
             <div style="text-align: center; margin-bottom: 8px;">
               <a href="${loginUrl}/dashboard/timesheets" style="display: inline-block; background: #14b268; color: #ffffff; padding: 14px 32px; border-radius: 10px; font-weight: 700; font-size: 15px; text-decoration: none; box-shadow: 0 4px 12px rgba(20, 178, 104, 0.28);">
                 View Timesheet & Logs →
               </a>
             </div>
 
-            {/* FOOTER */}
             <div style="margin-top: 32px; padding-top: 20px; border-top: 1px solid #f1f5f9; text-align: center; font-size: 12px; color: #94a3b8; line-height: 1.5;">
               <p style="margin: 0 0 4px;">
                 Sent on behalf of <strong>${companyName}</strong> by <strong>TrackMyCursor</strong>.
