@@ -1,4 +1,4 @@
-import { PrismaClient } from '@prisma/client';
+import { PrismaClient } from '@/generated/prisma/client';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { getWorkerRequest } from '@/lib/worker-request';
 
@@ -12,7 +12,7 @@ function getPrisma(): PrismaClient {
         adapter: new PrismaPg({ connectionString: worker.databaseUrl, max: 4 }),
       });
     }
-    return worker.prisma;
+    return worker.prisma!;
   }
 
   const connectionString = (globalThis as any).__trackerDatabaseUrl || process.env.DATABASE_URL;

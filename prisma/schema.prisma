@@ -1,6 +1,20 @@
 generator client {
-  provider      = "prisma-client-js"
-  binaryTargets = ["native", "debian-openssl-1.1.x", "debian-openssl-3.0.x"]
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  engineType          = "client"
+  importFileExtension = "ts"
+}
+
+generator workerClient {
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma-worker"
+  engineType          = "client"
+  runtime             = "workerd"
+  importFileExtension = "ts"
+}
+
+generator defaultClient {
+  provider = "prisma-client-js"
 }
 
 datasource db {
