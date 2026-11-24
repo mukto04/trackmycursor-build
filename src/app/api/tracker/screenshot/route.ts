@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { decodeDataImage, MAX_SCREENSHOT_REQUEST_BYTES, parseOfflineDate, pruneOldScreenshots, requireTrackerUser } from '@/lib/tracker-api';
-import { saveScreenshotFile } from '@/lib/storage';
+import { deleteScreenshotFiles, saveScreenshotFile } from '@/lib/storage';
 
 export async function POST(req: Request) {
   try {
@@ -102,29 +102,35 @@ export async function POST(req: Request) {
       );
     }
 
+    const createdAt = parseOfflineDate(body.offlineCreatedAt);
     let finalImageUrl = imageUrl;
+    let uploadedKey: string | undefined;
 
     if (imageUrl.startsWith('data:image')) {
-      const createdAt = parseOfflineDate(body.offlineCreatedAt);
       const { bytes, extension, contentType } = decodeDataImage(imageUrl);
-      const filename = `screenshots/${userId}/${createdAt.getTime()}-${crypto.randomUUID()}.${extension}`;
+      const filename = `screenshots/${auth.user.id}/${createdAt.getTime()}-${crypto.randomUUID()}.${extension}`;
 
       await saveScreenshotFile(filename, bytes, contentType);
+      uploadedKey = filename;
 
       // Use our internal proxy endpoint so we don't need the user to setup a Public R2 Bucket domain
       finalImageUrl = `/api/tracker/screenshots/image?file=${filename}`;
     }
 
     const screenshot = await prisma.screenshot.create({
-      data: {
-        userId,
-        imageUrl: finalImageUrl,
-        activityScore: activityScore ?? 0,
-        createdAt: parseOfflineDate(body.offlineCreatedAt),
-      },
+      data: { userId: auth.user.id, imageUrl: finalImageUrl, activityScore: activityScore ?? 0, createdAt },
+    }).catch(async (error: unknown) => {
+      if (uploadedKey) {
+        await deleteScreenshotFiles([uploadedKey]).catch((cleanupError: unknown) => {
+          console.error('Failed to clean up screenshot upload:', cleanupError);
+        });
+      }
+      throw error;
     });
 
-    await pruneOldScreenshots(userId);
+    await pruneOldScreenshots(auth.user.id).catch((error: unknown) => {
+      console.error('Failed to prune screenshots:', error);
+    });
 
     return NextResponse.json({ success: true, screenshot });
   } catch (error) {

@@ -68,7 +68,10 @@ prisma/dev.db
 
 # wrangler
 .wrangler/
+.dev.vars*
 
 # local storage
 storage/
-  
+.vinext/
+.cloudflare/
+/src/generated/

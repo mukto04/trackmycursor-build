@@ -4,6 +4,7 @@ import bcrypt from 'bcryptjs';
 import crypto from 'crypto';
 import { checkRateLimit, getClientIp } from '@/lib/rate-limit';
 import { sendDealMirrorRedemptionEmail } from '@/lib/email';
+import { runInBackground } from '@/lib/worker-request';
 
 // GET: Validate / Preview a code live without redeeming it
 export async function GET(req: Request) {
@@ -244,7 +245,7 @@ export async function POST(req: Request) {
     const loginUrl = `${origin}/login?email=${encodeURIComponent(cleanEmail)}`;
 
     // Fire email asynchronously without blocking HTTP response
-    sendDealMirrorRedemptionEmail({
+    runInBackground(sendDealMirrorRedemptionEmail({
       to: cleanEmail,
       companyName: cleanCompanyName,
       planName: codeRecord.planName,
@@ -253,7 +254,7 @@ export async function POST(req: Request) {
       durationYears: codeRecord.durationDays / 365,
       code: cleanCode,
       loginUrl,
-    }).catch((err) => console.error('Failed to send redemption email:', err));
+    }).catch((err) => console.error('Failed to send redemption email:', err)));
 
     return NextResponse.json({
       success: true,

@@ -1,10 +1,9 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getSuperadminUser } from '@/lib/superadmin';
-import { deleteScreenshotFile } from '@/lib/storage';
 import {
+  deleteScreenshotRecords,
   getGlobalRetentionDays,
-  getScreenshotKeyFromImageUrl,
   GLOBAL_RETENTION_SETTING_KEY,
 } from '@/lib/tracker-api';
 
@@ -55,30 +54,21 @@ export async function POST(req: Request) {
     // Platform-wide cleanup across all companies
     const oldScreenshots = await prisma.screenshot.findMany({
       where: { createdAt: { lt: cutoff } },
-      select: { id: true, imageUrl: true },
+      select: { id: true, imageUrl: true, userId: true },
       take: 3000,
     });
 
-    await Promise.allSettled(
-      oldScreenshots.map(async (s) => {
-        const key = getScreenshotKeyFromImageUrl(s.imageUrl);
-        if (key) await deleteScreenshotFile(key);
-      })
-    );
-
-    const deleteScreenshotResult = await prisma.screenshot.deleteMany({
-      where: { id: { in: oldScreenshots.map((s) => s.id) } },
-    });
+    const deletedScreenshots = await deleteScreenshotRecords(oldScreenshots);
 
     const deleteLogsResult = await prisma.activityLog.deleteMany({
       where: { createdAt: { lt: cutoff } },
     });
 
-    const estimatedFreedMB = ((deleteScreenshotResult.count * 50) / 1024).toFixed(2);
+    const estimatedFreedMB = ((deletedScreenshots * 50) / 1024).toFixed(2);
 
     return NextResponse.json({
       success: true,
-      deletedScreenshots: deleteScreenshotResult.count,
+      deletedScreenshots,
       deletedLogs: deleteLogsResult.count,
       freedMB: estimatedFreedMB,
       retentionDays: targetRetentionDays,

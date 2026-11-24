@@ -1,3 +1,5 @@
+import { getWorkerRequest } from '@/lib/worker-request';
+
 type Bucket = { count: number; resetAt: number };
 
 const buckets = new Map<string, Bucket>();
@@ -12,6 +14,7 @@ function prune(now: number) {
 }
 
 export function getClientIp(headers: Headers) {
+  if (getWorkerRequest()) return headers.get('cf-connecting-ip') || 'unknown';
   // The office reverse proxy must overwrite this header instead of passing a
   // caller-supplied value through unchanged.
   return headers.get('x-forwarded-for')?.split(',')[0]?.trim()

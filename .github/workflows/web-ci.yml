@@ -13,7 +13,7 @@ jobs:
     name: Build Next.js Web App
     runs-on: ubuntu-latest
     env:
-      DATABASE_URL: "file:./dev.db"
+      DATABASE_URL: "postgresql://tracker:tracker@127.0.0.1:5432/tracker"
       NEXTAUTH_SECRET: "ci-build-secret-key-12345"
       NEXTAUTH_URL: "http://localhost:3000"
     steps:
@@ -23,14 +23,14 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: '24.22.3'
           cache: 'npm'
 
       - name: Install Dependencies
-        run: npm install --include=dev --ignore-scripts
-
-      - name: Generate Prisma Client
-        run: npx prisma generate
+        run: npm ci --ignore-scripts
 
       - name: Build Next.js Application
-        run: npx next build
+        run: npm run build
+
+      - name: Build Cloudflare Worker
+        run: npm run build:vinext

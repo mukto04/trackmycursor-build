@@ -496,7 +496,7 @@ export async function generateAdminResetLink(userId: string, origin: string) {
 
     const safeOrigin = /^https?:\/\/[^/\s]+$/i.test(origin)
       ? origin
-      : process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000';
+      : process.env.NEXTAUTH_URL || process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000';
 
     const resetUrl = await createPasswordSetupUrl(user.id, safeOrigin);
     return { success: true, resetUrl, email: user.email };

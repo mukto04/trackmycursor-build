@@ -1,7 +1,6 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
-import { requireTrackerUser } from '@/lib/tracker-api';
-import { deleteScreenshotFile } from '@/lib/storage';
+import { deleteScreenshotRecords, requireTrackerUser } from '@/lib/tracker-api';
 
 export async function POST(req: Request) {
   try {
@@ -32,22 +31,7 @@ export async function POST(req: Request) {
       }
     });
 
-    for (const sc of idleScreenshots) {
-      if (sc.imageUrl.includes('file=')) {
-        const fileParam = sc.imageUrl.split('file=')[1];
-        if (fileParam) {
-          await deleteScreenshotFile(decodeURIComponent(fileParam));
-        }
-      }
-    }
-
-    if (idleScreenshots.length > 0) {
-      await prisma.screenshot.deleteMany({
-        where: {
-          id: { in: idleScreenshots.map(s => s.id) }
-        }
-      });
-    }
+    const deletedScreenshotsCount = await deleteScreenshotRecords(idleScreenshots);
 
     // 2. Remove any zero-input activity logs recorded during the away time
     await prisma.activityLog.deleteMany({
@@ -84,7 +68,7 @@ export async function POST(req: Request) {
 
     return NextResponse.json({
       success: true,
-      deletedScreenshotsCount: idleScreenshots.length,
+      deletedScreenshotsCount,
       rolledBackEntry
     });
   } catch (error) {

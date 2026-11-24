@@ -1,5 +1,7 @@
 # Office Server Deployment
 
+This guide applies to the earlier SQLite release. The current release uses PostgreSQL. See the [Cloudflare Workers deployment guide](CLOUDFLARE_WORKERS_DEPLOYMENT.md).
+
 ## Required before first release
 
 1. Install Node.js 20 LTS and create a dedicated non-administrator service account.

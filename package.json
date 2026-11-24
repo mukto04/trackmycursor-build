@@ -5,7 +5,7 @@
   "main": "main.js",
   "scripts": {
     "dev": "next dev",
-    "build": "prisma generate && next build",
+    "build": "prisma generate && npm run cf:types && next build",
     "db:push": "prisma db push",
     "start": "next start",
     "lint": "eslint",
@@ -15,32 +15,52 @@
     "electron:build:mac": "npm run build && electron-builder --mac",
     "electron:build:linux": "npm run build && electron-builder --linux",
     "tauri:build": "cargo build --release --manifest-path src-tauri/Cargo.toml && powershell -Command \"Copy-Item -Path src-tauri/target/release/app.exe -Destination public/TrackMyCursor.exe\"",
-    "postinstall": "npx prisma generate || true"
+    "postinstall": "npx prisma generate || true",
+    "dev:vinext": "vite dev --port 3001",
+    "build:vinext": "prisma generate && vite build",
+    "start:vinext": "vite preview",
+    "deploy:vinext": "prisma generate && vinext-cloudflare deploy",
+    "cf:types": "cf workers types --include-runtime=false",
+    "db:migrate": "prisma migrate deploy"
   },
   "dependencies": {
-    "@prisma/client": "^5.22.0",
+    "@prisma/adapter-pg": "^6.19.3",
+    "@prisma/client": "^6.19.3",
     "@tauri-apps/plugin-updater": "^2.13.0",
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "@vinext/cloudflare": "1.4.0",
     "bcryptjs": "^3.0.3",
+    "dotenv": "^16.6.1",
     "jose": "^6.2.10",
     "jspdf": "^4.2.1",
     "jspdf-autotable": "^5.0.9",
     "next": "^16.4.6",
-    "nodemailer": "^10.0.16",
-    "prisma": "^5.22.0",
-    "react": "^18.2.0",
-    "react-dom": "^18.2.0",
+    "nodemailer": "^10.6.1",
+    "pg": "^8.23.1",
+    "prisma": "^6.19.3",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-server-dom-webpack": "19.3.1",
     "stripe": "^22.6.1",
-    "typescript": "^5"
+    "typescript": "^5",
+    "vinext": "1.4.6"
   },
   "devDependencies": {
+    "@cloudflare/vite-plugin": "2.0.0-rc.4",
+    "@cloudflare/workers-types": "^5.20261124.1",
     "@tauri-apps/cli": "^2.11.0",
     "@types/bcryptjs": "^2.4.6",
     "@types/nodemailer": "^8.0.2",
+    "@vitejs/plugin-react": "6.3.0",
+    "@vitejs/plugin-rsc": "0.5.39",
+    "cf": "1.0.0-rc.4",
     "eslint": "^9",
-    "eslint-config-next": "^16.4.6"
+    "eslint-config-next": "^16.4.6",
+    "postcss": "8.5.23",
+    "vite": "8.3.0",
+    "vite-css-modules": "1.16.1"
   },
   "build": {
     "appId": "com.trackmycursor.app",
@@ -100,5 +120,9 @@
       "!dist{,/**/*}",
       "!.next{,/**/*}"
     ]
+  },
+  "type": "module",
+  "engines": {
+    "node": "^22.23.0 || ^24.22.0 || ^26.12.0"
   }
 }

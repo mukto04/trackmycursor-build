@@ -1,8 +1,7 @@
 import { NextResponse } from 'next/server';
+import { getCompanyAdminSession } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
-import { requireTrackerUser } from '@/lib/tracker-api';
-import fs from 'fs';
-import path from 'path';
+import { deleteScreenshotRecords } from '@/lib/tracker-api';
 
 export async function POST(req: Request) {
   try {
@@ -13,42 +12,28 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: 'Missing screenshotId' }, { status: 400 });
     }
 
-    const auth = await requireTrackerUser(undefined, req);
-    if ('error' in auth) return auth.error;
-    const { user } = auth;
+    const session = await getCompanyAdminSession();
+    if (!session?.user?.id) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
 
-    const screenshot = await prisma.screenshot.findUnique({
-      where: { id: screenshotId },
-      include: { user: true }
+    const user = await prisma.user.findUnique({
+      where: { id: session.user.id },
+      select: { role: true, companyId: true },
     });
+    if (!user || !['ADMIN', 'COMPANY_ADMIN', 'SUPERADMIN'].includes(user.role)) {
+      return NextResponse.json({ error: 'Company administrator access required' }, { status: 403 });
+    }
 
+    const screenshot = await prisma.screenshot.findFirst({
+      where: { id: screenshotId, user: { companyId: user.companyId } },
+      select: { id: true, imageUrl: true, userId: true },
+    });
     if (!screenshot) {
       return NextResponse.json({ error: 'Screenshot not found' }, { status: 404 });
     }
 
-    // Employees cannot delete monitoring screenshots. Only company administrators can remove captures.
-    const isAdmin = (user.role === 'COMPANY_ADMIN' || user.role === 'ADMIN' || user.role === 'SUPERADMIN') && screenshot.user.companyId === user.companyId;
-
-    if (!isAdmin) {
-      return NextResponse.json({ error: 'Screenshots cannot be deleted by employees.' }, { status: 403 });
-    }
-
-    // Delete image file from filesystem if local
-    if (screenshot.imageUrl && !screenshot.imageUrl.startsWith('data:')) {
-      try {
-        const cleanedPath = screenshot.imageUrl.replace(/^\//, '');
-        const fullDiskPath = path.join(process.cwd(), 'public', cleanedPath);
-        if (fs.existsSync(fullDiskPath)) {
-          fs.unlinkSync(fullDiskPath);
-        }
-      } catch (fileErr) {
-        console.warn('Could not remove screenshot file from disk:', fileErr);
-      }
-    }
-
-    await prisma.screenshot.delete({
-      where: { id: screenshotId }
-    });
+    await deleteScreenshotRecords([screenshot]);
 
     return NextResponse.json({ success: true, deletedId: screenshotId });
   } catch (error) {

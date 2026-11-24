@@ -4,6 +4,7 @@ import { prisma } from '@/lib/prisma';
 import { getCompanyAdminSession } from '@/lib/auth';
 import { revalidatePath } from 'next/cache';
 import { sendWelcomeEmail, sendPasswordResetEmail } from '@/lib/email';
+import { runInBackground } from '@/lib/worker-request';
 
 async function getAdminContext() {
   const session = await getCompanyAdminSession();
@@ -65,13 +66,13 @@ export async function addEmployee(companyId: string, name: string, email: string
     });
 
     const loginUrl = process.env.NEXTAUTH_URL || 'http://localhost:3000';
-    sendWelcomeEmail({
+    runInBackground(sendWelcomeEmail({
       to: cleanEmail,
       employeeName: cleanName,
       companyName: admin.company?.name || 'Your Company',
       loginUrl,
       password: cleanPass,
-    }).catch(console.error);
+    }).catch(console.error));
 
     revalidatePath('/company-admin');
     revalidatePath('/company-admin/employees');
@@ -234,13 +235,13 @@ export async function resetEmployeePassword(userId: string, newPassword: string)
     });
 
     const loginUrl = process.env.NEXTAUTH_URL || 'http://localhost:3000';
-    sendPasswordResetEmail({
+    runInBackground(sendPasswordResetEmail({
       to: user.email,
       employeeName: user.name || user.email,
       companyName: user.company?.name || 'Your Company',
       loginUrl,
       newPassword: cleanPassword,
-    }).catch(console.error);
+    }).catch(console.error));
 
     revalidatePath('/company-admin/employees');
     return { success: true };

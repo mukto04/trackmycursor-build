@@ -1,10 +1,23 @@
-const { PrismaClient } = require('@prisma/client');
-const bcrypt = require('bcryptjs');
+import 'dotenv/config';
+import bcrypt from 'bcryptjs';
+import { PrismaPg } from '@prisma/adapter-pg';
+import { PrismaClient } from './src/generated/prisma/client.ts';
 
-const prisma = new PrismaClient();
+const connectionString = process.env.DATABASE_URL;
+const email = process.env.SUPERADMIN_EMAIL?.trim().toLowerCase();
+const password = process.env.SUPERADMIN_PASSWORD;
+if (!connectionString || !email || !password || password.length < 12) {
+  throw new Error('Set DATABASE_URL, SUPERADMIN_EMAIL and a SUPERADMIN_PASSWORD of at least 12 characters.');
+}
+
+const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString }) });
 
 async function main() {
-  const hashedPassword = await bcrypt.hash('password123', 10);
+  if (await prisma.user.findUnique({ where: { email } })) {
+    throw new Error('That email is already registered.');
+  }
+
+  const hashedPassword = await bcrypt.hash(password, 12);
   
   let superadminCompany = await prisma.company.findFirst({
     where: { name: 'Superadmin HQ' }
@@ -18,15 +31,9 @@ async function main() {
     });
   }
 
-  const superadmin = await prisma.user.upsert({
-    where: { email: 'superadmin@sigma.com' },
-    update: {
-      password: hashedPassword,
-      role: 'SUPERADMIN',
-      companyId: superadminCompany.id,
-    },
-    create: {
-      email: 'superadmin@sigma.com',
+  await prisma.user.create({
+    data: {
+      email,
       name: 'Super Admin',
       password: hashedPassword,
       role: 'SUPERADMIN',
@@ -34,7 +41,7 @@ async function main() {
     },
   });
 
-  console.log('Superadmin created:', superadmin);
+  console.log('Superadmin created.');
 }
 
 main()

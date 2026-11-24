@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { SESSION_COOKIE, verifySessionToken } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
-import { deleteScreenshotFile } from '@/lib/storage';
+import { deleteScreenshotFiles } from '@/lib/storage';
 import { checkCompanyAccess } from '@/lib/subscription-status';
 
 export const MAX_SCREENSHOT_BYTES = 450 * 1024;
@@ -105,13 +105,28 @@ export function decodeDataImage(dataUrl: string) {
 export function getScreenshotKeyFromImageUrl(imageUrl: string) {
   try {
     const url = new URL(imageUrl, 'https://tracker.local');
-    const file = url.searchParams.get('file');
-    if (file?.startsWith('screenshots/')) return file;
+    if (!['http:', 'https:'].includes(url.protocol)) return null;
+    const key = url.pathname === '/api/tracker/screenshots/image'
+      ? url.searchParams.get('file')
+      : decodeURIComponent(url.pathname).slice(1);
+    if (key?.startsWith('screenshots/') && key.split('/').every(
+      (part) => /^[A-Za-z0-9._-]+$/.test(part) && part !== '.' && part !== '..'
+    )) return key;
   } catch {}
+  return null;
+}
 
-  const marker = 'screenshots/';
-  const idx = imageUrl.indexOf(marker);
-  return idx >= 0 ? imageUrl.slice(idx) : null;
+export async function deleteScreenshotRecords(screenshots: { id: string; imageUrl: string; userId: string }[]) {
+  if (screenshots.length === 0) return 0;
+  const keys = screenshots.flatMap((screenshot) => {
+    const key = getScreenshotKeyFromImageUrl(screenshot.imageUrl);
+    return key?.startsWith(`screenshots/${screenshot.userId}/`) ? [key] : [];
+  });
+  await deleteScreenshotFiles(keys);
+  const result = await prisma.screenshot.deleteMany({
+    where: { id: { in: screenshots.map((screenshot) => screenshot.id) } },
+  });
+  return result.count;
 }
 
 export const GLOBAL_RETENTION_SETTING_KEY = 'global_retention_days';
@@ -227,22 +242,13 @@ export async function pruneOldScreenshots(userId: string) {
   const cutoff = new Date(Date.now() - retentionDays * 24 * 60 * 60 * 1000);
   const oldScreenshots = await prisma.screenshot.findMany({
     where: { userId, createdAt: { lt: cutoff } },
-    select: { id: true, imageUrl: true },
+    select: { id: true, imageUrl: true, userId: true },
     take: 200,
   });
 
   if (oldScreenshots.length === 0) return;
 
-  await Promise.allSettled(
-    oldScreenshots.map(async (screenshot: { id: string; imageUrl: string }) => {
-      const key = getScreenshotKeyFromImageUrl(screenshot.imageUrl);
-      if (key) await deleteScreenshotFile(key);
-    })
-  );
-
-  await prisma.screenshot.deleteMany({
-    where: { id: { in: oldScreenshots.map((s: { id: string; imageUrl: string }) => s.id) } },
-  });
+  await deleteScreenshotRecords(oldScreenshots);
 }
 
 export async function cleanupStaleUserSessions(userId: string) {
