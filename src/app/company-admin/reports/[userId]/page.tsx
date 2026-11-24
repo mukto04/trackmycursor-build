@@ -113,11 +113,21 @@ export default async function EmployeeReportPage({
     }),
   ]);
 
+  const validActivities = activities.filter((activity) => {
+    const logTime = new Date(activity.createdAt).getTime();
+    return timeEntries.some((entry) => {
+      if (entry.duration === 0) return false;
+      const entryStart = new Date(entry.startTime).getTime();
+      const entryEnd = entry.endTime ? new Date(entry.endTime).getTime() : Date.now();
+      return logTime >= entryStart - 10000 && logTime <= entryEnd + 10000;
+    });
+  });
+
   const totalSeconds = totalTrackedSeconds(timeEntries, fromDate, toDate);
-  const metrics = activityMetrics(activities, totalSeconds);
+  const metrics = activityMetrics(validActivities, totalSeconds);
   const isLiveNow = timeEntries.some((e) => e.endTime === null);
 
-  const appMap = aggregateAppUsage(activities);
+  const appMap = aggregateAppUsage(validActivities);
   const topApps = Object.entries(appMap)
     .map(([name, seconds]) => ({ name, seconds }))
     .sort((a, b) => b.seconds - a.seconds)

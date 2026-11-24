@@ -87,9 +87,19 @@ export default async function ReportsPage({
     entriesByUser.set(entry.userId, list);
   }
   for (const activity of activities) {
-    const list = activitiesByUser.get(activity.userId) || [];
-    list.push(activity);
-    activitiesByUser.set(activity.userId, list);
+    const userEntries = entriesByUser.get(activity.userId) || [];
+    const logTime = new Date(activity.createdAt).getTime();
+    const isValid = userEntries.some((entry) => {
+      if (entry.duration === 0) return false;
+      const entryStart = new Date(entry.startTime).getTime();
+      const entryEnd = entry.endTime ? new Date(entry.endTime).getTime() : Date.now();
+      return logTime >= entryStart - 10000 && logTime <= entryEnd + 10000;
+    });
+    if (isValid) {
+      const list = activitiesByUser.get(activity.userId) || [];
+      list.push(activity);
+      activitiesByUser.set(activity.userId, list);
+    }
   }
   for (const screenshot of screenshots) {
     screenshotCountByUser.set(screenshot.userId, (screenshotCountByUser.get(screenshot.userId) || 0) + 1);
