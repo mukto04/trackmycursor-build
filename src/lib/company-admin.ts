@@ -10,7 +10,7 @@ export type AdminCompanyContext = {
   impersonatedBy: string | null;
 };
 
-export const requireAdminCompany = cache(async (callbackUrl: string): Promise<AdminCompanyContext> => {
+export const requireAdminCompany = cache(async (callbackUrl: string, enforceOperationalAccess = true): Promise<AdminCompanyContext> => {
   const session = await getCompanyAdminSession();
   if (!session?.user?.id) redirect(`/login?callbackUrl=${encodeURIComponent(callbackUrl)}`);
 
@@ -33,7 +33,7 @@ export const requireAdminCompany = cache(async (callbackUrl: string): Promise<Ad
 
   // If workspace is frozen and user is attempting to access operational features, redirect to subscriptions
   const isBillingRoute = callbackUrl.startsWith('/company-admin/subscriptions') || callbackUrl.startsWith('/company-admin/settings');
-  if (!isBillingRoute && !isSupportAccess) {
+  if (enforceOperationalAccess && !isBillingRoute && !isSupportAccess) {
     const { checkCompanyAccess } = await import('@/lib/subscription-status');
     const access = await checkCompanyAccess(user.companyId);
     if (access.isFrozen) {

@@ -20,6 +20,15 @@ export async function POST(req: Request) {
 
   const body = (await req.json().catch(() => ({}))) as { requestedSeats?: number };
 
+  // Guard: Verify Stripe is configured BEFORE touching database or creating pending records
+  const stripeKey = await getStripeSecretKey();
+  if (!isStripeConfigured(stripeKey)) {
+    return NextResponse.json(
+      { error: 'Online card payment gateway is not yet configured by the platform administrator. Please contact support or request a free trial.' },
+      { status: 503 }
+    );
+  }
+
   let subscription = await prisma.subscription.findFirst({
     where: { companyId: user.companyId },
     include: {
@@ -65,9 +74,6 @@ export async function POST(req: Request) {
       },
     });
   }
-
-  const stripeKey = await getStripeSecretKey();
-  if (!isStripeConfigured(stripeKey)) return NextResponse.json({ error: 'Payments are not configured. Please contact TrackMyCursor support.' }, { status: 503 });
 
   const origin = new URL(req.url).origin;
   const seatUpgrade = getPaymentKind(payment.metadata) === 'seat_upgrade';

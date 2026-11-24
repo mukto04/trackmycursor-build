@@ -13,7 +13,7 @@ export default async function CompanyAdminLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const adminContext = await requireAdminCompany('/company-admin');
+  const adminContext = await requireAdminCompany('/company-admin', false);
   let company: any = null;
   let adminName = 'Admin';
   let adminEmail = '';
