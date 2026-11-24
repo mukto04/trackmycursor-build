@@ -37,6 +37,7 @@ export function activityMetrics(logs: ActivityMetric[], trackedSeconds: number) 
   let sampledSeconds = 0;
   let activeSeconds = 0;
   let weightedScore = 0;
+  let idleSampledSeconds = 0;
 
   chronological.forEach((log, index) => {
     const seconds = activityIntervalSeconds(log, chronological[index + 1]);
@@ -45,11 +46,16 @@ export function activityMetrics(logs: ActivityMetric[], trackedSeconds: number) 
     sampledSeconds += seconds;
     activeSeconds += seconds * (score / 100);
     weightedScore += seconds * score;
+    // An interval is only counted as idle when there was 0 user input (away from keyboard/mouse)
+    if (rawScore === 0) {
+      idleSampledSeconds += seconds;
+    }
   });
 
   const cappedSampleSeconds = Math.min(trackedSeconds, sampledSeconds);
   const ratio = sampledSeconds > 0 ? cappedSampleSeconds / sampledSeconds : 0;
   const cappedActiveSeconds = Math.round(Math.min(trackedSeconds, activeSeconds * ratio));
+  const cappedIdleSeconds = Math.round(Math.min(trackedSeconds, idleSampledSeconds * ratio));
 
   // Industry Formula (Trackabi / Hubstaff Standard):
   // Activity % = (Actual Active Seconds / Total Logged Seconds) * 100
@@ -60,7 +66,7 @@ export function activityMetrics(logs: ActivityMetric[], trackedSeconds: number) 
   return {
     sampledSeconds: cappedSampleSeconds,
     activeSeconds: cappedActiveSeconds,
-    idleSeconds: Math.max(0, trackedSeconds - cappedActiveSeconds),
+    idleSeconds: Math.min(Math.max(0, trackedSeconds - cappedActiveSeconds), cappedIdleSeconds),
     averageScore: activityPercentage,
   };
 }

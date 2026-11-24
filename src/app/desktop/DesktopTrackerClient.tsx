@@ -882,7 +882,10 @@ export default function DesktopTracker() {
         
         const activeForInterval = activeInputSeconds;
         setActivitySeconds((prev) => prev + activeForInterval);
-        setIdleSeconds((prev) => prev + Math.max(0, diffSecs - activeForInterval));
+        // Only count as idle when there was 0 user input for this interval
+        if (intervalScore === 0) {
+          setIdleSeconds((prev) => prev + diffSecs);
+        }
         
         // Send to DB every 10s for higher accuracy (less data lost on crash)
         if (realUserId) {
@@ -2034,9 +2037,9 @@ export default function DesktopTracker() {
                   {(() => {
                     const rawActive = Math.max(displayActivitySeconds, summaryData?.totalActivitySecondsToday || 0);
                     const displayActive = Math.min(displayTotalSeconds, rawActive);
-                    const displayIdle = Math.max(0, displayTotalSeconds - displayActive);
+                    const displayIdle = Math.min(Math.max(0, displayTotalSeconds - displayActive), displayIdleSeconds);
                     const activePct = displayTotalSeconds > 0 ? Math.min(100, Math.round((displayActive / displayTotalSeconds) * 100)) : 0;
-                    const idlePct = displayTotalSeconds > 0 ? Math.max(0, 100 - activePct) : 0;
+                    const idlePct = displayTotalSeconds > 0 ? Math.min(100 - activePct, Math.round((displayIdle / displayTotalSeconds) * 100)) : 0;
                     return (
                       <>
                         <div style={{ display: 'flex', alignItems: 'baseline', gap: '8px' }}>
@@ -2049,7 +2052,7 @@ export default function DesktopTracker() {
                         </div>
                         <div style={{ height: '4px', background: '#333', marginTop: '8px', borderRadius: '2px', display: 'flex', overflow: 'hidden' }}>
                           <div style={{ height: '100%', width: `${activePct}%`, background: '#22c55e' }}></div>
-                          <div style={{ height: '100%', width: `${idlePct}%`, background: '#eab308' }}></div>
+                          {idlePct > 0 && <div style={{ height: '100%', width: `${idlePct}%`, background: '#eab308' }}></div>}
                         </div>
                         <div style={{ display: 'flex', gap: '14px', marginTop: '8px', fontSize: '11px', color: '#e5e5e5' }}>
                           <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
