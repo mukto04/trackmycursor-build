@@ -109,5 +109,5 @@ export default async function ReportsPage({
     };
   });
 
-  return <ReportsClient fromStr={fromStr} toStr={toStr} rows={rows} />;
+  return <ReportsClient fromStr={fromStr} toStr={toStr} rows={rows} companyName={company.companyName} />;
 }

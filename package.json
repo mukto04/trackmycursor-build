@@ -25,6 +25,8 @@
     "@types/react-dom": "^19",
     "bcryptjs": "^3.0.3",
     "jose": "^6.2.10",
+    "jspdf": "^4.2.1",
+    "jspdf-autotable": "^5.0.9",
     "next": "^16.4.6",
     "nodemailer": "^10.0.16",
     "prisma": "^5.22.0",

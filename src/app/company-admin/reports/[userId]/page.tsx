@@ -4,6 +4,7 @@ import { prisma } from '@/lib/prisma';
 import { clampDateRange, requireAdminCompany } from '@/lib/company-admin';
 import { activityMetrics, aggregateAppUsage, totalTrackedSeconds } from '@/lib/tracker-metrics';
 import { RangeQuickNav } from '../RangeQuickNav';
+import { EmployeeReportPdfButton } from './EmployeeReportPdfButton';
 
 export const dynamic = 'force-dynamic';
 
@@ -146,6 +147,32 @@ export default async function EmployeeReportPage({
       ? 'Moderate'
       : 'Low Health';
 
+  const pdfPayload = {
+    employeeName: user.name || user.email,
+    employeeEmail: user.email,
+    companyName: company.companyName,
+    dateRange: rangeLabel,
+    summary: {
+      totalTime: formatDuration(totalSeconds),
+      activeTime: formatDuration(metrics.activeSeconds),
+      idleTime: formatDuration(metrics.idleSeconds),
+      avgActivity: metrics.averageScore,
+      healthStatus: healthText,
+      totalScreenshots: screenshots.length,
+    },
+    topApps: topApps.map((a) => ({
+      name: a.name,
+      duration: formatDuration(a.seconds),
+      percentage: Math.round((a.seconds / totalAppSeconds) * 100),
+    })),
+    recentSessions: timeEntries.slice(0, 20).map((e) => ({
+      project: e.project?.name || 'General Task',
+      startTime: new Date(e.startTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+      endTime: e.endTime ? new Date(e.endTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'Ongoing',
+      duration: formatDuration(e.duration || 0),
+    })),
+  };
+
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '1.35rem' }}>
       {/* BREADCRUMB */}
@@ -239,6 +266,7 @@ export default async function EmployeeReportPage({
 
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
           <RangeQuickNav basePath={`/company-admin/reports/${user.id}`} fromStr={fromStr} toStr={toStr} />
+          <EmployeeReportPdfButton data={pdfPayload} />
           <Link
             href={`/company-admin/reports/${user.id}/screenshots?from=${fromStr}&to=${toStr}`}
             style={{

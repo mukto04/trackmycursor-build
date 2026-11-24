@@ -208,6 +208,7 @@ export default async function EmployeeReportsPage({
       overallSeconds={overallSeconds}
       overallActivityScore={overallActivityScore}
       employeeName={user.name || user.email}
+      employeeEmail={user.email}
     />
   );
 }

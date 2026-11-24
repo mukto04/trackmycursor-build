@@ -3,6 +3,7 @@
 import React, { useMemo, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
+import { downloadEmployeeReportPDF } from '@/lib/pdfReportGenerator';
 
 export interface DayReportItem {
   dateStr: string;
@@ -39,6 +40,7 @@ interface EmployeeReportsClientProps {
   overallSeconds: number;
   overallActivityScore: number;
   employeeName: string;
+  employeeEmail?: string;
 }
 
 type Preset = 'today' | 'yesterday' | 'thisWeek' | 'last7' | 'thisMonth' | 'last30' | 'all' | 'custom';
@@ -106,9 +108,11 @@ export default function EmployeeReportsClient({
   overallSeconds,
   overallActivityScore,
   employeeName,
+  employeeEmail,
 }: EmployeeReportsClientProps) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
+  const [exportingPdf, setExportingPdf] = useState(false);
 
   const [preset, setPreset] = useState<Preset>(() => {
     if (['today', 'yesterday', 'thisWeek', 'last7', 'thisMonth', 'last30', 'all'].includes(rangePreset)) {
@@ -214,6 +218,54 @@ export default function EmployeeReportsClient({
     document.body.removeChild(link);
   };
 
+  const getHealthLabel = (score: number, secs: number) => {
+    if (secs <= 0) return 'No Activity';
+    if (score >= 70) return 'Healthy';
+    if (score >= 40) return 'Moderate';
+    return 'Low Health';
+  };
+
+  const exportReportPDF = async () => {
+    if (dailyReports.length === 0) {
+      alert('No daily records found to export for this period.');
+      return;
+    }
+    try {
+      setExportingPdf(true);
+      const totalScreenshots = dailyReports.reduce((sum, d) => sum + d.screenshotCount, 0);
+      const rangeText = fromStr === toStr ? fromStr : `${fromStr} — ${toStr}`;
+
+      await downloadEmployeeReportPDF({
+        employeeName: employeeName || 'Employee',
+        employeeEmail: employeeEmail || '—',
+        dateRange: rangeText,
+        summary: {
+          totalTime: formatDuration(overallSeconds),
+          activeDays: activeDaysCount,
+          avgDailyTime: formatDuration(avgSecondsPerDay),
+          avgActivity: overallActivityScore,
+          healthStatus: getHealthLabel(overallActivityScore, overallSeconds),
+          totalScreenshots,
+        },
+        dailyRows: dailyReports.map((d) => ({
+          date: d.dateStr,
+          clockIn: formatClockTime(d.firstStart),
+          clockOut: formatClockTime(d.lastEnd),
+          duration: formatDuration(d.totalSeconds),
+          activityScore: d.activityScore,
+          healthStatus: getHealthLabel(d.activityScore, d.totalSeconds),
+          screenshots: d.screenshotCount,
+          projects: d.projects.join(', ') || 'General Task',
+        })),
+      });
+    } catch (err) {
+      console.error('Failed to export employee report PDF:', err);
+      alert('Could not generate PDF. Please try again.');
+    } finally {
+      setExportingPdf(false);
+    }
+  };
+
   const colorPalette = ['#3b82f6', '#10b981', '#f59e0b', '#8b5cf6', '#ec4899', '#06b6d4'];
 
   return (
@@ -301,9 +353,57 @@ export default function EmployeeReportsClient({
 
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', flexWrap: 'wrap' }}>
             {dailyReports.length > 0 && (
-              <button onClick={exportReportCSV} className="rp-btn-export">
-                <span>📥</span> Export Report (CSV)
-              </button>
+              <>
+                <button
+                  type="button"
+                  onClick={exportReportCSV}
+                  title="Download CSV spreadsheet"
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '0.4rem',
+                    padding: '0.5rem 0.95rem',
+                    backgroundColor: '#ffffff',
+                    color: '#475569',
+                    borderRadius: '9px',
+                    fontSize: '0.825rem',
+                    fontWeight: 600,
+                    cursor: 'pointer',
+                    border: '1px solid #cbd5e1',
+                    transition: 'all 0.15s ease',
+                  }}
+                >
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                    <polyline points="7 10 12 15 17 10" />
+                    <line x1="12" y1="15" x2="12" y2="3" />
+                  </svg>
+                  Export CSV
+                </button>
+
+                <button
+                  type="button"
+                  onClick={exportReportPDF}
+                  disabled={exportingPdf}
+                  className="rp-btn-export"
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '0.45rem',
+                    backgroundColor: exportingPdf ? '#6ee7b7' : '#10b981',
+                    cursor: exportingPdf ? 'wait' : 'pointer',
+                  }}
+                >
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                    <polyline points="14 2 14 8 20 8" />
+                    <line x1="16" y1="13" x2="8" y2="13" />
+                    <line x1="16" y1="17" x2="8" y2="17" />
+                    <polyline points="10 9 9 9 8 9" />
+                  </svg>
+                  {exportingPdf ? 'Generating PDF...' : 'Download PDF'}
+                </button>
+              </>
             )}
             <Link
               href="/dashboard"

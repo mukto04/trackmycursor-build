@@ -1,0 +1,755 @@
+import type { jsPDF } from 'jspdf';
+
+export interface CompanyReportData {
+  companyName: string;
+  dateRange: string;
+  summary: {
+    totalTime: string;
+    activeTime: string;
+    idleTime: string;
+    avgActivity: number;
+    teamHealth: string;
+    activeEmployees: number;
+    totalScreenshots: number;
+  };
+  rows: Array<{
+    name: string;
+    email: string;
+    totalTime: string;
+    activeTime: string;
+    idleTime: string;
+    avgActivity: number;
+    healthStatus: string;
+    screenshots: number;
+  }>;
+}
+
+export interface EmployeeReportData {
+  employeeName: string;
+  employeeEmail: string;
+  companyName?: string;
+  dateRange: string;
+  summary: {
+    totalTime: string;
+    activeDays: number;
+    avgDailyTime: string;
+    avgActivity: number;
+    healthStatus: string;
+    totalScreenshots: number;
+  };
+  dailyRows: Array<{
+    date: string;
+    clockIn: string;
+    clockOut: string;
+    duration: string;
+    activityScore: number;
+    healthStatus: string;
+    screenshots: number;
+    projects: string;
+  }>;
+}
+
+export interface SingleEmployeeAdminReportData {
+  employeeName: string;
+  employeeEmail: string;
+  companyName: string;
+  dateRange: string;
+  summary: {
+    totalTime: string;
+    activeTime: string;
+    idleTime: string;
+    avgActivity: number;
+    healthStatus: string;
+    totalScreenshots: number;
+  };
+  topApps?: Array<{
+    name: string;
+    duration: string;
+    percentage: number;
+  }>;
+  recentSessions?: Array<{
+    project: string;
+    startTime: string;
+    endTime: string;
+    duration: string;
+  }>;
+}
+
+function hexToRgb(hex: string): [number, number, number] {
+  const clean = hex.replace('#', '');
+  const bigint = parseInt(clean, 16);
+  return [(bigint >> 16) & 255, (bigint >> 8) & 255, bigint & 255];
+}
+
+function getHealthRgb(health: string): [number, number, number] {
+  const lower = health.toLowerCase();
+  if (lower.includes('healthy')) return [5, 150, 105]; // #059669
+  if (lower.includes('moderate')) return [217, 119, 6]; // #d97706
+  if (lower.includes('low')) return [220, 38, 38]; // #dc2626
+  return [148, 163, 184]; // #94a3b8
+}
+
+/**
+ * Generates an executive-styled PDF report for Company Admin.
+ */
+export async function downloadCompanyReportPDF(data: CompanyReportData, filename?: string) {
+  const { jsPDF } = await import('jspdf');
+  const autoTableModule = await import('jspdf-autotable');
+  const autoTable = autoTableModule.default || autoTableModule;
+
+  const doc = new jsPDF({
+    orientation: 'portrait',
+    unit: 'mm',
+    format: 'a4',
+  });
+
+  const pageWidth = doc.internal.pageSize.getWidth();
+  const pageHeight = doc.internal.pageSize.getHeight();
+  const margin = 14;
+
+  // 1. Top Decorative Brand Banner
+  doc.setFillColor(16, 185, 129); // #10b981
+  doc.rect(0, 0, pageWidth, 5, 'F');
+
+  // 2. Company / Header Section
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(18);
+  doc.setTextColor(15, 23, 42); // #0f172a
+  doc.text('TrackMyCursor', margin, 17);
+
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(9);
+  doc.setTextColor(100, 116, 139); // #64748b
+  doc.text('PRODUCTIVITY & TIME TRACKING AUDIT', margin, 22);
+
+  // Right side: Company name & Generated Date
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(11);
+  doc.setTextColor(15, 23, 42);
+  doc.text(data.companyName || 'Company Report', pageWidth - margin, 17, { align: 'right' });
+
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(8.5);
+  doc.setTextColor(100, 116, 139);
+  const nowStr = new Date().toLocaleDateString('en-US', {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+  doc.text(`Generated: ${nowStr}`, pageWidth - margin, 22, { align: 'right' });
+
+  // Divider line
+  doc.setDrawColor(226, 232, 240);
+  doc.setLineWidth(0.4);
+  doc.line(margin, 26, pageWidth - margin, 26);
+
+  // 3. Report Title & Date Range Badge
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(14);
+  doc.setTextColor(15, 23, 42);
+  doc.text('Executive Productivity Report', margin, 34);
+
+  // Date range pill
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(8.5);
+  const rangeText = `Range: ${data.dateRange}`;
+  const rangeWidth = doc.getTextWidth(rangeText) + 8;
+  doc.setFillColor(241, 245, 249); // #f1f5f9
+  doc.roundedRect(pageWidth - margin - rangeWidth, 29, rangeWidth, 7, 2, 2, 'F');
+  doc.setTextColor(51, 65, 85);
+  doc.text(rangeText, pageWidth - margin - 4, 33.8, { align: 'right' });
+
+  // 4. Executive KPI Summary Cards (4 Cards across the width)
+  const cardY = 40;
+  const cardHeight = 19;
+  const numCards = 4;
+  const gap = 3.5;
+  const totalGaps = gap * (numCards - 1);
+  const cardWidth = (pageWidth - margin * 2 - totalGaps) / numCards;
+
+  const kpis = [
+    {
+      label: 'TOTAL TIME LOGGED',
+      value: data.summary.totalTime,
+      sub: `Act: ${data.summary.activeTime} | Idle: ${data.summary.idleTime}`,
+      accent: [16, 185, 129] as [number, number, number],
+    },
+    {
+      label: 'AVG ACTIVITY SCORE',
+      value: `${data.summary.avgActivity}%`,
+      sub: `Status: ${data.summary.teamHealth}`,
+      accent: getHealthRgb(data.summary.teamHealth),
+    },
+    {
+      label: 'SCREENSHOTS',
+      value: `${data.summary.totalScreenshots}`,
+      sub: 'Visual captures',
+      accent: [59, 130, 246] as [number, number, number],
+    },
+    {
+      label: 'ACTIVE TEAM',
+      value: `${data.summary.activeEmployees}`,
+      sub: 'Members tracked',
+      accent: [139, 92, 246] as [number, number, number],
+    },
+  ];
+
+  kpis.forEach((kpi, idx) => {
+    const x = margin + idx * (cardWidth + gap);
+
+    // Background card
+    doc.setFillColor(248, 250, 252); // #f8fafc
+    doc.setDrawColor(226, 232, 240);
+    doc.setLineWidth(0.3);
+    doc.roundedRect(x, cardY, cardWidth, cardHeight, 2.5, 2.5, 'FD');
+
+    // Accent top strip
+    doc.setFillColor(kpi.accent[0], kpi.accent[1], kpi.accent[2]);
+    doc.rect(x + 2, cardY, cardWidth - 4, 1.2, 'F');
+
+    // Label
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(6.5);
+    doc.setTextColor(100, 116, 139);
+    doc.text(kpi.label, x + 3, cardY + 5.5);
+
+    // Value
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(11);
+    doc.setTextColor(15, 23, 42);
+    doc.text(kpi.value, x + 3, cardY + 11.5);
+
+    // Subtitle
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(6.5);
+    doc.setTextColor(100, 116, 139);
+    doc.text(kpi.sub, x + 3, cardY + 16);
+  });
+
+  // 5. Table of Employees
+  const tableData = data.rows.map((r, i) => [
+    `${i + 1}`,
+    `${r.name}\n${r.email}`,
+    r.totalTime,
+    r.activeTime,
+    r.idleTime,
+    `${r.avgActivity}%`,
+    r.healthStatus,
+    `${r.screenshots}`,
+  ]);
+
+  autoTable(doc, {
+    startY: cardY + cardHeight + 6,
+    head: [
+      ['#', 'EMPLOYEE', 'TOTAL TIME', 'ACTIVE TIME', 'IDLE TIME', 'AVG ACT.', 'HEALTH', 'SHOTS'],
+    ],
+    body: tableData,
+    margin: { left: margin, right: margin, bottom: 18 },
+    theme: 'plain',
+    headStyles: {
+      fillColor: [15, 23, 42], // #0f172a
+      textColor: [255, 255, 255],
+      fontStyle: 'bold',
+      fontSize: 7.5,
+      cellPadding: { top: 3, bottom: 3, left: 2.5, right: 2.5 },
+    },
+    bodyStyles: {
+      fontSize: 7.8,
+      textColor: [30, 41, 59],
+      cellPadding: { top: 3.5, bottom: 3.5, left: 2.5, right: 2.5 },
+      lineColor: [241, 245, 249],
+      lineWidth: 0.2,
+    },
+    alternateRowStyles: {
+      fillColor: [248, 250, 252],
+    },
+    columnStyles: {
+      0: { cellWidth: 7, halign: 'center' },
+      1: { cellWidth: 'auto', fontStyle: 'bold' },
+      2: { cellWidth: 22, halign: 'center' },
+      3: { cellWidth: 22, halign: 'center' },
+      4: { cellWidth: 20, halign: 'center' },
+      5: { cellWidth: 18, halign: 'center', fontStyle: 'bold' },
+      6: { cellWidth: 24, halign: 'center' },
+      7: { cellWidth: 16, halign: 'center' },
+    },
+    didParseCell: (hookData) => {
+      // Highlight health status cell text color
+      if (hookData.section === 'body' && hookData.column.index === 6) {
+        const text = String(hookData.cell.raw || '');
+        const rgb = getHealthRgb(text);
+        hookData.cell.styles.textColor = rgb;
+        hookData.cell.styles.fontStyle = 'bold';
+      }
+      if (hookData.section === 'body' && hookData.column.index === 5) {
+        hookData.cell.styles.textColor = [16, 185, 129];
+      }
+    },
+    didDrawPage: (hookData) => {
+      // Footer on every page
+      const current = hookData.pageNumber;
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(7.5);
+      doc.setTextColor(148, 163, 184);
+
+      // Left
+      doc.text('TrackMyCursor • Enterprise Productivity Audit • Confidential', margin, pageHeight - 8);
+
+      // Right: Page X
+      doc.text(`Page ${current}`, pageWidth - margin, pageHeight - 8, { align: 'right' });
+
+      // Footer divider
+      doc.setDrawColor(241, 245, 249);
+      doc.setLineWidth(0.3);
+      doc.line(margin, pageHeight - 12, pageWidth - margin, pageHeight - 12);
+    },
+  });
+
+  const saveName = filename || `TrackMyCursor_Report_${data.dateRange.replace(/[^a-zA-Z0-9_-]/g, '_')}.pdf`;
+  doc.save(saveName);
+}
+
+/**
+ * Generates a personal productivity PDF report for Employee Portal.
+ */
+export async function downloadEmployeeReportPDF(data: EmployeeReportData, filename?: string) {
+  const { jsPDF } = await import('jspdf');
+  const autoTableModule = await import('jspdf-autotable');
+  const autoTable = autoTableModule.default || autoTableModule;
+
+  const doc = new jsPDF({
+    orientation: 'portrait',
+    unit: 'mm',
+    format: 'a4',
+  });
+
+  const pageWidth = doc.internal.pageSize.getWidth();
+  const pageHeight = doc.internal.pageSize.getHeight();
+  const margin = 14;
+
+  // 1. Top Decorative Brand Banner
+  doc.setFillColor(16, 185, 129); // #10b981
+  doc.rect(0, 0, pageWidth, 5, 'F');
+
+  // 2. Header
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(18);
+  doc.setTextColor(15, 23, 42);
+  doc.text('TrackMyCursor', margin, 17);
+
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(9);
+  doc.setTextColor(100, 116, 139);
+  doc.text('PERSONAL PRODUCTIVITY & ATTENDANCE AUDIT', margin, 22);
+
+  // Right side: Employee Name & Generated Date
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(11);
+  doc.setTextColor(15, 23, 42);
+  doc.text(data.employeeName, pageWidth - margin, 17, { align: 'right' });
+
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(8.5);
+  doc.setTextColor(100, 116, 139);
+  doc.text(data.employeeEmail, pageWidth - margin, 22, { align: 'right' });
+
+  // Divider
+  doc.setDrawColor(226, 232, 240);
+  doc.setLineWidth(0.4);
+  doc.line(margin, 26, pageWidth - margin, 26);
+
+  // 3. Report Title
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(14);
+  doc.setTextColor(15, 23, 42);
+  doc.text('Employee Shift & Performance Report', margin, 34);
+
+  // Date range badge
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(8.5);
+  const rangeText = `Range: ${data.dateRange}`;
+  const rangeWidth = doc.getTextWidth(rangeText) + 8;
+  doc.setFillColor(241, 245, 249);
+  doc.roundedRect(pageWidth - margin - rangeWidth, 29, rangeWidth, 7, 2, 2, 'F');
+  doc.setTextColor(51, 65, 85);
+  doc.text(rangeText, pageWidth - margin - 4, 33.8, { align: 'right' });
+
+  // 4. KPI Cards (4 cards)
+  const cardY = 40;
+  const cardHeight = 19;
+  const numCards = 4;
+  const gap = 3.5;
+  const totalGaps = gap * (numCards - 1);
+  const cardWidth = (pageWidth - margin * 2 - totalGaps) / numCards;
+
+  const kpis = [
+    {
+      label: 'TOTAL TIME LOGGED',
+      value: data.summary.totalTime,
+      sub: `${data.summary.activeDays} active day(s)`,
+      accent: [16, 185, 129] as [number, number, number],
+    },
+    {
+      label: 'DAILY AVERAGE',
+      value: data.summary.avgDailyTime,
+      sub: 'Per working day',
+      accent: [59, 130, 246] as [number, number, number],
+    },
+    {
+      label: 'AVERAGE FOCUS SCORE',
+      value: `${data.summary.avgActivity}%`,
+      sub: `Health: ${data.summary.healthStatus}`,
+      accent: getHealthRgb(data.summary.healthStatus),
+    },
+    {
+      label: 'SCREENSHOTS',
+      value: `${data.summary.totalScreenshots}`,
+      sub: 'Automated captures',
+      accent: [139, 92, 246] as [number, number, number],
+    },
+  ];
+
+  kpis.forEach((kpi, idx) => {
+    const x = margin + idx * (cardWidth + gap);
+
+    doc.setFillColor(248, 250, 252);
+    doc.setDrawColor(226, 232, 240);
+    doc.setLineWidth(0.3);
+    doc.roundedRect(x, cardY, cardWidth, cardHeight, 2.5, 2.5, 'FD');
+
+    doc.setFillColor(kpi.accent[0], kpi.accent[1], kpi.accent[2]);
+    doc.rect(x + 2, cardY, cardWidth - 4, 1.2, 'F');
+
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(6.5);
+    doc.setTextColor(100, 116, 139);
+    doc.text(kpi.label, x + 3, cardY + 5.5);
+
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(11);
+    doc.setTextColor(15, 23, 42);
+    doc.text(kpi.value, x + 3, cardY + 11.5);
+
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(6.5);
+    doc.setTextColor(100, 116, 139);
+    doc.text(kpi.sub, x + 3, cardY + 16);
+  });
+
+  // 5. Daily Breakdown Table
+  const tableData = data.dailyRows.map((r) => [
+    r.date,
+    r.clockIn,
+    r.clockOut,
+    r.duration,
+    `${r.activityScore}%`,
+    r.healthStatus,
+    `${r.screenshots}`,
+    r.projects || 'General Task',
+  ]);
+
+  autoTable(doc, {
+    startY: cardY + cardHeight + 6,
+    head: [
+      ['DATE', 'CLOCK IN', 'CLOCK OUT', 'DURATION', 'FOCUS', 'HEALTH', 'SHOTS', 'PROJECTS / TASKS'],
+    ],
+    body: tableData,
+    margin: { left: margin, right: margin, bottom: 18 },
+    theme: 'plain',
+    headStyles: {
+      fillColor: [15, 23, 42],
+      textColor: [255, 255, 255],
+      fontStyle: 'bold',
+      fontSize: 7.5,
+      cellPadding: { top: 3, bottom: 3, left: 2.5, right: 2.5 },
+    },
+    bodyStyles: {
+      fontSize: 7.8,
+      textColor: [30, 41, 59],
+      cellPadding: { top: 3.5, bottom: 3.5, left: 2.5, right: 2.5 },
+      lineColor: [241, 245, 249],
+      lineWidth: 0.2,
+    },
+    alternateRowStyles: {
+      fillColor: [248, 250, 252],
+    },
+    columnStyles: {
+      0: { cellWidth: 24, fontStyle: 'bold' },
+      1: { cellWidth: 20, halign: 'center' },
+      2: { cellWidth: 20, halign: 'center' },
+      3: { cellWidth: 22, halign: 'center', fontStyle: 'bold' },
+      4: { cellWidth: 16, halign: 'center', fontStyle: 'bold' },
+      5: { cellWidth: 22, halign: 'center' },
+      6: { cellWidth: 16, halign: 'center' },
+      7: { cellWidth: 'auto' },
+    },
+    didParseCell: (hookData) => {
+      if (hookData.section === 'body' && hookData.column.index === 5) {
+        const text = String(hookData.cell.raw || '');
+        hookData.cell.styles.textColor = getHealthRgb(text);
+        hookData.cell.styles.fontStyle = 'bold';
+      }
+      if (hookData.section === 'body' && hookData.column.index === 4) {
+        hookData.cell.styles.textColor = [16, 185, 129];
+      }
+    },
+    didDrawPage: (hookData) => {
+      const current = hookData.pageNumber;
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(7.5);
+      doc.setTextColor(148, 163, 184);
+
+      doc.text(`Employee: ${data.employeeName} (${data.employeeEmail}) • Confidential`, margin, pageHeight - 8);
+      doc.text(`Page ${current}`, pageWidth - margin, pageHeight - 8, { align: 'right' });
+
+      doc.setDrawColor(241, 245, 249);
+      doc.setLineWidth(0.3);
+      doc.line(margin, pageHeight - 12, pageWidth - margin, pageHeight - 12);
+    },
+  });
+
+  const saveName = filename || `TrackMyCursor_${data.employeeName.replace(/[^a-zA-Z0-9_-]/g, '_')}_Report.pdf`;
+  doc.save(saveName);
+}
+
+/**
+ * Generates an executive detailed PDF report for an individual employee when viewed by Company Admin.
+ */
+export async function downloadSingleEmployeeAdminPDF(data: SingleEmployeeAdminReportData, filename?: string) {
+  const { jsPDF } = await import('jspdf');
+  const autoTableModule = await import('jspdf-autotable');
+  const autoTable = autoTableModule.default || autoTableModule;
+
+  const doc = new jsPDF({
+    orientation: 'portrait',
+    unit: 'mm',
+    format: 'a4',
+  });
+
+  const pageWidth = doc.internal.pageSize.getWidth();
+  const pageHeight = doc.internal.pageSize.getHeight();
+  const margin = 14;
+
+  // 1. Top Decorative Brand Banner
+  doc.setFillColor(16, 185, 129); // #10b981
+  doc.rect(0, 0, pageWidth, 5, 'F');
+
+  // 2. Header
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(18);
+  doc.setTextColor(15, 23, 42);
+  doc.text('TrackMyCursor', margin, 17);
+
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(9);
+  doc.setTextColor(100, 116, 139);
+  doc.text('DETAILED EMPLOYEE PERFORMANCE AUDIT', margin, 22);
+
+  // Right side: Company name
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(11);
+  doc.setTextColor(15, 23, 42);
+  doc.text(data.companyName || 'Company Report', pageWidth - margin, 17, { align: 'right' });
+
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(8.5);
+  doc.setTextColor(100, 116, 139);
+  doc.text(data.employeeName + ' (' + data.employeeEmail + ')', pageWidth - margin, 22, { align: 'right' });
+
+  // Divider
+  doc.setDrawColor(226, 232, 240);
+  doc.setLineWidth(0.4);
+  doc.line(margin, 26, pageWidth - margin, 26);
+
+  // 3. Report Title
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(14);
+  doc.setTextColor(15, 23, 42);
+  doc.text(`Employee Audit: ${data.employeeName}`, margin, 34);
+
+  // Date range badge
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(8.5);
+  const rangeText = `Range: ${data.dateRange}`;
+  const rangeWidth = doc.getTextWidth(rangeText) + 8;
+  doc.setFillColor(241, 245, 249);
+  doc.roundedRect(pageWidth - margin - rangeWidth, 29, rangeWidth, 7, 2, 2, 'F');
+  doc.setTextColor(51, 65, 85);
+  doc.text(rangeText, pageWidth - margin - 4, 33.8, { align: 'right' });
+
+  // 4. KPI Cards (4 cards)
+  const cardY = 40;
+  const cardHeight = 19;
+  const numCards = 4;
+  const gap = 3.5;
+  const totalGaps = gap * (numCards - 1);
+  const cardWidth = (pageWidth - margin * 2 - totalGaps) / numCards;
+
+  const kpis = [
+    {
+      label: 'TOTAL TIME LOGGED',
+      value: data.summary.totalTime,
+      sub: `Act: ${data.summary.activeTime} | Idle: ${data.summary.idleTime}`,
+      accent: [16, 185, 129] as [number, number, number],
+    },
+    {
+      label: 'AVG ACTIVITY SCORE',
+      value: `${data.summary.avgActivity}%`,
+      sub: `Status: ${data.summary.healthStatus}`,
+      accent: getHealthRgb(data.summary.healthStatus),
+    },
+    {
+      label: 'SCREENSHOTS',
+      value: `${data.summary.totalScreenshots}`,
+      sub: 'Visual captures',
+      accent: [59, 130, 246] as [number, number, number],
+    },
+    {
+      label: 'HEALTH RATING',
+      value: data.summary.healthStatus,
+      sub: data.summary.avgActivity >= 70 ? 'Optimal focus' : 'Review needed',
+      accent: getHealthRgb(data.summary.healthStatus),
+    },
+  ];
+
+  kpis.forEach((kpi, idx) => {
+    const x = margin + idx * (cardWidth + gap);
+
+    doc.setFillColor(248, 250, 252);
+    doc.setDrawColor(226, 232, 240);
+    doc.setLineWidth(0.3);
+    doc.roundedRect(x, cardY, cardWidth, cardHeight, 2.5, 2.5, 'FD');
+
+    doc.setFillColor(kpi.accent[0], kpi.accent[1], kpi.accent[2]);
+    doc.rect(x + 2, cardY, cardWidth - 4, 1.2, 'F');
+
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(6.5);
+    doc.setTextColor(100, 116, 139);
+    doc.text(kpi.label, x + 3, cardY + 5.5);
+
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(11);
+    doc.setTextColor(15, 23, 42);
+    doc.text(kpi.value, x + 3, cardY + 11.5);
+
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(6.5);
+    doc.setTextColor(100, 116, 139);
+    doc.text(kpi.sub, x + 3, cardY + 16);
+  });
+
+  let currentY = cardY + cardHeight + 8;
+
+  // 5. Top Application Usage Table (if available)
+  if (data.topApps && data.topApps.length > 0) {
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(10.5);
+    doc.setTextColor(15, 23, 42);
+    doc.text('Application Usage Breakdown', margin, currentY);
+
+    const appTableData = data.topApps.map((a, i) => [
+      `${i + 1}`,
+      a.name,
+      a.duration,
+      `${a.percentage}%`,
+    ]);
+
+    autoTable(doc, {
+      startY: currentY + 3,
+      head: [['#', 'APPLICATION / WINDOW', 'DURATION LOGGED', '% OF TOTAL ACTIVE TIME']],
+      body: appTableData,
+      margin: { left: margin, right: margin },
+      theme: 'plain',
+      headStyles: {
+        fillColor: [30, 41, 59],
+        textColor: [255, 255, 255],
+        fontStyle: 'bold',
+        fontSize: 7.5,
+      },
+      bodyStyles: {
+        fontSize: 7.5,
+        textColor: [30, 41, 59],
+        lineColor: [241, 245, 249],
+        lineWidth: 0.2,
+      },
+      alternateRowStyles: {
+        fillColor: [248, 250, 252],
+      },
+      columnStyles: {
+        0: { cellWidth: 8, halign: 'center' },
+        1: { cellWidth: 'auto', fontStyle: 'bold' },
+        2: { cellWidth: 35, halign: 'center' },
+        3: { cellWidth: 40, halign: 'center', fontStyle: 'bold' },
+      },
+    });
+
+    // @ts-expect-error lastAutoTable injected by jspdf-autotable
+    currentY = (doc.lastAutoTable?.finalY || currentY + 30) + 8;
+  }
+
+  // 6. Recent Work Sessions Table (if available)
+  if (data.recentSessions && data.recentSessions.length > 0) {
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(10.5);
+    doc.setTextColor(15, 23, 42);
+    doc.text('Tracked Work Sessions', margin, currentY);
+
+    const sessionTableData = data.recentSessions.map((s, i) => [
+      `${i + 1}`,
+      s.project || 'General Task',
+      s.startTime,
+      s.endTime,
+      s.duration,
+    ]);
+
+    autoTable(doc, {
+      startY: currentY + 3,
+      head: [['#', 'PROJECT / TASK', 'START TIME', 'END TIME', 'SESSION DURATION']],
+      body: sessionTableData,
+      margin: { left: margin, right: margin, bottom: 18 },
+      theme: 'plain',
+      headStyles: {
+        fillColor: [15, 23, 42],
+        textColor: [255, 255, 255],
+        fontStyle: 'bold',
+        fontSize: 7.5,
+      },
+      bodyStyles: {
+        fontSize: 7.5,
+        textColor: [30, 41, 59],
+        lineColor: [241, 245, 249],
+        lineWidth: 0.2,
+      },
+      alternateRowStyles: {
+        fillColor: [248, 250, 252],
+      },
+      columnStyles: {
+        0: { cellWidth: 8, halign: 'center' },
+        1: { cellWidth: 'auto', fontStyle: 'bold' },
+        2: { cellWidth: 40, halign: 'center' },
+        3: { cellWidth: 40, halign: 'center' },
+        4: { cellWidth: 35, halign: 'center', fontStyle: 'bold' },
+      },
+      didDrawPage: (hookData) => {
+        const current = hookData.pageNumber;
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(7.5);
+        doc.setTextColor(148, 163, 184);
+
+        doc.text(`TrackMyCursor • Employee: ${data.employeeName} • Confidential`, margin, pageHeight - 8);
+        doc.text(`Page ${current}`, pageWidth - margin, pageHeight - 8, { align: 'right' });
+
+        doc.setDrawColor(241, 245, 249);
+        doc.setLineWidth(0.3);
+        doc.line(margin, pageHeight - 12, pageWidth - margin, pageHeight - 12);
+      },
+    });
+  }
+
+  const saveName = filename || `TrackMyCursor_${data.employeeName.replace(/[^a-zA-Z0-9_-]/g, '_')}_Audit.pdf`;
+  doc.save(saveName);
+}
+
