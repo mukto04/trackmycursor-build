@@ -37,7 +37,7 @@ export default async function ReportsPage({
       select: { dailyTargetHours: true },
     }),
     prisma.user.findMany({
-      where: { companyId: company.companyId, role: 'EMPLOYEE' },
+      where: { companyId: company.companyId, role: { in: ['EMPLOYEE', 'ADMIN'] } },
       select: { id: true, name: true, email: true },
       orderBy: { name: 'asc' },
       take: 200,

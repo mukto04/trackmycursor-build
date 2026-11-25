@@ -83,7 +83,7 @@ export default function SuperadminNotifications({ onCountsUpdate }: SuperadminNo
     }
   }, [isOpen]);
 
-  // Load read notifications from localStorage
+  // Load read notifications from localStorage and listen for cross-instance sync
   useEffect(() => {
     try {
       const stored = localStorage.getItem('superadmin_read_notifications');
@@ -91,6 +91,15 @@ export default function SuperadminNotifications({ onCountsUpdate }: SuperadminNo
         setReadIds(new Set(JSON.parse(stored)));
       }
     } catch {}
+
+    const handleSync = (e: Event) => {
+      const custom = e as CustomEvent<string[]>;
+      if (Array.isArray(custom.detail)) {
+        setReadIds(new Set(custom.detail));
+      }
+    };
+    window.addEventListener('superadmin-read-sync', handleSync);
+    return () => window.removeEventListener('superadmin-read-sync', handleSync);
   }, []);
 
   // Fetch notifications
@@ -103,9 +112,18 @@ export default function SuperadminNotifications({ onCountsUpdate }: SuperadminNo
         const notifs: AdminNotification[] = data.notifications;
         setNotifications(notifs);
 
+        if (Array.isArray(data.readIds) && data.readIds.length > 0) {
+          setReadIds((prev) => {
+            const merged = new Set([...prev, ...data.readIds]);
+            try {
+              localStorage.setItem('superadmin_read_notifications', JSON.stringify(Array.from(merged)));
+            } catch {}
+            return merged;
+          });
+        }
+
         if (data.counts) {
           setCounts(data.counts);
-          onCountsUpdate?.(data.counts);
         }
 
         // Check for new notifications to toast
@@ -144,28 +162,50 @@ export default function SuperadminNotifications({ onCountsUpdate }: SuperadminNo
     };
   }, [isOpen]);
 
+  const persistReadIds = (idsSet: Set<string>) => {
+    const arr = Array.from(idsSet);
+    try {
+      localStorage.setItem('superadmin_read_notifications', JSON.stringify(arr));
+    } catch {}
+    window.dispatchEvent(new CustomEvent('superadmin-read-sync', { detail: arr }));
+    fetch('/api/superadmin/notifications', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ readIds: arr }),
+    }).catch(() => {});
+  };
+
   const markAllAsRead = () => {
     const allIds = new Set([...readIds, ...notifications.map((n) => n.id)]);
     setReadIds(allIds);
-    try {
-      localStorage.setItem('superadmin_read_notifications', JSON.stringify(Array.from(allIds)));
-    } catch {}
+    persistReadIds(allIds);
   };
 
   const markItemAsRead = (id: string, link: string) => {
     const updated = new Set(readIds);
     updated.add(id);
     setReadIds(updated);
-    try {
-      localStorage.setItem('superadmin_read_notifications', JSON.stringify(Array.from(updated)));
-    } catch {}
+    persistReadIds(updated);
     setIsOpen(false);
     router.push(link);
   };
 
-  const unreadCount = useMemo(() => {
-    return notifications.filter((n) => !readIds.has(n.id)).length;
+  const unreadCounts = useMemo<NotificationCounts>(() => {
+    const unread = notifications.filter((n) => !readIds.has(n.id));
+    return {
+      newUsers: unread.filter((n) => n.type === 'user').length,
+      trials: unread.filter((n) => n.type === 'trial').length,
+      purchases: unread.filter((n) => n.type === 'purchase').length,
+      dealmirror: unread.filter((n) => n.type === 'dealmirror').length,
+      total: unread.length,
+    };
   }, [notifications, readIds]);
+
+  useEffect(() => {
+    onCountsUpdate?.(unreadCounts);
+  }, [unreadCounts, onCountsUpdate]);
+
+  const unreadCount = unreadCounts.total;
 
   const filteredNotifications = useMemo(() => {
     if (activeTab === 'all') return notifications;

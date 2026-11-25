@@ -159,8 +159,8 @@ export default function DesktopTracker() {
       });
       const data = await res.json() as any;
       if (res.ok && (data.success || data.ok)) {
-        if (data.user?.role !== 'EMPLOYEE') {
-          setLoginError('Desktop tracker is only for employee accounts.');
+        if (!['EMPLOYEE', 'ADMIN'].includes(data.user?.role)) {
+          setLoginError('Desktop tracker is only available for workspace admin or employee accounts.');
           return;
         }
         await loadSession();

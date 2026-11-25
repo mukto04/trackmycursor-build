@@ -21,7 +21,7 @@ export default async function CompanyAdminAppsPage({
   const company = await requireAdminCompany('/company-admin/apps');
 
   const employees = await prisma.user.findMany({
-    where: { companyId: company.companyId, role: 'EMPLOYEE' },
+    where: { companyId: company.companyId, role: { in: ['EMPLOYEE', 'ADMIN'] } },
     select: { id: true, name: true, email: true },
     orderBy: { name: 'asc' },
     take: 200,

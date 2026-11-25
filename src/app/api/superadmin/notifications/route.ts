@@ -24,7 +24,7 @@ export async function GET() {
 
     const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
 
-    const [unverifiedSettings, recentUsers, pendingTrials, recentPayments, recentRedemptions] =
+    const [unverifiedSettings, recentUsers, pendingTrials, recentPayments, recentRedemptions, readSetting] =
       await Promise.all([
         prisma.setting.findMany({
           where: { key: { startsWith: 'signup_unverified_' } },
@@ -67,7 +67,20 @@ export async function GET() {
           orderBy: { redeemedAt: 'desc' },
           take: 10,
         }),
+        prisma.setting.findUnique({
+          where: { key: 'superadmin_read_notifications' },
+        }),
       ]);
+
+    let serverReadIds: string[] = [];
+    if (readSetting?.value) {
+      try {
+        const parsed = JSON.parse(readSetting.value);
+        if (Array.isArray(parsed)) {
+          serverReadIds = parsed.filter((id): id is string => typeof id === 'string');
+        }
+      } catch {}
+    }
 
     const notifications: AdminNotification[] = [];
 
@@ -162,10 +175,50 @@ export async function GET() {
     return NextResponse.json({
       ok: true,
       counts,
+      readIds: serverReadIds,
       notifications,
     });
   } catch (error: any) {
     console.error('Failed to fetch superadmin notifications:', error);
     return NextResponse.json({ error: 'Failed to fetch notifications' }, { status: 500 });
+  }
+}
+
+export async function POST(req: Request) {
+  try {
+    const admin = await getSuperadminUser();
+    if (!admin) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
+    const body = (await req.json().catch(() => ({}))) as { readIds?: unknown };
+    const incoming = Array.isArray(body.readIds)
+      ? body.readIds.filter((id): id is string => typeof id === 'string')
+      : [];
+
+    const existing = await prisma.setting.findUnique({
+      where: { key: 'superadmin_read_notifications' },
+    });
+    let current: string[] = [];
+    if (existing?.value) {
+      try {
+        const parsed = JSON.parse(existing.value);
+        if (Array.isArray(parsed)) {
+          current = parsed.filter((id): id is string => typeof id === 'string');
+        }
+      } catch {}
+    }
+
+    const merged = Array.from(new Set([...current, ...incoming])).slice(-500);
+    await prisma.setting.upsert({
+      where: { key: 'superadmin_read_notifications' },
+      update: { value: JSON.stringify(merged) },
+      create: { key: 'superadmin_read_notifications', value: JSON.stringify(merged) },
+    });
+
+    return NextResponse.json({ ok: true, readIds: merged });
+  } catch (error: any) {
+    console.error('Failed to persist read notifications:', error);
+    return NextResponse.json({ error: 'Failed to save read state' }, { status: 500 });
   }
 }

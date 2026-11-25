@@ -21,7 +21,7 @@ export default async function CompanyAdminScreenshotsPage({
   ]);
 
   const employees = await prisma.user.findMany({
-    where: { companyId: company.companyId, role: 'EMPLOYEE' },
+    where: { companyId: company.companyId, role: { in: ['EMPLOYEE', 'ADMIN'] } },
     select: { id: true, name: true, email: true },
     orderBy: { name: 'asc' },
     take: 200,
@@ -43,10 +43,10 @@ export default async function CompanyAdminScreenshotsPage({
   }
 
   const whereClause: {
-    user?: { companyId: string; role: string };
+    user?: { companyId: string; role: { in: string[] } };
     userId?: string;
     createdAt?: { gte?: Date; lte?: Date };
-  } = { user: { companyId: company.companyId, role: 'EMPLOYEE' } };
+  } = { user: { companyId: company.companyId, role: { in: ['EMPLOYEE', 'ADMIN'] } } };
 
   if (fromDate || toDate) {
     whereClause.createdAt = {};
