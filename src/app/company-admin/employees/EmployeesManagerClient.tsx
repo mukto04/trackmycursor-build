@@ -54,8 +54,29 @@ export default function EmployeesManagerClient({
   const [showAddModal, setShowAddModal] = useState(false);
   const [showPaywallModal, setShowPaywallModal] = useState(false);
   const [addForm, setAddForm] = useState({ name: '', email: '', password: '' });
+  const [showAddPassword, setShowAddPassword] = useState(false);
   const [addError, setAddError] = useState<string | null>(null);
   const [isAdding, startAddTransition] = useTransition();
+
+  const handleGenerateAddPassword = () => {
+    const upper = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
+    const lower = 'abcdefghijkmnopqrstuvwxyz';
+    const nums = '23456789';
+    const syms = '@#$%&*';
+    const all = upper + lower + nums + syms;
+    const picks = [
+      upper[Math.floor(Math.random() * upper.length)],
+      lower[Math.floor(Math.random() * lower.length)],
+      nums[Math.floor(Math.random() * nums.length)],
+      syms[Math.floor(Math.random() * syms.length)],
+    ];
+    for (let i = 0; i < 6; i++) {
+      picks.push(all[Math.floor(Math.random() * all.length)]);
+    }
+    const generated = picks.sort(() => Math.random() - 0.5).join('');
+    setAddForm((prev) => ({ ...prev, password: generated }));
+    setShowAddPassword(true);
+  };
 
   // Quick inline toggle loading
   const [togglingId, setTogglingId] = useState<string | null>(null);
@@ -1082,7 +1103,7 @@ export default function EmployeesManagerClient({
               <div>
                 <h3 style={{ margin: 0, fontSize: '1.15rem', fontWeight: 800 }}>Add New Employee</h3>
                 <div style={{ fontSize: '0.76rem', color: '#64748b', marginTop: '0.15rem' }}>
-                  Seats used: {employees.length} / {paidSeats} • Inherits company defaults automatically
+                  Seats used: {paidActiveCount} / {paidSeats} • Inherits company defaults automatically
                 </div>
               </div>
               <button
@@ -1135,16 +1156,53 @@ export default function EmployeesManagerClient({
                 />
               </div>
               <div>
-                <label style={modalFieldLabel}>Temporary Password</label>
-                <input
-                  type="password"
-                  required
-                  minLength={6}
-                  value={addForm.password}
-                  onChange={(e) => setAddForm({ ...addForm, password: e.target.value })}
-                  placeholder="Minimum 6 characters"
-                  style={modalInput}
-                />
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.35rem' }}>
+                  <label style={{ ...modalFieldLabel, marginBottom: 0 }}>Temporary Password</label>
+                  <button
+                    type="button"
+                    onClick={handleGenerateAddPassword}
+                    style={{
+                      background: '#ecfdf5',
+                      border: '1px solid #a7f3d0',
+                      color: '#059669',
+                      borderRadius: '6px',
+                      padding: '0.18rem 0.55rem',
+                      fontSize: '0.74rem',
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                    }}
+                  >
+                    ⚡ Generate
+                  </button>
+                </div>
+                <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
+                  <input
+                    type={showAddPassword ? 'text' : 'password'}
+                    required
+                    minLength={6}
+                    value={addForm.password}
+                    onChange={(e) => setAddForm({ ...addForm, password: e.target.value })}
+                    placeholder="Minimum 6 characters"
+                    style={{ ...modalInput, paddingRight: '2.6rem' }}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowAddPassword((v) => !v)}
+                    aria-label={showAddPassword ? 'Hide password' : 'Show password'}
+                    style={{
+                      position: 'absolute',
+                      right: '0.6rem',
+                      background: 'none',
+                      border: 'none',
+                      color: '#64748b',
+                      cursor: 'pointer',
+                      padding: '0.2rem',
+                      fontSize: '0.85rem',
+                    }}
+                  >
+                    {showAddPassword ? '🙈' : '👁️'}
+                  </button>
+                </div>
               </div>
 
               <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.6rem', marginTop: '0.5rem' }}>

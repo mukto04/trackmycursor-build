@@ -285,7 +285,7 @@ export function MultiPlatformDownload({
 
                   <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
                     <a
-                      href="https://github.com/mukto04/tracker/releases/latest"
+                      href="https://github.com/appdevsx/track-my-cursor/releases/latest"
                       target="_blank"
                       rel="noreferrer"
                       style={{
@@ -310,7 +310,7 @@ export function MultiPlatformDownload({
                     </a>
 
                     <a
-                      href="https://github.com/mukto04/tracker/releases/latest"
+                      href="https://github.com/appdevsx/track-my-cursor/releases/latest"
                       target="_blank"
                       rel="noreferrer"
                       style={{
@@ -365,7 +365,7 @@ export function MultiPlatformDownload({
 
                   <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
                     <a
-                      href="https://github.com/mukto04/tracker/releases/latest"
+                      href="https://github.com/appdevsx/track-my-cursor/releases/latest"
                       target="_blank"
                       rel="noreferrer"
                       style={{
@@ -390,7 +390,7 @@ export function MultiPlatformDownload({
                     </a>
 
                     <a
-                      href="https://github.com/mukto04/tracker/releases/latest"
+                      href="https://github.com/appdevsx/track-my-cursor/releases/latest"
                       target="_blank"
                       rel="noreferrer"
                       style={{

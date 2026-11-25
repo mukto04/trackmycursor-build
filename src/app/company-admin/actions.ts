@@ -37,8 +37,8 @@ export async function addEmployee(companyId: string, name: string, email: string
     const cleanEmail = normalizeEmail(email);
     const cleanPass = String(pass || '');
 
-    if (!cleanName || !cleanEmail || cleanPass.length < 8) {
-      return { success: false, error: 'Name, email and an 8+ character password are required' };
+    if (!cleanName || !cleanEmail || cleanPass.length < 6) {
+      return { success: false, error: 'Name, email and a 6+ character password are required' };
     }
 
     const seatLimit = admin.company?.paidSeats || 0;

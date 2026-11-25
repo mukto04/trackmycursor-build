@@ -763,7 +763,7 @@ export default async function EmployeeDashboardPage() {
             {/* macOS & Linux Direct Buttons */}
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.65rem' }}>
               <a
-                href="https://github.com/mukto04/tracker/releases/latest"
+                href="https://github.com/appdevsx/track-my-cursor/releases/latest"
                 target="_blank"
                 rel="noreferrer"
                 style={{
@@ -788,7 +788,7 @@ export default async function EmployeeDashboardPage() {
               </a>
 
               <a
-                href="https://github.com/mukto04/tracker/releases/latest"
+                href="https://github.com/appdevsx/track-my-cursor/releases/latest"
                 target="_blank"
                 rel="noreferrer"
                 style={{
