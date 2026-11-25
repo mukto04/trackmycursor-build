@@ -790,9 +790,8 @@ export default async function EmployeeDashboardPage() {
                 <span style={{ fontSize: '0.64rem', color: '#34d399' }}>Apple Silicon • Ready</span>
               </a>
 
-              <Link
-                href="/desktop"
-                title="Linux .AppImage coming soon"
+              <div
+                title="Linux (.deb / .AppImage) installer coming soon"
                 style={{
                   display: 'flex',
                   flexDirection: 'column',
@@ -800,23 +799,23 @@ export default async function EmployeeDashboardPage() {
                   justifyContent: 'center',
                   gap: '0.15rem',
                   padding: '0.6rem 0.55rem',
-                  backgroundColor: 'rgba(255, 255, 255, 0.08)',
-                  color: '#f8fafc',
+                  backgroundColor: 'rgba(255, 255, 255, 0.05)',
+                  color: '#94a3b8',
                   borderRadius: '10px',
                   fontSize: '0.78rem',
                   fontWeight: 600,
-                  textDecoration: 'none',
-                  border: '1px solid rgba(255, 255, 255, 0.12)',
-                  transition: 'all 0.15s ease',
+                  border: '1px solid rgba(255, 255, 255, 0.08)',
                   textAlign: 'center',
+                  opacity: 0.75,
+                  cursor: 'default',
                 }}
               >
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', color: '#cbd5e1' }}>
                   <span style={{ fontSize: '1rem' }}>🐧</span>
                   <span>Linux</span>
                 </div>
-                <span style={{ fontSize: '0.64rem', color: '#94a3b8' }}>.AppImage (Soon)</span>
-              </Link>
+                <span style={{ fontSize: '0.64rem', color: '#94a3b8' }}>Coming Soon</span>
+              </div>
             </div>
 
             {/* Quick Install Help Notice */}

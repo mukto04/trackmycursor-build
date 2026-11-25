@@ -362,15 +362,13 @@ export function MultiPlatformDownload({
                   </div>
 
                   <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
-                    <a
-                      href="/desktop"
+                    <div
                       style={{
                         padding: '0.75rem 0.5rem',
                         backgroundColor: '#1e293b',
                         border: '1px solid #334155',
                         borderRadius: '10px',
-                        color: '#f8fafc',
-                        textDecoration: 'none',
+                        color: '#94a3b8',
                         textAlign: 'center',
                         fontSize: '0.82rem',
                         fontWeight: 600,
@@ -378,22 +376,21 @@ export function MultiPlatformDownload({
                         flexDirection: 'column',
                         alignItems: 'center',
                         gap: '0.25rem',
+                        opacity: 0.78,
                       }}
                     >
                       <span style={{ fontSize: '1.2rem' }}>📦</span>
-                      <span>Universal AppImage</span>
-                      <span style={{ fontSize: '0.7rem', color: '#94a3b8' }}>Web App (.AppImage Soon)</span>
-                    </a>
+                      <span style={{ color: '#e2e8f0' }}>Universal AppImage</span>
+                      <span style={{ fontSize: '0.7rem', color: '#64748b' }}>Coming Soon</span>
+                    </div>
 
-                    <a
-                      href="/desktop"
+                    <div
                       style={{
                         padding: '0.75rem 0.5rem',
                         backgroundColor: '#1e293b',
                         border: '1px solid #334155',
                         borderRadius: '10px',
-                        color: '#f8fafc',
-                        textDecoration: 'none',
+                        color: '#94a3b8',
                         textAlign: 'center',
                         fontSize: '0.82rem',
                         fontWeight: 600,
@@ -401,12 +398,13 @@ export function MultiPlatformDownload({
                         flexDirection: 'column',
                         alignItems: 'center',
                         gap: '0.25rem',
+                        opacity: 0.78,
                       }}
                     >
                       <span style={{ fontSize: '1.2rem' }}>🐧</span>
-                      <span>Debian / Ubuntu</span>
-                      <span style={{ fontSize: '0.7rem', color: '#94a3b8' }}>Web App (.DEB Soon)</span>
-                    </a>
+                      <span style={{ color: '#e2e8f0' }}>Debian / Ubuntu</span>
+                      <span style={{ fontSize: '0.7rem', color: '#64748b' }}>Coming Soon</span>
+                    </div>
                   </div>
 
                   <div

@@ -1251,11 +1251,11 @@ export default function PremiumLanding({ seatPrice = 1 }: { seatPrice?: number }
                   macOS
                   <small>.DMG (Apple Silicon)</small>
                 </a>
-                <Link href="/desktop" className={styles.platformBtn} title="Linux .AppImage coming soon">
+                <div className={styles.platformBtn} title="Linux (.deb / .AppImage) coming soon" style={{ opacity: 0.72, cursor: 'default' }}>
                   <span>🐧</span>
                   Linux
-                  <small>.AppImage (Soon)</small>
-                </Link>
+                  <small>.DEB (Coming Soon)</small>
+                </div>
               </div>
 
               {/* Download & Installation Safe Notice */}
@@ -1503,9 +1503,9 @@ export default function PremiumLanding({ seatPrice = 1 }: { seatPrice?: number }
                   <a href="/TrackMyCursor.dmg" download="TrackMyCursor.dmg" className={styles.footerPlatformPill}>
                     <span>🍏</span> macOS (.DMG)
                   </a>
-                  <Link href="/desktop" className={styles.footerPlatformPill} title="Linux .AppImage coming soon">
+                  <span className={styles.footerPlatformPill} title="Linux installer coming soon" style={{ opacity: 0.72, cursor: 'default' }}>
                     <span>🐧</span> Linux (Soon)
-                  </Link>
+                  </span>
                 </div>
               </div>
 
