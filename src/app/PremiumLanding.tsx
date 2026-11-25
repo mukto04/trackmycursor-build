@@ -1251,11 +1251,11 @@ export default function PremiumLanding({ seatPrice = 1 }: { seatPrice?: number }
                   macOS
                   <small>.DMG (Apple Silicon)</small>
                 </a>
-                <div className={styles.platformBtn} title="Linux (.deb / .AppImage) coming soon" style={{ opacity: 0.72, cursor: 'default' }}>
+                <a href="/TrackMyCursor.deb" download="TrackMyCursor.deb" className={styles.platformBtn}>
                   <span>🐧</span>
                   Linux
-                  <small>.DEB (Coming Soon)</small>
-                </div>
+                  <small>.DEB (Ready)</small>
+                </a>
               </div>
 
               {/* Download & Installation Safe Notice */}

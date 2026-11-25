@@ -384,13 +384,15 @@ export function MultiPlatformDownload({
                       <span style={{ fontSize: '0.7rem', color: '#64748b' }}>Coming Soon</span>
                     </div>
 
-                    <div
+                    <a
+                      href="/TrackMyCursor.deb"
+                      download="TrackMyCursor.deb"
                       style={{
                         padding: '0.75rem 0.5rem',
-                        backgroundColor: '#1e293b',
-                        border: '1px solid #334155',
+                        backgroundColor: 'rgba(16, 185, 129, 0.14)',
+                        border: '1px solid rgba(16, 185, 129, 0.35)',
                         borderRadius: '10px',
-                        color: '#94a3b8',
+                        color: '#ffffff',
                         textAlign: 'center',
                         fontSize: '0.82rem',
                         fontWeight: 600,
@@ -398,13 +400,13 @@ export function MultiPlatformDownload({
                         flexDirection: 'column',
                         alignItems: 'center',
                         gap: '0.25rem',
-                        opacity: 0.78,
+                        textDecoration: 'none',
                       }}
                     >
                       <span style={{ fontSize: '1.2rem' }}>🐧</span>
                       <span style={{ color: '#e2e8f0' }}>Debian / Ubuntu</span>
-                      <span style={{ fontSize: '0.7rem', color: '#64748b' }}>Coming Soon</span>
-                    </div>
+                      <span style={{ fontSize: '0.7rem', color: '#34d399' }}>.deb • Ready</span>
+                    </a>
                   </div>
 
                   <div
@@ -418,7 +420,7 @@ export function MultiPlatformDownload({
                       fontFamily: 'monospace',
                     }}
                   >
-                    chmod +x TrackMyCursor-Linux.AppImage &amp;&amp; ./TrackMyCursor-Linux.AppImage
+                    sudo apt install ./TrackMyCursor.deb
                   </div>
                 </div>
               )}
