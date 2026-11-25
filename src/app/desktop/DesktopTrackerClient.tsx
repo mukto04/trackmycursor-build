@@ -2048,9 +2048,9 @@ export default function DesktopTracker() {
                   {(() => {
                     const rawActive = Math.max(displayActivitySeconds, summaryData?.totalActivitySecondsToday || 0);
                     const displayActive = Math.min(displayTotalSeconds, rawActive);
-                    const displayIdle = Math.min(Math.max(0, displayTotalSeconds - displayActive), displayIdleSeconds);
+                    const displayIdle = Math.max(0, displayTotalSeconds - displayActive);
                     const activePct = displayTotalSeconds > 0 ? Math.min(100, Math.round((displayActive / displayTotalSeconds) * 100)) : 0;
-                    const idlePct = displayTotalSeconds > 0 ? Math.min(100 - activePct, Math.round((displayIdle / displayTotalSeconds) * 100)) : 0;
+                    const idlePct = displayTotalSeconds > 0 ? Math.max(0, 100 - activePct) : 0;
                     return (
                       <>
                         <div style={{ display: 'flex', alignItems: 'baseline', gap: '8px' }}>

@@ -66,7 +66,7 @@ export function activityMetrics(logs: ActivityMetric[], trackedSeconds: number) 
   return {
     sampledSeconds: cappedSampleSeconds,
     activeSeconds: cappedActiveSeconds,
-    idleSeconds: Math.min(Math.max(0, trackedSeconds - cappedActiveSeconds), cappedIdleSeconds),
+    idleSeconds: Math.max(0, trackedSeconds - cappedActiveSeconds),
     averageScore: activityPercentage,
   };
 }
