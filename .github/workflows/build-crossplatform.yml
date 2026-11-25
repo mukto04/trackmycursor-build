@@ -60,7 +60,7 @@ jobs:
           releaseBody: 'TrackMyCursor Desktop for Windows (.exe), macOS (.dmg), and Linux (.AppImage, .deb)'
           releaseDraft: false
           prerelease: false
-          args: ${{ matrix.args }} --config '{"bundle":{"createUpdaterArtifacts":false}}'
+          args: ${{ matrix.args }}
 
       - name: Upload macOS/Linux/Windows bundle artifacts
         uses: actions/upload-artifact@v4
