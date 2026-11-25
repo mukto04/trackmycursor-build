@@ -1248,13 +1248,23 @@ export default function PremiumLanding({ seatPrice = 1 }: { seatPrice?: number }
                 </a>
                 <a href="/TrackMyCursor.dmg" download="TrackMyCursor.dmg" className={styles.platformBtn}>
                   <span>🍏</span>
-                  macOS
+                  macOS (M1–M4)
                   <small>.DMG (Apple Silicon)</small>
+                </a>
+                <a href="/TrackMyCursor-Intel.dmg" download="TrackMyCursor-Intel.dmg" className={styles.platformBtn}>
+                  <span>💻</span>
+                  macOS (Intel)
+                  <small>.DMG (x64)</small>
                 </a>
                 <a href="/TrackMyCursor.deb" download="TrackMyCursor.deb" className={styles.platformBtn}>
                   <span>🐧</span>
-                  Linux
-                  <small>.DEB (Ready)</small>
+                  Linux (.DEB)
+                  <small>Ubuntu / Debian</small>
+                </a>
+                <a href="https://github.com/mukto04/trackmycursor-build/releases/download/v1.0.0/TrackMyCursor_1.0.0_amd64.AppImage" target="_blank" rel="noopener noreferrer" className={styles.platformBtn}>
+                  <span>📦</span>
+                  Linux (Universal)
+                  <small>.AppImage</small>
                 </a>
               </div>
 
@@ -1282,6 +1292,9 @@ export default function PremiumLanding({ seatPrice = 1 }: { seatPrice?: number }
                   </div>
                   <div>
                     <span style={{ color: '#0f172a', fontWeight: 700 }}>• On Windows SmartScreen:</span> If a blue protection screen appears, click <b>&quot;More info&quot;</b> and then click <b>&quot;Run anyway&quot;</b> to begin setup.
+                  </div>
+                  <div>
+                    <span style={{ color: '#0f172a', fontWeight: 700 }}>• On macOS (&quot;app is damaged&quot;):</span> Drag to <b>Applications</b>, then run <code style={{ background: '#f1f5f9', padding: '0.1rem 0.35rem', borderRadius: '4px', fontSize: '0.75rem' }}>xattr -cr /Applications/TrackMyCursor.app</code> in Terminal.
                   </div>
                 </div>
               </div>

@@ -309,8 +309,8 @@ export function MultiPlatformDownload({
                     </a>
 
                     <a
-                      href="/TrackMyCursor.dmg"
-                      download="TrackMyCursor.dmg"
+                      href="/TrackMyCursor-Intel.dmg"
+                      download="TrackMyCursor-Intel.dmg"
                       style={{
                         padding: '0.75rem 0.5rem',
                         backgroundColor: '#1e293b',
@@ -328,8 +328,8 @@ export function MultiPlatformDownload({
                       }}
                     >
                       <span style={{ fontSize: '1.2rem' }}>💻</span>
-                      <span>macOS (.DMG)</span>
-                      <span style={{ fontSize: '0.7rem', color: '#94a3b8' }}>Universal / Rosetta</span>
+                      <span>Intel Mac</span>
+                      <span style={{ fontSize: '0.7rem', color: '#94a3b8' }}>x64 Processors (.DMG)</span>
                     </a>
                   </div>
 
@@ -340,10 +340,13 @@ export function MultiPlatformDownload({
                       backgroundColor: 'rgba(51, 65, 85, 0.3)',
                       fontSize: '0.75rem',
                       color: '#94a3b8',
-                      lineHeight: 1.5,
+                      lineHeight: 1.55,
                     }}
                   >
-                    🔒 <b>macOS Security Tip:</b> Upon first launch, allow <i>Screen Recording</i> and <i>Accessibility</i> permissions in <b>System Settings → Privacy &amp; Security</b>.
+                    🔒 <b>If macOS says &quot;TrackMyCursor is damaged&quot;:</b> Drag TrackMyCursor to <b>Applications</b>, then run this 1-line command in Terminal:
+                    <div style={{ marginTop: '0.35rem', padding: '0.35rem 0.55rem', borderRadius: '6px', background: '#090e1c', color: '#34d399', fontFamily: 'monospace', fontSize: '0.72rem' }}>
+                      xattr -cr /Applications/TrackMyCursor.app
+                    </div>
                   </div>
                 </div>
               )}
@@ -362,13 +365,16 @@ export function MultiPlatformDownload({
                   </div>
 
                   <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
-                    <div
+                    <a
+                      href="https://github.com/mukto04/trackmycursor-build/releases/download/v1.0.0/TrackMyCursor_1.0.0_amd64.AppImage"
+                      target="_blank"
+                      rel="noopener noreferrer"
                       style={{
                         padding: '0.75rem 0.5rem',
                         backgroundColor: '#1e293b',
                         border: '1px solid #334155',
                         borderRadius: '10px',
-                        color: '#94a3b8',
+                        color: '#f8fafc',
                         textAlign: 'center',
                         fontSize: '0.82rem',
                         fontWeight: 600,
@@ -376,13 +382,13 @@ export function MultiPlatformDownload({
                         flexDirection: 'column',
                         alignItems: 'center',
                         gap: '0.25rem',
-                        opacity: 0.78,
+                        textDecoration: 'none',
                       }}
                     >
                       <span style={{ fontSize: '1.2rem' }}>📦</span>
                       <span style={{ color: '#e2e8f0' }}>Universal AppImage</span>
-                      <span style={{ fontSize: '0.7rem', color: '#64748b' }}>Coming Soon</span>
-                    </div>
+                      <span style={{ fontSize: '0.7rem', color: '#34d399' }}>.AppImage • Ready</span>
+                    </a>
 
                     <a
                       href="/TrackMyCursor.deb"

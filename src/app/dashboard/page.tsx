@@ -785,9 +785,37 @@ export default async function EmployeeDashboardPage() {
               >
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
                   <span style={{ fontSize: '1rem' }}>🍏</span>
-                  <span>macOS (.DMG)</span>
+                  <span>macOS (M1–M4)</span>
                 </div>
-                <span style={{ fontSize: '0.64rem', color: '#34d399' }}>Apple Silicon • Ready</span>
+                <span style={{ fontSize: '0.64rem', color: '#34d399' }}>Apple Silicon • .DMG</span>
+              </a>
+
+              <a
+                href="/TrackMyCursor-Intel.dmg"
+                download="TrackMyCursor-Intel.dmg"
+                style={{
+                  display: 'flex',
+                  flexDirection: 'column',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: '0.15rem',
+                  padding: '0.6rem 0.55rem',
+                  backgroundColor: 'rgba(255, 255, 255, 0.08)',
+                  color: '#f8fafc',
+                  borderRadius: '10px',
+                  fontSize: '0.78rem',
+                  fontWeight: 600,
+                  textDecoration: 'none',
+                  border: '1px solid rgba(255, 255, 255, 0.12)',
+                  transition: 'all 0.15s ease',
+                  textAlign: 'center',
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+                  <span style={{ fontSize: '1rem' }}>💻</span>
+                  <span>macOS (Intel)</span>
+                </div>
+                <span style={{ fontSize: '0.64rem', color: '#34d399' }}>x64 • .DMG</span>
               </a>
 
               <a
@@ -814,7 +842,35 @@ export default async function EmployeeDashboardPage() {
                   <span style={{ fontSize: '1rem' }}>🐧</span>
                   <span>Linux (.DEB)</span>
                 </div>
-                <span style={{ fontSize: '0.64rem', color: '#34d399' }}>Ubuntu / Debian • Ready</span>
+                <span style={{ fontSize: '0.64rem', color: '#34d399' }}>Ubuntu / Debian</span>
+              </a>
+
+              <a
+                href="https://github.com/mukto04/trackmycursor-build/releases/download/v1.0.0/TrackMyCursor_1.0.0_amd64.AppImage"
+                target="_blank"
+                rel="noopener noreferrer"
+                style={{
+                  display: 'flex',
+                  flexDirection: 'column',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: '0.15rem',
+                  padding: '0.6rem 0.55rem',
+                  backgroundColor: 'rgba(16, 185, 129, 0.14)',
+                  color: '#ffffff',
+                  borderRadius: '10px',
+                  fontSize: '0.78rem',
+                  fontWeight: 600,
+                  border: '1px solid rgba(16, 185, 129, 0.35)',
+                  textAlign: 'center',
+                  textDecoration: 'none',
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+                  <span style={{ fontSize: '1rem' }}>📦</span>
+                  <span>Linux (AppImage)</span>
+                </div>
+                <span style={{ fontSize: '0.64rem', color: '#34d399' }}>Universal Linux</span>
               </a>
             </div>
 
