@@ -39,7 +39,7 @@ jobs:
       - name: Install Rust
         uses: dtolnay/rust-toolchain@master
         with:
-          toolchain: ${{ matrix.platform == 'ubuntu-22.04' && '1.88.0' || 'stable' }}
+          toolchain: ${{ matrix.platform == 'ubuntu-22.04' && '1.90.0' || 'stable' }}
           targets: ${{ matrix.platform == 'macos-latest' && 'aarch64-apple-darwin' || matrix.platform == 'macos-15-intel' && 'x86_64-apple-darwin' || '' }}
 
       - name: Install dependencies (Ubuntu only)
@@ -57,6 +57,7 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           NO_STRIP: 'true'
           APPIMAGE_EXTRACT_AND_RUN: '1'
+          RUSTFLAGS: '--cap-lints warn'
         with:
           tagName: v__VERSION__
           releaseName: 'TrackMyCursor v__VERSION__'
