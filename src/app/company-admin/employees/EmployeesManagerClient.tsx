@@ -193,7 +193,11 @@ export default function EmployeesManagerClient({
     });
   };
 
-  const seatPct = paidSeats > 0 ? Math.min(100, Math.round((counts.active / paidSeats) * 100)) : 0;
+  const paidActiveCount = useMemo(
+    () => employees.filter((e) => e.role !== 'ADMIN' && !e.disabled).length,
+    [employees]
+  );
+  const seatPct = paidSeats > 0 ? Math.min(100, Math.round((paidActiveCount / paidSeats) * 100)) : 0;
   const formatIdleLabel = (mins: number) => (mins === 0 ? 'Disabled' : `${mins} min${mins === 1 ? '' : 's'}`);
 
   return (
@@ -324,10 +328,10 @@ export default function EmployeesManagerClient({
             </div>
             <div>
               <div style={{ fontSize: '0.96rem', fontWeight: 800, color: '#f8fafc' }}>
-                Free Exploration Workspace (0 Active Seats)
+                Free Exploration Workspace (1 Free Admin Test Seat Active)
               </div>
               <div style={{ fontSize: '0.82rem', color: '#94a3b8', marginTop: '0.2rem' }}>
-                You have full access to explore reports, timesheets, and configure workspace targets. Subscribe to a plan to invite employees and track real-time activity.
+                Log into the Desktop Tracker with your admin account to test live tracking for free. Subscribe anytime to invite team members.
               </div>
             </div>
           </div>
@@ -390,8 +394,8 @@ export default function EmployeesManagerClient({
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginTop: '0.2rem', flexWrap: 'wrap' }}>
               <span style={{ fontSize: '0.8rem', color: '#64748b' }}>
-                <strong style={{ color: '#0f172a' }}>{counts.active}</strong> active of{' '}
-                <strong style={{ color: '#0f172a' }}>{paidSeats}</strong> seats
+                <strong style={{ color: '#0f172a' }}>{paidActiveCount}</strong> active of{' '}
+                <strong style={{ color: '#0f172a' }}>{paidSeats}</strong> paid seats
               </span>
               <div style={{ width: '110px', height: '6px', backgroundColor: '#e2e8f0', borderRadius: '999px', overflow: 'hidden' }}>
                 <div
@@ -568,8 +572,25 @@ export default function EmployeesManagerClient({
                         {(emp.name || emp.email).substring(0, 2).toUpperCase()}
                       </div>
                       <div>
-                        <div style={{ fontWeight: 700, color: '#0f172a', fontSize: '0.88rem' }}>
-                          {emp.name || '—'}
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexWrap: 'wrap' }}>
+                          <span style={{ fontWeight: 700, color: '#0f172a', fontSize: '0.88rem' }}>
+                            {emp.name || '—'}
+                          </span>
+                          {emp.role === 'ADMIN' && (
+                            <span
+                              style={{
+                                fontSize: '0.68rem',
+                                fontWeight: 700,
+                                padding: '0.12rem 0.45rem',
+                                borderRadius: '999px',
+                                backgroundColor: '#eef2ff',
+                                color: '#4f46e5',
+                                border: '1px solid #c7d2fe',
+                              }}
+                            >
+                              Admin · Free Seat
+                            </span>
+                          )}
                         </div>
                         <div style={{ fontSize: '0.76rem', color: '#64748b' }}>{emp.email}</div>
                       </div>
