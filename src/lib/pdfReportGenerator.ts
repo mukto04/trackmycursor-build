@@ -753,3 +753,384 @@ export async function downloadSingleEmployeeAdminPDF(data: SingleEmployeeAdminRe
   doc.save(saveName);
 }
 
+export interface TimesheetsReportData {
+  companyName: string;
+  dateRange: string;
+  summary: {
+    totalTime: string;
+    activeEmployees: string;
+    dailyAverage: string;
+    totalSessions: number;
+  };
+  memberRows: Array<{
+    name: string;
+    email: string;
+    sessions: number;
+    totalTime: string;
+    status: string;
+  }>;
+  entries?: Array<{
+    employeeName: string;
+    date: string;
+    startTime: string;
+    endTime: string;
+    duration: string;
+    project: string;
+  }>;
+}
+
+export async function downloadTimesheetsReportPDF(data: TimesheetsReportData, filename?: string) {
+  const { jsPDF } = await import('jspdf');
+  const autoTableModule = await import('jspdf-autotable');
+  const autoTable = autoTableModule.default || autoTableModule;
+
+  const doc = new jsPDF({
+    orientation: 'portrait',
+    unit: 'mm',
+    format: 'a4',
+  });
+
+  const pageWidth = doc.internal.pageSize.getWidth();
+  const pageHeight = doc.internal.pageSize.getHeight();
+  const margin = 14;
+
+  // Top Decorative Brand Banner
+  doc.setFillColor(16, 185, 129);
+  doc.rect(0, 0, pageWidth, 5, 'F');
+
+  // Header
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(18);
+  doc.setTextColor(15, 23, 42);
+  doc.text('TrackMyCursor', margin, 17);
+
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(9);
+  doc.setTextColor(100, 116, 139);
+  doc.text('TEAM TIMESHEETS & ATTENDANCE REPORT', margin, 22);
+
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(12);
+  doc.setTextColor(15, 23, 42);
+  doc.text(data.companyName, pageWidth - margin, 16, { align: 'right' });
+
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(8.5);
+  doc.setTextColor(100, 116, 139);
+  doc.text(`Period: ${data.dateRange}`, pageWidth - margin, 21.5, { align: 'right' });
+  doc.text(`Generated: ${new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}`, pageWidth - margin, 26, { align: 'right' });
+
+  doc.setDrawColor(226, 232, 240);
+  doc.setLineWidth(0.4);
+  doc.line(margin, 31, pageWidth - margin, 31);
+
+  // KPI Cards
+  const cardY = 36;
+  const cardGap = 4;
+  const cardWidth = (pageWidth - margin * 2 - cardGap * 3) / 4;
+  const cardHeight = 20;
+
+  const kpis = [
+    { label: 'TOTAL HOURS', value: data.summary.totalTime, color: [15, 23, 42] as [number, number, number] },
+    { label: 'ACTIVE MEMBERS', value: data.summary.activeEmployees, color: [5, 150, 105] as [number, number, number] },
+    { label: 'DAILY AVERAGE', value: data.summary.dailyAverage, color: [37, 99, 235] as [number, number, number] },
+    { label: 'WORK SESSIONS', value: `${data.summary.totalSessions}`, color: [15, 23, 42] as [number, number, number] },
+  ];
+
+  kpis.forEach((kpi, idx) => {
+    const x = margin + idx * (cardWidth + cardGap);
+    doc.setFillColor(248, 250, 252);
+    doc.setDrawColor(226, 232, 240);
+    doc.roundedRect(x, cardY, cardWidth, cardHeight, 2.5, 2.5, 'FD');
+
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(7);
+    doc.setTextColor(100, 116, 139);
+    doc.text(kpi.label, x + 4, cardY + 6);
+
+    doc.setFontSize(12);
+    doc.setTextColor(...kpi.color);
+    doc.text(kpi.value, x + 4, cardY + 14.5);
+  });
+
+  // Member Summary Table
+  let currentY = cardY + cardHeight + 9;
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(11);
+  doc.setTextColor(15, 23, 42);
+  doc.text('Member Timesheet Summary', margin, currentY);
+
+  autoTable(doc, {
+    startY: currentY + 3,
+    head: [['#', 'MEMBER', 'EMAIL', 'SESSIONS', 'TOTAL TIME', 'STATUS']],
+    body: data.memberRows.map((r, i) => [
+      `${i + 1}`,
+      r.name,
+      r.email,
+      `${r.sessions}`,
+      r.totalTime,
+      r.status,
+    ]),
+    margin: { left: margin, right: margin, bottom: 18 },
+    theme: 'plain',
+    headStyles: {
+      fillColor: [15, 23, 42],
+      textColor: [255, 255, 255],
+      fontStyle: 'bold',
+      fontSize: 7.5,
+      cellPadding: { top: 3, right: 3, bottom: 3, left: 3 },
+    },
+    bodyStyles: {
+      fontSize: 8,
+      textColor: [30, 41, 59],
+      cellPadding: { top: 3, right: 3, bottom: 3, left: 3 },
+      lineColor: [241, 245, 249],
+      lineWidth: 0.25,
+    },
+    alternateRowStyles: {
+      fillColor: [248, 250, 252],
+    },
+    columnStyles: {
+      0: { cellWidth: 9, halign: 'center' },
+      1: { cellWidth: 38, fontStyle: 'bold' },
+      2: { cellWidth: 'auto' },
+      3: { cellWidth: 20, halign: 'center' },
+      4: { cellWidth: 26, halign: 'center', fontStyle: 'bold' },
+      5: { cellWidth: 24, halign: 'center' },
+    },
+    didDrawPage: (hookData) => {
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(7.5);
+      doc.setTextColor(148, 163, 184);
+      doc.text(`TrackMyCursor • ${data.companyName} • Timesheets Report`, margin, pageHeight - 8);
+      doc.text(`Page ${hookData.pageNumber}`, pageWidth - margin, pageHeight - 8, { align: 'right' });
+      doc.setDrawColor(241, 245, 249);
+      doc.setLineWidth(0.3);
+      doc.line(margin, pageHeight - 12, pageWidth - margin, pageHeight - 12);
+    },
+  });
+
+  currentY = ((doc as any).lastAutoTable?.finalY || currentY + 30) + 10;
+
+  if (data.entries && data.entries.length > 0) {
+    if (currentY + 35 > pageHeight - 20) {
+      doc.addPage();
+      currentY = 18;
+    }
+
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(11);
+    doc.setTextColor(15, 23, 42);
+    doc.text('Detailed Session Logs', margin, currentY);
+
+    autoTable(doc, {
+      startY: currentY + 3,
+      head: [['MEMBER', 'DATE', 'START', 'END', 'DURATION', 'PROJECT']],
+      body: data.entries.slice(0, 150).map((e) => [
+        e.employeeName,
+        e.date,
+        e.startTime,
+        e.endTime,
+        e.duration,
+        e.project || 'General Task',
+      ]),
+      margin: { left: margin, right: margin, bottom: 18 },
+      theme: 'plain',
+      headStyles: {
+        fillColor: [15, 23, 42],
+        textColor: [255, 255, 255],
+        fontStyle: 'bold',
+        fontSize: 7.5,
+        cellPadding: { top: 2.8, right: 2.8, bottom: 2.8, left: 2.8 },
+      },
+      bodyStyles: {
+        fontSize: 7.5,
+        textColor: [30, 41, 59],
+        cellPadding: { top: 2.5, right: 2.8, bottom: 2.5, left: 2.8 },
+        lineColor: [241, 245, 249],
+        lineWidth: 0.2,
+      },
+      alternateRowStyles: {
+        fillColor: [248, 250, 252],
+      },
+      columnStyles: {
+        0: { cellWidth: 34, fontStyle: 'bold' },
+        1: { cellWidth: 24, halign: 'center' },
+        2: { cellWidth: 22, halign: 'center' },
+        3: { cellWidth: 22, halign: 'center' },
+        4: { cellWidth: 24, halign: 'center', fontStyle: 'bold' },
+        5: { cellWidth: 'auto' },
+      },
+      didDrawPage: (hookData) => {
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(7.5);
+        doc.setTextColor(148, 163, 184);
+        doc.text(`TrackMyCursor • ${data.companyName} • Timesheets Report`, margin, pageHeight - 8);
+        doc.text(`Page ${hookData.pageNumber}`, pageWidth - margin, pageHeight - 8, { align: 'right' });
+        doc.setDrawColor(241, 245, 249);
+        doc.setLineWidth(0.3);
+        doc.line(margin, pageHeight - 12, pageWidth - margin, pageHeight - 12);
+      },
+    });
+  }
+
+  const saveName = filename || `TrackMyCursor_Timesheets_${new Date().toISOString().split('T')[0]}.pdf`;
+  doc.save(saveName);
+}
+
+export interface AppUsageReportData {
+  dateRange: string;
+  summary: {
+    uniqueApps: number;
+    mostUsedApp: string;
+    totalScreenTime: string;
+    productivePct: number;
+  };
+  rows: Array<{
+    name: string;
+    category: 'Productive' | 'Unproductive';
+    duration: string;
+    sharePct: string;
+    users: string;
+  }>;
+}
+
+export async function downloadAppUsageReportPDF(data: AppUsageReportData, filename?: string) {
+  const { jsPDF } = await import('jspdf');
+  const autoTableModule = await import('jspdf-autotable');
+  const autoTable = autoTableModule.default || autoTableModule;
+
+  const doc = new jsPDF({
+    orientation: 'portrait',
+    unit: 'mm',
+    format: 'a4',
+  });
+
+  const pageWidth = doc.internal.pageSize.getWidth();
+  const pageHeight = doc.internal.pageSize.getHeight();
+  const margin = 14;
+
+  // Top Decorative Brand Banner
+  doc.setFillColor(16, 185, 129);
+  doc.rect(0, 0, pageWidth, 5, 'F');
+
+  // Header
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(18);
+  doc.setTextColor(15, 23, 42);
+  doc.text('TrackMyCursor', margin, 17);
+
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(9);
+  doc.setTextColor(100, 116, 139);
+  doc.text('APPLICATION & URL USAGE REPORT', margin, 22);
+
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(11);
+  doc.setTextColor(15, 23, 42);
+  doc.text(`Period: ${data.dateRange}`, pageWidth - margin, 17, { align: 'right' });
+
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(8.5);
+  doc.setTextColor(100, 116, 139);
+  doc.text(`Generated: ${new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}`, pageWidth - margin, 22, { align: 'right' });
+
+  doc.setDrawColor(226, 232, 240);
+  doc.setLineWidth(0.4);
+  doc.line(margin, 28, pageWidth - margin, 28);
+
+  // KPI Cards
+  const cardY = 33;
+  const cardGap = 4;
+  const cardWidth = (pageWidth - margin * 2 - cardGap * 3) / 4;
+  const cardHeight = 20;
+
+  const kpis = [
+    { label: 'UNIQUE APPS', value: `${data.summary.uniqueApps}`, color: [15, 23, 42] as [number, number, number] },
+    { label: 'MOST USED APP', value: data.summary.mostUsedApp.slice(0, 14), color: [37, 99, 235] as [number, number, number] },
+    { label: 'TOTAL SCREEN TIME', value: data.summary.totalScreenTime, color: [15, 23, 42] as [number, number, number] },
+    { label: 'PRODUCTIVE SHARE', value: `${data.summary.productivePct}%`, color: [5, 150, 105] as [number, number, number] },
+  ];
+
+  kpis.forEach((kpi, idx) => {
+    const x = margin + idx * (cardWidth + cardGap);
+    doc.setFillColor(248, 250, 252);
+    doc.setDrawColor(226, 232, 240);
+    doc.roundedRect(x, cardY, cardWidth, cardHeight, 2.5, 2.5, 'FD');
+
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(7);
+    doc.setTextColor(100, 116, 139);
+    doc.text(kpi.label, x + 4, cardY + 6);
+
+    doc.setFontSize(11);
+    doc.setTextColor(...kpi.color);
+    doc.text(kpi.value || '—', x + 4, cardY + 14.5);
+  });
+
+  const tableStartY = cardY + cardHeight + 9;
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(11);
+  doc.setTextColor(15, 23, 42);
+  doc.text('Tracked Applications & URLs', margin, tableStartY);
+
+  autoTable(doc, {
+    startY: tableStartY + 3,
+    head: [['#', 'APPLICATION / URL', 'CATEGORY', 'DURATION', 'SHARE', 'USERS']],
+    body: data.rows.map((r, i) => [
+      `${i + 1}`,
+      r.name,
+      r.category,
+      r.duration,
+      `${r.sharePct}%`,
+      r.users || '—',
+    ]),
+    margin: { left: margin, right: margin, bottom: 18 },
+    theme: 'plain',
+    headStyles: {
+      fillColor: [15, 23, 42],
+      textColor: [255, 255, 255],
+      fontStyle: 'bold',
+      fontSize: 7.5,
+      cellPadding: { top: 3, right: 3, bottom: 3, left: 3 },
+    },
+    bodyStyles: {
+      fontSize: 8,
+      textColor: [30, 41, 59],
+      cellPadding: { top: 3, right: 3, bottom: 3, left: 3 },
+      lineColor: [241, 245, 249],
+      lineWidth: 0.25,
+    },
+    alternateRowStyles: {
+      fillColor: [248, 250, 252],
+    },
+    columnStyles: {
+      0: { cellWidth: 9, halign: 'center' },
+      1: { cellWidth: 48, fontStyle: 'bold' },
+      2: { cellWidth: 26, halign: 'center', fontStyle: 'bold' },
+      3: { cellWidth: 22, halign: 'center', fontStyle: 'bold' },
+      4: { cellWidth: 16, halign: 'center' },
+      5: { cellWidth: 'auto' },
+    },
+    didParseCell: (hookData) => {
+      if (hookData.section === 'body' && hookData.column.index === 2) {
+        const val = String(hookData.cell.raw || '');
+        hookData.cell.styles.textColor = val === 'Unproductive' ? [220, 38, 38] : [5, 150, 105];
+      }
+    },
+    didDrawPage: (hookData) => {
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(7.5);
+      doc.setTextColor(148, 163, 184);
+      doc.text(`TrackMyCursor • Application & URL Usage Report • ${data.dateRange}`, margin, pageHeight - 8);
+      doc.text(`Page ${hookData.pageNumber}`, pageWidth - margin, pageHeight - 8, { align: 'right' });
+      doc.setDrawColor(241, 245, 249);
+      doc.setLineWidth(0.3);
+      doc.line(margin, pageHeight - 12, pageWidth - margin, pageHeight - 12);
+    },
+  });
+
+  const saveName = filename || `TrackMyCursor_App_Usage_${new Date().toISOString().split('T')[0]}.pdf`;
+  doc.save(saveName);
+}
+

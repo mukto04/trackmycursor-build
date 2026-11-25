@@ -278,8 +278,36 @@ export async function editCompany(companyId: string, payload: EditCompanyPayload
       }
     }
 
-    const endDate = new Date();
+    const existingCompany = await prisma.company.findUnique({
+      where: { id: companyId },
+      include: {
+        subscriptions: {
+          orderBy: { createdAt: 'desc' },
+          take: 1,
+        },
+      },
+    });
+    if (!existingCompany) {
+      return { success: false, error: 'Company not found.' };
+    }
+
+    const now = new Date();
+    const endDate = new Date(now);
     endDate.setDate(endDate.getDate() + days);
+
+    const isFreeTarget = safePlan === 'FREE';
+    const nextStatus = isFreeTarget ? 'Free' : 'Active';
+    const wasUnsubscribed =
+      existingCompany.subscriptionStatus === 'Free' ||
+      existingCompany.plan === 'FREE' ||
+      !existingCompany.purchaseDate;
+    const effectivePurchaseDate = isFreeTarget
+      ? null
+      : wasUnsubscribed
+      ? now
+      : existingCompany.purchaseDate || now;
+
+    const latestSub = existingCompany.subscriptions[0];
 
     const ops: any[] = [
       prisma.company.update({
@@ -287,20 +315,49 @@ export async function editCompany(companyId: string, payload: EditCompanyPayload
         data: {
           name: cleanCompanyName,
           plan: safePlan,
-          paidSeats: seats,
-          endDate,
-        },
-      }),
-      prisma.subscription.updateMany({
-        where: { companyId },
-        data: {
-          plan: safePlan,
-          seatCount: seats,
-          unitAmount,
-          currentPeriodEnd: endDate,
+          paidSeats: isFreeTarget ? 0 : seats,
+          subscriptionStatus: nextStatus,
+          purchaseDate: effectivePurchaseDate,
+          renewalDate: isFreeTarget ? null : endDate,
+          endDate: isFreeTarget ? null : endDate,
+          ...(isFreeTarget ? {} : { trialEndsAt: null }),
         },
       }),
     ];
+
+    if (latestSub) {
+      ops.push(
+        prisma.subscription.update({
+          where: { id: latestSub.id },
+          data: {
+            plan: safePlan,
+            seatCount: isFreeTarget ? 0 : seats,
+            unitAmount,
+            status: isFreeTarget ? 'Cancelled' : 'Active',
+            startedAt: wasUnsubscribed || latestSub.status !== 'Active' ? now : latestSub.startedAt,
+            currentPeriodEnd: isFreeTarget ? null : endDate,
+            trialEndsAt: null,
+          },
+        })
+      );
+    } else if (!isFreeTarget) {
+      ops.push(
+        prisma.subscription.create({
+          data: {
+            id: crypto.randomUUID(),
+            companyId,
+            plan: safePlan,
+            seatCount: seats,
+            unitAmount,
+            currency: 'usd',
+            interval: 'month',
+            status: 'Active',
+            startedAt: now,
+            currentPeriodEnd: endDate,
+          },
+        })
+      );
+    }
 
     if (payload.adminId) {
       const userUpdateData: { name?: string; email?: string; password?: string } = {};
@@ -332,6 +389,11 @@ export async function editCompany(companyId: string, payload: EditCompanyPayload
     revalidatePath('/superadmin');
     revalidatePath('/superadmin/tenants');
     revalidatePath('/superadmin/dashboard');
+    revalidatePath('/superadmin/users');
+    revalidatePath('/company-admin');
+    revalidatePath('/company-admin/employees');
+    revalidatePath('/company-admin/subscriptions');
+    revalidatePath('/company-admin/settings');
     return { success: true };
   } catch (error) {
     console.error('Failed to edit company:', error);
@@ -441,6 +503,11 @@ export async function updateWorkspaceOperations(
     revalidatePath('/superadmin');
     revalidatePath('/superadmin/tenants');
     revalidatePath('/superadmin/dashboard');
+    revalidatePath('/superadmin/users');
+    revalidatePath('/company-admin');
+    revalidatePath('/company-admin/employees');
+    revalidatePath('/company-admin/subscriptions');
+    revalidatePath('/company-admin/settings');
     return { success: true };
   } catch (error) {
     console.error('Failed to update workspace operations:', error);

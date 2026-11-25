@@ -238,20 +238,40 @@ export default async function SuperadminPage({ searchParams }: { searchParams: P
     }
   }
 
+  // Only treat companies with an actual subscription/plan/paid seats (not pure Free exploration leads) as subscribers
+  const subscriberCompanies = allCompanies.filter(
+    (c) => c.subscriptionStatus !== 'Free' || c.paidSeats > 0 || c.plan !== 'FREE'
+  );
+
   // Calculate stats
-  const activeCount = allCompanies.filter(c => c.subscriptionStatus === 'Active' || c.subscriptionStatus === 'Payment Pending').length;
-  const terminatedCount = allCompanies.filter(c => c.subscriptionStatus === 'Terminated' || c.subscriptionStatus === 'Expired').length;
-  const deletedCount = allCompanies.filter(c => c.subscriptionStatus === 'Deleted').length;
-  const total = activeCount + terminatedCount;
+  const activeCount = subscriberCompanies.filter(
+    (c) =>
+      c.subscriptionStatus === 'Active' ||
+      c.subscriptionStatus === 'Trialing' ||
+      c.subscriptionStatus === 'Payment Pending' ||
+      (c.subscriptionStatus === 'Free' && c.paidSeats > 0)
+  ).length;
+  const terminatedCount = subscriberCompanies.filter(
+    (c) => c.subscriptionStatus === 'Terminated' || c.subscriptionStatus === 'Expired'
+  ).length;
+  const deletedCount = subscriberCompanies.filter((c) => c.subscriptionStatus === 'Deleted').length;
+  const total = subscriberCompanies.filter((c) => c.subscriptionStatus !== 'Deleted').length;
 
   // Filter based on tab
-  let visibleCompanies = allCompanies.filter(c => c.subscriptionStatus !== 'Deleted');
+  let visibleCompanies = subscriberCompanies.filter((c) => c.subscriptionStatus !== 'Deleted');
   if (currentTab === 'active') {
-    visibleCompanies = allCompanies.filter(c => c.subscriptionStatus === 'Active');
+    visibleCompanies = subscriberCompanies.filter(
+      (c) =>
+        c.subscriptionStatus === 'Active' ||
+        c.subscriptionStatus === 'Trialing' ||
+        (c.subscriptionStatus === 'Free' && c.paidSeats > 0)
+    );
   } else if (currentTab === 'terminated') {
-    visibleCompanies = allCompanies.filter(c => c.subscriptionStatus === 'Terminated' || c.subscriptionStatus === 'Expired');
+    visibleCompanies = subscriberCompanies.filter(
+      (c) => c.subscriptionStatus === 'Terminated' || c.subscriptionStatus === 'Expired'
+    );
   } else if (currentTab === 'trash') {
-    visibleCompanies = allCompanies.filter(c => c.subscriptionStatus === 'Deleted');
+    visibleCompanies = subscriberCompanies.filter((c) => c.subscriptionStatus === 'Deleted');
   }
 
   if (searchQuery) {
@@ -328,8 +348,8 @@ export default async function SuperadminPage({ searchParams }: { searchParams: P
               const adminUser = company.users[0];
               const latestSub = company.subscriptions?.[0];
 
-              // Effective dates resolved dynamically from company or active subscription
-              const effectivePurchaseDate = company.purchaseDate || latestSub?.startedAt || company.createdAt;
+              // Effective dates resolved strictly from subscription activation (never registration createdAt)
+              const effectivePurchaseDate = company.purchaseDate || latestSub?.startedAt || null;
               const effectiveRenewalDate = company.renewalDate || latestSub?.currentPeriodEnd || null;
               const effectiveEndDate = company.endDate || latestSub?.currentPeriodEnd || company.trialEndsAt || null;
 
