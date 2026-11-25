@@ -45,7 +45,8 @@ export async function createCompanyManually(
   employeeCount: number = 1,
   validityDays: number = 30,
   plan: string = 'PRO',
-  monthlySeatPrice: number = 1
+  monthlySeatPrice: number = 1,
+  whatsappNumber: string = ''
 ) {
   try {
     const unauthorized = await ensureSuperadmin();
@@ -55,6 +56,7 @@ export async function createCompanyManually(
     const cleanAdminEmail = String(adminEmail || '').trim().toLowerCase();
     const cleanAdminName = String(adminName || '').trim();
     const cleanPassword = String(adminPassword || '');
+    const cleanWhatsapp = String(whatsappNumber || '').trim() || null;
     const seats = Math.max(1, Math.min(500, Math.round(Number(employeeCount) || 1)));
     const days = Math.max(1, Math.min(3650, Math.round(Number(validityDays) || 30)));
     const safePlan = ['PRO', 'ENTERPRISE'].includes(String(plan).toUpperCase()) ? String(plan).toUpperCase() : 'PRO';
@@ -80,6 +82,7 @@ export async function createCompanyManually(
         name: cleanCompanyName,
         plan: safePlan,
         paidSeats: seats,
+        whatsappNumber: cleanWhatsapp,
         purchaseDate: null,
         endDate: endDate,
         subscriptionStatus: 'Payment Pending',
@@ -110,7 +113,8 @@ export async function createCompanyManually(
             email: cleanAdminEmail,
             name: cleanAdminName,
             password: hashedPassword,
-            role: 'ADMIN'
+            role: 'ADMIN',
+            whatsappNumber: cleanWhatsapp,
           }
         }
       }
