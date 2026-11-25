@@ -15,6 +15,7 @@
     "electron:build:all": "npm run build && electron-builder -mwl",
     "electron:build:mac": "npm run build && electron-builder --mac",
     "electron:build:linux": "npm run build && electron-builder --linux",
+    "tauri": "tauri",
     "tauri:build": "cargo build --release --manifest-path src-tauri/Cargo.toml && powershell -Command \"Copy-Item -Path src-tauri/target/release/app.exe -Destination public/TrackMyCursor.exe\"",
     "postinstall": "npx prisma generate || true",
     "dev:vinext": "vite dev --port 3001",
