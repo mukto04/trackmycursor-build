@@ -1760,7 +1760,8 @@ export default function DesktopTracker() {
                 <button
                   onClick={async () => {
                     await fetch('/api/auth/logout', { method: 'POST' });
-                    window.location.href = '/login';
+                    try { localStorage.removeItem('tracker_cached_user'); } catch {}
+                    window.location.href = '/desktop';
                   }}
                   style={{
                     padding: '10px 14px', color: '#ef4444', fontSize: '13px', textDecoration: 'none',

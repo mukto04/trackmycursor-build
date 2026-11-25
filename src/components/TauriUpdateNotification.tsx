@@ -12,9 +12,9 @@ export function TauriUpdateNotification() {
     const win = window as any;
     if (!win.__TAURI__) return;
 
-    // Safety guard: prevent desktop app from ever displaying public website home
-    if (window.location.pathname === '/') {
-      window.location.replace('/login?callbackUrl=/desktop');
+    // Safety guard: keep Tauri desktop app strictly inside /desktop (never render web dashboards or landing pages)
+    if (window.location.pathname !== '/desktop') {
+      window.location.replace('/desktop');
       return;
     }
 
