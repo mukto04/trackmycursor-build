@@ -17,7 +17,7 @@ jobs:
           - platform: 'macos-latest'
             args: '--target aarch64-apple-darwin'
             artifact-name: 'SigmaTracker-macOS-AppleSilicon.dmg'
-          - platform: 'macos-13'
+          - platform: 'macos-15-intel'
             args: '--target x86_64-apple-darwin'
             artifact-name: 'SigmaTracker-macOS-Intel.dmg'
           - platform: 'ubuntu-22.04'

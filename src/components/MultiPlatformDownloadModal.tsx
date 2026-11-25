@@ -285,9 +285,7 @@ export function MultiPlatformDownload({
 
                   <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
                     <a
-                      href="https://github.com/appdevsx/track-my-cursor/releases/latest"
-                      target="_blank"
-                      rel="noreferrer"
+                      href="/desktop"
                       style={{
                         padding: '0.75rem 0.5rem',
                         backgroundColor: '#1e293b',
@@ -306,13 +304,11 @@ export function MultiPlatformDownload({
                     >
                       <span style={{ fontSize: '1.2rem' }}>⚡</span>
                       <span>Apple Silicon</span>
-                      <span style={{ fontSize: '0.7rem', color: '#94a3b8' }}>M1, M2, M3, M4 (.DMG)</span>
+                      <span style={{ fontSize: '0.7rem', color: '#94a3b8' }}>Web App (.DMG Soon)</span>
                     </a>
 
                     <a
-                      href="https://github.com/appdevsx/track-my-cursor/releases/latest"
-                      target="_blank"
-                      rel="noreferrer"
+                      href="/desktop"
                       style={{
                         padding: '0.75rem 0.5rem',
                         backgroundColor: '#1e293b',
@@ -331,7 +327,7 @@ export function MultiPlatformDownload({
                     >
                       <span style={{ fontSize: '1.2rem' }}>💻</span>
                       <span>Intel Mac</span>
-                      <span style={{ fontSize: '0.7rem', color: '#94a3b8' }}>x86_64 (.DMG)</span>
+                      <span style={{ fontSize: '0.7rem', color: '#94a3b8' }}>Web App (.DMG Soon)</span>
                     </a>
                   </div>
 
@@ -365,9 +361,7 @@ export function MultiPlatformDownload({
 
                   <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
                     <a
-                      href="https://github.com/appdevsx/track-my-cursor/releases/latest"
-                      target="_blank"
-                      rel="noreferrer"
+                      href="/desktop"
                       style={{
                         padding: '0.75rem 0.5rem',
                         backgroundColor: '#1e293b',
@@ -386,13 +380,11 @@ export function MultiPlatformDownload({
                     >
                       <span style={{ fontSize: '1.2rem' }}>📦</span>
                       <span>Universal AppImage</span>
-                      <span style={{ fontSize: '0.7rem', color: '#94a3b8' }}>Runs anywhere (.AppImage)</span>
+                      <span style={{ fontSize: '0.7rem', color: '#94a3b8' }}>Web App (.AppImage Soon)</span>
                     </a>
 
                     <a
-                      href="https://github.com/appdevsx/track-my-cursor/releases/latest"
-                      target="_blank"
-                      rel="noreferrer"
+                      href="/desktop"
                       style={{
                         padding: '0.75rem 0.5rem',
                         backgroundColor: '#1e293b',
@@ -411,7 +403,7 @@ export function MultiPlatformDownload({
                     >
                       <span style={{ fontSize: '1.2rem' }}>🐧</span>
                       <span>Debian / Ubuntu</span>
-                      <span style={{ fontSize: '0.7rem', color: '#94a3b8' }}>Native package (.DEB)</span>
+                      <span style={{ fontSize: '0.7rem', color: '#94a3b8' }}>Web App (.DEB Soon)</span>
                     </a>
                   </div>
 

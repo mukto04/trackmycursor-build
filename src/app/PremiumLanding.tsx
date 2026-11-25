@@ -1241,21 +1241,21 @@ export default function PremiumLanding({ seatPrice = 1 }: { seatPrice?: number }
                 DIRECT PLATFORM DOWNLOADS:
               </div>
               <div className={styles.platformButtonsRow}>
-                <a href="/TrackMyCursor-setup.exe" download className={styles.platformBtn}>
+                <a href="/TrackMyCursor-setup.exe" download="TrackMyCursor-setup.exe" className={styles.platformBtn}>
                   <span>🪟</span>
                   Windows
-                  <small>.EXE (21MB)</small>
+                  <small>.EXE (Ready)</small>
                 </a>
-                <a href="/TrackMyCursor-setup.exe" download className={styles.platformBtn}>
+                <Link href="/desktop" className={styles.platformBtn} title="Native .DMG coming soon — launch Web Tracker now">
                   <span>🍏</span>
                   macOS
-                  <small>.DMG (Apple/Intel)</small>
-                </a>
-                <a href="/TrackMyCursor-setup.exe" download className={styles.platformBtn}>
+                  <small>Web App (.DMG Soon)</small>
+                </Link>
+                <Link href="/desktop" className={styles.platformBtn} title="Native .AppImage coming soon — launch Web Tracker now">
                   <span>🐧</span>
                   Linux
-                  <small>.AppImage</small>
-                </a>
+                  <small>Web App (.AppImage Soon)</small>
+                </Link>
               </div>
 
               {/* Download & Installation Safe Notice */}
@@ -1497,15 +1497,15 @@ export default function PremiumLanding({ seatPrice = 1 }: { seatPrice?: number }
               <div className={styles.footerPlatformBox}>
                 <div className={styles.footerPlatformTitle}>Direct Native Downloads</div>
                 <div className={styles.footerPlatformPills}>
-                  <a href="/TrackMyCursor-setup.exe" download className={styles.footerPlatformPill}>
+                  <a href="/TrackMyCursor-setup.exe" download="TrackMyCursor-setup.exe" className={styles.footerPlatformPill}>
                     <span>🪟</span> Win x64 (.EXE)
                   </a>
-                  <a href="/TrackMyCursor-setup.exe" download className={styles.footerPlatformPill}>
-                    <span>🍏</span> macOS (.DMG)
-                  </a>
-                  <a href="/TrackMyCursor-setup.exe" download className={styles.footerPlatformPill}>
-                    <span>🐧</span> Linux (.AppImage)
-                  </a>
+                  <Link href="/desktop" className={styles.footerPlatformPill} title="Native .DMG coming soon — open Web Tracker">
+                    <span>🍏</span> macOS (Soon · Web)
+                  </Link>
+                  <Link href="/desktop" className={styles.footerPlatformPill} title="Native .AppImage coming soon — open Web Tracker">
+                    <span>🐧</span> Linux (Soon · Web)
+                  </Link>
                 </div>
               </div>
 

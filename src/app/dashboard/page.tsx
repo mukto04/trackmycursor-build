@@ -760,22 +760,22 @@ export default async function EmployeeDashboardPage() {
               <span style={{ fontSize: '0.95rem' }}>⬇️</span>
             </a>
 
-            {/* macOS & Linux Direct Buttons */}
+            {/* macOS & Linux Web Tracker / Coming Soon Buttons */}
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.65rem' }}>
-              <a
-                href="https://github.com/appdevsx/track-my-cursor/releases/latest"
-                target="_blank"
-                rel="noreferrer"
+              <Link
+                href="/desktop"
+                title="Native .DMG installer coming soon — launch Web Tracker now"
                 style={{
                   display: 'flex',
+                  flexDirection: 'column',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  gap: '0.45rem',
-                  padding: '0.7rem 0.65rem',
+                  gap: '0.15rem',
+                  padding: '0.6rem 0.55rem',
                   backgroundColor: 'rgba(255, 255, 255, 0.08)',
                   color: '#f8fafc',
                   borderRadius: '10px',
-                  fontSize: '0.8rem',
+                  fontSize: '0.78rem',
                   fontWeight: 600,
                   textDecoration: 'none',
                   border: '1px solid rgba(255, 255, 255, 0.12)',
@@ -783,24 +783,27 @@ export default async function EmployeeDashboardPage() {
                   textAlign: 'center',
                 }}
               >
-                <span style={{ fontSize: '1.05rem' }}>🍏</span>
-                <span>macOS (.DMG)</span>
-              </a>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+                  <span style={{ fontSize: '1rem' }}>🍏</span>
+                  <span>macOS</span>
+                </div>
+                <span style={{ fontSize: '0.64rem', color: '#94a3b8' }}>Web App (.DMG Soon)</span>
+              </Link>
 
-              <a
-                href="https://github.com/appdevsx/track-my-cursor/releases/latest"
-                target="_blank"
-                rel="noreferrer"
+              <Link
+                href="/desktop"
+                title="Native .AppImage installer coming soon — launch Web Tracker now"
                 style={{
                   display: 'flex',
+                  flexDirection: 'column',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  gap: '0.45rem',
-                  padding: '0.7rem 0.65rem',
+                  gap: '0.15rem',
+                  padding: '0.6rem 0.55rem',
                   backgroundColor: 'rgba(255, 255, 255, 0.08)',
                   color: '#f8fafc',
                   borderRadius: '10px',
-                  fontSize: '0.8rem',
+                  fontSize: '0.78rem',
                   fontWeight: 600,
                   textDecoration: 'none',
                   border: '1px solid rgba(255, 255, 255, 0.12)',
@@ -808,9 +811,12 @@ export default async function EmployeeDashboardPage() {
                   textAlign: 'center',
                 }}
               >
-                <span style={{ fontSize: '1.05rem' }}>🐧</span>
-                <span>Linux (.AppImage)</span>
-              </a>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+                  <span style={{ fontSize: '1rem' }}>🐧</span>
+                  <span>Linux</span>
+                </div>
+                <span style={{ fontSize: '0.64rem', color: '#94a3b8' }}>Web App (.AppImage Soon)</span>
+              </Link>
             </div>
 
             {/* Quick Install Help Notice */}
