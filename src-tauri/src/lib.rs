@@ -176,16 +176,20 @@ fn get_active_app_and_title_native() -> (String, String) {
 
 #[cfg(target_os = "linux")]
 fn get_active_app_and_title_native() -> (String, String) {
-    let output = std::process::Command::new("xdotool")
+    let title = std::process::Command::new("xdotool")
         .args(["getactivewindow", "getwindowname"])
-        .output();
-    if let Ok(out) = output {
-        let title = String::from_utf8_lossy(&out.stdout).trim().to_string();
-        if !title.is_empty() {
-            return ("Desktop Workspace".to_string(), title);
-        }
-    }
-    ("Desktop Workspace".to_string(), String::new())
+        .output()
+        .ok()
+        .map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string())
+        .unwrap_or_default();
+    let app = std::process::Command::new("xdotool")
+        .args(["getactivewindow", "getwindowclassname"])
+        .output()
+        .ok()
+        .map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string())
+        .filter(|s| !s.is_empty())
+        .unwrap_or_else(|| "Desktop Workspace".to_string());
+    (app, title)
 }
 
 #[cfg(not(any(target_os = "windows", target_os = "macos", target_os = "linux")))]
