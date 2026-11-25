@@ -31,7 +31,7 @@ export async function GET() {
         }),
         prisma.user.findMany({
           where: {
-            role: { not: 'SUPERADMIN' },
+            role: 'ADMIN',
             company: { name: { not: 'Superadmin HQ' } },
             createdAt: { gte: sevenDaysAgo },
           },

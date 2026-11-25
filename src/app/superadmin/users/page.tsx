@@ -11,6 +11,7 @@ export default async function SuperadminUsersPage() {
   const [users, unverifiedSettings] = await Promise.all([
     prisma.user.findMany({
       where: {
+        role: 'ADMIN',
         company: {
           name: { not: 'Superadmin HQ' },
         },
