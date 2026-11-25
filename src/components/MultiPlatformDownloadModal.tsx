@@ -285,7 +285,8 @@ export function MultiPlatformDownload({
 
                   <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
                     <a
-                      href="/desktop"
+                      href="/TrackMyCursor.dmg"
+                      download="TrackMyCursor.dmg"
                       style={{
                         padding: '0.75rem 0.5rem',
                         backgroundColor: '#1e293b',
@@ -304,11 +305,12 @@ export function MultiPlatformDownload({
                     >
                       <span style={{ fontSize: '1.2rem' }}>⚡</span>
                       <span>Apple Silicon</span>
-                      <span style={{ fontSize: '0.7rem', color: '#94a3b8' }}>Web App (.DMG Soon)</span>
+                      <span style={{ fontSize: '0.7rem', color: '#34d399' }}>M1, M2, M3, M4 (.DMG)</span>
                     </a>
 
                     <a
-                      href="/desktop"
+                      href="/TrackMyCursor.dmg"
+                      download="TrackMyCursor.dmg"
                       style={{
                         padding: '0.75rem 0.5rem',
                         backgroundColor: '#1e293b',
@@ -326,8 +328,8 @@ export function MultiPlatformDownload({
                       }}
                     >
                       <span style={{ fontSize: '1.2rem' }}>💻</span>
-                      <span>Intel Mac</span>
-                      <span style={{ fontSize: '0.7rem', color: '#94a3b8' }}>Web App (.DMG Soon)</span>
+                      <span>macOS (.DMG)</span>
+                      <span style={{ fontSize: '0.7rem', color: '#94a3b8' }}>Universal / Rosetta</span>
                     </a>
                   </div>
 

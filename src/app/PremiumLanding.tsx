@@ -1246,15 +1246,15 @@ export default function PremiumLanding({ seatPrice = 1 }: { seatPrice?: number }
                   Windows
                   <small>.EXE (Ready)</small>
                 </a>
-                <Link href="/desktop" className={styles.platformBtn} title="Native .DMG coming soon — launch Web Tracker now">
+                <a href="/TrackMyCursor.dmg" download="TrackMyCursor.dmg" className={styles.platformBtn}>
                   <span>🍏</span>
                   macOS
-                  <small>Web App (.DMG Soon)</small>
-                </Link>
-                <Link href="/desktop" className={styles.platformBtn} title="Native .AppImage coming soon — launch Web Tracker now">
+                  <small>.DMG (Apple Silicon)</small>
+                </a>
+                <Link href="/desktop" className={styles.platformBtn} title="Linux .AppImage coming soon">
                   <span>🐧</span>
                   Linux
-                  <small>Web App (.AppImage Soon)</small>
+                  <small>.AppImage (Soon)</small>
                 </Link>
               </div>
 
@@ -1500,11 +1500,11 @@ export default function PremiumLanding({ seatPrice = 1 }: { seatPrice?: number }
                   <a href="/TrackMyCursor-setup.exe" download="TrackMyCursor-setup.exe" className={styles.footerPlatformPill}>
                     <span>🪟</span> Win x64 (.EXE)
                   </a>
-                  <Link href="/desktop" className={styles.footerPlatformPill} title="Native .DMG coming soon — open Web Tracker">
-                    <span>🍏</span> macOS (Soon · Web)
-                  </Link>
-                  <Link href="/desktop" className={styles.footerPlatformPill} title="Native .AppImage coming soon — open Web Tracker">
-                    <span>🐧</span> Linux (Soon · Web)
+                  <a href="/TrackMyCursor.dmg" download="TrackMyCursor.dmg" className={styles.footerPlatformPill}>
+                    <span>🍏</span> macOS (.DMG)
+                  </a>
+                  <Link href="/desktop" className={styles.footerPlatformPill} title="Linux .AppImage coming soon">
+                    <span>🐧</span> Linux (Soon)
                   </Link>
                 </div>
               </div>

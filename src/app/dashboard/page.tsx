@@ -760,11 +760,11 @@ export default async function EmployeeDashboardPage() {
               <span style={{ fontSize: '0.95rem' }}>⬇️</span>
             </a>
 
-            {/* macOS & Linux Web Tracker / Coming Soon Buttons */}
+            {/* macOS & Linux Buttons */}
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.65rem' }}>
-              <Link
-                href="/desktop"
-                title="Native .DMG installer coming soon — launch Web Tracker now"
+              <a
+                href="/TrackMyCursor.dmg"
+                download="TrackMyCursor.dmg"
                 style={{
                   display: 'flex',
                   flexDirection: 'column',
@@ -785,14 +785,14 @@ export default async function EmployeeDashboardPage() {
               >
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
                   <span style={{ fontSize: '1rem' }}>🍏</span>
-                  <span>macOS</span>
+                  <span>macOS (.DMG)</span>
                 </div>
-                <span style={{ fontSize: '0.64rem', color: '#94a3b8' }}>Web App (.DMG Soon)</span>
-              </Link>
+                <span style={{ fontSize: '0.64rem', color: '#34d399' }}>Apple Silicon • Ready</span>
+              </a>
 
               <Link
                 href="/desktop"
-                title="Native .AppImage installer coming soon — launch Web Tracker now"
+                title="Linux .AppImage coming soon"
                 style={{
                   display: 'flex',
                   flexDirection: 'column',
@@ -815,7 +815,7 @@ export default async function EmployeeDashboardPage() {
                   <span style={{ fontSize: '1rem' }}>🐧</span>
                   <span>Linux</span>
                 </div>
-                <span style={{ fontSize: '0.64rem', color: '#94a3b8' }}>Web App (.AppImage Soon)</span>
+                <span style={{ fontSize: '0.64rem', color: '#94a3b8' }}>.AppImage (Soon)</span>
               </Link>
             </div>
 
