@@ -343,10 +343,7 @@ export function MultiPlatformDownload({
                       lineHeight: 1.55,
                     }}
                   >
-                    🔒 <b>If macOS says &quot;TrackMyCursor is damaged&quot;:</b> Drag TrackMyCursor to <b>Applications</b>, then run this 1-line command in Terminal:
-                    <div style={{ marginTop: '0.35rem', padding: '0.35rem 0.55rem', borderRadius: '6px', background: '#090e1c', color: '#34d399', fontFamily: 'monospace', fontSize: '0.72rem' }}>
-                      xattr -cr /Applications/TrackMyCursor.app
-                    </div>
+                    🔒 <b>macOS Installation Guide:</b> Drag TrackMyCursor to <b>Applications</b>. If macOS shows a security prompt, open <b>System Settings → Privacy &amp; Security</b> and click <b>&quot;Open Anyway&quot;</b>, then allow <i>Screen Recording</i> &amp; <i>Accessibility</i>.
                   </div>
                 </div>
               )}

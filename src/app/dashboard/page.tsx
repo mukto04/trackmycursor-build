@@ -887,14 +887,19 @@ export default async function EmployeeDashboardPage() {
                 color: '#cbd5e1',
               }}
             >
-              <div style={{ color: '#38bdf8', fontWeight: 800, marginBottom: '0.3rem' }}>
-                💡 ইনস্টলেশন ও ডাউনলোড সহায়তা:
+              <div style={{ color: '#38bdf8', fontWeight: 800, marginBottom: '0.35rem' }}>
+                💡 ইনস্টলেশন ও ডাউনলোড গাইড:
               </div>
-              <div style={{ marginBottom: '0.2rem' }}>
-                <b>• Chrome-এ:</b> সতর্কতা আসলে ফাইলের ৩-ডটে ক্লিক করে <b>&quot;Keep&quot; → &quot;Keep anyway&quot;</b> চাপুন।
-              </div>
-              <div>
-                <b>• Windows-এ:</b> নীল স্ক্রিন আসলে <b>&quot;More info&quot; → &quot;Run anyway&quot;</b> চাপুন।
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
+                <div>
+                  <b>🪟 Windows:</b> Chrome-এ <b>&quot;Keep&quot; → &quot;Keep anyway&quot;</b> এবং SmartScreen-এ <b>&quot;More info&quot; → &quot;Run anyway&quot;</b> চাপুন।
+                </div>
+                <div>
+                  <b>🍏 macOS:</b> <b>Applications</b>-এ নিয়ে <b>System Settings → Privacy &amp; Security → &quot;Open Anyway&quot;</b> চাপুন।
+                </div>
+                <div>
+                  <b>🐧 Linux:</b> <b>.DEB</b> ফাইল ডাবল-ক্লিক করে ইনস্টল করুন (অথবা <b>.AppImage</b>-এ Right-Click → Properties → Executable অন করে চালান)।
+                </div>
               </div>
             </div>
           </div>

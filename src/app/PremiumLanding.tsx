@@ -1286,15 +1286,15 @@ export default function PremiumLanding({ seatPrice = 1 }: { seatPrice?: number }
                   <span>💡</span>
                   <span>Installation &amp; Download Guide:</span>
                 </div>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem' }}>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
                   <div>
-                    <span style={{ color: '#0f172a', fontWeight: 700 }}>• In Google Chrome:</span> If a download warning appears, click the arrow or 3-dots (•••) next to the file and choose <b>&quot;Keep&quot;</b> → <b>&quot;Keep anyway&quot;</b>.
+                    <span style={{ color: '#0f172a', fontWeight: 700 }}>🪟 Windows:</span> In Chrome choose <b>&quot;Keep&quot;</b> → <b>&quot;Keep anyway&quot;</b>. On Windows SmartScreen, click <b>&quot;More info&quot;</b> → <b>&quot;Run anyway&quot;</b>.
                   </div>
                   <div>
-                    <span style={{ color: '#0f172a', fontWeight: 700 }}>• On Windows SmartScreen:</span> If a blue protection screen appears, click <b>&quot;More info&quot;</b> and then click <b>&quot;Run anyway&quot;</b> to begin setup.
+                    <span style={{ color: '#0f172a', fontWeight: 700 }}>🍏 macOS:</span> Drag to <b>Applications</b>, then go to <b>System Settings → Privacy &amp; Security</b> and click <b>&quot;Open Anyway&quot;</b>.
                   </div>
                   <div>
-                    <span style={{ color: '#0f172a', fontWeight: 700 }}>• On macOS (&quot;app is damaged&quot;):</span> Drag to <b>Applications</b>, then run <code style={{ background: '#f1f5f9', padding: '0.1rem 0.35rem', borderRadius: '4px', fontSize: '0.75rem' }}>xattr -cr /Applications/TrackMyCursor.app</code> in Terminal.
+                    <span style={{ color: '#0f172a', fontWeight: 700 }}>🐧 Linux:</span> Double-click the <b>.DEB</b> package to install via Software Center, or make the <b>.AppImage</b> executable in Properties and run.
                   </div>
                 </div>
               </div>
