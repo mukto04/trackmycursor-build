@@ -1525,46 +1525,56 @@ export default function DesktopTracker() {
             </a>
 
             <div style={{ display: 'flex', gap: '0.75rem' }}>
-              <a
-                href="/TrackMyCursor-setup.exe"
+              <div
+                title="macOS native .DMG installer is coming soon"
                 style={{
                   flex: 1,
                   display: 'flex',
+                  flexDirection: 'column',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  gap: '0.4rem',
-                  padding: '0.75rem 1rem',
+                  gap: '0.15rem',
+                  padding: '0.65rem 0.75rem',
                   backgroundColor: '#1e293b',
-                  color: '#cbd5e1',
+                  color: '#94a3b8',
                   borderRadius: '10px',
                   fontWeight: 600,
-                  fontSize: '0.82rem',
-                  textDecoration: 'none',
-                  border: '1px solid #334155'
+                  fontSize: '0.8rem',
+                  border: '1px solid #334155',
+                  opacity: 0.85,
+                  cursor: 'not-allowed',
                 }}
               >
-                <span>🍏</span> macOS (.DMG)
-              </a>
-              <a
-                href="/TrackMyCursor-setup.exe"
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', color: '#cbd5e1' }}>
+                  <span>🍏</span> macOS (.DMG)
+                </div>
+                <span style={{ fontSize: '0.66rem', color: '#64748b' }}>Coming Soon</span>
+              </div>
+              <div
+                title="Linux native .AppImage installer is coming soon"
                 style={{
                   flex: 1,
                   display: 'flex',
+                  flexDirection: 'column',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  gap: '0.4rem',
-                  padding: '0.75rem 1rem',
+                  gap: '0.15rem',
+                  padding: '0.65rem 0.75rem',
                   backgroundColor: '#1e293b',
-                  color: '#cbd5e1',
+                  color: '#94a3b8',
                   borderRadius: '10px',
                   fontWeight: 600,
-                  fontSize: '0.82rem',
-                  textDecoration: 'none',
-                  border: '1px solid #334155'
+                  fontSize: '0.8rem',
+                  border: '1px solid #334155',
+                  opacity: 0.85,
+                  cursor: 'not-allowed',
                 }}
               >
-                <span>🐧</span> Linux (.AppImage)
-              </a>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', color: '#cbd5e1' }}>
+                  <span>🐧</span> Linux (.AppImage)
+                </div>
+                <span style={{ fontSize: '0.66rem', color: '#64748b' }}>Coming Soon</span>
+              </div>
             </div>
           </div>
 
