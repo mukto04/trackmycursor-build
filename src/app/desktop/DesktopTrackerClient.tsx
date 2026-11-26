@@ -837,16 +837,10 @@ export default function DesktopTracker() {
         const hadKeyboard = keyCount > 0;
         const hadMouse = mouseCount >= 1;
 
-        // Weighted productivity score:
-        // keyboard + mouse = 100% (fully engaged)
-        // keyboard only   = 90%  (reading & typing)
-        // mouse only       = 60%  (browsing / pointing, reduced from 70 to account for sensor noise)
-        // nothing          = 0%   (idle)
-        let intervalScore = 0;
-        if (hadKeyboard && hadMouse) intervalScore = 100;
-        else if (hadKeyboard)        intervalScore = 90;
-        else if (hadMouse)           intervalScore = 60;
-        else if (keyCount > 0 || mouseCount > 0) intervalScore = 50;
+        // Any keyboard or mouse input during the interval counts as active time;
+        // only intervals with zero input are counted as idle.
+        const hasAnyInput = hadKeyboard || hadMouse || keyCount > 0 || mouseCount > 0;
+        const intervalScore = hasAnyInput ? 100 : 0;
 
         if (intervalScore > 0) {
           latestActivityScoreRef.current = intervalScore;
@@ -856,13 +850,7 @@ export default function DesktopTracker() {
           recentIntervalScoresRef.current.shift();
         }
 
-        // Local active seconds mirrors the server-side weighted calculation:
-        // keyboard + mouse = 100% active, keyboard-only = 90%, mouse-only = 60%, nothing = 0%
-        const activeInputSeconds = hadKeyboard && hadMouse ? diffSecs
-                                 : hadKeyboard             ? Math.round(diffSecs * 0.9)
-                                 : hadMouse                ? Math.round(diffSecs * 0.6)
-                                 : (keyCount > 0 || mouseCount > 0) ? Math.round(diffSecs * 0.5)
-                                 : 0;
+        const activeInputSeconds = hasAnyInput ? diffSecs : 0;
 
         setRecentInputs({
           keys: keyCount,
@@ -2046,9 +2034,8 @@ export default function DesktopTracker() {
                 <div>
                   <div style={{ color: '#a3a3a3', fontSize: '13px', marginBottom: '4px' }}>Activity time (h)</div>
                   {(() => {
-                    const rawActive = Math.max(displayActivitySeconds, summaryData?.totalActivitySecondsToday || 0);
-                    const displayActive = Math.min(displayTotalSeconds, rawActive);
-                    const displayIdle = Math.max(0, displayTotalSeconds - displayActive);
+                    const displayIdle = Math.min(displayTotalSeconds, Math.max(0, displayIdleSeconds));
+                    const displayActive = Math.max(0, displayTotalSeconds - displayIdle);
                     const activePct = displayTotalSeconds > 0 ? Math.min(100, Math.round((displayActive / displayTotalSeconds) * 100)) : 0;
                     const idlePct = displayTotalSeconds > 0 ? Math.max(0, 100 - activePct) : 0;
                     return (

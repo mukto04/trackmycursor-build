@@ -42,7 +42,8 @@ export function activityMetrics(logs: ActivityMetric[], trackedSeconds: number) 
   chronological.forEach((log, index) => {
     const seconds = activityIntervalSeconds(log, chronological[index + 1]);
     const rawScore = Math.max(0, Math.min(100, Number(log.productivityScore) || 0));
-    const score = applyUnproductiveAppPenalty(rawScore, log.activeApps);
+    const binaryActiveScore = rawScore > 0 ? 100 : 0;
+    const score = applyUnproductiveAppPenalty(binaryActiveScore, log.activeApps);
     sampledSeconds += seconds;
     activeSeconds += seconds * (score / 100);
     weightedScore += seconds * score;
