@@ -453,11 +453,20 @@ export default function DesktopTracker() {
 
   useEffect(() => {
     if (authStatus === 'logged_in') {
+      try {
+        const cachedProjects = JSON.parse(localStorage.getItem('tracker_cached_projects') || 'null');
+        if (Array.isArray(cachedProjects) && cachedProjects.length > 0) {
+          setProjects(cachedProjects);
+        }
+      } catch {}
       fetch('/api/tracker/projects')
         .then((res) => res.json())
         .then((data) => {
           if (data?.success && Array.isArray(data.projects)) {
             setProjects(data.projects);
+            try {
+              localStorage.setItem('tracker_cached_projects', JSON.stringify(data.projects));
+            } catch {}
           }
         })
         .catch(() => undefined);
@@ -657,9 +666,25 @@ export default function DesktopTracker() {
     });
   };
 
-  const applySummaryData = (data: any) => {
+  const applySummaryData = (data: any, options?: { isFromCache?: boolean }) => {
     if (!data) return;
     setSummaryData(data);
+    if (!options?.isFromCache) {
+      const isViewingToday = !selectedDate || selectedDate === getLocalDateStr(new Date());
+      if (isViewingToday) {
+        try {
+          localStorage.setItem(
+            'tracker_cached_summary',
+            JSON.stringify({
+              userId: realUserIdRef.current || null,
+              date: getLocalDateStr(new Date()),
+              tzOffset: new Date().getTimezoneOffset(),
+              data: { ...data, activeTimeEntry: null },
+            })
+          );
+        } catch {}
+      }
+    }
     if (typeof data.screenshotsEnabled === 'boolean') {
       setScreenshotsEnabled(data.screenshotsEnabled);
     }
@@ -736,13 +761,23 @@ export default function DesktopTracker() {
     }
   }, [activeTab, selectedDate]);
 
-  // Initial load — fetch summary data on mount regardless of active tab
+  // Initial load — hydrate cached summary immediately for instant startup (<50ms)
+  // only if it matches today's local date, current timezone offset, and cached user
   useEffect(() => {
-    fetch(`/api/tracker/summary${getTrackerQuery()}`, { cache: 'no-store' }).then(res => res.json()).then((data: any) => {
-      if (data.success) {
-        applySummaryData(data.data);
+    try {
+      const raw = JSON.parse(localStorage.getItem('tracker_cached_summary') || 'null');
+      const cachedUser = JSON.parse(localStorage.getItem('tracker_cached_user') || 'null');
+      const todayStr = getLocalDateStr(new Date());
+      const currentTz = new Date().getTimezoneOffset();
+      if (
+        raw?.data &&
+        raw.date === todayStr &&
+        raw.tzOffset === currentTz &&
+        (!cachedUser?.id || !raw.userId || raw.userId === cachedUser.id)
+      ) {
+        applySummaryData(raw.data, { isFromCache: true });
       }
-    });
+    } catch {}
   }, []);
 
   const lastTickTime = React.useRef<number>(0);
@@ -1197,6 +1232,8 @@ export default function DesktopTracker() {
 
 
 
+  const isStartingRef = React.useRef(false);
+
   const startTrackingLogic = async (isResume = false, overrideProjectId?: string | null) => {
     if (!realUserId) return; // Prevent starting without user
 
@@ -1220,7 +1257,30 @@ export default function DesktopTracker() {
       return;
     }
 
+    if (isStartingRef.current) return;
+    isStartingRef.current = true;
+
     const generatedTimeEntryId = 'c' + Date.now().toString(36) + Math.random().toString(36).substring(2);
+    const prevCaptureInterval = captureIntervalMinutesRef.current || 5;
+    const prevScreenshotsEnabled = screenshotsEnabledRef.current;
+
+    // Optimistic instant start — update UI and native hooks immediately with 0ms lag
+    setTimeEntryId(generatedTimeEntryId);
+    setTrackingState('TRACKING');
+    trackingStateRef.current = 'TRACKING';
+    if (typeof window !== 'undefined' && (window as any).electronAPI) {
+      const freqSecs = prevCaptureInterval * 60;
+      (window as any).electronAPI.startTracking({
+        userId: realUserId,
+        screenshotIntervalSeconds: prevScreenshotsEnabled ? freqSecs : 0,
+      });
+    }
+    notify(
+      navigator.onLine ? 'Time Tracker Started' : 'Time Tracker Started Offline',
+      navigator.onLine
+        ? (isResume ? 'Welcome back! Resuming timer.' : 'Timer has been started manually.')
+        : 'Time will sync when the server connection is back.'
+    );
 
     try {
       const data = await fetchWithOfflineQueue('/api/tracker/start', 'POST', {
@@ -1230,9 +1290,26 @@ export default function DesktopTracker() {
         timeEntryId: generatedTimeEntryId,
         offlineStartTime: new Date().toISOString()
       });
+
+      // If the user already clicked Stop while /api/tracker/start was in flight,
+      // immediately close the newly created server session so no orphan remains.
+      if (trackingStateRef.current !== 'TRACKING') {
+        if (data?.success) {
+          fetchWithOfflineQueue('/api/tracker/stop', 'POST', {
+            timeEntryId: generatedTimeEntryId,
+            offlineEndTime: new Date().toISOString(),
+          }).catch(() => undefined);
+        }
+        return;
+      }
       
       if (data?.status === 401 || data?.status === 403) {
         setTrackingState('STOPPED');
+        trackingStateRef.current = 'STOPPED';
+        setTimeEntryId(null);
+        if (typeof window !== 'undefined' && (window as any).electronAPI) {
+          (window as any).electronAPI.stopTracking();
+        }
         setAuthStatus('logged_out');
         setLoginError('Please sign in again before starting the tracker.');
         try {
@@ -1243,29 +1320,29 @@ export default function DesktopTracker() {
       }
 
       if (data && (data.success || data.queued)) {
+        const nextScreenshotsEnabled =
+          typeof data.screenshotsEnabled === 'boolean' ? data.screenshotsEnabled : prevScreenshotsEnabled;
+        const nextInterval =
+          typeof data.captureIntervalMinutes === 'number' ? data.captureIntervalMinutes : prevCaptureInterval;
+
         if (typeof data.screenshotsEnabled === 'boolean') {
           setScreenshotsEnabled(data.screenshotsEnabled);
         }
         if (typeof data.captureIntervalMinutes === 'number') {
           setCaptureIntervalMinutes(data.captureIntervalMinutes);
         }
-        setTimeEntryId(generatedTimeEntryId);
-        setTrackingState('TRACKING');
-        trackingStateRef.current = 'TRACKING';
-        if (typeof window !== 'undefined' && (window as any).electronAPI) {
+        if (
+          typeof window !== 'undefined' &&
+          (window as any).electronAPI &&
+          (nextScreenshotsEnabled !== prevScreenshotsEnabled || nextInterval !== prevCaptureInterval)
+        ) {
           const isCapturing = data.screenshotsEnabled !== false && (data as any).enableScreenshots !== false && (data as any).screenshotFrequency !== 0;
-          const dynamicInterval = data.captureIntervalMinutes || (data as any).screenshotFrequency || captureIntervalMinutesRef.current || 5;
-          const freqSecs = dynamicInterval * 60;
+          const dynamicInterval = data.captureIntervalMinutes || (data as any).screenshotFrequency || prevCaptureInterval;
           (window as any).electronAPI.startTracking({
             userId: realUserId,
-            screenshotIntervalSeconds: isCapturing ? freqSecs : 0,
+            screenshotIntervalSeconds: isCapturing ? dynamicInterval * 60 : 0,
           });
         }
-
-        notify(
-          data.queued ? 'Time Tracker Started Offline' : 'Time Tracker Started',
-          data.queued ? 'Time will sync when the server connection is back.' : (isResume ? 'Welcome back! Resuming timer.' : 'Timer has been started manually.')
-        );
 
         if (typeof data.idleTimeoutMinutes === 'number') {
           setIdleLimit(data.idleTimeoutMinutes);
@@ -1273,12 +1350,26 @@ export default function DesktopTracker() {
         refreshData();
       } else {
         setTrackingState('STOPPED');
+        trackingStateRef.current = 'STOPPED';
+        setTimeEntryId(null);
+        if (typeof window !== 'undefined' && (window as any).electronAPI) {
+          (window as any).electronAPI.stopTracking();
+        }
         notify('Tracker Not Started', data?.error || 'Could not start server time entry.');
       }
     } catch (error) {
       console.error('Failed to start tracking API:', error);
-      setTrackingState('STOPPED');
-      notify('Tracker Not Started', 'Could not start server time entry.');
+      if (trackingStateRef.current === 'TRACKING') {
+        setTrackingState('STOPPED');
+        trackingStateRef.current = 'STOPPED';
+        setTimeEntryId(null);
+        if (typeof window !== 'undefined' && (window as any).electronAPI) {
+          (window as any).electronAPI.stopTracking();
+        }
+        notify('Tracker Not Started', 'Could not start server time entry.');
+      }
+    } finally {
+      isStartingRef.current = false;
     }
   };
 

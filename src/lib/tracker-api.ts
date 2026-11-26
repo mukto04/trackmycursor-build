@@ -46,7 +46,12 @@ export async function requireTrackerUser(bodyUserId?: string, req?: Request) {
     return { error: NextResponse.json({ error: 'Tracker access is only available for workspace admin or employee accounts' }, { status: 403 }) };
   }
 
-  if (await isUserDisabled(user.id)) {
+  const [disabled, access] = await Promise.all([
+    isUserDisabled(user.id),
+    checkCompanyAccess(user.companyId),
+  ]);
+
+  if (disabled) {
     return {
       error: NextResponse.json(
         { error: 'Your tracker account has been disabled by your company administrator.', isDisabled: true },
@@ -55,7 +60,6 @@ export async function requireTrackerUser(bodyUserId?: string, req?: Request) {
     };
   }
 
-  const access = await checkCompanyAccess(user.companyId);
   if (access.isFrozen) {
     const msg = access.reason === 'trial_expired'
       ? 'Your company 14-day free trial has expired. Tracking is paused until your administrator updates the workspace billing.'
