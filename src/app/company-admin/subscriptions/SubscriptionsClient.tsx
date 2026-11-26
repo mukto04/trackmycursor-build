@@ -44,6 +44,13 @@ type Data = {
   company: { purchaseDate: string | null; trialEndsAt: string | null; paidSeats?: number; subscriptions: Subscription[] };
 };
 
+const formatPlanName = (plan: string) => {
+  if (plan === 'DEALMIRROR_T1') return 'DealMirror Tier 1 (50 Seats · 1 Yr)';
+  if (plan === 'DEALMIRROR_T2') return 'DealMirror Tier 2 (100 Seats · 2 Yrs)';
+  if (plan === 'DEALMIRROR_T3') return 'DealMirror Tier 3 (300 Seats · 5 Yrs)';
+  return `${plan} Plan`;
+};
+
 const card: React.CSSProperties = {
   background: '#fff',
   border: '1px solid #dbe5f1',
@@ -302,10 +309,16 @@ export default function SubscriptionsClient() {
         }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', color: '#991b1b', fontWeight: 800, fontSize: '1.15rem', marginBottom: '0.5rem' }}>
             <span style={{ fontSize: '1.5rem' }}>⚠️</span>
-            <span>Workspace Paused — 14-Day Free Trial Ended</span>
+            <span>
+              {subscription.plan.startsWith('DEALMIRROR_')
+                ? 'Workspace Frozen — License Refunded or Inactive'
+                : 'Workspace Paused — 14-Day Free Trial Ended'}
+            </span>
           </div>
           <p style={{ margin: '0 0 1.25rem', color: '#7f1d1d', fontSize: '0.9rem', lineHeight: 1.5 }}>
-            Your 14-day trial has completed. To protect your data, time tracking and employee dashboards are currently paused. Add a payment card or complete payment to immediately unfreeze your workspace and resume employee tracking.
+            {subscription.plan.startsWith('DEALMIRROR_')
+              ? 'This DealMirror workspace subscription is currently frozen (refunded or suspended). Time tracking and employee dashboards are paused.'
+              : 'Your 14-day trial has completed. To protect your data, time tracking and employee dashboards are currently paused. Add a payment card or complete payment to immediately unfreeze your workspace and resume employee tracking.'}
           </p>
           <div style={{ display: 'flex', gap: '1rem', alignItems: 'center', flexWrap: 'wrap' }}>
             <BillingActions
@@ -331,7 +344,7 @@ export default function SubscriptionsClient() {
         >
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-              <h2 style={{ margin: 0, fontSize: '1.45rem', fontWeight: 800 }}>{subscription.plan} Plan</h2>
+              <h2 style={{ margin: 0, fontSize: '1.45rem', fontWeight: 800 }}>{formatPlanName(subscription.plan)}</h2>
               <span
                 style={{
                   color: isActive ? '#14b268' : '#b45309',
@@ -699,7 +712,7 @@ export default function SubscriptionsClient() {
                     </div>
                   </td>
                   <td>
-                    {subscription.plan} Plan
+                    {formatPlanName(subscription.plan)}
                     <div style={{ color: '#56709a', fontSize: '0.8rem', marginTop: '0.25rem' }}>
                       Monthly billing
                     </div>

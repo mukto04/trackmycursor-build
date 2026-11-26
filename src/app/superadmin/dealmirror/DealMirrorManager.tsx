@@ -1,6 +1,8 @@
 'use client';
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useTransition } from 'react';
+import { useRouter } from 'next/navigation';
+import { refundDealMirrorCode, restoreDealMirrorCode } from './actions';
 
 interface CodeItem {
   id: string;
@@ -15,12 +17,50 @@ interface CodeItem {
   redeemedByEmail: string | null;
   redeemedByWhatsapp?: string | null;
   companyName: string | null;
+  companyStatus?: string | null;
 }
 
 export default function DealMirrorManager({ initialCodes }: { initialCodes: CodeItem[] }) {
+  const router = useRouter();
+  const [isPending, startTransition] = useTransition();
+  const [busyId, setBusyId] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
   const [tierFilter, setTierFilter] = useState<'all' | '1' | '2' | '3'>('all');
-  const [statusFilter, setStatusFilter] = useState<'all' | 'available' | 'redeemed'>('all');
+  const [statusFilter, setStatusFilter] = useState<'all' | 'available' | 'redeemed' | 'refunded'>('all');
+
+  const isRefundedItem = (c: CodeItem) => c.isRedeemed && c.companyStatus === 'Frozen';
+
+  const handleRefund = (item: CodeItem) => {
+    if (!window.confirm(`Mark ${item.code} (${item.companyName || item.redeemedByEmail || 'workspace'}) as Refunded and FREEZE their subscription?`)) {
+      return;
+    }
+    setBusyId(item.id);
+    startTransition(async () => {
+      const res = await refundDealMirrorCode(item.id);
+      setBusyId(null);
+      if (!res.success) {
+        alert(res.error || 'Failed to mark refunded.');
+      } else {
+        router.refresh();
+      }
+    });
+  };
+
+  const handleRestore = (item: CodeItem) => {
+    if (!window.confirm(`Restore ${item.code} (${item.companyName || 'workspace'}) back to Active?`)) {
+      return;
+    }
+    setBusyId(item.id);
+    startTransition(async () => {
+      const res = await restoreDealMirrorCode(item.id);
+      setBusyId(null);
+      if (!res.success) {
+        alert(res.error || 'Failed to restore workspace.');
+      } else {
+        router.refresh();
+      }
+    });
+  };
 
   const stats = useMemo(() => {
     const total = initialCodes.length;
@@ -48,7 +88,8 @@ export default function DealMirrorManager({ initialCodes }: { initialCodes: Code
     return initialCodes.filter((item) => {
       if (tierFilter !== 'all' && item.tier !== parseInt(tierFilter, 10)) return false;
       if (statusFilter === 'available' && item.isRedeemed) return false;
-      if (statusFilter === 'redeemed' && !item.isRedeemed) return false;
+      if (statusFilter === 'redeemed' && (!item.isRedeemed || isRefundedItem(item))) return false;
+      if (statusFilter === 'refunded' && !isRefundedItem(item)) return false;
       if (searchTerm) {
         const q = searchTerm.toLowerCase();
         const matchesCode = item.code.toLowerCase().includes(q);
@@ -195,7 +236,7 @@ export default function DealMirrorManager({ initialCodes }: { initialCodes: Code
 
         <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
           <span style={{ fontSize: '0.8rem', color: '#94a3b8', fontWeight: 700 }}>Status:</span>
-          {(['all', 'available', 'redeemed'] as const).map((s) => (
+          {(['all', 'available', 'redeemed', 'refunded'] as const).map((s) => (
             <button
               key={s}
               onClick={() => setStatusFilter(s)}
@@ -230,12 +271,13 @@ export default function DealMirrorManager({ initialCodes }: { initialCodes: Code
               <th style={{ padding: '0.85rem 1rem' }}>Company</th>
               <th style={{ padding: '0.85rem 1rem' }}>Redeemed Email</th>
               <th style={{ padding: '0.85rem 1rem' }}>WhatsApp</th>
+              <th style={{ padding: '0.85rem 1rem', textAlign: 'right' }}>Action</th>
             </tr>
           </thead>
           <tbody>
             {filteredCodes.length === 0 ? (
               <tr>
-                <td colSpan={8} style={{ padding: '2.5rem', textAlign: 'center', color: '#64748b' }}>
+                <td colSpan={9} style={{ padding: '2.5rem', textAlign: 'center', color: '#64748b' }}>
                   No codes found matching your filters.
                 </td>
               </tr>
@@ -251,7 +293,11 @@ export default function DealMirrorManager({ initialCodes }: { initialCodes: Code
                   <td style={{ padding: '0.85rem 1rem', fontWeight: 600 }}>{item.seatCount} Seats</td>
                   <td style={{ padding: '0.85rem 1rem', color: '#94a3b8' }}>{item.durationDays / 365} Year(s)</td>
                   <td style={{ padding: '0.85rem 1rem' }}>
-                    {item.isRedeemed ? (
+                    {isRefundedItem(item) ? (
+                      <span style={{ background: 'rgba(239, 68, 68, 0.15)', color: '#f87171', border: '1px solid rgba(239, 68, 68, 0.35)', padding: '0.2rem 0.6rem', borderRadius: '99px', fontSize: '0.72rem', fontWeight: 800 }}>
+                        ● Refunded (Frozen)
+                      </span>
+                    ) : item.isRedeemed ? (
                       <span style={{ background: 'rgba(59, 130, 246, 0.15)', color: '#60a5fa', border: '1px solid rgba(59, 130, 246, 0.3)', padding: '0.2rem 0.6rem', borderRadius: '99px', fontSize: '0.72rem', fontWeight: 800 }}>
                         ● Redeemed
                       </span>
@@ -290,6 +336,47 @@ export default function DealMirrorManager({ initialCodes }: { initialCodes: Code
                       </div>
                     ) : (
                       '—'
+                    )}
+                  </td>
+                  <td style={{ padding: '0.85rem 1rem', textAlign: 'right' }}>
+                    {!item.isRedeemed ? (
+                      <span style={{ color: '#475569', fontSize: '0.75rem' }}>—</span>
+                    ) : isRefundedItem(item) ? (
+                      <button
+                        type="button"
+                        disabled={isPending && busyId === item.id}
+                        onClick={() => handleRestore(item)}
+                        style={{
+                          background: 'rgba(16, 185, 129, 0.14)',
+                          border: '1px solid rgba(16, 185, 129, 0.35)',
+                          color: '#34d399',
+                          padding: '0.32rem 0.65rem',
+                          borderRadius: '6px',
+                          fontSize: '0.75rem',
+                          fontWeight: 700,
+                          cursor: 'pointer',
+                        }}
+                      >
+                        {isPending && busyId === item.id ? 'Restoring...' : 'Restore'}
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        disabled={isPending && busyId === item.id}
+                        onClick={() => handleRefund(item)}
+                        style={{
+                          background: 'rgba(239, 68, 68, 0.14)',
+                          border: '1px solid rgba(239, 68, 68, 0.35)',
+                          color: '#f87171',
+                          padding: '0.32rem 0.65rem',
+                          borderRadius: '6px',
+                          fontSize: '0.75rem',
+                          fontWeight: 700,
+                          cursor: 'pointer',
+                        }}
+                      >
+                        {isPending && busyId === item.id ? 'Freezing...' : 'Mark Refunded'}
+                      </button>
                     )}
                   </td>
                 </tr>
