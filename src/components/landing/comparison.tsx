@@ -1,78 +1,103 @@
-import { Check, Minus } from 'lucide-react';
-import { Section } from '@/components/blocks/section';
-import { SectionHeader } from '@/components/blocks/section-header';
+'use client';
+
+import { Check, X } from 'lucide-react';
+import { useEffect, useRef } from 'react';
 import { useLandingContent } from './landing-content';
 
 /**
- * Two-column comparison as an ARIA table. Desktop: topic | them | us.
- * Mobile: topic spans the row, the two answers sit side by side under it.
- * The TrackMyCursor column is tinted mint-wash top to bottom.
+ * "Tracking without the spyware" as a versus board: intro line and a
+ * two-weight headline, then one row per topic — the typical tracker's answer
+ * as a pale struck pill on the start side, the topic in big type in the
+ * middle, TrackMyCursor's answer as a solid mint pill on the end side, the
+ * two pills tilted against each other. Rows slide together as they enter the
+ * viewport (and apart again when they leave). Semantics stay an ARIA table.
  */
 export function Comparison() {
   const { comparisonContent, comparisonRows } = useLandingContent();
-  const rowClass = 'grid grid-cols-2 md:grid-cols-[minmax(9rem,14rem)_1fr_1fr]';
+  const rowRefs = useRef<(HTMLDivElement | null)[]>([]);
+  const [lead, ...rest] = comparisonContent.title.split(/\s+/);
+
+  useEffect(() => {
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) (e.target as HTMLElement).dataset.in = e.isIntersecting ? 'true' : 'false';
+      },
+      { rootMargin: '0px 0px -12% 0px', threshold: 0.35 },
+    );
+    rowRefs.current.forEach((el) => el && io.observe(el));
+    return () => io.disconnect();
+  }, []);
 
   return (
-    <Section id="comparison" labelledBy="comparison-title">
-      <SectionHeader
-        id="comparison-title"
-        title={comparisonContent.title}
-        description={comparisonContent.description}
-      />
+    <section id="comparison" aria-labelledby="comparison-title" className="scroll-mt-24 overflow-x-clip px-gutter py-section">
+      <header className="mx-auto flex max-w-4xl flex-col items-center text-center">
+        <p className="max-w-[46ch] font-display text-subtitle leading-snug font-semibold text-pretty text-ink/75">
+          {comparisonContent.description}
+        </p>
+        <h2
+          id="comparison-title"
+          className="mt-3 font-display text-fluid-section leading-[1.08] font-bold tracking-[-0.02em] text-balance text-ink"
+        >
+          {lead} <span className="text-mint-deep">{rest.join(' ')}</span>
+        </h2>
+      </header>
 
-      <div role="table" aria-labelledby="comparison-title">
+      <div role="table" aria-labelledby="comparison-title" className="mx-auto mt-14 max-w-6xl md:mt-20">
+        {/* Column stickers. */}
         <div role="rowgroup">
-          <div role="row" className={`${rowClass} border-b border-line`}>
-            <span role="columnheader" className="hidden md:block">
+          <div role="row" className="grid grid-cols-2 items-end gap-4 md:grid-cols-[1fr_auto_1fr]">
+            <span role="columnheader" className="justify-self-center md:justify-self-end">
+              <span className="inline-block -rotate-3 rounded-box border border-ink/20 px-4 py-1.5 font-display text-small font-semibold text-ink/60">
+                {comparisonContent.themLabel}
+              </span>
+            </span>
+            <span role="columnheader" className="hidden md:block md:w-[clamp(10rem,22vw,20rem)]">
               <span className="sr-only">{comparisonContent.topicLabel}</span>
             </span>
-            <span
-              role="columnheader"
-              className="px-gutter py-4 font-display text-small font-semibold text-muted-foreground md:border-s md:border-line"
-            >
-              {comparisonContent.themLabel}
-            </span>
-            <span
-              role="columnheader"
-              translate="no"
-              className="border-s border-line bg-mint-wash px-gutter py-4 font-display text-small font-semibold text-ink"
-            >
-              {comparisonContent.usLabel}
+            <span role="columnheader" translate="no" className="justify-self-center md:justify-self-start">
+              <span className="inline-block rotate-3 rounded-box bg-ink px-4 py-1.5 font-display text-small font-bold text-primary">
+                {comparisonContent.usLabel}
+              </span>
             </span>
           </div>
         </div>
 
-        <div role="rowgroup">
-          {comparisonRows.map((row) => (
-            <div key={row.topic} role="row" className={`${rowClass} border-b border-line last:border-b-0`}>
+        <div role="rowgroup" className="mt-6">
+          {comparisonRows.map((row, i) => (
+            <div
+              key={row.topic}
+              ref={(el) => {
+                rowRefs.current[i] = el;
+              }}
+              role="row"
+              data-in="false"
+              className="group/row grid grid-cols-2 items-center gap-x-4 gap-y-3 border-t border-line py-6 last:border-b md:grid-cols-[1fr_auto_1fr] md:py-0"
+            >
+              {/* Topic: first on phones (full width), centre column on desktop. */}
               <span
                 role="rowheader"
-                className="col-span-2 px-gutter pt-5 font-display text-small leading-relaxed font-semibold text-ink md:col-span-1 md:py-5"
+                className="col-span-2 text-center font-display md:flex md:items-center md:justify-center md:self-stretch md:border-x md:border-line md:py-8 text-fluid-card leading-none font-extrabold tracking-[-0.01em] text-ink uppercase opacity-30 transition-opacity duration-500 group-data-[in=true]/row:opacity-100 md:order-2 md:col-span-1 md:w-[clamp(10rem,22vw,20rem)] motion-reduce:transition-none"
               >
                 {row.topic}
               </span>
-              <span
-                role="cell"
-                className="flex gap-2.5 px-gutter pt-2 pb-5 text-small leading-relaxed text-muted-foreground md:border-s md:border-line md:py-5"
-              >
-                <span aria-hidden className="flex h-[1lh] shrink-0 translate-y-px items-center">
-                  <Minus className="size-4" />
+
+              <span role="cell" className="flex justify-center md:order-1 md:justify-end md:py-8">
+                <span className="inline-flex -translate-x-6 -rotate-2 items-center gap-2 rounded-box border border-ink/15 px-4 py-2 text-small leading-snug text-ink/55 opacity-0 transition-[translate,opacity] duration-500 ease-out group-data-[in=true]/row:translate-x-0 group-data-[in=true]/row:opacity-100 motion-reduce:translate-x-0 motion-reduce:opacity-100 motion-reduce:transition-none">
+                  <X aria-hidden className="size-4 shrink-0" />
+                  <span className="line-through decoration-ink/30">{row.them}</span>
                 </span>
-                {row.them}
               </span>
-              <span
-                role="cell"
-                className="flex gap-2.5 border-s border-line bg-mint-wash px-gutter pt-2 pb-5 text-small leading-relaxed font-medium text-ink md:py-5"
-              >
-                <span aria-hidden className="flex h-[1lh] shrink-0 translate-y-px items-center">
-                  <Check className="size-4 text-mint-deep" strokeWidth={2.25} />
+
+              <span role="cell" className="flex justify-center md:order-3 md:justify-start md:py-8">
+                <span className="inline-flex translate-x-6 rotate-2 items-center gap-2 rounded-box bg-primary px-4 py-2 text-small leading-snug font-semibold text-ink opacity-0 transition-[translate,opacity] delay-100 duration-500 ease-out group-data-[in=true]/row:translate-x-0 group-data-[in=true]/row:opacity-100 motion-reduce:translate-x-0 motion-reduce:opacity-100 motion-reduce:transition-none">
+                  <Check aria-hidden className="size-4 shrink-0" strokeWidth={2.5} />
+                  {row.us}
                 </span>
-                {row.us}
               </span>
             </div>
           ))}
         </div>
       </div>
-    </Section>
+    </section>
   );
 }

@@ -1,79 +1,176 @@
-import { ArrowUpRight, Plus } from 'lucide-react';
-import { Section } from '@/components/blocks/section';
-import {
-  Accordion,
-  AccordionContent,
-  AccordionItem,
-  AccordionTrigger,
-} from '@/components/shadcn/accordion';
+'use client';
+
+import { ArrowLeft, ArrowRight, MessageCircle } from 'lucide-react';
+import { useState } from 'react';
+import { cn } from '@/lib/utils';
 import { supportLinks } from './content';
 import { useLandingContent } from './landing-content';
 
+/** Frame colours cycled through the deck: each card is a thick-bordered frame. */
+const frames = [
+  { frame: 'border-primary', label: 'bg-primary text-ink' },
+  { frame: 'border-mint-wash', label: 'bg-mint-wash text-ink' },
+  { frame: 'border-white', label: 'bg-white text-ink' },
+] as const;
+
 /**
- * Sidebar title + shadcn Accordion (Radix). Items open independently and
- * animate height open/close; reduced-motion users get an instant toggle.
+ * FAQ as a deck on an ink stage: intro line, a two-weight headline, then a
+ * stack of thick-framed question cards. The front card shows the question and
+ * its answer; the next two peek above it, offset and slightly smaller. Prev /
+ * next (or the arrow keys on the deck) cycle the stack. Below: a split
+ * WhatsApp CTA; a rotating "ask us" badge sits in the corner on desktop.
  */
 export function Faq() {
   const { faqContent, faqs, common } = useLandingContent();
+  const count = faqs.length;
+  const [active, setActive] = useState(0);
+  const go = (delta: number) => setActive((i) => (i + delta + count) % count);
+
+  // Headline: first word heavy, the rest light (two weights, one family).
+  const [lead, ...rest] = faqContent.title.split(/\s+/);
 
   return (
-    <Section id="faq" labelledBy="faq-title">
-      <div className="grid lg:grid-cols-[minmax(0,24rem)_1fr]">
-        <div className="border-b border-line bg-muted/50 lg:border-e lg:border-b-0">
-          <div className="px-gutter pt-section pb-10 lg:sticky lg:top-16 lg:pb-section">
-            <h2 id="faq-title" className="text-fluid-xl leading-[1.1] font-extrabold text-balance text-ink">
-              {faqContent.title}
-            </h2>
-            <p className="mt-4 text-subtitle leading-relaxed text-muted-foreground">{faqContent.description}</p>
-            <a
-              href={supportLinks.whatsapp}
-              target="_blank"
-              rel="noreferrer"
-              className="on-accent group/cta mt-6 inline-flex min-h-11 items-center gap-2 rounded-box bg-primary px-4 font-display text-body font-semibold text-ink transition-colors duration-150 hover:bg-mint-hover"
-            >
-              {faqContent.supportLabel}
-              <ArrowUpRight
-                aria-hidden
-                className="size-4 transition-transform duration-150 group-hover/cta:translate-x-0.5 group-hover/cta:-translate-y-0.5 motion-reduce:transition-none rtl:-scale-x-100 rtl:group-hover/cta:-translate-x-0.5"
-              />
-              <span className="sr-only">{common.opensNewTab}</span>
-            </a>
-          </div>
+    <section
+      id="faq"
+      aria-labelledby="faq-title"
+      className="surface-ink relative scroll-mt-24 overflow-x-clip bg-ink px-gutter py-section text-white"
+    >
+      <div className="mx-auto flex max-w-5xl flex-col items-center text-center">
+        <p className="max-w-[28ch] font-display text-subtitle leading-snug font-semibold text-white/85 text-balance">
+          {faqContent.description}
+        </p>
+        <h2
+          id="faq-title"
+          className="mt-3 font-display text-fluid-section leading-[1.08] font-bold tracking-[-0.02em] text-balance"
+        >
+          {lead} <span className="text-primary">{rest.join(' ')}</span>
+        </h2>
+
+        {/* Deck. The front card is the live one; cards behind are decorative. */}
+        <div
+          role="group"
+          aria-roledescription="carousel"
+          aria-label={faqContent.title}
+          tabIndex={0}
+          onKeyDown={(e) => {
+            if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
+              e.preventDefault();
+              go(1);
+            } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
+              e.preventDefault();
+              go(-1);
+            }
+          }}
+          className="relative mt-10 grid w-full max-w-4xl pt-10 focus-visible:outline-2 focus-visible:outline-offset-8 md:mt-16"
+        >
+          {faqs.map((faq, i) => {
+            const depth = (i - active + count) % count; // 0 front, 1–2 peeking, rest hidden
+            const tone = frames[i % frames.length];
+            return (
+              <article
+                key={i}
+                aria-hidden={depth !== 0 || undefined}
+                inert={depth !== 0}
+                className={cn(
+                  '[grid-area:1/1] flex min-h-[20rem] flex-col border-[10px] bg-card p-7 text-start text-ink transition-[translate,scale,opacity] duration-500 ease-[cubic-bezier(0.2,0.8,0.2,1)] sm:min-h-[24rem] sm:border-[16px] sm:p-12 motion-reduce:transition-none',
+                  tone.frame,
+                )}
+                style={{
+                  zIndex: count - depth,
+                  translate: `0 ${depth === 0 ? 0 : -depth * 1.25}rem`,
+                  scale: depth === 0 ? '1' : `${1 - depth * 0.04}`,
+                  opacity: depth <= 2 ? 1 : 0,
+                }}
+              >
+                <span
+                  className={cn(
+                    'self-start px-2.5 py-1 font-display text-caption font-bold tabular-nums',
+                    tone.label,
+                  )}
+                >
+                  {String(i + 1).padStart(2, '0')} / {String(count).padStart(2, '0')}
+                </span>
+                <h3 className="mt-6 font-display text-fluid-card leading-[1.05] font-extrabold tracking-[-0.01em] text-balance">
+                  {faq.q}
+                </h3>
+                <p className="mt-5 max-w-[60ch] text-subtitle leading-relaxed text-pretty text-ink/75">{faq.a}</p>
+              </article>
+            );
+          })}
         </div>
 
-        <Accordion type="multiple" defaultValue={['faq-0']}>
-          {faqs.map((faq, i) => (
-            <AccordionItem
-              key={i}
-              value={`faq-${i}`}
-              className="group relative border-b border-line transition-colors duration-200 last:border-b-0 data-[state=open]:bg-muted/40 lg:last:border-b motion-reduce:transition-none"
+        {/* Deck controls + split CTA. */}
+        <div className="mt-10 flex flex-wrap items-stretch justify-center gap-3">
+          <div className="flex">
+            <button
+              type="button"
+              onClick={() => go(-1)}
+              aria-label={faqContent.prev}
+              className="grid size-12 place-items-center bg-white/10 text-white transition-colors duration-150 hover:bg-white/20 focus-visible:outline-2 focus-visible:outline-offset-2"
             >
-              <span
-                aria-hidden
-                className="absolute inset-y-0 start-0 w-0.5 bg-transparent transition-colors duration-200 group-data-[state=open]:bg-primary"
-              />
-              <AccordionTrigger className="min-h-14 cursor-pointer text-start items-center gap-4 rounded-none px-gutter py-5 font-display text-subtitle font-semibold text-ink transition-colors duration-150 hover:bg-muted hover:no-underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset [&>svg.lucide-chevron-down]:hidden">
-                <span
-                  aria-hidden
-                  className="w-6 shrink-0 text-small font-medium text-muted-foreground tabular-nums transition-colors duration-200 group-data-[state=open]:text-mint-deep"
-                >
-                  {String(i + 1).padStart(2, '0')}
-                </span>
-                <span className="flex-1">{faq.q}</span>
-                <span
-                  aria-hidden
-                  className="grid size-8 shrink-0 place-items-center rounded-box border border-line bg-card text-ink transition-colors duration-200 group-data-[state=open]:border-primary group-data-[state=open]:bg-primary group-data-[state=open]:text-primary-foreground"
-                >
-                  <Plus className="size-4 transition-transform duration-200 group-data-[state=open]:rotate-45 motion-reduce:transition-none" />
-                </span>
-              </AccordionTrigger>
-              <AccordionContent className="max-w-[65ch] pe-gutter pb-6 ps-[calc(var(--spacing-gutter)+2.5rem)] text-body leading-relaxed text-pretty text-muted-foreground">
-                {faq.a}
-              </AccordionContent>
-            </AccordionItem>
-          ))}
-        </Accordion>
+              <ArrowLeft aria-hidden className="size-5 rtl:-scale-x-100" />
+            </button>
+            <span
+              aria-live="polite"
+              className="grid min-w-16 place-items-center border-x border-ink bg-white/10 px-3 font-display text-small font-bold tabular-nums"
+            >
+              {active + 1}/{count}
+            </span>
+            <button
+              type="button"
+              onClick={() => go(1)}
+              aria-label={faqContent.next}
+              className="grid size-12 place-items-center bg-white/10 text-white transition-colors duration-150 hover:bg-white/20 focus-visible:outline-2 focus-visible:outline-offset-2"
+            >
+              <ArrowRight aria-hidden className="size-5 rtl:-scale-x-100" />
+            </button>
+          </div>
+
+          <a
+            href={supportLinks.whatsapp}
+            target="_blank"
+            rel="noreferrer"
+            className="group/cta flex h-12 items-stretch font-display text-body font-bold text-ink uppercase"
+          >
+            <span className="grid w-12 place-items-center bg-primary transition-colors duration-150 group-hover/cta:bg-mint-hover">
+              <MessageCircle aria-hidden className="size-5" strokeWidth={2.25} />
+            </span>
+            <span className="ms-0.5 flex items-center bg-primary px-5 transition-colors duration-150 group-hover/cta:bg-mint-hover">
+              {faqContent.supportLabel}
+            </span>
+            <span className="sr-only">{common.opensNewTab}</span>
+          </a>
+        </div>
       </div>
-    </Section>
+
+      {/* Corner badge: rotating "ask us" ring, links to WhatsApp. Desktop only. */}
+      <a
+        href={supportLinks.whatsapp}
+        target="_blank"
+        rel="noreferrer"
+        aria-label={faqContent.supportLabel}
+        className="group/badge absolute end-[clamp(1rem,4vw,4rem)] bottom-[clamp(1.5rem,6vw,5rem)] hidden size-36 place-items-center rounded-full bg-primary text-ink focus-visible:outline-2 focus-visible:outline-offset-4 lg:grid"
+      >
+        <svg
+          aria-hidden
+          viewBox="0 0 100 100"
+          className="absolute inset-0 size-full animate-spin [animation-duration:18s] motion-reduce:animate-none"
+        >
+          <defs>
+            <path id="tmc-faq-ring" d="M50 50 m-37 0 a37 37 0 1 1 74 0 a37 37 0 1 1 -74 0" />
+          </defs>
+          <text className="fill-current font-display text-[9px] font-bold uppercase">
+            <textPath href="#tmc-faq-ring" textLength="228" lengthAdjust="spacing">
+              {`${faqContent.supportLabel} • ${faqContent.supportLabel} • `}
+            </textPath>
+          </text>
+        </svg>
+        <MessageCircle
+          aria-hidden
+          className="size-9 transition-transform duration-200 group-hover/badge:scale-110 motion-reduce:transition-none"
+          strokeWidth={2}
+        />
+      </a>
+    </section>
   );
 }

@@ -1,5 +1,8 @@
 /** @type {import("next").NextConfig} */
 const nextConfig = {
+  // Dev only: let other devices on the local network use the dev server (HMR etc.).
+  // Next.js rejects a bare '*' / '**', so list the private IPv4 ranges + mDNS names.
+  allowedDevOrigins: ['192.168.*.*', '10.*.*.*', '172.*.*.*', '*.local'],
   serverExternalPackages: ['worker-mailer'],
   experimental: {
     agentUpgrade: 'security',

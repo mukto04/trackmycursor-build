@@ -1,139 +1,114 @@
 'use client';
 
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { ArrowUpRight, Menu, X } from 'lucide-react';
+import { ArrowUpRight } from 'lucide-react';
 import { BrandLogo } from '@/components/blocks/brand-logo';
-import { Button } from '@/components/shadcn/button';
-import {
-  Sheet,
-  SheetClose,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-  SheetTrigger,
-} from '@/components/shadcn/sheet';
-import type { NavItem } from './content';
-import { useBrandPortalProps } from '@/components/blocks/brand-root';
-import { useLandingContent } from './landing-content';
-import { PrimaryNav } from './primary-nav';
 import { cn } from '@/lib/utils';
+import type { NavItem } from './content';
+import { useLandingContent } from './landing-content';
+import { NavMenu, PrimaryNav, useActiveSection } from './primary-nav';
 
 type SiteHeaderProps = {
   nav?: NavItem[];
 };
 
+/** Scroll distance (px) after which the header condenses. */
+const CONDENSE_AT = 80;
+
 /**
- * Landing header, Swiss-minimal: one hairline under the bar, no cell rules.
- * Logo left, text nav centered, Log in link + compact square mint CTA right.
+ * Landing header, boxy and clean: solid brand-ink bar (`bg-nav`, #17281f), content width
+ * (max-w-7xl, same as the sections), centered over a transparent sticky wrapper.
+ * Logo left; nav as a framed segmented strip in the middle; Log in + an
+ * mint "Start free ↗" block right.
+ * Once the page scrolls, the strip collapses into a framed "Menu" button (same links in a boxy
+ * dropdown). Below `lg` the menu button is always used.
  */
 export function SiteHeader({ nav: navProp }: SiteHeaderProps) {
   const { landingNav, authLinks } = useLandingContent();
   const nav = navProp ?? landingNav;
+  const active = useActiveSection(nav);
+  const [condensed, setCondensed] = useState(false);
+  const [onHero, setOnHero] = useState(false);
+
+  useEffect(() => {
+    // Darker bar fill while it overlaps the dark hero (marked `data-hero`).
+    const hero = document.querySelector('[data-hero]');
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      setCondensed(window.scrollY > CONDENSE_AT);
+      setOnHero(!!hero && hero.getBoundingClientRect().bottom > 72);
+    };
+    const onScroll = () => {
+      if (!frame) frame = requestAnimationFrame(update);
+    };
+    // Sync with the restored scroll position (reload mid-page).
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener('scroll', onScroll);
+    };
+  }, []);
 
   return (
-    <header className="sticky top-0 z-40 border-b border-line bg-background/85 backdrop-blur-md">
-      {/* Wide screens: no inner padding, so the logo and CTA sit on the section frame lines (max-w-7xl border-x). Narrower: gutter keeps them off the viewport edge. */}
-      <div className="mx-auto flex h-16 max-w-7xl items-center gap-6 px-gutter min-[84rem]:px-0">
-        <BrandLogo priority className="h-6 shrink-0 sm:h-7" />
+    // Transparent sticky wrapper; the bar floats 12px from the top (8px on phones),
+    // at content width, so it reads as a deliberate card, not a cut-off strip.
+    <header
+      data-condensed={condensed || undefined}
+      data-on-hero={onHero || undefined}
+      // Fixed outer height (= 8/12px top gap + 64px bar, matches the preview stage's
+      // sticky top). The bar shrinks inside it, so condensing never changes the
+      // header's height and never re-lays out the page below (that made the
+      // first scroll from the hero stutter).
+      className="group/header sticky top-0 z-40 h-18 px-2 pt-2 transition-[padding] sm:h-19 duration-500 ease-[cubic-bezier(0.2,0.8,0.2,1)] sm:px-gutter sm:pt-3 sm:data-condensed:pt-2 motion-reduce:transition-none"
+    >
+      {/* Spacing rule: every control is 40px tall in a 64px bar, so 12px clear on
+          top, bottom and the CTA's end edge; the logo gets a little more (20px).
+          3 columns: the middle one stays centered whatever the side widths.
+          Phones: logo | CTA | menu, so everything fits at 320px. */}
+      {/* Condensed (scrolled): bar shrinks from content width to a compact 56px
+          strip — max-width + height animate together. */}
+      <div className="surface-ink mx-auto grid h-16 max-w-7xl grid-cols-[1fr_auto_auto] items-center gap-2 rounded-box bg-nav ps-4 pe-3 text-white transition-[max-width,height,background-color] group-data-on-hero/header:bg-nav-hero duration-500 ease-[cubic-bezier(0.2,0.8,0.2,1)] group-data-condensed/header:h-14 group-data-condensed/header:pe-2 sm:grid-cols-[1fr_auto_1fr] sm:gap-4 sm:ps-5 lg:group-data-condensed/header:max-w-3xl motion-reduce:transition-none">
+        <BrandLogo priority variant="light" className="h-5 justify-self-start transition-[height] duration-500 min-[400px]:h-6 min-[400px]:group-data-condensed/header:h-5" />
 
-        <PrimaryNav nav={nav} className="mx-auto hidden lg:flex" />
+        <div className="flex items-center justify-center max-sm:order-last">
+          {/* Wide + at top: inline list. Condensed or narrow: menu button. */}
+          <PrimaryNav
+            nav={nav}
+            active={active}
+            className={cn('hidden', !condensed && 'lg:block', 'animate-in fade-in-0 duration-300')}
+          />
+          <NavMenu
+            nav={nav}
+            active={active}
+            className={cn(!condensed && 'lg:hidden', 'animate-in fade-in-0 zoom-in-95 duration-300')}
+          />
+        </div>
 
-        <div className="ms-auto flex items-center gap-2 lg:ms-0">
+        {/* 8px between the two actions; both are 40px boxes with the same type. */}
+        <div className="flex items-center justify-self-end gap-2">
           <Link
             href={authLinks.login.href}
-            className="relative hidden min-h-11 items-center px-3 font-display text-body font-semibold whitespace-nowrap text-ink after:absolute after:inset-x-3 after:bottom-2 after:h-0.5 after:origin-left after:scale-x-0 rtl:after:origin-right after:bg-ink after:transition-transform after:duration-200 hover:after:scale-x-100 motion-reduce:after:transition-none sm:inline-flex"
+            className="hidden h-10 items-center rounded-box px-4 font-display text-small font-semibold whitespace-nowrap text-white/75 transition-colors duration-150 hover:bg-white/10 hover:text-white sm:inline-flex"
           >
             {authLinks.login.label}
           </Link>
 
+          {/* CTA: solid mint block on the ink bar. */}
           <Link
             href={authLinks.signup.href}
-            className="group hidden h-11 items-center gap-2 bg-primary px-5 font-display text-body font-semibold whitespace-nowrap text-primary-foreground transition-colors duration-200 hover:bg-mint-hover active:translate-y-px sm:inline-flex"
+            className="on-accent group inline-flex h-10 items-center gap-1.5 rounded-box bg-primary px-3.5 font-display text-small font-semibold whitespace-nowrap text-ink transition-colors duration-150 hover:bg-mint-hover sm:px-5"
           >
             {authLinks.signup.label}
             <ArrowUpRight
               aria-hidden
-              className="size-4 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 rtl:-scale-x-100 rtl:group-hover:-translate-x-0.5"
+              className="size-4 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 rtl:-scale-x-100 rtl:group-hover:-translate-x-0.5 motion-reduce:transition-none"
             />
           </Link>
-
-          <MobileNav nav={nav} />
         </div>
       </div>
     </header>
-  );
-}
-
-function MobileNav({ nav }: { nav: NavItem[] }) {
-  // Sheet renders in a portal outside the page root: carry theme, language and fonts over.
-  const portal = useBrandPortalProps();
-  const { authLinks, nav: labels } = useLandingContent();
-
-  return (
-    <Sheet>
-      <SheetTrigger asChild>
-        <button
-          type="button"
-          aria-label={labels.openMenu}
-          className="-me-2 flex size-11 items-center justify-center text-ink transition-colors duration-200 hover:bg-muted lg:hidden"
-        >
-          <Menu aria-hidden className="size-5" />
-        </button>
-      </SheetTrigger>
-
-      <SheetContent
-        side={portal.dir === 'rtl' ? 'left' : 'right'}
-        showCloseButton={false}
-        lang={portal.lang}
-        dir={portal.dir}
-        data-theme={portal['data-theme']}
-        className={cn(portal.className, 'w-full gap-0 border-s border-line p-0 sm:max-w-sm')}
-      >
-        <SheetHeader className="flex h-16 flex-row items-stretch gap-0 border-b border-line p-0">
-          <SheetTitle className="sr-only">{labels.menu}</SheetTitle>
-          <SheetDescription className="sr-only">{labels.siteNavigation}</SheetDescription>
-          <div className="flex flex-1 items-center px-5">
-            <BrandLogo className="h-6" />
-          </div>
-          <SheetClose
-            aria-label={labels.closeMenu}
-            className="flex w-16 items-center justify-center border-s border-line text-ink transition-colors duration-150 hover:bg-muted"
-          >
-            <X aria-hidden className="size-5" />
-          </SheetClose>
-        </SheetHeader>
-
-        <nav aria-label={labels.mobileLabel} className="flex flex-col">
-          {nav.map((item, i) => (
-            <SheetClose asChild key={item.href}>
-              <a
-                href={item.href}
-                className="flex min-h-14 items-center gap-4 border-b border-line px-5 font-display text-body font-semibold text-ink transition-colors duration-150 hover:bg-muted"
-              >
-                <span className="font-display text-small font-medium tabular-nums text-mint-deep">{String(i + 1).padStart(2, '0')}</span>
-                {item.label}
-              </a>
-            </SheetClose>
-          ))}
-        </nav>
-
-        <div className="mt-auto grid grid-cols-2 border-t border-line">
-          <Button
-            asChild
-            variant="ghost"
-            className="h-14 rounded-none border-e border-line font-display text-body font-semibold text-ink hover:bg-muted"
-          >
-            <Link href={authLinks.login.href}>{authLinks.login.label}</Link>
-          </Button>
-          <Button asChild className="h-14 rounded-none font-display text-body font-semibold hover:bg-mint-hover">
-            <Link href={authLinks.signup.href}>
-              {authLinks.signup.label}
-              <ArrowUpRight aria-hidden className="rtl:-scale-x-100" />
-            </Link>
-          </Button>
-        </div>
-      </SheetContent>
-    </Sheet>
   );
 }

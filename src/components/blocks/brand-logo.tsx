@@ -4,7 +4,8 @@ import { cn } from '@/lib/utils';
 
 type BrandLogoProps = {
   href?: string;
-  variant?: 'dark' | 'light';
+  /** `mono`: whole wordmark in solid ink, for use on mint fills where the green "Cursor" would vanish. */
+  variant?: 'dark' | 'light' | 'mono';
   className?: string;
   priority?: boolean;
 };
@@ -32,7 +33,9 @@ export function BrandLogo({ href = '/', variant = 'dark', className, priority }:
 
   return (
     <Link href={href} aria-label="TrackMyCursor home" className="inline-flex shrink-0 items-center">
-      {variant === 'dark' ? (
+      {variant === 'mono' ? (
+        image(sources.dark, 'brightness-0')
+      ) : variant === 'dark' ? (
         <>
           {image(sources.dark, 'dark:hidden')}
           {image(sources.light, 'hidden dark:block')}

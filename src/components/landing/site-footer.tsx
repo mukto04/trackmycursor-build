@@ -1,56 +1,124 @@
 import Link from 'next/link';
-import { ArrowUpRight } from 'lucide-react';
-import { BrandLogo } from '@/components/blocks/brand-logo';
+import { ArrowUpRight, MessageCircle } from 'lucide-react';
 import { LanguageSwitcher } from '@/components/blocks/language-switcher';
+import { ScrollProgress } from '@/components/blocks/scroll-motion';
 import { ThemeToggle } from '@/components/blocks/theme-toggle';
-import type { FooterLink } from './content';
+import { supportLinks, type FooterLink } from './content';
 import { useLandingContent } from './landing-content';
-import { CursorField } from './cursor-field';
+
+/** Sections promoted to the big top row; the rest of the nav drops to the small row. */
+const BIG_HREFS = ['#features', '#pricing', '#faq'];
 
 /**
- * Boxy footer: brand cell + one cell per link column, split by 1px rules,
- * then a single copyright row.
+ * Poster footer on one flat ink slab (navbar colour):
+ * 1. Three big section links spread edge to edge.
+ * 2. A framed strip of small links (other sections, account, support).
+ * 3. Tagline + copyright on the start side; Chat (outlined) + Start free (mint CTA) on the end side.
+ * 4. A giant edge-to-edge wordmark, two-tone like the logo, rising in on scroll.
+ * 5. A thin closing row with language + theme controls.
  */
 export function SiteFooter() {
-  const { footerColumns, footerTagline } = useLandingContent();
+  const { landingNav, footerColumns, footerTagline, footerCta, whatsappButton } = useLandingContent();
+  const year = new Date().getFullYear();
+
+  const big = BIG_HREFS.flatMap((href) => landingNav.filter((l) => l.href === href));
+  const small: FooterLink[] = [
+    ...landingNav.filter((l) => !BIG_HREFS.includes(l.href)),
+    ...footerColumns
+      .slice(1)
+      .flatMap((c) => c.links.filter((l) => l.href !== footerCta.href && l.href !== supportLinks.whatsapp)),
+  ];
 
   return (
-    <footer className="relative overflow-clip border-t border-line bg-card">
-      {/* Same cursor field as the hero; the solid frame below hides it, so it shows in the side margins only. */}
-      <CursorField />
-      <div className="relative mx-auto max-w-7xl border-x border-line bg-card">
-        <div className="grid sm:grid-cols-3 lg:grid-cols-[1.5fr_1fr_1fr_1fr]">
-          <div className="border-b border-line px-gutter py-10 sm:col-span-3 lg:col-span-1 lg:border-b-0">
-            <BrandLogo className="h-6" />
-            <p className="mt-4 max-w-[32ch] text-small leading-relaxed text-muted-foreground">
-              {footerTagline}
-            </p>
-            <div className="mt-6 flex flex-wrap items-center gap-3">
-              <LanguageSwitcher />
-              <ThemeToggle />
+    <footer className="px-2 pt-section pb-2 sm:px-3 sm:pb-3">
+      <div className="surface-ink overflow-hidden rounded-box bg-ink px-gutter pt-12 pb-5 text-white md:pt-16">
+        <div className="mx-auto max-w-[96rem]">
+          {/* 1 + 2. Big links, then small links */}
+          <nav aria-label={footerColumns[0]?.title}>
+            <ul className="flex flex-wrap items-baseline justify-between gap-x-8 gap-y-3">
+              {big.map((link) => (
+                <li key={link.href}>
+                  <a
+                    href={link.href}
+                    className="font-display text-[clamp(1.75rem,1rem+2.6vw,3.25rem)] leading-none font-bold tracking-[-0.02em] transition-colors duration-150 hover:text-primary"
+                  >
+                    {link.label}
+                  </a>
+                </li>
+              ))}
+            </ul>
+
+            {/* Secondary links: one framed strip of boxy cells split by 1px rules. */}
+            <ul className="mt-8 inline-flex max-w-full flex-wrap overflow-hidden rounded-box border border-white/15">
+              {small.map((link) => (
+                <li key={link.href} className="border-white/15 not-first:border-s">
+                  <FooterAnchor link={link} />
+                </li>
+              ))}
+            </ul>
+          </nav>
+
+          {/* 3. Tagline + copyright · CTA */}
+          <div className="mt-12 flex flex-wrap items-end justify-between gap-6 md:mt-16">
+            <div>
+              <p className="font-display text-subtitle font-bold">{footerTagline}</p>
+              <p className="mt-1 text-caption text-white/55">
+                © {year} <span translate="no">TrackMyCursor</span>
+              </p>
+            </div>
+            {/* Actions: outlined Chat + solid mint Start free (same CTA as the header). */}
+            <div className="flex flex-wrap items-center gap-3">
+              <a
+                href={supportLinks.whatsapp}
+                target="_blank"
+                rel="noreferrer"
+                aria-label={whatsappButton.label}
+                className="inline-flex h-12 items-center gap-2.5 rounded-box border border-white/20 px-5 font-display text-body font-semibold text-white transition-colors duration-150 hover:bg-white/10"
+              >
+                <MessageCircle aria-hidden className="size-5 text-primary" strokeWidth={2.25} />
+                {whatsappButton.short}
+              </a>
+              <Link
+                href={footerCta.href}
+                className="on-accent group inline-flex h-12 items-center gap-2 rounded-box bg-primary px-6 font-display text-body font-semibold text-ink transition-colors duration-150 hover:bg-mint-hover"
+              >
+                {footerCta.label}
+                <ArrowUpRight
+                  aria-hidden
+                  className="size-4.5 transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 rtl:-scale-x-100 rtl:group-hover:-translate-x-0.5 motion-reduce:transition-none"
+                />
+              </Link>
             </div>
           </div>
 
-          {footerColumns.map((column) => (
-            <nav
-              key={column.title}
-              aria-label={column.title}
-              className="border-b border-line px-gutter py-8 last:border-b-0 sm:border-b-0 sm:border-s sm:first-of-type:border-s-0 lg:py-10 lg:first-of-type:border-s"
+          {/* 4. Wordmark: fills the width exactly (SVG textLength), fully visible.
+              Decorative; the brand name is in the copyright line. */}
+          <ScrollProgress start={1.05} end={0.55} className="mt-8 overflow-hidden md:mt-10">
+            <svg
+              aria-hidden
+              viewBox="0 0 1000 166"
+              className="block w-full"
+              style={{ translate: '0 calc((1 - var(--progress, 1)) * 40%)' }}
             >
-              <h2 className="font-display text-small font-semibold text-ink">{column.title}</h2>
-              <ul className="mt-3">
-                {column.links.map((link) => (
-                  <li key={link.href}>
-                    <FooterAnchor link={link} />
-                  </li>
-                ))}
-              </ul>
-            </nav>
-          ))}
-        </div>
+              <text
+                x="0"
+                y="128"
+                textLength="1000"
+                lengthAdjust="spacingAndGlyphs"
+                className="font-display"
+                style={{ fontSize: 176, fontWeight: 800, letterSpacing: '-0.03em' }}
+              >
+                <tspan className="fill-white">TrackMy</tspan>
+                <tspan className="fill-primary">Cursor</tspan>
+              </text>
+            </svg>
+          </ScrollProgress>
 
-        <div className="border-t border-line px-gutter py-5 text-center text-small text-muted-foreground">
-          © {new Date().getFullYear()} <span translate="no">TrackMyCursor</span>
+          {/* 5. Preferences */}
+          <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-5">
+            <LanguageSwitcher />
+            <ThemeToggle />
+          </div>
         </div>
       </div>
     </footer>
@@ -58,7 +126,7 @@ export function SiteFooter() {
 }
 
 const linkClass =
-  'inline-flex min-h-11 items-center gap-1 text-small text-muted-foreground transition-colors duration-150 hover:text-ink lg:min-h-9';
+  'inline-flex h-11 items-center gap-1 px-4 font-display text-small font-semibold whitespace-nowrap text-white/80 transition-colors duration-150 hover:bg-white/10 hover:text-white';
 
 function FooterAnchor({ link }: { link: FooterLink }) {
   const { common } = useLandingContent();

@@ -2,7 +2,6 @@
 
 import React, { useState, useEffect } from "react";
 import { ArrowUpRight, Check, MessageCircle, Minus, Plus } from "lucide-react";
-import { SectionHeader } from "@/components/blocks/section-header";
 import { useBrandPrefs } from "@/components/blocks/brand-root";
 import { supportLinks } from "@/components/landing/content";
 import { useLandingContent } from "@/components/landing/landing-content";
@@ -11,7 +10,7 @@ import { interpolate } from "@/i18n/interpolate";
 import { cn } from "@/lib/utils";
 
 const fieldClass =
-  "h-12 w-full rounded-box border border-line bg-card px-3.5 text-body text-ink placeholder:text-muted-foreground/80 transition-colors duration-150 hover:border-ink/40 focus-visible:border-ink";
+  "h-12 w-full rounded-box border border-line bg-card px-4 text-body text-ink placeholder:text-muted-foreground/80 transition-colors duration-150 hover:border-ink/40 focus-visible:border-ink";
 const labelClass = "font-display text-small font-semibold text-ink";
 
 export function PricingForm() {
@@ -132,26 +131,30 @@ export function PricingForm() {
 
   return (
     <div>
-      <SectionHeader
-        id="pricing-title"
-        title={t.title}
-        description={
-          <>
-            {t.description}{" "}
-            <span className="text-ink">
-              {format(t.descriptionPrice, { price: formatPrice(pricePerSeat) })}
-            </span>
-          </>
-        }
-      />
+      <header className="mx-auto flex max-w-4xl flex-col items-center px-gutter pt-section text-center">
+        <h2
+          id="pricing-title"
+          className="font-display text-fluid-section leading-[1.08] font-bold tracking-[-0.02em] text-balance text-ink"
+        >
+          {/* First word ink, the rest deep mint (same treatment as the sections above). */}
+          {t.title.split(" ")[0]}{" "}
+          <span className="text-mint-deep">{t.title.split(" ").slice(1).join(" ")}</span>
+        </h2>
+        <p className="mt-6 max-w-[48ch] text-subtitle leading-relaxed text-pretty text-muted-foreground">
+          {t.description}{" "}
+          <span className="font-semibold text-ink">
+            {format(t.descriptionPrice, { price: formatPrice(pricePerSeat) })}
+          </span>
+        </p>
+      </header>
 
-      <div className="grid lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)]">
+      <div className="mx-auto mt-12 grid max-w-6xl gap-4 px-2 pb-section sm:px-gutter md:mt-16 lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)]">
         {/* Configurator + form */}
-        <div className="px-gutter py-10 md:py-12 lg:border-e lg:border-line">
+        <div className="rounded-box border border-line bg-card p-6 sm:p-10">
           <div
             role="group"
             aria-label={t.planType}
-            className="grid grid-cols-2 border border-line"
+            className="grid grid-cols-2 gap-1 rounded-box bg-mint-wash p-1.5"
           >
             {modes.map((mode) => {
               const active = checkoutMode === mode.id;
@@ -162,10 +165,10 @@ export function PricingForm() {
                   aria-pressed={active}
                   onClick={() => setCheckoutMode(mode.id)}
                   className={cn(
-                    "flex min-h-16 flex-col items-start justify-center px-4 py-3 text-start transition-colors duration-150 last:border-s last:border-line",
+                    "flex min-h-16 flex-col items-start justify-center rounded-box px-5 py-3 text-start transition-colors duration-200",
                     active
                       ? "surface-ink bg-ink text-white"
-                      : "bg-card text-ink hover:bg-muted",
+                      : "text-ink hover:bg-white/70",
                   )}
                 >
                   <span className="font-display text-lg leading-tight font-bold tracking-[-0.01em]">
@@ -190,7 +193,7 @@ export function PricingForm() {
               <label htmlFor="pricing-seats" className={labelClass}>
                 {t.teamSize}
               </label>
-              <div className="flex h-11 items-stretch border border-line">
+              <div className="flex h-11 items-stretch overflow-hidden rounded-box border border-line">
                 <button
                   type="button"
                   onClick={() => setEmployees(Math.max(1, employees - 1))}
@@ -235,7 +238,7 @@ export function PricingForm() {
               className="mt-5 h-6 w-full cursor-pointer accent-mint-deep"
             />
 
-            <div className="mt-3 grid grid-cols-3 border border-line sm:grid-cols-6">
+            <div className="mt-3 flex flex-wrap gap-2">
               {[5, 10, 25, 50, 100, 250].map((count) => {
                 const active = employees === count;
                 return (
@@ -245,10 +248,10 @@ export function PricingForm() {
                     aria-pressed={active}
                     onClick={() => setEmployees(count)}
                     className={cn(
-                      "h-11 border-line font-display text-small font-medium tabular-nums transition-colors duration-150 [&:not(:nth-child(3n+1))]:border-s [&:nth-child(n+4)]:border-t sm:[&:nth-child(n+4)]:border-t-0 sm:[&:nth-child(4)]:border-s",
+                      "h-11 min-w-16 flex-1 rounded-box border font-display text-small font-semibold tabular-nums transition-colors duration-150",
                       active
-                        ? "bg-mint-wash text-ink"
-                        : "bg-card text-muted-foreground hover:bg-muted hover:text-ink",
+                        ? "border-primary bg-primary text-ink"
+                        : "border-line bg-card text-muted-foreground hover:border-ink/30 hover:text-ink",
                     )}
                   >
                     {count}
@@ -263,9 +266,9 @@ export function PricingForm() {
             {trialSubmitted ? (
               <div
                 role="status"
-                className="mt-8 border border-line bg-card p-6"
+                className="mt-8 rounded-box bg-mint-wash p-6"
               >
-                <span className="flex size-10 items-center justify-center rounded-box bg-mint-wash text-mint-deep">
+                <span className="flex size-10 items-center justify-center rounded-box bg-primary text-ink">
                   <Check aria-hidden className="size-5" strokeWidth={2.25} />
                 </span>
                 <h3 className="mt-4 text-subtitle font-bold text-ink">
@@ -282,7 +285,7 @@ export function PricingForm() {
                   })}
                 </p>
 
-                <dl className="mt-5 grid gap-2 border-t border-line pt-4 text-small">
+                <dl className="mt-5 grid gap-2 pt-4 text-small">
                   <div className="flex justify-between gap-4">
                     <dt className="text-muted-foreground">{t.email}</dt>
                     <dd className="min-w-0 truncate font-medium text-ink">
@@ -304,7 +307,7 @@ export function PricingForm() {
                     )}`}
                     target="_blank"
                     rel="noreferrer"
-                    className="flex h-12 items-center justify-center gap-2 bg-primary px-6 font-display text-body font-semibold text-primary-foreground transition-colors duration-150 hover:bg-mint-hover"
+                    className="flex h-12 items-center justify-center gap-2 rounded-box bg-primary px-6 font-display text-body font-bold text-ink transition-colors duration-150 hover:bg-mint-hover"
                   >
                     {t.speedUp}
                     <ArrowUpRight aria-hidden className="size-4 rtl:-scale-x-100" />
@@ -389,7 +392,7 @@ export function PricingForm() {
                 <button
                   type="submit"
                   disabled={isLoading}
-                  className="group mt-1 flex h-12 items-center justify-center gap-2 bg-primary px-6 font-display text-body font-semibold text-primary-foreground transition-colors duration-150 hover:bg-mint-hover active:translate-y-px disabled:cursor-wait disabled:opacity-70"
+                  className="group mt-1 flex h-14 items-center justify-center gap-2 rounded-box bg-primary px-6 font-display text-body font-bold text-ink transition-colors duration-150 hover:bg-mint-hover active:translate-y-px disabled:cursor-wait disabled:opacity-70"
                 >
                   {isLoading
                     ? checkoutMode === "trial"
@@ -406,7 +409,7 @@ export function PricingForm() {
                   )}
                 </button>
 
-                <p className="text-center text-small italic text-muted-foreground">
+                <p className="text-center text-small text-muted-foreground">
                   {checkoutMode === "trial"
                     ? t.trialNote
                     : t.directNote}
@@ -419,18 +422,14 @@ export function PricingForm() {
         {/* Summary */}
         <aside
           aria-label={t.summaryLabel}
-          className="flex flex-col border-t border-line bg-muted/50 lg:border-t-0"
+          className="flex flex-col gap-4 lg:sticky lg:top-24 lg:self-start"
         >
-          <div className="on-accent relative border-b border-line bg-primary px-gutter py-10 text-ink md:py-12">
-            <div
-              aria-hidden
-              className="pointer-events-none absolute inset-0 bg-dots-ink"
-            />
-            <p className="relative font-display text-small font-semibold tabular-nums">
+          <div className="on-accent relative rounded-box bg-primary p-8 text-ink sm:p-10">
+            <p className="relative inline-block -rotate-2 rounded-box bg-ink px-3 py-1 font-display text-small font-bold text-primary tabular-nums">
               {seatsLabel(employees)}
             </p>
             <p className="relative mt-3 flex items-baseline gap-2">
-              <span className="font-display text-fluid-stat leading-none font-extrabold tracking-[-0.02em] tabular-nums">
+              <span className="font-display text-fluid-number leading-none font-extrabold tracking-[-0.04em] tabular-nums">
                 {checkoutMode === "trial" ? formatPrice(0) : totalPriceFormatted}
               </span>
               <span className="text-small text-ink/85">
@@ -453,7 +452,7 @@ export function PricingForm() {
             </p>
           </div>
 
-          <div className="flex flex-1 flex-col px-gutter py-10 md:py-12">
+          <div className="flex flex-1 flex-col rounded-box bg-mint-wash p-8 sm:p-10">
             <h3 className="font-display text-subtitle font-semibold text-ink">
               {t.includedTitle}
             </h3>
@@ -478,20 +477,20 @@ export function PricingForm() {
             </ul>
 
             <div className="mt-auto pt-8">
-              <div className="on-accent flex items-center gap-4 bg-primary p-4">
+              <div className="surface-ink flex items-center gap-4 rounded-box bg-ink p-4 text-white">
                 <span
                   aria-hidden
-                  className="grid size-11 shrink-0 place-items-center rounded-box bg-ink text-white"
+                  className="grid size-11 shrink-0 place-items-center rounded-box bg-primary text-ink"
                 >
                   <MessageCircle className="size-5" strokeWidth={2} />
                 </span>
-                <p className="text-small leading-relaxed text-ink/85">
+                <p className="text-small leading-relaxed text-white/80">
                   {t.customSetup}{" "}
                   <a
                     href={supportLinks.whatsapp}
                     target="_blank"
                     rel="noreferrer"
-                    className="inline-flex items-center gap-0.5 font-medium text-ink underline decoration-ink/40 underline-offset-4 transition-colors duration-150 hover:decoration-ink"
+                    className="inline-flex items-center gap-0.5 font-semibold text-primary underline decoration-primary/40 underline-offset-4 transition-colors duration-150 hover:decoration-primary"
                   >
                     {common.askWhatsApp}
                     <ArrowUpRight aria-hidden className="size-3.5 rtl:-scale-x-100" />

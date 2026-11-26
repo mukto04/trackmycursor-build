@@ -1,12 +1,23 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { ArrowUpRight, Check, ChevronDown, Download, Globe, ShieldAlert } from 'lucide-react';
-import { Section } from '@/components/blocks/section';
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/shadcn/collapsible';
+import { ArrowUpRight, CircleHelp, CloudOff, Download, Globe, Laptop, Monitor, RefreshCw, ShieldAlert, SquareTerminal, Timer, type LucideIcon } from 'lucide-react';
+import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from '@/components/shadcn/dialog';
+import { useBrandPortalProps } from '@/components/blocks/brand-root';
 import { cn } from '@/lib/utils';
-import { supportLinks, type DesktopPlatformId } from './content';
+import { supportLinks, type DesktopPlatformId, type DesktopWarningId } from './content';
 import { useLandingContent } from './landing-content';
+
+/** One icon per app point, in `desktopAppContent.points` order:
+ *  every monitor · offline + sync · background updates · idle detection. */
+const pointIcons: LucideIcon[] = [Monitor, CloudOff, RefreshCw, Timer];
+
+const stepIcons: Record<DesktopWarningId, LucideIcon> = {
+  browser: Globe,
+  smartscreen: ShieldAlert,
+  macos: Laptop,
+  linux: SquareTerminal,
+};
 
 /** Visitor's desktop OS from the browser, or null (phones, tablets, unknown). */
 function detectPlatform(): DesktopPlatformId | null {
@@ -28,83 +39,133 @@ function detectPlatform(): DesktopPlatformId | null {
  */
 export function DesktopApp() {
   const { desktopAppContent: c, common } = useLandingContent();
+  // Dialog renders in a portal outside the page root: carry theme, language and fonts over.
+  const portal = useBrandPortalProps();
   // Windows until the browser tells us otherwise (matches the server render).
+  const [titleLead, ...titleRest] = c.title.split(/\s+/);
+  const titleTail = titleRest.join(' ');
   const [detected, setDetected] = useState<DesktopPlatformId | null>('windows');
+  // Help dialog tab: follows the visitor's OS until they pick one.
+  const [helpTab, setHelpTab] = useState<DesktopWarningId>('smartscreen');
 
   useEffect(() => {
     // Reading the browser's OS is only possible after mount.
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    setDetected(detectPlatform());
+    const os = detectPlatform();
+    setDetected(os);
+    setHelpTab(os === 'macos' ? 'macos' : os === 'linux' ? 'linux' : 'smartscreen');
   }, []);
 
   return (
-    <Section id="desktop-app" labelledBy="desktop-app-title">
-      <div className="grid gap-10 px-gutter py-section lg:grid-cols-2 lg:gap-16">
-        <div>
+    <section id="desktop-app" aria-labelledby="desktop-app-title" className="scroll-mt-24 px-2 py-section">
+      <div className="surface-ink grid gap-12 rounded-box bg-ink px-gutter py-section text-white sm:rounded-box lg:grid-cols-[1fr_minmax(0,34rem)] lg:gap-16 xl:px-[clamp(2rem,6vw,7rem)]">
+        <div className="lg:self-center">
           <h2
             id="desktop-app-title"
-            className="max-w-[18ch] text-fluid-xl leading-[1.1] font-extrabold text-balance text-ink"
+            className="max-w-[24ch] font-display text-fluid-section leading-[1.08] font-bold tracking-[-0.02em] text-balance"
           >
-            {c.title}
+            {/* Same title treatment as How it works: one weight, tail in mint. */}
+            {titleLead} <span className="text-primary">{titleTail}</span>
           </h2>
-          <p className="mt-4 max-w-[48ch] text-subtitle leading-relaxed text-pretty text-muted-foreground">
+          <p className="mt-6 max-w-[48ch] text-subtitle leading-relaxed text-pretty text-white/70">
             {c.description}
           </p>
 
-          <ul className="mt-8 grid gap-x-6 gap-y-3 sm:grid-cols-2">
-            {c.points.map((point) => (
-              <li key={point} className="flex items-start gap-2.5 text-small font-medium text-ink">
-                <span aria-hidden className="flex h-[1lh] shrink-0 translate-y-px items-center">
-                  <Check className="size-4 text-mint-deep" strokeWidth={2.5} />
-                </span>
-                {point}
-              </li>
-            ))}
+          {/* Points: a framed 2x2 grid split by 1px rules. Each cell = mint icon
+              tile + one line. Even, scannable, same weight for every point. */}
+          <ul className="mt-10 grid max-w-xl overflow-hidden rounded-box border border-white/10 sm:grid-cols-2">
+            {c.points.map((point, i) => {
+              const Icon = pointIcons[i % pointIcons.length];
+              return (
+                <li
+                  key={point}
+                  className={cn(
+                    'flex min-h-16 items-center gap-3 border-white/10 px-4 py-3.5 transition-colors duration-150 hover:bg-white/[0.04]',
+                    // Rules: rows split by border-t; the right column gets border-s on sm+.
+                    i > 0 && 'border-t',
+                    i === 1 && 'sm:border-t-0',
+                    i % 2 === 1 && 'sm:border-s',
+                  )}
+                >
+                  <span className="grid size-9 shrink-0 place-items-center rounded-box bg-primary/15 text-primary">
+                    <Icon aria-hidden className="size-4.5" strokeWidth={2} />
+                  </span>
+                  <span className="text-small leading-snug font-medium text-white/90">{point}</span>
+                </li>
+              );
+            })}
           </ul>
         </div>
 
-        <div className="lg:pt-2">
-          <ul className="border border-line bg-card">
-            {c.platforms.map((platform, i) => {
+        <div>
+          <ul className="grid gap-3">
+            {c.platforms.map((platform) => {
               const primary = platform.id === detected;
               const tone = primary
-                ? 'bg-primary text-primary-foreground hover:bg-mint-hover'
-                : 'bg-ink/[0.06] text-ink hover:bg-ink/[0.11]';
+                ? 'bg-ink text-primary hover:bg-ink/85'
+                : 'bg-white/10 text-white hover:bg-white/20';
               const buttonClass = cn(
-                'inline-flex h-11 shrink-0 items-center justify-center gap-2 px-5 font-display text-body font-semibold whitespace-nowrap transition-colors duration-200 active:translate-y-px',
+                'inline-flex h-12 shrink-0 items-center justify-center gap-2 rounded-box px-5 font-display text-body font-semibold whitespace-nowrap transition-colors duration-200 active:translate-y-px',
                 tone,
               );
               return (
                 <li
                   key={platform.id}
                   className={cn(
-                    'flex items-center justify-between gap-4 p-5 transition-shadow duration-200 motion-reduce:transition-none',
-                    i > 0 && 'border-t border-line',
-                    // Visitor's OS: framed with an inset rule instead of a text tag.
-                    primary && 'ring-2 ring-mint-deep ring-inset',
+                    'relative flex flex-wrap items-center justify-between gap-x-4 gap-y-4 rounded-box p-6',
+                    // The visitor's OS is the solid mint card; the rest are glass on ink.
+                    primary ? 'bg-primary text-ink' : 'border border-white/10 bg-white/[0.04] text-white',
                   )}
                 >
+                  {primary && (
+                    <span
+                      aria-hidden
+                      className="absolute -top-3 end-6 rotate-3 rounded-box bg-white px-3 py-1 font-display text-caption font-bold text-ink"
+                    >
+                      {c.detected}
+                    </span>
+                  )}
                   <div>
-                    <p className="font-display text-subtitle font-semibold text-ink">
+                    <p className="font-display text-fluid-lg leading-tight font-extrabold">
                       {platform.title}
                       {primary && <span className="sr-only"> ({c.detected})</span>}
                     </p>
-                    <p className="text-caption text-muted-foreground">{platform.note}</p>
+                    <p className={cn('mt-1 text-caption', primary ? 'text-ink/70' : 'text-white/60')}>{platform.note}</p>
                   </div>
-                  {platform.href ? (
-                    // Icon-only square button; the label stays for screen readers and as a hover tooltip.
-                    <a
-                      href={platform.href}
-                      download
-                      aria-label={platform.cta}
-                      title={platform.cta}
-                      className={cn(
-                        'grid size-11 shrink-0 place-items-center transition-colors duration-200 active:translate-y-px',
-                        tone,
-                      )}
-                    >
-                      <Download aria-hidden className="size-5" />
-                    </a>
+                  {platform.variants.length > 0 ? (
+                    <div className="flex shrink-0 gap-2">
+                      {platform.variants.map((variant, v) => {
+                        // Same-origin files download in place; release assets are served by their host.
+                        const local = variant.href.startsWith('/');
+                        const name = variant.label ? `${platform.cta} (${variant.label})` : platform.cta;
+                        // The visitor's OS gets mint on its first (default) build only.
+                        const variantTone =
+                          primary && v === 0
+                            ? tone
+                            : primary
+                              ? 'bg-ink/10 text-ink hover:bg-ink/20'
+                              : 'bg-white/10 text-white hover:bg-white/20';
+                        return (
+                          <a
+                            key={variant.id}
+                            href={variant.href}
+                            download={local || undefined}
+                            rel={local ? undefined : 'noreferrer'}
+                            aria-label={name}
+                            title={name}
+                            className={cn(
+                              'inline-flex h-12 items-center justify-center gap-2 rounded-box font-display text-small font-semibold whitespace-nowrap transition-colors duration-200 active:translate-y-px',
+                              // Single-build platforms keep the icon-only circle.
+                              variant.label ? 'px-4' : 'w-12',
+                              variantTone,
+                            )}
+                          >
+                            <Download aria-hidden className="size-5" />
+                            {variant.label && <span aria-hidden>{variant.label}</span>}
+                          </a>
+                        );
+                      })}
+                    </div>
                   ) : (
                     <a href={supportLinks.whatsapp} target="_blank" rel="noreferrer" className={buttonClass}>
                       {platform.cta}
@@ -117,39 +178,98 @@ export function DesktopApp() {
             })}
           </ul>
 
-          <Collapsible className="group/warn mt-4">
-            <CollapsibleTrigger className="group flex min-h-11 w-full cursor-pointer items-center justify-between gap-4 text-start font-display text-small font-semibold text-ink">
+          {/* Install help opens in a dialog: nothing in the page expands, so the
+              layout (and the pinned sections below) never jump. */}
+          <Dialog>
+            <DialogTrigger className="mt-4 flex min-h-12 w-full cursor-pointer items-center justify-between gap-4 rounded-box border border-white/15 px-5 text-start font-display text-small font-semibold text-white transition-colors duration-150 hover:bg-white/5 focus-visible:outline-2 focus-visible:outline-offset-2">
               {c.warningTitle}
-              <ChevronDown
-                aria-hidden
-                className="size-4 shrink-0 transition-transform duration-200 ease-out group-data-[state=open]:rotate-180"
-              />
-            </CollapsibleTrigger>
-            {/* Height animates via Radix's --radix-collapsible-content-height (tw-animate-css). */}
-            <CollapsibleContent className="overflow-hidden duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] data-[state=closed]:animate-collapsible-up data-[state=closed]:duration-200 data-[state=open]:animate-collapsible-down">
-              <dl className="mt-2 bg-muted transition-opacity duration-300 group-data-[state=closed]/warn:opacity-0">
-                {c.warningSteps.map((step, i) => {
-                  const Icon = step.id === 'smartscreen' ? ShieldAlert : Globe;
+              <CircleHelp aria-hidden className="size-4 shrink-0 text-primary" />
+            </DialogTrigger>
+            <DialogContent
+              lang={portal.lang}
+              dir={portal.dir}
+              data-theme={portal['data-theme']}
+              className={cn(
+                portal.className,
+                'surface-ink max-h-[85svh] max-w-[calc(100%-2rem)] gap-0 overflow-y-auto rounded-box border border-white/10 bg-ink p-0 text-white sm:max-w-xl',
+                // Close: round, quiet, top corner.
+                '[&>[data-slot=dialog-close]]:top-5 [&>[data-slot=dialog-close]]:right-5 [&>[data-slot=dialog-close]]:grid [&>[data-slot=dialog-close]]:size-10 [&>[data-slot=dialog-close]]:place-items-center [&>[data-slot=dialog-close]]:rounded-box [&>[data-slot=dialog-close]]:bg-white/10 [&>[data-slot=dialog-close]]:text-white [&>[data-slot=dialog-close]]:opacity-100 [&>[data-slot=dialog-close]]:ring-0 [&>[data-slot=dialog-close]]:hover:bg-white/20',
+              )}
+            >
+              {/* Header */}
+              <div className="flex items-center gap-4 p-6 pe-16 sm:p-8 sm:pe-20">
+                <span aria-hidden className="grid size-12 shrink-0 -rotate-6 place-items-center rounded-box bg-primary text-ink">
+                  <CircleHelp className="size-6" strokeWidth={2} />
+                </span>
+                <DialogTitle className="font-display text-subtitle leading-tight font-extrabold text-white sm:text-fluid-lg">
+                  {c.warningTitle}
+                </DialogTitle>
+              </div>
+              <DialogDescription className="sr-only">{c.warningTitle}</DialogDescription>
+
+              {/* Where the warning shows up: one tab per case, the visitor's OS first selected. */}
+              <div role="tablist" aria-label={c.warningTitle} className="flex flex-wrap gap-2 px-6 sm:px-8">
+                {c.warningSteps.map((step) => {
+                  const Icon = stepIcons[step.id];
+                  const selected = step.id === helpTab;
                   return (
-                    <div key={step.id} className={cn('flex gap-3 p-4', i > 0 && 'border-t border-line')}>
-                      <span
-                        aria-hidden
-                        className="grid size-8 shrink-0 place-items-center bg-card text-ink ring-1 ring-line"
-                      >
-                        <Icon className="size-4" strokeWidth={2} />
-                      </span>
-                      <div>
-                        <dt className="font-display text-small font-semibold text-ink">{step.where}</dt>
-                        <dd className="mt-0.5 text-small leading-relaxed text-muted-foreground">{step.what}</dd>
-                      </div>
-                    </div>
+                    <button
+                      key={step.id}
+                      type="button"
+                      role="tab"
+                      id={`dl-help-tab-${step.id}`}
+                      aria-selected={selected}
+                      aria-controls="dl-help-panel"
+                      onClick={() => setHelpTab(step.id)}
+                      className={cn(
+                        'inline-flex h-10 items-center gap-2 rounded-box px-4 font-display text-small font-semibold transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2',
+                        selected ? 'bg-primary text-ink' : 'bg-white/[0.06] text-white/75 hover:bg-white/10 hover:text-white',
+                      )}
+                    >
+                      <Icon aria-hidden className="size-4" strokeWidth={2} />
+                      {step.where}
+                    </button>
                   );
                 })}
-              </dl>
-            </CollapsibleContent>
-          </Collapsible>
+              </div>
+
+              {/* Selected case */}
+              {(() => {
+                const step = c.warningSteps.find((x) => x.id === helpTab) ?? c.warningSteps[0];
+                const Icon = stepIcons[step.id];
+                return (
+                  <div
+                    id="dl-help-panel"
+                    role="tabpanel"
+                    aria-labelledby={`dl-help-tab-${step.id}`}
+                    className="m-6 mt-5 rounded-box bg-white/[0.05] p-6 sm:m-8 sm:mt-6"
+                  >
+                    <p className="flex items-center gap-2 font-display text-body font-bold text-primary">
+                      <Icon aria-hidden className="size-5" strokeWidth={2} />
+                      {step.where}
+                    </p>
+                    <p className="mt-3 text-body leading-relaxed text-pretty text-white/85">{step.what}</p>
+                  </div>
+                );
+              })()}
+
+              {/* Still stuck: straight to support. */}
+              <div className="flex justify-end border-t border-white/10 px-6 py-5 sm:px-8">
+                <a
+                  href={supportLinks.whatsapp}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex h-11 items-center gap-2 rounded-box bg-white/10 px-5 font-display text-small font-semibold text-white transition-colors duration-150 hover:bg-white/20"
+                >
+                  {common.askWhatsApp}
+                  <ArrowUpRight aria-hidden className="size-4 text-primary rtl:-scale-x-100" />
+                  <span className="sr-only">{common.opensNewTab}</span>
+                </a>
+              </div>
+            </DialogContent>
+          </Dialog>
         </div>
       </div>
-    </Section>
+    </section>
   );
 }

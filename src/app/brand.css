@@ -31,10 +31,13 @@
   --tmc-on-accent: #17281f;    /* text on accent fills; stays dark in both themes */
   --tmc-ink-surface: #17281f;  /* fill of `surface-ink` blocks; stays dark in both themes */
   --tmc-ink-soft: #3d4d44;
-  --tmc-mint: #1dd681;         /* logo cursor + "Cursor" */
+  --tmc-nav: #17281f;          /* header bar: brand ink; same in both themes */
+  --tmc-nav-hero: #0f1b15;  /* header bar while over the hero: clearly darker than the hero field (no border) so it doesn't blend */
+  --tmc-mint: #1dd681;       /* logo cursor + "Cursor" */
   --tmc-mint-hover: #19c979;
   --tmc-mint-deep: #0ea362;    /* text-safe green on white */
   --tmc-mint-wash: #e9fbf2;
+  --tmc-band: #f2f9f5;         /* soft section band: faint mint tint */
 
   --tmc-bg: #fbfcfb;
   --tmc-surface: #ffffff;
@@ -69,6 +72,7 @@
   --tmc-mint-hover: color-mix(in oklab, #1ed480 88%, #131313);
   --tmc-mint-deep: #1ed480;
   --tmc-mint-wash: #4b4a48;
+  --tmc-band: #1a1b1a;
   --tmc-bg: #131313;
   --tmc-surface: #131313;
   --tmc-fg: #f0efec;
@@ -90,6 +94,7 @@
     --tmc-mint-hover: color-mix(in oklab, #1ed480 88%, #131313);
     --tmc-mint-deep: #1ed480;
     --tmc-mint-wash: #4b4a48;
+    --tmc-band: #1a1b1a;
     --tmc-bg: #131313;
     --tmc-surface: #131313;
     --tmc-fg: #f0efec;
@@ -112,6 +117,18 @@
    (Nero), instead of flipping to the light text colour. */
 @utility surface-ink {
   --tmc-ink: var(--tmc-ink-surface);
+}
+
+/* Hero backdrop: dark green field with soft mint glows (top-right, bottom-left)
+   and a darker core behind the headline. Static gradients only — replaces the
+   animated canvas beams, which made scrolling lag. Same in both themes. */
+@utility bg-hero-glow {
+  background-color: #11201a;
+  background-image:
+    radial-gradient(60% 55% at 85% 10%, color-mix(in oklab, var(--tmc-mint) 22%, transparent), transparent 70%),
+    radial-gradient(55% 60% at 10% 95%, color-mix(in oklab, var(--tmc-mint) 16%, transparent), transparent 70%),
+    radial-gradient(45% 50% at 35% 45%, rgb(0 0 0 / 0.35), transparent 75%),
+    linear-gradient(160deg, #142a20 0%, #0f1c16 50%, #16302a 100%);
 }
 
 /* Script fallback font per language: Latin keeps Fira/Inter, Arabic and
@@ -151,10 +168,13 @@
   --color-ring: var(--tmc-ring);
 
   --color-ink: var(--tmc-ink);
+  --color-nav: var(--tmc-nav);
+  --color-nav-hero: var(--tmc-nav-hero);
   --color-mint: var(--tmc-mint);
   --color-mint-hover: var(--tmc-mint-hover);
   --color-mint-deep: var(--tmc-mint-deep);
   --color-mint-wash: var(--tmc-mint-wash);
+  --color-band: var(--tmc-band);
   --color-line: var(--tmc-border);
   --color-line-strong: var(--tmc-border-strong);
 
@@ -179,6 +199,20 @@
   --text-fluid-ribbon: clamp(1.125rem, 0.9rem + 1.1vw, 1.875rem);
   --text-fluid-stat: clamp(2.75rem, 2rem + 3vw, 4.5rem);
   --text-fluid-hero: clamp(2.25rem, 1.5rem + 3.75vw, 4.5rem);
+  --text-fluid-display: clamp(2.5rem, 1rem + 6.5vw, 7rem);
+  --text-fluid-lg: clamp(1.25rem, 1.1rem + 0.6vw, 1.625rem);
+  /* Landing heading scale (one size per role, shared by every section):
+     h1  = hero headline + the two big "moment" lines (statement, closing CTA)
+     section = every section h2 (and the manifesto paragraph)
+     card    = titles inside cards / rows / stops
+     number  = big stat and step numbers
+     Calm scale: each step ~1.5x the one below, capped so nothing shouts.
+     Max (≥1440px): h1 72px, section 48px, card 28px, number 56px.
+     Min (320px):   h1 36px, section 30px, card 22px, number 40px. */
+  --text-fluid-h1: clamp(2.25rem, 1.5rem + 3.2vw, 4.5rem);
+  --text-fluid-section: clamp(1.875rem, 1.35rem + 1.9vw, 3rem);
+  --text-fluid-card: clamp(1.375rem, 1.2rem + 0.6vw, 1.75rem);
+  --text-fluid-number: clamp(2.5rem, 1.9rem + 2.2vw, 3.5rem);
   --spacing-gutter: clamp(1rem, 0.5rem + 2.5vw, 2rem);
   --spacing-section: clamp(3rem, 2rem + 5vw, 7rem);
 }
@@ -188,6 +222,39 @@
   --animate-marquee: marquee 60s linear infinite;
 
   @keyframes marquee {
+    from { transform: translate3d(0, 0, 0); }
+    to { transform: translate3d(-50%, 0, 0); }
+  }
+
+  --animate-float: float 6s ease-in-out infinite;
+
+  @keyframes float {
+    0%, 100% { translate: 0 0; }
+    50% { translate: 0 -7px; }
+  }
+
+  /* Seamless wave crest: the SVG holds two identical periods; slide by one. */
+  --animate-wave: wave 7s linear infinite;
+
+  /* Value-band activity bars: soft equalizer sway (scaleY from the baseline). */
+  --animate-bar-sway: tmc-bar-sway 2s ease-in-out infinite;
+
+  @keyframes tmc-bar-sway {
+    0%, 100% { transform: scaleY(1); }
+    50% { transform: scaleY(0.55); }
+  }
+
+  /* Activity-trail icon badge: gentle bob + sway while its stop is lit. */
+  --animate-badge-bob: tmc-badge-bob 2.4s ease-in-out infinite;
+
+  @keyframes tmc-badge-bob {
+    0%, 100% { transform: translate3d(0, 0, 0) rotate(0deg); }
+    25% { transform: translate3d(0, -6%, 0) rotate(-6deg); }
+    50% { transform: translate3d(0, 0, 0) rotate(0deg); }
+    75% { transform: translate3d(0, -6%, 0) rotate(6deg); }
+  }
+
+  @keyframes wave {
     from { transform: translate3d(0, 0, 0); }
     to { transform: translate3d(-50%, 0, 0); }
   }
@@ -275,4 +342,69 @@
   background-image: radial-gradient(color-mix(in oklab, var(--tmc-ink) 16%, transparent) 1px, transparent 1.2px);
   background-size: 16px 16px;
   background-position: center;
+}
+
+/* ---- Scroll motion ----
+   Driven by blocks/scroll-motion.tsx. `--progress` (0..1) is written by
+   <ScrollProgress>; `data-inview` is set once by <Reveal>. Without JS or
+   with reduced motion everything renders in its final state. */
+@layer components {
+  .tmc [data-reveal] {
+    transition:
+      opacity 700ms cubic-bezier(0.22, 1, 0.36, 1),
+      translate 700ms cubic-bezier(0.22, 1, 0.36, 1);
+    transition-delay: var(--reveal-delay, 0ms);
+  }
+  .tmc [data-reveal='pending'] {
+    opacity: 0;
+    translate: 0 2.5rem;
+  }
+
+  /* Word-by-word title: word i lights up over [i/n, (i+1)/n] of --progress. */
+  .tmc [data-scroll-word] {
+    --local: clamp(0, calc(var(--progress, 1) * var(--n) - var(--i)), 1);
+    display: inline-block;
+    opacity: calc(0.14 + 0.86 * var(--local));
+    translate: 0 calc((1 - var(--local)) * 0.18em);
+  }
+
+  /* Parallax layer: drifts against scroll inside a clipped frame. */
+  .tmc [data-parallax] {
+    translate: 0 calc((0.5 - var(--progress, 0.5)) * var(--parallax, 40px));
+    will-change: translate;
+  }
+
+  /* Corner fly-in, scrubbed to scroll. --fx/--fy (-1 | 0 | 1) pick the
+     corner; ease-out curve p(2-p) so cards settle softly. Distance shrinks
+     on narrow screens. */
+  .tmc [data-fly] {
+    --e: calc(var(--progress, 1) * (2 - var(--progress, 1)));
+    --fly-x: min(14vw, 10rem);
+    --fly-y: 6rem;
+    translate:
+      calc((1 - var(--e)) * var(--fx, 0) * var(--fly-x))
+      calc((1 - var(--e)) * var(--fy, 0) * var(--fly-y));
+    scale: calc(0.9 + 0.1 * var(--e));
+    opacity: calc(0.15 + 0.85 * var(--e));
+    will-change: translate, scale, opacity;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .tmc [data-fly] {
+      translate: none;
+      scale: none;
+      opacity: 1;
+    }
+    .tmc [data-reveal='pending'] {
+      opacity: 1;
+      translate: none;
+    }
+    .tmc [data-scroll-word] {
+      opacity: 1;
+      translate: none;
+    }
+    .tmc [data-parallax] {
+      translate: none;
+    }
+  }
 }

@@ -58,7 +58,7 @@ export function LanguageSwitcher({ className, side = 'top' }: LanguageSwitcherPr
           'min-w-(--radix-dropdown-menu-trigger-width) w-56 rounded-box border-line bg-card p-0 text-foreground shadow-lg shadow-ink/10',
         )}
       >
-        <DropdownMenuLabel className="border-b border-line px-3 py-2.5 font-display text-caption font-semibold tracking-wide text-muted-foreground uppercase">
+        <DropdownMenuLabel className="px-3 py-2.5 font-display text-caption font-semibold tracking-wide text-muted-foreground uppercase">
           {t('preferences.language')}
         </DropdownMenuLabel>
         <DropdownMenuRadioGroup value={locale} onValueChange={(value) => isLocale(value) && setLocale(value)}>
@@ -68,7 +68,7 @@ export function LanguageSwitcher({ className, side = 'top' }: LanguageSwitcherPr
               value={code}
               lang={code}
               className={cn(
-                'min-h-11 cursor-pointer gap-3 rounded-none border-b border-line pe-3 text-body text-ink last:border-b-0',
+                'min-h-11 cursor-pointer gap-3 rounded-none pe-3 text-body text-ink',
                 'transition-colors duration-150 focus:bg-muted focus:text-ink',
                 'data-[state=checked]:bg-mint-wash data-[state=checked]:font-semibold',
                 '[&_svg]:fill-mint-deep [&_svg]:text-mint-deep',

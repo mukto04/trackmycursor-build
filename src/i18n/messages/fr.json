@@ -35,6 +35,7 @@
       "title": "Un suivi du temps honnête pour les équipes à distance",
       "description": "Captures d’écran, activité et feuilles de temps dans une seule application de bureau. {price} par poste et par mois.",
       "downloadCta": "Télécharger l’app",
+      "watchVideo": "Voir la vidéo",
       "assurances": [
         "Aucun enregistrement des frappes",
         "Captures multi-écrans",
@@ -50,7 +51,18 @@
         "screenshots": "Captures",
         "apps": "Applications"
       },
+      "scrollCue": "Faites défiler pour explorer",
+      "statement": "Toute votre équipe, en un coup d’œil.",
       "overviewImageAlt": "Console de gestion TrackMyCursor sur un écran : postes de l’équipe, heures enregistrées aujourd’hui, activité moyenne, graphique des heures sur 7 jours, présence de l’équipe et applications les plus utilisées."
+    },
+    "manifesto": {
+      "eyebrow": "Pourquoi nous l’avons créé",
+      "text": "Nous suivons le temps, pas les personnes. Aucune frappe, aucune supposition : juste un relevé honnête du travail.",
+      "stickers": [
+        "Aucun keylogging",
+        "1 $ par poste",
+        "Pensé pour le télétravail"
+      ]
     },
     "ribbon": {
       "label": "Points forts du produit",
@@ -66,7 +78,7 @@
     },
     "features": {
       "title": "Arrêtez de deviner où en est le travail",
-      "description": "Un relevé clair de qui a travaillé, quand et sur quoi. Sans microgestion.",
+      "description": "Qui a travaillé, quand et sur quoi.",
       "items": {
         "capture": {
           "title": "Chaque écran, capturé",
@@ -100,18 +112,50 @@
             "Export CSV"
           ]
         }
-      },
-      "art": {
-        "blurred": "Flouté",
-        "screensCapture": "2 écrans, 1 capture",
-        "idleDetected": "{time} d’inactivité détectées",
-        "noKeystrokes": "0 frappe enregistrée",
-        "reportFile": "rapport-activite.csv"
       }
+    },
+    "activityTrail": {
+      "stops": [
+        {
+          "lead": "Démarrage",
+          "tail": "auto",
+          "description": "Le suivi démarre avec l’ordinateur. Aucun minuteur à lancer."
+        },
+        {
+          "lead": "Usage des",
+          "tail": "applis",
+          "description": "Chaque appli et site chronométré à la minute, productif ou non."
+        },
+        {
+          "lead": "Capture",
+          "tail": "d’écran",
+          "description": "Captures de tous les écrans, à l’intervalle de votre choix."
+        },
+        {
+          "lead": "Détection",
+          "tail": "d’inactivité",
+          "description": "Loin du clavier ? Ce temps est marqué inactif, pas facturé."
+        },
+        {
+          "lead": "Score",
+          "tail": "d’activité",
+          "description": "Le rythme de saisie devient un niveau d’activité juste. Jamais de frappes."
+        },
+        {
+          "lead": "Feuilles",
+          "tail": "de temps",
+          "description": "La journée se clôt en feuille de temps, prête à exporter."
+        }
+      ]
+    },
+    "appCloud": {
+      "eyebrow": "Chaque app, chaque minute",
+      "title": "Suivez toute l’activité",
+      "description": "Chaque app et chaque site utilisés par votre équipe sont chronométrés automatiquement. Aucun minuteur à lancer, aucune heure à deviner."
     },
     "comparison": {
       "title": "Le suivi, sans le logiciel espion",
-      "description": "La plupart des outils de suivi ont été conçus pour surveiller. TrackMyCursor est fait pour les équipes qui se font confiance.",
+      "description": "Pour les équipes qui se font confiance.",
       "topicLabel": "Sujet",
       "themLabel": "Outils classiques",
       "rows": [
@@ -189,15 +233,15 @@
       "windowsNote": "Installateur, mises à jour automatiques",
       "download": "Télécharger pour Windows",
       "macosTitle": "macOS",
-      "macosNote": "Installateur macOS (.dmg)",
+      "macosNote": "Apple Silicon ou Intel (.dmg)",
       "linuxTitle": "Linux",
-      "linuxNote": "Installateur Ubuntu / Debian (.deb)",
+      "linuxNote": "Ubuntu / Debian (.deb) ou toute distribution (AppImage)",
       "downloadMac": "Télécharger pour macOS",
       "downloadLinux": "Télécharger pour Linux",
       "requestBuild": "Demander sur WhatsApp",
       "detected": "Votre système",
       "otherNote": "Disponible sur demande",
-      "warningTitle": "Un avertissement au téléchargement ?",
+      "warningTitle": "Aide à l’installation et alertes de téléchargement",
       "warningSteps": {
         "browser": {
           "where": "Chrome",
@@ -206,6 +250,14 @@
         "smartscreen": {
           "where": "Windows SmartScreen",
           "what": "Cliquez sur Informations complémentaires, puis Exécuter quand même pour lancer l’installation."
+        },
+        "macos": {
+          "where": "macOS",
+          "what": "Glissez l’app dans Applications. Si macOS la bloque, ouvrez Réglages Système → Confidentialité et sécurité et cliquez sur Ouvrir quand même, puis autorisez l’Enregistrement de l’écran et l’Accessibilité."
+        },
+        "linux": {
+          "where": "Linux",
+          "what": "Installez le .deb avec sudo apt install ./TrackMyCursor.deb, ou rendez l’AppImage exécutable dans ses Propriétés puis lancez-la."
         }
       }
     },
@@ -286,7 +338,12 @@
       "errorCheckout": "Impossible de lancer le paiement",
       "errorNetwork": "Erreur réseau. Veuillez réessayer."
     },
+    "testimonials": {
+      "title": "Ce qu’en disent les équipes"
+    },
     "faq": {
+      "prev": "Question précédente",
+      "next": "Question suivante",
       "title": "Vos questions, nos réponses",
       "description": "Un doute sur quelque chose ?",
       "items": [

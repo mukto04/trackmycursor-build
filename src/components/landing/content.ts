@@ -118,6 +118,58 @@ export type DesktopWarningId = keyof LandingMessages['desktopApp']['warningSteps
  * Locale-independent structure
  * ------------------------------------------------------------------------- */
 
+export type Testimonial = {
+  headline: string;
+  quote: string;
+  name: string;
+  role: string;
+  /** Square image path under /public; falls back to initials. */
+  avatar?: string;
+};
+
+/**
+ * SAMPLE testimonials: fictional people and companies, illustrated avatars.
+ * For layout only. The section renders in development only while
+ * `testimonialsArePlaceholders` is true and never in production builds.
+ * Replace with real, approved quotes (customer's own words, real name, role
+ * and photo with consent) before flipping the flag.
+ */
+export const testimonialsArePlaceholders = true;
+export const testimonials: Testimonial[] = [
+  {
+    headline: 'We stopped asking “so what did you work on?”',
+    quote:
+      'Our Monday stand-ups used to be half status report. Now timesheets fill themselves and we talk about real problems. The team came round on screenshots once they saw they can be blurred.',
+    name: 'Maya Okafor',
+    role: 'Operations Lead, Brightfold Agency',
+    avatar: '/images/testimonials/maya.webp',
+  },
+  {
+    headline: 'Client billing finally matches reality',
+    quote:
+      'We bill by the hour and used to rebuild the week from memory every Friday. Per-app totals now line up with what we invoice, and disputes have all but disappeared.',
+    name: 'Daniel Reyes',
+    role: 'Founder, Harbor Nine',
+    avatar: '/images/testimonials/daniel.webp',
+  },
+  {
+    headline: 'A dollar a seat made it an easy yes',
+    quote:
+      'We tried two bigger tools and paid for features nobody opened. This does the part we need, runs on our Linux machines too, and the cost is a rounding error.',
+    name: 'Sofia Lindqvist',
+    role: 'CTO, Kestrel Labs',
+    avatar: '/images/testimonials/sofia.webp',
+  },
+  {
+    headline: 'Tracking, without the creepy part',
+    quote:
+      'No keylogging was the deal-breaker for our developers. Once they saw it counts activity, not what they type, nobody pushed back.',
+    name: 'Arjun Mehta',
+    role: 'Engineering Manager, Lumen & Lane',
+    avatar: '/images/testimonials/arjun.webp',
+  },
+];
+
 export const supportLinks = {
   whatsapp: 'https://wa.me/447882760266',
 } as const;
@@ -144,30 +196,61 @@ const previewTabIds: PreviewTabId[] = ['overview', 'activity', 'timesheets', 'sc
  * listed render their coded mock (see `product-preview.tsx`). To swap an asset:
  * replace the file, then update width/height (and backdrop) to match.
  */
+const consoleImage: Omit<PreviewImage, 'alt'> = {
+  src: '/images/preview/overview-console.webp',
+  width: 1024,
+  height: 765,
+  backdrop: '#e4e8e9',
+};
+
+// Placeholder: every tab shows the console shot until per-module screenshots exist.
 const previewImages: Partial<Record<PreviewTabId, Omit<PreviewImage, 'alt'>>> = {
-  overview: {
-    src: '/images/preview/overview-console.webp',
-    width: 1024,
-    height: 765,
-    backdrop: '#e4e8e9',
-  },
+  overview: consoleImage,
+  activity: consoleImage,
+  timesheets: consoleImage,
+  screenshots: consoleImage,
+  apps: consoleImage,
 };
 
 const featureIds: FeatureId[] = ['capture', 'activity', 'apps', 'timesheets'];
 
-const warningIds: DesktopWarningId[] = ['browser', 'smartscreen'];
+const warningIds: DesktopWarningId[] = ['browser', 'smartscreen', 'macos', 'linux'];
 
 export type DesktopPlatformId = 'windows' | 'macos' | 'linux';
 
+/** One downloadable build of a platform (e.g. Apple Silicon vs Intel). */
+export type DesktopVariant = {
+  id: string;
+  /** Short build name shown on the button; omit for single-build platforms (icon-only button). */
+  label?: string;
+  href: string;
+};
+
 /**
- * Desktop installers. Set `href` to a public file URL (in `public/` or a release
- * asset) to turn that platform's button into a download; `null` shows
- * "Request on WhatsApp" instead. Do not point at a private repo (404 for visitors).
+ * Desktop installers. Each variant's `href` is a public file URL (in `public/`
+ * or a public release asset). An empty `variants` list shows "Request on
+ * WhatsApp" instead. Do not point at a private repo (404 for visitors).
  */
-const desktopDownloads: { id: DesktopPlatformId; href: string | null }[] = [
-  { id: 'windows', href: '/TrackMyCursor-setup.exe' },
-  { id: 'macos', href: '/TrackMyCursor.dmg' },
-  { id: 'linux', href: '/TrackMyCursor.deb' },
+const desktopDownloads: { id: DesktopPlatformId; variants: DesktopVariant[] }[] = [
+  { id: 'windows', variants: [{ id: 'exe', href: '/TrackMyCursor-setup.exe' }] },
+  {
+    id: 'macos',
+    variants: [
+      { id: 'apple-silicon', label: 'Apple Silicon', href: '/TrackMyCursor.dmg' },
+      { id: 'intel', label: 'Intel', href: '/TrackMyCursor-Intel.dmg' },
+    ],
+  },
+  {
+    id: 'linux',
+    variants: [
+      { id: 'deb', label: '.deb', href: '/TrackMyCursor.deb' },
+      {
+        id: 'appimage',
+        label: 'AppImage',
+        href: 'https://github.com/mukto04/trackmycursor-build/releases/download/v1.0.0/TrackMyCursor_1.0.0_amd64.AppImage',
+      },
+    ],
+  },
 ];
 
 /** Decorative activity bars in the highlighted value column, as % of bar-area height. */
@@ -304,6 +387,8 @@ export function buildLandingContent(m: LandingMessages, locale: Locale, seatPric
     description: withPrice(m.hero.description),
     primaryCta: authLinks.signup,
     secondaryCta: downloadCta,
+    /** Hero's main action: opens the tutorial video in a dialog. */
+    videoCta: m.hero.watchVideo,
     assurances: m.hero.assurances,
   };
 
@@ -313,7 +398,7 @@ export function buildLandingContent(m: LandingMessages, locale: Locale, seatPric
     return {
       id,
       label: m.preview.tabs[id],
-      image: image && { ...image, alt: previewAlt[id] ?? '' },
+      image: image && { ...image, alt: previewAlt[id] ?? m.preview.overviewImageAlt },
     };
   });
 
@@ -330,13 +415,13 @@ export function buildLandingContent(m: LandingMessages, locale: Locale, seatPric
 
   const desktopAppContent = {
     ...d,
-    platforms: desktopDownloads.map(({ id, href }) => ({
+    platforms: desktopDownloads.map(({ id, variants }) => ({
       id,
       title: platformCopy[id].title,
       /** Builds without a public file are offered on request instead. */
-      note: href ? platformCopy[id].note : d.otherNote,
-      href,
-      cta: href ? platformCopy[id].download : d.requestBuild,
+      note: variants.length ? platformCopy[id].note : d.otherNote,
+      variants,
+      cta: variants.length ? platformCopy[id].download : d.requestBuild,
     })),
     warningSteps: warningIds.map((id) => ({ id, ...d.warningSteps[id] })),
   };
@@ -450,19 +535,6 @@ export function buildLandingContent(m: LandingMessages, locale: Locale, seatPric
     apps: appUsage.map((a) => ({ ...a, categoryLabel: m.mocks.apps.categories[a.category] })),
   };
 
-  const featureArt = {
-    ...m.features.art,
-    idleDetected: format(m.features.art.idleDetected, { time: formatMinutes(12) }),
-    appRows: [
-      { tile: 'VS', name: 'VS Code', width: 100, time: formatMinutes(250), fill: 'bg-ink' },
-      { tile: 'F', name: 'Figma', width: 52, time: formatMinutes(125), fill: 'bg-primary' },
-      { tile: 'GM', name: 'Google Meet', width: 34, time: formatMinutes(80), fill: 'bg-primary/55' },
-    ],
-    sheetDays: [492, 510, 465, 408, 0].map((minutes, i) => ({
-      day: days[i],
-      time: minutes ? formatMinutes(minutes) : '–',
-    })),
-  };
 
   return {
     common: m.common,
@@ -474,11 +546,14 @@ export function buildLandingContent(m: LandingMessages, locale: Locale, seatPric
     landingNav,
     authLinks,
     heroContent,
-    preview: { label: m.preview.label, tabs: previewTabs },
+    preview: { label: m.preview.label, statement: m.preview.statement, scrollCue: m.preview.scrollCue, tabs: previewTabs },
+    manifesto: m.manifesto,
     ribbon: m.ribbon,
     featuresContent: { title: m.features.title, description: m.features.description },
     features,
-    featureArt,
+    appCloud: m.appCloud,
+    activityTrail: m.activityTrail,
+    testimonialsContent: m.testimonials,
     comparisonContent: {
       title: m.comparison.title,
       description: m.comparison.description,
@@ -504,10 +579,11 @@ export function buildLandingContent(m: LandingMessages, locale: Locale, seatPric
     valueStats,
     valueExamples,
     pricing: m.pricing,
-    faqContent: { title: m.faq.title, description: m.faq.description, supportLabel: m.common.askWhatsApp },
+    faqContent: { title: m.faq.title, description: m.faq.description, supportLabel: m.common.askWhatsApp, prev: m.faq.prev, next: m.faq.next },
     faqs,
     ctaContent,
     footerTagline: m.footer.tagline,
+    footerCta: authLinks.signup,
     footerColumns,
     whatsappButton: m.whatsappButton,
     overviewMock,

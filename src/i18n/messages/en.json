@@ -35,6 +35,7 @@
       "title": "Honest time tracking for remote teams",
       "description": "Screenshots, activity and timesheets in one desktop tracker. {price} per seat, per month.",
       "downloadCta": "Download app",
+      "watchVideo": "Watch video",
       "assurances": [
         "No keylogging",
         "Multi-monitor screenshots",
@@ -50,7 +51,18 @@
         "screenshots": "Screenshots",
         "apps": "App usage"
       },
+      "scrollCue": "Scroll to explore",
+      "statement": "Your whole team, at a glance.",
       "overviewImageAlt": "TrackMyCursor management console on a desktop monitor: team seats, hours logged today, average activity, a 7-day team hours chart, team presence and top applications."
+    },
+    "manifesto": {
+      "eyebrow": "Why we built it",
+      "text": "We track time, not people. No keystrokes, no guesswork: just an honest record of the work.",
+      "stickers": [
+        "No keylogging",
+        "$1 per seat",
+        "Built for remote teams"
+      ]
     },
     "ribbon": {
       "label": "Product highlights",
@@ -66,7 +78,7 @@
     },
     "features": {
       "title": "Stop guessing how work moves forward",
-      "description": "A clear record of who worked, when, and on what. No micromanagement needed.",
+      "description": "Who worked, when, on what.",
       "items": {
         "capture": {
           "title": "Every screen, captured",
@@ -100,18 +112,50 @@
             "CSV export"
           ]
         }
-      },
-      "art": {
-        "blurred": "Blurred",
-        "screensCapture": "2 screens, 1 capture",
-        "idleDetected": "Idle {time} detected",
-        "noKeystrokes": "0 keystrokes stored",
-        "reportFile": "work-report.csv"
       }
+    },
+    "activityTrail": {
+      "stops": [
+        {
+          "lead": "Auto",
+          "tail": "start",
+          "description": "Tracking starts with the computer. No timer to remember."
+        },
+        {
+          "lead": "App",
+          "tail": "usage",
+          "description": "Every app and site timed to the minute, sorted productive or not."
+        },
+        {
+          "lead": "Screen",
+          "tail": "capture",
+          "description": "Screenshots across every monitor, at the interval you choose."
+        },
+        {
+          "lead": "Idle",
+          "tail": "detection",
+          "description": "Away from the keyboard? That time is marked idle, not billed."
+        },
+        {
+          "lead": "Activity",
+          "tail": "score",
+          "description": "Input rhythm becomes a fair activity level. Never keystrokes."
+        },
+        {
+          "lead": "Time",
+          "tail": "sheets",
+          "description": "The day closes into a timesheet, ready to export."
+        }
+      ]
+    },
+    "appCloud": {
+      "eyebrow": "Every app, every minute",
+      "title": "Track all activity",
+      "description": "Every app and site your team works in is timed automatically. No timers to start, no hours to guess."
     },
     "comparison": {
       "title": "Tracking without the spyware",
-      "description": "Most trackers were built for surveillance. TrackMyCursor is built for teams that trust each other.",
+      "description": "Built for teams that trust each other.",
       "topicLabel": "Topic",
       "themLabel": "Typical trackers",
       "rows": [
@@ -189,15 +233,15 @@
       "windowsNote": "Installer, updates itself",
       "download": "Download for Windows",
       "macosTitle": "macOS",
-      "macosNote": "macOS installer (.dmg)",
+      "macosNote": "Apple Silicon or Intel (.dmg)",
       "linuxTitle": "Linux",
-      "linuxNote": "Ubuntu / Debian installer (.deb)",
+      "linuxNote": "Ubuntu / Debian (.deb) or any distro (AppImage)",
       "downloadMac": "Download for macOS",
       "downloadLinux": "Download for Linux",
       "requestBuild": "Request on WhatsApp",
       "detected": "Your system",
       "otherNote": "Available on request",
-      "warningTitle": "Seeing a download warning?",
+      "warningTitle": "Installation help & download warnings",
       "warningSteps": {
         "browser": {
           "where": "Chrome",
@@ -206,6 +250,14 @@
         "smartscreen": {
           "where": "Windows SmartScreen",
           "what": "Click More info, then Run anyway to start setup."
+        },
+        "macos": {
+          "where": "macOS",
+          "what": "Drag the app to Applications. If macOS blocks it, open System Settings → Privacy & Security and click Open Anyway, then allow Screen Recording and Accessibility."
+        },
+        "linux": {
+          "where": "Linux",
+          "what": "Install the .deb with sudo apt install ./TrackMyCursor.deb, or make the AppImage executable in its Properties and run it."
         }
       }
     },
@@ -286,7 +338,12 @@
       "errorCheckout": "Failed to start checkout",
       "errorNetwork": "Network error. Please try again."
     },
+    "testimonials": {
+      "title": "What teams say"
+    },
     "faq": {
+      "prev": "Previous question",
+      "next": "Next question",
       "title": "Questions, answered",
       "description": "Still unsure about something?",
       "items": [

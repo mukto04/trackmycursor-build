@@ -35,6 +35,7 @@
       "title": "रिमोट टीमों के लिए ईमानदार टाइम ट्रैकिंग",
       "description": "स्क्रीनशॉट, एक्टिविटी और टाइमशीट, सब एक डेस्कटॉप ट्रैकर में। {price} प्रति सीट, प्रति माह।",
       "downloadCta": "ऐप डाउनलोड करें",
+      "watchVideo": "वीडियो देखें",
       "assurances": [
         "कोई कीलॉगिंग नहीं",
         "मल्टी-मॉनिटर स्क्रीनशॉट",
@@ -50,7 +51,18 @@
         "screenshots": "स्क्रीनशॉट",
         "apps": "ऐप उपयोग"
       },
+      "scrollCue": "देखने के लिए स्क्रॉल करें",
+      "statement": "आपकी पूरी टीम, एक नज़र में।",
       "overviewImageAlt": "डेस्कटॉप मॉनिटर पर TrackMyCursor मैनेजमेंट कंसोल: टीम सीटें, आज दर्ज घंटे, औसत एक्टिविटी, पिछले 7 दिनों के टीम घंटों का चार्ट, टीम की उपस्थिति और सबसे ज़्यादा इस्तेमाल होने वाले ऐप।"
+    },
+    "manifesto": {
+      "eyebrow": "हमने इसे क्यों बनाया",
+      "text": "हम समय ट्रैक करते हैं, लोगों को नहीं। न कीस्ट्रोक, न अंदाज़ा: बस काम का ईमानदार रिकॉर्ड।",
+      "stickers": [
+        "कोई कीलॉगिंग नहीं",
+        "$1 प्रति सीट",
+        "रिमोट टीमों के लिए बना"
+      ]
     },
     "ribbon": {
       "label": "मुख्य खूबियाँ",
@@ -66,7 +78,7 @@
     },
     "features": {
       "title": "काम कैसे आगे बढ़ रहा है, अंदाज़ा लगाना बंद करें",
-      "description": "किसने, कब और किस पर काम किया, इसका साफ़ रिकॉर्ड। माइक्रोमैनेजमेंट की ज़रूरत नहीं।",
+      "description": "किसने, कब और किस पर काम किया।",
       "items": {
         "capture": {
           "title": "हर स्क्रीन, कैप्चर",
@@ -100,18 +112,50 @@
             "CSV एक्सपोर्ट"
           ]
         }
-      },
-      "art": {
-        "blurred": "ब्लर किया गया",
-        "screensCapture": "2 स्क्रीन, 1 कैप्चर",
-        "idleDetected": "{time} आइडल पहचाना गया",
-        "noKeystrokes": "0 कीस्ट्रोक सेव",
-        "reportFile": "work-report.csv"
       }
+    },
+    "activityTrail": {
+      "stops": [
+        {
+          "lead": "ऑटो",
+          "tail": "स्टार्ट",
+          "description": "कंप्यूटर के साथ ही ट्रैकिंग शुरू। कोई टाइमर याद नहीं रखना।"
+        },
+        {
+          "lead": "ऐप",
+          "tail": "उपयोग",
+          "description": "हर ऐप और साइट का मिनट-दर-मिनट समय, प्रोडक्टिव या नहीं।"
+        },
+        {
+          "lead": "स्क्रीन",
+          "tail": "कैप्चर",
+          "description": "हर मॉनिटर के स्क्रीनशॉट, आपके चुने अंतराल पर।"
+        },
+        {
+          "lead": "आइडल",
+          "tail": "डिटेक्शन",
+          "description": "कीबोर्ड से दूर? वह समय आइडल गिना जाता है, बिल नहीं होता।"
+        },
+        {
+          "lead": "एक्टिविटी",
+          "tail": "स्कोर",
+          "description": "इनपुट की लय से एक निष्पक्ष एक्टिविटी स्तर। कीस्ट्रोक कभी नहीं।"
+        },
+        {
+          "lead": "टाइम",
+          "tail": "शीट",
+          "description": "दिन एक टाइमशीट में बंद होता है, एक्सपोर्ट के लिए तैयार।"
+        }
+      ]
+    },
+    "appCloud": {
+      "eyebrow": "हर ऐप, हर मिनट",
+      "title": "सारी गतिविधि ट्रैक करें",
+      "description": "आपकी टीम जिस भी ऐप और साइट पर काम करती है, उसका समय अपने आप दर्ज होता है। न टाइमर चलाना, न घंटों का अंदाज़ा।"
     },
     "comparison": {
       "title": "स्पाइवेयर के बिना ट्रैकिंग",
-      "description": "ज़्यादातर ट्रैकर निगरानी के लिए बने हैं। TrackMyCursor उन टीमों के लिए है जो एक-दूसरे पर भरोसा करती हैं।",
+      "description": "उन टीमों के लिए जो एक-दूसरे पर भरोसा करती हैं।",
       "topicLabel": "विषय",
       "themLabel": "आम ट्रैकर",
       "rows": [
@@ -189,15 +233,15 @@
       "windowsNote": "इंस्टॉलर, खुद अपडेट होता है",
       "download": "Windows के लिए डाउनलोड करें",
       "macosTitle": "macOS",
-      "macosNote": "macOS इंस्टॉलर (.dmg)",
+      "macosNote": "Apple Silicon या Intel (.dmg)",
       "linuxTitle": "Linux",
-      "linuxNote": "Ubuntu / Debian इंस्टॉलर (.deb)",
+      "linuxNote": "Ubuntu / Debian (.deb) या कोई भी डिस्ट्रो (AppImage)",
       "downloadMac": "macOS के लिए डाउनलोड करें",
       "downloadLinux": "Linux के लिए डाउनलोड करें",
       "requestBuild": "WhatsApp पर माँगें",
       "detected": "आपका सिस्टम",
       "otherNote": "अनुरोध पर उपलब्ध",
-      "warningTitle": "डाउनलोड चेतावनी दिख रही है?",
+      "warningTitle": "इंस्टॉलेशन मदद और डाउनलोड चेतावनियाँ",
       "warningSteps": {
         "browser": {
           "where": "Chrome",
@@ -206,6 +250,14 @@
         "smartscreen": {
           "where": "Windows SmartScreen",
           "what": "More info पर क्लिक करें, फिर सेटअप शुरू करने के लिए Run anyway दबाएँ।"
+        },
+        "macos": {
+          "where": "macOS",
+          "what": "ऐप को Applications में ड्रैग करें। अगर macOS इसे रोके, तो System Settings → Privacy & Security खोलें और Open Anyway पर क्लिक करें, फिर Screen Recording और Accessibility की अनुमति दें।"
+        },
+        "linux": {
+          "where": "Linux",
+          "what": ".deb को sudo apt install ./TrackMyCursor.deb से इंस्टॉल करें, या AppImage को उसकी Properties में executable बनाकर चलाएँ।"
         }
       }
     },
@@ -286,7 +338,12 @@
       "errorCheckout": "चेकआउट शुरू नहीं हो सका",
       "errorNetwork": "नेटवर्क त्रुटि। कृपया फिर से कोशिश करें।"
     },
+    "testimonials": {
+      "title": "टीमें क्या कहती हैं"
+    },
     "faq": {
+      "prev": "पिछला सवाल",
+      "next": "अगला सवाल",
       "title": "सवाल, जवाब",
       "description": "अब भी किसी बात पर संदेह है?",
       "items": [

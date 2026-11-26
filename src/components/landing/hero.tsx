@@ -1,74 +1,134 @@
-import Link from 'next/link';
-import { ArrowUpRight, Check, Download } from 'lucide-react';
+import { ArrowDown, Download } from 'lucide-react';
+import type { CSSProperties } from 'react';
+import { cn } from '@/lib/utils';
 import { useLandingContent } from './landing-content';
-import { CursorField } from './cursor-field';
+import { HeroTicker } from './hero-ticker';
+import { HeroVideoButton } from './hero-video-button';
 import { ProductPreview } from './product-preview';
+import { scrollToY } from './smooth-scroll';
+
+/** Floating stickers, two per side, mirrored for balance (desktop): position, tilt, look, bob timing. */
+const stickers = [
+  { style: { left: '8%', top: '22%' }, tilt: -6, tone: 'bg-primary text-ink', delay: '0s', duration: '6s' },
+  { style: { right: '8%', top: '22%' }, tilt: 6, tone: 'bg-white text-ink', delay: '-2s', duration: '7s' },
+  { style: { left: '10%', bottom: '24%' }, tilt: 4, tone: 'border border-white/20 bg-white/10 text-white', delay: '-3s', duration: '6.8s' },
+  { style: { right: '10%', bottom: '24%' }, tilt: -4, tone: 'border border-white/20 bg-white/10 text-white', delay: '-4s', duration: '6.5s' },
+] as const;
 
 /**
- * Hero, Swiss-minimal (matches the header): no frame rules. Eyebrow, headline,
- * value prop, a solid primary + soft secondary action, checked reassurances,
- * then the tabbed product preview. Cursor field fills the side margins.
+ * Hero on a dark green field with soft static mint glows: the
+ * eyebrow ticker sits in a frosted tag, the headline ends in mint, and the
+ * reassurances float around
+ * the copy as tilted stickers. A scroll cue at the bottom teases what's next.
+ * The whole layer rides in the preview's pinned stage (copy → statement →
+ * cards wave in → card stack), so it leaves as one piece.
  */
 export function Hero() {
-  const { heroContent } = useLandingContent();
+  const { heroContent, preview } = useLandingContent();
+  // Four stickers, two per side: the three reassurances plus the eyebrow.
+  const stickerLabels = [heroContent.assurances[0], heroContent.assurances[1], heroContent.eyebrow, heroContent.assurances[2]].filter(Boolean);
+
+  // Headline: last three words in deep mint.
+  const words = heroContent.title.split(/\s+/);
+  const lead = words.slice(0, -3).join(' ');
+  const tail = words.slice(-3).join(' ');
 
   return (
-    <section aria-labelledby="hero-title" className="relative overflow-clip border-b border-line">
-      <CursorField />
-      <div className="relative mx-auto max-w-7xl border-x border-line bg-background">
-        <div className="relative px-gutter py-14 text-center md:py-20">
-          <div aria-hidden className="pointer-events-none absolute inset-0 bg-dots mask-fade-center" />
-          <div className="relative">
-            <p className="inline-flex items-center gap-2 font-display text-small font-semibold tracking-wide text-ink uppercase">
-              <span aria-hidden className="size-1.5 bg-primary" />
-              {heroContent.eyebrow}
-            </p>
+    <section data-hero aria-labelledby="hero-title" className="relative overflow-x-clip">
+      {/* Copy rides in the preview's pinned stage as its first layer, so the
+          hand-off to the statement is driven by one scroll value. Full-bleed so
+          the stage can use the whole viewport. */}
+      <ProductPreview
+        intro={
+          <div className="mx-auto w-full max-w-7xl px-gutter text-center">
+            {/* Backdrop: static dark-green field with soft mint glows (pure CSS, no
+                animation, no blur, so scrolling stays smooth). Reaches up behind the
+                floating header so the whole first screen is dark. */}
+            <div aria-hidden className="bg-hero-glow pointer-events-none absolute inset-x-0 -top-[6rem] bottom-0 -z-10" />
 
-            <h1
-              id="hero-title"
-              className="mx-auto mt-5 max-w-[20ch] text-fluid-hero leading-[1.05] font-extrabold tracking-[-0.02em] text-balance text-ink"
-            >
-              {heroContent.title}
-            </h1>
-            <p className="mx-auto mt-6 max-w-[46ch] text-subtitle leading-relaxed text-pretty text-muted-foreground">
-              {heroContent.description}
-            </p>
+            {/* Floating stickers (decorative; the ticker carries the same lines for AT). */}
+            <ul aria-hidden className="pointer-events-none absolute inset-0 hidden lg:block">
+              {stickerLabels.slice(0, stickers.length).map((label, i) => {
+                const s = stickers[i];
+                return (
+                  <li key={label} className="absolute" style={s.style as CSSProperties}>
+                    <span
+                      className={cn(
+                        'block animate-float rounded-full px-5 py-2 font-display text-small font-bold whitespace-nowrap motion-reduce:animate-none',
+                        s.tone,
+                      )}
+                      style={{ rotate: `${s.tilt}deg`, animationDelay: s.delay, animationDuration: s.duration }}
+                    >
+                      {label}
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
 
-            <div className="mx-auto mt-9 flex max-w-md flex-col gap-3 sm:max-w-none sm:flex-row sm:justify-center">
-              <Link
-                href={heroContent.primaryCta.href}
-                className="group inline-flex h-12 items-center justify-center gap-2 bg-primary px-7 font-display text-body font-semibold text-primary-foreground transition-colors duration-200 hover:bg-mint-hover active:translate-y-px"
+            <div className="relative">
+              {/* Eyebrow + reassurances in one auto-rotating line, in a pill. */}
+              <HeroTicker
+                eyebrow={heroContent.eyebrow}
+                items={heroContent.assurances}
+                className="**:text-white"
+              />
+
+              <h1
+                id="hero-title"
+                className="mx-auto mt-6 max-w-[18ch] font-display text-fluid-h1 leading-[1.04] font-extrabold tracking-[-0.025em] text-balance text-white"
               >
-                {heroContent.primaryCta.label}
-                <ArrowUpRight
-                  aria-hidden
-                  className="size-4 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 rtl:-scale-x-100 rtl:group-hover:-translate-x-0.5"
-                />
-              </Link>
-              <a
-                href={heroContent.secondaryCta.href}
-                className="inline-flex h-12 items-center justify-center gap-2 bg-ink/[0.06] px-7 font-display text-body font-semibold text-ink transition-colors duration-200 hover:bg-ink/[0.11] active:translate-y-px"
-              >
-                <Download aria-hidden className="size-4" />
-                {heroContent.secondaryCta.label}
-              </a>
+                {lead} <span className="text-primary">{tail}</span>
+              </h1>
+              <p className="mx-auto mt-6 max-w-[46ch] text-subtitle leading-relaxed text-pretty text-white/70">
+                {heroContent.description}
+              </p>
+
+              <div className="mx-auto mt-9 flex max-w-md flex-col gap-3 sm:max-w-none sm:flex-row sm:justify-center">
+                <HeroVideoButton label={heroContent.videoCta} />
+                <a
+                  href={heroContent.secondaryCta.href}
+                  className="inline-flex h-12 items-center justify-center gap-2 rounded-box border border-white/20 bg-white/10 px-7 font-display text-body font-semibold text-white transition-colors duration-200 hover:bg-white/20 active:translate-y-px"
+                >
+                  <Download aria-hidden className="size-4" />
+                  {heroContent.secondaryCta.label}
+                </a>
+              </div>
             </div>
 
-            <ul className="mx-auto mt-7 flex max-w-2xl flex-wrap justify-center gap-x-6 gap-y-2 text-small text-muted-foreground">
-              {heroContent.assurances.map((item) => (
-                <li key={item} className="inline-flex items-start gap-2 leading-6">
-                  <span aria-hidden className="flex h-[1lh] shrink-0 translate-y-px items-center">
-                    <Check className="size-4 text-mint-deep" strokeWidth={2.5} />
-                  </span>
-                  {item}
-                </li>
-              ))}
-            </ul>
+            {/* Next-scroll hook: rotating circular badge (same as the FAQ / closing CTA
+                badges). In flow under the buttons, so copy + badge centre as one group
+                and the space above equals the space below. Click glides to the statement. */}
+            <button
+              type="button"
+              onClick={() => scrollToY(window.scrollY + window.innerHeight * 0.55)}
+              aria-label={preview.scrollCue}
+              className="group/cue relative mx-auto mt-[clamp(2rem,6svh,4rem)] grid size-28 place-items-center rounded-full border border-white/15 bg-white/10 text-white focus-visible:outline-2 focus-visible:outline-offset-4 sm:size-32"
+            >
+              <svg
+                aria-hidden
+                viewBox="0 0 100 100"
+                className="absolute inset-0 size-full animate-spin [animation-duration:16s] motion-reduce:animate-none"
+              >
+                <defs>
+                  <path id="tmc-hero-cue-ring" d="M50 50 m-37 0 a37 37 0 1 1 74 0 a37 37 0 1 1 -74 0" />
+                </defs>
+                <text className="fill-current font-display text-[8.5px] font-bold uppercase">
+                  <textPath href="#tmc-hero-cue-ring" textLength="228" lengthAdjust="spacing">
+                    {`${preview.scrollCue} • ${preview.scrollCue} • `}
+                  </textPath>
+                </text>
+              </svg>
+              <span
+                aria-hidden
+                className="grid size-12 place-items-center rounded-full bg-primary text-ink transition-transform duration-200 group-hover/cue:scale-110 motion-reduce:transition-none"
+              >
+                <ArrowDown className="size-5" strokeWidth={2.5} />
+              </span>
+            </button>
           </div>
-        </div>
-
-        <ProductPreview />
-      </div>
+        }
+      />
     </section>
   );
 }
