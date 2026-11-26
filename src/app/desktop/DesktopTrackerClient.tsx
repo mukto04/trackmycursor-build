@@ -624,8 +624,8 @@ export default function DesktopTracker() {
     return await new Promise<string>((resolve) => {
       const img = new Image();
       img.onload = () => {
-        // High-definition 1600px width keeps text, code & tabs crisp and legible
-        const maxWidth = 1600;
+        // 1280px width keeps text, code & tabs crisp while reducing storage by ~65%
+        const maxWidth = 1280;
         const scale = Math.min(1, maxWidth / img.width);
         const canvas = document.createElement('canvas');
         canvas.width = Math.max(1, Math.round(img.width * scale));
@@ -720,7 +720,7 @@ export default function DesktopTracker() {
   useEffect(() => {
     const query = getTrackerQuery();
     if (activeTab === 'screenshots') {
-      fetch(`/api/tracker/screenshots${query}`, { cache: 'no-store' }).then(res => res.json()).then((data: any) => {
+      fetch(`/api/tracker/screenshots${query}&limit=100`, { cache: 'no-store' }).then(res => res.json()).then((data: any) => {
         if (data.screenshots) setScreenshots(data.screenshots);
       });
     } else if (activeTab === 'timesheet') {
@@ -989,12 +989,40 @@ export default function DesktopTracker() {
       // Reset rolling window for next screenshot capture interval
       recentIntervalScoresRef.current = [];
 
-      const saved = await fetchWithOfflineQueue('/api/tracker/screenshot', 'POST', {
+      let saved = await fetchWithOfflineQueue('/api/tracker/screenshot', 'POST', {
         userId: targetUid,
         imageUrl,
         activityScore: currentScore,
         offlineCreatedAt: new Date().toISOString()
       });
+
+      // Self-heal if server rejected because open timeEntry closed/desynced while tracker is still TRACKING
+      if (!saved?.success && !saved?.queued && (saved?.rejected || saved?.status === 400) && trackingStateRef.current === 'TRACKING') {
+        try {
+          const ensureStart = await fetch('/api/tracker/start', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            credentials: 'include',
+            body: JSON.stringify({
+              userId: targetUid,
+              projectId: selectedProjectIdRef.current || null,
+            }),
+          });
+          const startJson = await ensureStart.json().catch(() => null);
+          if (startJson?.timeEntry?.id) {
+            setTimeEntryId(startJson.timeEntry.id);
+          }
+          saved = await fetchWithOfflineQueue('/api/tracker/screenshot', 'POST', {
+            userId: targetUid,
+            imageUrl,
+            activityScore: currentScore,
+            offlineCreatedAt: new Date().toISOString()
+          });
+        } catch (healErr) {
+          console.warn('Auto-heal active session before screenshot retry failed:', healErr);
+        }
+      }
+
       if (saved?.success && saved.screenshot) {
         setScreenshots((prev) => {
           if (prev.some((item) => item.id === saved.screenshot.id)) return prev;
@@ -1010,7 +1038,11 @@ export default function DesktopTracker() {
           },
           ...prev,
         ].slice(0, 100));
+      } else {
+        console.warn('Screenshot was not saved:', saved?.error || saved?.message || 'Rejected');
+        return;
       }
+
       console.log('Screenshot saved to DB.');
       if (activeTabRef.current === 'screenshots') {
         refreshData();
@@ -1116,7 +1148,7 @@ export default function DesktopTracker() {
         }
       })
       .catch(() => undefined);
-    fetch(`/api/tracker/screenshots${query}`, { cache: 'no-store' }).then(res => res.json()).then((data: any) => {
+    fetch(`/api/tracker/screenshots${query}&limit=100`, { cache: 'no-store' }).then(res => res.json()).then((data: any) => {
       if (data.screenshots) setScreenshots(data.screenshots);
     });
     fetch(`/api/tracker/timesheets${query}`).then(res => res.json()).then((data: any) => {

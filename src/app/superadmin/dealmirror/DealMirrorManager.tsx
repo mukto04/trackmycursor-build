@@ -184,13 +184,13 @@ export default function DealMirrorManager({ initialCodes }: { initialCodes: Code
         </div>
 
         <div style={{ background: '#0f172a', border: '1px solid #1e293b', borderRadius: '12px', padding: '1.25rem', borderLeft: '4px solid #2563eb' }}>
-          <div style={{ fontSize: '0.75rem', color: '#60a5fa', fontWeight: 800, textTransform: 'uppercase' }}>Tier 1 ($49 • 50 Seats • 1 Yr)</div>
+          <div style={{ fontSize: '0.75rem', color: '#60a5fa', fontWeight: 800, textTransform: 'uppercase' }}>Tier 1 ($69 • 50 Seats • 1 Yr)</div>
           <div style={{ fontSize: '1.8rem', fontWeight: 900, color: '#f8fafc', marginTop: '0.25rem' }}>{stats.t1Total} Codes</div>
           <div style={{ fontSize: '0.75rem', color: '#94a3b8', marginTop: '0.25rem' }}>{stats.t1Redeemed} redeemed</div>
         </div>
 
         <div style={{ background: '#0f172a', border: '1px solid #1e293b', borderRadius: '12px', padding: '1.25rem', borderLeft: '4px solid #10b981' }}>
-          <div style={{ fontSize: '0.75rem', color: '#34d399', fontWeight: 800, textTransform: 'uppercase' }}>Tier 2 ($129 • 100 Seats • 2 Yrs)</div>
+          <div style={{ fontSize: '0.75rem', color: '#34d399', fontWeight: 800, textTransform: 'uppercase' }}>Tier 2 ($139 • 100 Seats • 2 Yrs)</div>
           <div style={{ fontSize: '1.8rem', fontWeight: 900, color: '#f8fafc', marginTop: '0.25rem' }}>{stats.t2Total} Codes</div>
           <div style={{ fontSize: '0.75rem', color: '#94a3b8', marginTop: '0.25rem' }}>{stats.t2Redeemed} redeemed</div>
         </div>

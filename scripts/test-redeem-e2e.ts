@@ -56,15 +56,15 @@ async function runTests() {
   // Verify Tier 1
   const t1Res = await fetch(`${BASE_URL}/api/redeem?code=${sampleT1.code}`);
   const t1Data = await t1Res.json();
-  assert(t1Res.ok && t1Data.valid && t1Data.seatCount === 50 && t1Data.durationYears === 1 && t1Data.priceUsd === 49,
-    `Tier 1 code verification matches ($49 / 50 seats / 1 yr)`
+  assert(t1Res.ok && t1Data.valid && t1Data.seatCount === 50 && t1Data.durationYears === 1 && t1Data.priceUsd === 69,
+    `Tier 1 code verification matches ($69 / 50 seats / 1 yr)`
   );
 
   // Verify Tier 2
   const t2Res = await fetch(`${BASE_URL}/api/redeem?code=${sampleT2.code}`);
   const t2Data = await t2Res.json();
-  assert(t2Res.ok && t2Data.valid && t2Data.seatCount === 100 && t2Data.durationYears === 2 && t2Data.priceUsd === 129,
-    `Tier 2 code verification matches ($129 / 100 seats / 2 yrs)`
+  assert(t2Res.ok && t2Data.valid && t2Data.seatCount === 100 && t2Data.durationYears === 2 && t2Data.priceUsd === 139,
+    `Tier 2 code verification matches ($139 / 100 seats / 2 yrs)`
   );
 
   // Verify Tier 3
