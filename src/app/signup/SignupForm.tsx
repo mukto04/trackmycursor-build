@@ -4,10 +4,15 @@ import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
+import { useAuthMessages } from '@/components/auth/auth-i18n';
+import { format } from '@/i18n/messages';
+import { interpolate } from '@/i18n/interpolate';
 import styles from '../auth.module.css';
 
 export function SignupForm() {
   const router = useRouter();
+  const m = useAuthMessages();
+  const t = m.signup;
   const [step, setStep] = useState<'details' | 'verify'>('details');
   const [form, setForm] = useState({
     companyName: '',
@@ -38,12 +43,12 @@ export function SignupForm() {
     setInfoMessage('');
 
     if (!form.companyName.trim() || !form.name.trim() || !form.email.trim() || !form.whatsappNumber.trim()) {
-      setError('Please fill in all required fields.');
+      setError(t.errorFillAll);
       return;
     }
 
     if (form.password.length < 8) {
-      setError('Password must be at least 8 characters long.');
+      setError(t.errorPasswordLength);
       return;
     }
 
@@ -63,16 +68,16 @@ export function SignupForm() {
       const data = (await res.json()) as { error?: string; message?: string; sent?: boolean };
 
       if (!res.ok) {
-        setError(data.error || 'Failed to send verification code.');
+        setError(data.error || t.errorSendFailed);
         setLoading(false);
         return;
       }
 
       setStep('verify');
       setCountdown(60);
-      setInfoMessage(data.message || `A 6-digit verification code has been sent to ${form.email}`);
+      setInfoMessage(format(t.codeSent, { email: form.email }));
     } catch {
-      setError('Network error. Please try again.');
+      setError(m.common.networkError);
     } finally {
       setLoading(false);
     }
@@ -84,7 +89,7 @@ export function SignupForm() {
     setError('');
 
     if (!form.otpCode || form.otpCode.trim().length !== 6) {
-      setError('Please enter the 6-digit verification code.');
+      setError(t.errorOtpRequired);
       return;
     }
 
@@ -99,7 +104,7 @@ export function SignupForm() {
       const data = (await response.json()) as { error?: string; redirectTo?: string };
 
       if (!response.ok) {
-        setError(data.error || 'Failed to create account.');
+        setError(data.error || t.errorCreateFailed);
         setLoading(false);
         return;
       }
@@ -107,7 +112,7 @@ export function SignupForm() {
       router.push(data.redirectTo || '/company-admin');
       router.refresh();
     } catch {
-      setError('Network error. Please try again.');
+      setError(m.common.networkError);
       setLoading(false);
     }
   };
@@ -131,13 +136,13 @@ export function SignupForm() {
       const data = (await res.json()) as { error?: string; message?: string };
 
       if (!res.ok) {
-        setError(data.error || 'Failed to resend code.');
+        setError(data.error || t.errorResendFailed);
       } else {
         setCountdown(60);
-        setInfoMessage('New verification code sent to your email.');
+        setInfoMessage(t.newCodeSent);
       }
     } catch {
-      setError('Network error resending code.');
+      setError(t.errorResendNetwork);
     } finally {
       setLoading(false);
     }
@@ -157,15 +162,15 @@ export function SignupForm() {
           }}
         >
           <div style={{ fontSize: '1.5rem', marginBottom: '0.25rem' }}>✉️</div>
-          <div style={{ fontSize: '0.92rem', fontWeight: 700, color: '#166534' }}>Verify Your Email</div>
+          <div style={{ fontSize: '0.92rem', fontWeight: 700, color: '#166534' }}>{t.verifyTitle}</div>
           <p style={{ margin: '0.35rem 0 0', fontSize: '0.82rem', color: '#4b5563', lineHeight: 1.4 }}>
-            We sent a 6-digit code to <strong style={{ color: '#0f172a' }}>{form.email}</strong>. Enter it below to complete your registration.
+            {interpolate(t.verifyBody, { email: <strong style={{ color: '#0f172a' }}>{form.email}</strong> })}
           </p>
         </div>
 
         <div style={{ marginBottom: '1rem' }}>
           <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 600, color: '#334155', marginBottom: '0.45rem', textAlign: 'center' }}>
-            6-Digit Verification Code
+            {t.codeLabel}
           </label>
           <input
             type="text"
@@ -176,6 +181,7 @@ export function SignupForm() {
             value={form.otpCode}
             onChange={(e) => setForm({ ...form, otpCode: e.target.value.replace(/\D/g, '') })}
             placeholder="1 2 3 4 5 6"
+            dir="ltr"
             style={{
               width: '100%',
               padding: '0.85rem',
@@ -200,7 +206,7 @@ export function SignupForm() {
         )}
 
         <Button type="submit" variant="primary" fullWidth size="lg" className={styles.submitBtn} disabled={loading || form.otpCode.length !== 6}>
-          {loading ? 'Verifying...' : 'Verify & Create Workspace →'}
+          {loading ? t.verifying : t.verifyCreate}
         </Button>
 
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '1rem', fontSize: '0.84rem' }}>
@@ -219,7 +225,7 @@ export function SignupForm() {
               padding: 0,
             }}
           >
-            ← Edit Details
+            {t.editDetails}
           </button>
 
           <button
@@ -235,7 +241,7 @@ export function SignupForm() {
               padding: 0,
             }}
           >
-            {countdown > 0 ? `Resend code in ${countdown}s` : 'Resend Code'}
+            {countdown > 0 ? format(t.resendIn, { seconds: countdown }) : t.resend}
           </button>
         </div>
       </form>
@@ -245,36 +251,36 @@ export function SignupForm() {
   return (
     <form className={styles.form} onSubmit={handleSendOtp}>
       <Input
-        label="Company Name"
+        label={t.companyName}
         type="text"
-        placeholder="Acme Technologies"
+        placeholder={t.companyPlaceholder}
         value={form.companyName}
         onChange={(e) => setForm({ ...form, companyName: e.target.value })}
         required
       />
 
       <Input
-        label="Your Full Name"
+        label={t.fullName}
         type="text"
-        placeholder="John Doe"
+        placeholder={t.fullNamePlaceholder}
         value={form.name}
         onChange={(e) => setForm({ ...form, name: e.target.value })}
         required
       />
 
       <Input
-        label="Work Email Address"
+        label={t.workEmail}
         type="email"
-        placeholder="admin@company.com"
+        placeholder={t.workEmailPlaceholder}
         value={form.email}
         onChange={(e) => setForm({ ...form, email: e.target.value })}
         required
       />
 
       <Input
-        label="WhatsApp Number (with country code)"
+        label={t.whatsapp}
         type="tel"
-        placeholder="+1 234 567 8900"
+        placeholder={t.whatsappPlaceholder}
         value={form.whatsappNumber}
         onChange={(e) => setForm({ ...form, whatsappNumber: e.target.value })}
         required
@@ -282,9 +288,9 @@ export function SignupForm() {
 
       <div style={{ position: 'relative' }}>
         <Input
-          label="Password (min 8 characters)"
+          label={t.password}
           type={showPassword ? 'text' : 'password'}
-          placeholder="Create a strong password"
+          placeholder={t.passwordPlaceholder}
           value={form.password}
           onChange={(e) => setForm({ ...form, password: e.target.value })}
           minLength={8}
@@ -295,7 +301,7 @@ export function SignupForm() {
           onClick={() => setShowPassword(!showPassword)}
           style={{
             position: 'absolute',
-            right: '12px',
+            insetInlineEnd: '12px',
             top: '38px',
             background: 'none',
             border: 'none',
@@ -305,7 +311,7 @@ export function SignupForm() {
             display: 'flex',
             alignItems: 'center',
           }}
-          aria-label={showPassword ? 'Hide password' : 'Show password'}
+          aria-label={showPassword ? m.common.hidePassword : m.common.showPassword}
         >
           {showPassword ? (
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -324,11 +330,11 @@ export function SignupForm() {
       {error && <p className={styles.error}>{error}</p>}
 
       <Button type="submit" variant="primary" fullWidth size="lg" className={styles.submitBtn} disabled={loading}>
-        {loading ? 'Sending Verification Code...' : 'Verify Email & Continue →'}
+        {loading ? t.sending : t.verifyContinue}
       </Button>
 
       <div style={{ textAlign: 'center', marginTop: '0.5rem', fontSize: '0.78rem', color: '#94a3b8' }}>
-        🔒 A 6-digit confirmation code will be sent to your email to verify ownership.
+        {t.codeNotice}
       </div>
     </form>
   );

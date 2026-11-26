@@ -1,5 +1,6 @@
 import PremiumLanding from './PremiumLanding';
 import { prisma } from '@/lib/prisma';
+import { getBrandPrefs } from '@/i18n/server';
 
 export const dynamic = 'force-dynamic';
 
@@ -16,5 +17,7 @@ export default async function Home() {
     console.warn('[Landing Page] Dynamic seat price fetch bypassed:', err);
   }
 
-  return <PremiumLanding seatPrice={seatPrice} />;
+  const prefs = await getBrandPrefs();
+
+  return <PremiumLanding seatPrice={seatPrice} prefs={prefs} />;
 }

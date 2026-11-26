@@ -44,7 +44,7 @@
 .forgotPassword {
   font-size: 0.85rem;
   color: var(--brand-default);
-  text-align: right;
+  text-align: end;
   margin-top: -0.5rem;
 }
 .forgotPassword:hover {
@@ -82,7 +82,7 @@
 }
 
 .passwordInput {
-  padding-right: 3rem;
+  padding-inline-end: 3rem;
 }
 
 .invalidInput {
@@ -99,7 +99,7 @@
   place-items: center;
   width: 2.5rem;
   height: 2.5rem;
-  right: 0.35rem;
+  inset-inline-end: 0.35rem;
   top: 0.1rem;
   padding: 0;
   border: 0;
@@ -163,7 +163,7 @@
 .link {
   color: var(--brand-default);
   font-weight: 500;
-  margin-left: 0.25rem;
+  margin-inline-start: 0.25rem;
 }
 .link:hover {
   text-decoration: underline;
@@ -185,10 +185,10 @@
   border-bottom: 1px solid var(--border-light);
 }
 .divider:not(:empty)::before {
-  margin-right: 1rem;
+  margin-inline-end: 1rem;
 }
 .divider:not(:empty)::after {
-  margin-left: 1rem;
+  margin-inline-start: 1rem;
 }
 
 /* ---------------- RESPONSIVE BREAKPOINTS (LAPTOP, TABLET & MOBILE) ---------------- */

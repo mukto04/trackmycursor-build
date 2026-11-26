@@ -1,0 +1,278 @@
+/* ==========================================================================
+   TrackMyCursor brand layer — Tailwind v4 + shadcn tokens
+   Scope: landing + auth only (wrap pages in `.tmc`).
+   No preflight: dashboards keep their existing global CSS.
+   Tokens are namespaced `--tmc-*` to avoid clashes with legacy `:root` vars
+   (e.g. `--primary` in premium-landing.module.css).
+   ========================================================================== */
+
+@layer theme, base, components, utilities;
+
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities);
+@import "tw-animate-css";
+
+/* `dark:` matches an explicit `.dark` root, or a `data-theme="system"` root
+   while the OS is in dark mode. Only landing/auth roots set either. */
+@custom-variant dark {
+  &:where(.dark, .dark *) {
+    @slot;
+  }
+  @media (prefers-color-scheme: dark) {
+    &:where([data-theme="system"], [data-theme="system"] *) {
+      @slot;
+    }
+  }
+}
+
+/* ---- Brand palette (sampled from /images/trackmycursor-logo.png) ---- */
+:root {
+  --tmc-ink: #17281f;          /* logo wordmark "TrackMy"; flips to light text in dark */
+  --tmc-on-accent: #17281f;    /* text on accent fills; stays dark in both themes */
+  --tmc-ink-surface: #17281f;  /* fill of `surface-ink` blocks; stays dark in both themes */
+  --tmc-ink-soft: #3d4d44;
+  --tmc-mint: #1dd681;         /* logo cursor + "Cursor" */
+  --tmc-mint-hover: #19c979;
+  --tmc-mint-deep: #0ea362;    /* text-safe green on white */
+  --tmc-mint-wash: #e9fbf2;
+
+  --tmc-bg: #fbfcfb;
+  --tmc-surface: #ffffff;
+  --tmc-fg: var(--tmc-ink);
+  --tmc-muted: #f1f4f2;
+  --tmc-muted-fg: #5b6b62;
+  --tmc-border: #dde3df;
+  --tmc-dot: #dde3df;          /* bg-dots pattern */
+  --tmc-border-strong: #17281f;
+  --tmc-ring: #0ea362;
+  --tmc-danger: #dc2626;
+
+  --tmc-radius: 0.25rem;       /* boxy: near-square corners */
+}
+
+/* Dark palette:
+     #1ED480 Green         accent
+     #A4A4A4 Rainy Grey    secondary text
+     #777674 Steel Wool    strong rules
+     #4B4A48 Private Black tint wash
+     #262625 Nero          muted fills, 1px rules, ink blocks
+     #131313 Cursed Black  page + cards
+   Primary text is a warm off-white (not in the palette) for AA contrast.
+   Applied to `.tmc.dark`, and to `.tmc[data-theme="system"]` when the OS
+   prefers dark. Keep both blocks in sync. */
+.tmc.dark {
+  color-scheme: dark;
+  --tmc-ink: #f0efec;
+  --tmc-on-accent: #131313;
+  --tmc-ink-surface: #262625;
+  --tmc-mint: #1ed480;
+  --tmc-mint-hover: color-mix(in oklab, #1ed480 88%, #131313);
+  --tmc-mint-deep: #1ed480;
+  --tmc-mint-wash: #4b4a48;
+  --tmc-bg: #131313;
+  --tmc-surface: #131313;
+  --tmc-fg: #f0efec;
+  --tmc-muted: #262625;
+  --tmc-muted-fg: #a4a4a4;
+  --tmc-border: #262625;
+  --tmc-dot: #262625;         /* softer dots on dark */
+  --tmc-border-strong: #777674;
+  --tmc-ring: #1ed480;
+}
+
+@media (prefers-color-scheme: dark) {
+  .tmc[data-theme="system"] {
+    color-scheme: dark;
+    --tmc-ink: #f0efec;
+    --tmc-on-accent: #131313;
+    --tmc-ink-surface: #262625;
+    --tmc-mint: #1ed480;
+    --tmc-mint-hover: color-mix(in oklab, #1ed480 88%, #131313);
+    --tmc-mint-deep: #1ed480;
+    --tmc-mint-wash: #4b4a48;
+    --tmc-bg: #131313;
+    --tmc-surface: #131313;
+    --tmc-fg: #f0efec;
+    --tmc-muted: #262625;
+    --tmc-muted-fg: #a4a4a4;
+    --tmc-border: #262625;
+    --tmc-dot: #262625;
+    --tmc-border-strong: #777674;
+    --tmc-ring: #1ed480;
+  }
+}
+
+/* Accent fill (bg-primary) blocks: `ink` inside means "dark text on the
+   accent", in both themes. */
+@utility on-accent {
+  --tmc-ink: var(--tmc-on-accent);
+}
+
+/* Solid ink blocks with white text: keep the block dark in dark mode too
+   (Nero), instead of flipping to the light text colour. */
+@utility surface-ink {
+  --tmc-ink: var(--tmc-ink-surface);
+}
+
+/* Script fallback font per language: Latin keeps Fira/Inter, Arabic and
+   Devanagari letters fall through to Noto (see components/landing/fonts.ts). */
+.tmc:lang(ar) {
+  --font-script: var(--font-noto-arabic);
+}
+.tmc:lang(hi) {
+  --font-script: var(--font-noto-devanagari);
+}
+
+/* Arabic is cursive: any letter-spacing breaks the joins between letters.
+   Unlayered on purpose so it beats `tracking-*` utilities. */
+.tmc:lang(ar),
+.tmc:lang(ar) * {
+  letter-spacing: 0;
+}
+
+@theme inline {
+  --color-background: var(--tmc-bg);
+  --color-foreground: var(--tmc-fg);
+  --color-card: var(--tmc-surface);
+  --color-card-foreground: var(--tmc-fg);
+  --color-popover: var(--tmc-surface);
+  --color-popover-foreground: var(--tmc-fg);
+  --color-primary: var(--tmc-mint);
+  --color-primary-foreground: var(--tmc-on-accent);
+  --color-secondary: var(--tmc-ink);
+  --color-secondary-foreground: #ffffff;
+  --color-muted: var(--tmc-muted);
+  --color-muted-foreground: var(--tmc-muted-fg);
+  --color-accent: var(--tmc-mint-wash);
+  --color-accent-foreground: var(--tmc-ink);
+  --color-destructive: var(--tmc-danger);
+  --color-border: var(--tmc-border);
+  --color-input: var(--tmc-border);
+  --color-ring: var(--tmc-ring);
+
+  --color-ink: var(--tmc-ink);
+  --color-mint: var(--tmc-mint);
+  --color-mint-hover: var(--tmc-mint-hover);
+  --color-mint-deep: var(--tmc-mint-deep);
+  --color-mint-wash: var(--tmc-mint-wash);
+  --color-line: var(--tmc-border);
+  --color-line-strong: var(--tmc-border-strong);
+
+  --radius-box: var(--tmc-radius);
+
+  --font-sans: var(--font-inter), var(--font-script, ui-sans-serif), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-fira), var(--font-script, ui-sans-serif), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  /* Fluid type + space */
+  /* Text scale: one token per role. rem-based, so it follows the user's
+     browser font size. Use these instead of text-sm/base/lg or px values. */
+  --text-subtitle: 1.125rem;            /* 18px - mini titles, card/FAQ headings */
+  --text-subtitle--line-height: 1.4;
+  --text-body: 1rem;                    /* 16px - paragraphs, buttons, fields */
+  --text-body--line-height: 1.6;
+  --text-small: 1rem;                   /* 16px - labels, meta, helper text (was 14px) */
+  --text-small--line-height: 1.5;
+  --text-caption: 0.875rem;             /* 14px - secondary meta in dense UI (charts, tables, mocks) */
+  --text-caption--line-height: 1.45;
+  --text-fluid-xl: clamp(1.5rem, 1.2rem + 1.5vw, 2.25rem);
+  --text-fluid-ribbon: clamp(1.125rem, 0.9rem + 1.1vw, 1.875rem);
+  --text-fluid-stat: clamp(2.75rem, 2rem + 3vw, 4.5rem);
+  --text-fluid-hero: clamp(2.25rem, 1.5rem + 3.75vw, 4.5rem);
+  --spacing-gutter: clamp(1rem, 0.5rem + 2.5vw, 2rem);
+  --spacing-section: clamp(3rem, 2rem + 5vw, 7rem);
+}
+
+/* ---- Motion ---- */
+@theme {
+  --animate-marquee: marquee 60s linear infinite;
+
+  @keyframes marquee {
+    from { transform: translate3d(0, 0, 0); }
+    to { transform: translate3d(-50%, 0, 0); }
+  }
+}
+
+/* ---- Document scrolling on landing/auth ----
+   Legacy globals.css gives html AND body `height: 100%; overflow-x: hidden`,
+   which turns both into scroll containers (two scrollbars, and a blank strip
+   after the footer). On pages that render `.tmc`, let the viewport scroll
+   normally; `clip` hides sideways overflow without creating a scroller.
+   Dashboards don't render `.tmc`, so they are untouched. */
+@layer base {
+  html:has(.tmc),
+  html:has(.tmc) body {
+    height: auto;
+    overflow-x: clip;
+    overflow-y: visible;
+  }
+}
+
+/* ---- Scoped base (replaces preflight inside .tmc only) ---- */
+@layer base {
+  .tmc,
+  .tmc *,
+  .tmc ::before,
+  .tmc ::after {
+    /* Reference next/font vars directly: --font-sans resolves at :root, where
+       --font-inter is undefined, which would make this declaration invalid. */
+    font-family: var(--font-inter), var(--font-script, ui-sans-serif), ui-sans-serif, system-ui, sans-serif;
+    border: 0 solid var(--tmc-border);
+  }
+
+  .tmc :is(h1, h2, h3, h4, h5, h6) {
+    font-family: var(--font-fira), var(--font-script, ui-sans-serif), ui-sans-serif, system-ui, sans-serif;
+    letter-spacing: -0.01em;
+  }
+
+  /* Form controls don't inherit type by default (browser uses ~13.3px). */
+  .tmc :is(button, input, select, textarea, optgroup) {
+    font-size: 100%;
+    line-height: inherit;
+    letter-spacing: inherit;
+    color: inherit;
+  }
+
+  /* Lists are structural (nav, footer, facts); add markers back per use if needed. */
+  .tmc :is(ul, ol, menu) {
+    list-style: none;
+  }
+
+  .tmc :is(code, kbd, pre, samp) {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+
+  .tmc :focus-visible {
+    outline: 2px solid var(--tmc-ring);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .tmc *,
+    .tmc ::before,
+    .tmc ::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+/* ---- Patterns ----
+   Tiny dot grid in the rule color. Pair with `mask-fade-center` to keep the
+   area behind copy clean. A dot pattern, not a decorative color gradient. */
+@utility bg-dots {
+  background-image: radial-gradient(var(--tmc-dot) 1px, transparent 1.2px);
+  background-size: 16px 16px;
+  background-position: center;
+}
+
+@utility mask-fade-center {
+  mask-image: radial-gradient(ellipse 60% 55% at 50% 45%, transparent 35%, black 100%);
+}
+
+/* Dot grid for dark-on-mint surfaces (same pitch as bg-dots). */
+@utility bg-dots-ink {
+  background-image: radial-gradient(color-mix(in oklab, var(--tmc-ink) 16%, transparent) 1px, transparent 1.2px);
+  background-size: 16px 16px;
+  background-position: center;
+}

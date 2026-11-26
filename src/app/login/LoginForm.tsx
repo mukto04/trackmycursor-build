@@ -5,11 +5,13 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
+import { useAuthMessages } from '@/components/auth/auth-i18n';
 import styles from '../auth.module.css';
 
 export function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const t = useAuthMessages();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
@@ -45,7 +47,7 @@ export function LoginForm() {
 
       if (!res.ok) {
         const data = (await res.json()) as { error?: string };
-        setError(data.error || 'Invalid email or password');
+        setError(data.error || t.login.invalid);
       } else {
         const data = (await res.json()) as { user?: { role?: string } };
         const callbackUrl = searchParams.get('callbackUrl');
@@ -65,7 +67,7 @@ export function LoginForm() {
         window.location.href = targetUrl;
       }
     } catch {
-      setError('Something went wrong. Please try again.');
+      setError(t.common.somethingWrong);
     } finally {
       setIsLoading(false);
     }
@@ -74,7 +76,7 @@ export function LoginForm() {
   return (
     <form className={styles.form} onSubmit={handleSubmit}>
       <div className={styles.field}>
-        <label className={styles.label} htmlFor="email">Email</label>
+        <label className={styles.label} htmlFor="email">{t.common.email}</label>
         <Input
           id="email"
           type="email"
@@ -83,13 +85,13 @@ export function LoginForm() {
             setEmail(e.target.value);
             if (error) setError('');
           }}
-          placeholder="Enter your email"
+          placeholder={t.common.emailPlaceholder}
           className={error ? styles.invalidInput : undefined}
           required
         />
       </div>
       <div className={styles.field}>
-        <label className={styles.label} htmlFor="password">Password</label>
+        <label className={styles.label} htmlFor="password">{t.common.password}</label>
         <div className={styles.passwordField}>
           <Input
             id="password"
@@ -99,7 +101,7 @@ export function LoginForm() {
               setPassword(e.target.value);
               if (error) setError('');
             }}
-            placeholder="Enter your password"
+            placeholder={t.common.passwordPlaceholder}
             className={`${styles.passwordInput} ${error ? styles.invalidInput : ''}`}
             required
           />
@@ -107,9 +109,9 @@ export function LoginForm() {
             type="button"
             className={styles.passwordToggle}
             onClick={() => setIsPasswordVisible((visible) => !visible)}
-            aria-label={isPasswordVisible ? 'Hide password' : 'Show password'}
+            aria-label={isPasswordVisible ? t.common.hidePassword : t.common.showPassword}
             aria-pressed={isPasswordVisible}
-            title={isPasswordVisible ? 'Hide password' : 'Show password'}
+            title={isPasswordVisible ? t.common.hidePassword : t.common.showPassword}
           >
             {isPasswordVisible ? (
               <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
@@ -140,7 +142,7 @@ export function LoginForm() {
           }
         }}
       >
-        Forgot password?
+        {t.login.forgot}
       </Link>
       {error && (
         <p className={styles.error} role="alert">
@@ -149,20 +151,20 @@ export function LoginForm() {
         </p>
       )}
       <Button type="submit" disabled={isLoading} className={styles.submitBtn}>
-        {isLoading ? 'Signing in...' : 'Sign In'}
+        {isLoading ? t.login.signingIn : t.login.signIn}
       </Button>
 
       {!isNativeApp && (
         <>
           <div style={{ textAlign: 'center', marginTop: '1rem', fontSize: '0.875rem', color: '#64748b' }}>
-            New company?{' '}
+            {t.login.newCompany}{' '}
             <Link
               href="/signup"
               style={{ color: '#10b981', fontWeight: 700, textDecoration: 'none' }}
               onMouseEnter={(e) => (e.currentTarget.style.textDecoration = 'underline')}
               onMouseLeave={(e) => (e.currentTarget.style.textDecoration = 'none')}
             >
-              Create free account →
+              {t.login.createAccount}
             </Link>
           </div>
           <div style={{ textAlign: 'center', marginTop: '0.65rem' }}>
@@ -182,7 +184,7 @@ export function LoginForm() {
               onMouseEnter={(e) => (e.currentTarget.style.color = '#10b981')}
               onMouseLeave={(e) => (e.currentTarget.style.color = '#64748b')}
             >
-              ← Back to home
+              {t.common.backHome}
             </Link>
           </div>
         </>

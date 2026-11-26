@@ -1,0 +1,512 @@
+{
+  "preferences": {
+    "language": "Language",
+    "theme": "Theme",
+    "themeLight": "Light",
+    "themeDark": "Dark",
+    "themeSystem": "System"
+  },
+  "landing": {
+    "common": {
+      "opensNewTab": "(opens in a new tab)",
+      "askWhatsApp": "Ask on WhatsApp",
+      "homeLabel": "TrackMyCursor home",
+      "hoursMinutes": "{h}h {m}m",
+      "minutes": "{m}m",
+      "percent": "{value}%"
+    },
+    "nav": {
+      "features": "Features",
+      "howItWorks": "How it works",
+      "desktopApp": "Desktop app",
+      "pricing": "Pricing",
+      "faq": "FAQ",
+      "primaryLabel": "Primary",
+      "mobileLabel": "Mobile",
+      "openMenu": "Open menu",
+      "closeMenu": "Close menu",
+      "menu": "Menu",
+      "siteNavigation": "Site navigation",
+      "login": "Log in",
+      "signup": "Start free"
+    },
+    "hero": {
+      "eyebrow": "Desktop time tracker",
+      "title": "Honest time tracking for remote teams",
+      "description": "Screenshots, activity and timesheets in one desktop tracker. {price} per seat, per month.",
+      "downloadCta": "Download app",
+      "assurances": [
+        "No keylogging",
+        "Multi-monitor screenshots",
+        "Add or remove seats anytime"
+      ]
+    },
+    "preview": {
+      "label": "Product modules",
+      "tabs": {
+        "overview": "Overview",
+        "activity": "Activity",
+        "timesheets": "Timesheets",
+        "screenshots": "Screenshots",
+        "apps": "App usage"
+      },
+      "overviewImageAlt": "TrackMyCursor management console on a desktop monitor: team seats, hours logged today, average activity, a 7-day team hours chart, team presence and top applications."
+    },
+    "ribbon": {
+      "label": "Product highlights",
+      "items": [
+        "Dual-screen capture",
+        "No keylogging",
+        "Auto idle detection",
+        "Offline buffering",
+        "Windows, macOS, Linux",
+        "Rust + Tauri native",
+        "CSV work reports"
+      ]
+    },
+    "features": {
+      "title": "Stop guessing how work moves forward",
+      "description": "A clear record of who worked, when, and on what. No micromanagement needed.",
+      "items": {
+        "capture": {
+          "title": "Every screen, captured",
+          "description": "Screenshots across all connected monitors, stitched into one image. Blur them when the work is confidential.",
+          "facts": [
+            "Multi-monitor",
+            "Optional privacy blur"
+          ]
+        },
+        "activity": {
+          "title": "Activity, not keystrokes",
+          "description": "Input rhythm separates focused work from idle time. Nothing anyone types is ever recorded.",
+          "facts": [
+            "No keylogging",
+            "Auto idle detection"
+          ]
+        },
+        "apps": {
+          "title": "See where the hours go",
+          "description": "Time is grouped by application, so code, design, calls and research are visible at a glance.",
+          "facts": [
+            "Per-app totals",
+            "Runs on Windows, macOS, Linux"
+          ]
+        },
+        "timesheets": {
+          "title": "Timesheets that fill themselves",
+          "description": "Start, end and active time logged for every person. Export a work report in one click.",
+          "facts": [
+            "No manual entry",
+            "CSV export"
+          ]
+        }
+      },
+      "art": {
+        "blurred": "Blurred",
+        "screensCapture": "2 screens, 1 capture",
+        "idleDetected": "Idle {time} detected",
+        "noKeystrokes": "0 keystrokes stored",
+        "reportFile": "work-report.csv"
+      }
+    },
+    "comparison": {
+      "title": "Tracking without the spyware",
+      "description": "Most trackers were built for surveillance. TrackMyCursor is built for teams that trust each other.",
+      "topicLabel": "Topic",
+      "themLabel": "Typical trackers",
+      "rows": [
+        {
+          "topic": "Pricing",
+          "them": "Tiered plans and paid add-ons",
+          "us": "{price} per seat, every feature included"
+        },
+        {
+          "topic": "Typing",
+          "them": "Some log what people type",
+          "us": "Activity levels only, never keystrokes"
+        },
+        {
+          "topic": "Screens",
+          "them": "Often the main display only",
+          "us": "Every connected monitor"
+        },
+        {
+          "topic": "Visibility",
+          "them": "Data visible to admins only",
+          "us": "Each person sees their own data"
+        },
+        {
+          "topic": "Desktop app",
+          "them": "Heavy browser-based wrappers",
+          "us": "Native app built with Rust and Tauri"
+        },
+        {
+          "topic": "Contract",
+          "them": "Annual commitments are common",
+          "us": "Monthly, change seats anytime"
+        }
+      ]
+    },
+    "howItWorks": {
+      "title": "Up and running in an afternoon",
+      "description": "No IT project. Four steps from sign-up to your first report.",
+      "stepArc": "Step {index} · {title}",
+      "steps": [
+        {
+          "title": "Choose your seats",
+          "description": "Pick a team size, then start a free trial or subscribe. Add or remove seats later."
+        },
+        {
+          "title": "Invite your team",
+          "description": "Add employee emails in the admin console. Each person gets a login and the app download."
+        },
+        {
+          "title": "Start tracking",
+          "description": "Employees install the app and press Start. It runs from the tray and keeps going offline."
+        },
+        {
+          "title": "Review the work",
+          "description": "Hours, screenshots and app usage land in your dashboard. Export timesheets as CSV."
+        }
+      ]
+    },
+    "tutorial": {
+      "title": "See TrackMyCursor in action",
+      "description": "A short walkthrough of the app: invite your team, start tracking and review the day in your dashboard.",
+      "play": "Play the tutorial",
+      "videoLabel": "TrackMyCursor app tutorial"
+    },
+    "desktopApp": {
+      "title": "A desktop app that stays out of the way",
+      "description": "Built natively with Rust and Tauri. It sits in the system tray, updates itself, and keeps tracking when the internet drops.",
+      "points": [
+        "Captures every connected monitor",
+        "Stores time offline and syncs later",
+        "Updates in the background",
+        "Detects idle time automatically"
+      ],
+      "windowsTitle": "Windows",
+      "windowsNote": "Installer, updates itself",
+      "download": "Download for Windows",
+      "macosTitle": "macOS",
+      "macosNote": "macOS installer (.dmg)",
+      "linuxTitle": "Linux",
+      "linuxNote": "Portable app (.AppImage)",
+      "downloadMac": "Download for macOS",
+      "downloadLinux": "Download for Linux",
+      "requestBuild": "Request on WhatsApp",
+      "detected": "Your system",
+      "otherNote": "Available on request",
+      "warningTitle": "Seeing a download warning?",
+      "warningSteps": {
+        "browser": {
+          "where": "Chrome",
+          "what": "Open the menu next to the file, choose Keep, then Keep anyway."
+        },
+        "smartscreen": {
+          "where": "Windows SmartScreen",
+          "what": "Click More info, then Run anyway to start setup."
+        }
+      }
+    },
+    "value": {
+      "title": "Everything tracked. Nothing hidden in the price.",
+      "description": "Screenshots, activity and timesheets for every seat. No tiers, no setup fees, no annual contracts.",
+      "secondaryCta": "See pricing",
+      "stats": {
+        "keystrokes": {
+          "label": "Keystrokes recorded",
+          "detail": "Input rhythm only, never what anyone types"
+        },
+        "modules": {
+          "label": "Modules included",
+          "detail": "Screenshots, activity, timesheets and app usage"
+        },
+        "price": {
+          "label": "Per seat, per month",
+          "detail": "Add or remove seats anytime"
+        }
+      },
+      "exampleSeats": {
+        "one": "{count} seat",
+        "other": "{count} seats"
+      },
+      "examplePerMonth": "{price} / month"
+    },
+    "pricing": {
+      "title": "One price per seat",
+      "description": "Every feature on every seat.",
+      "descriptionPrice": "{price} per team member, per month.",
+      "planType": "Plan type",
+      "trialTitle": "Free trial",
+      "trialSubtitle": "Nothing to pay today",
+      "directTitle": "Subscribe",
+      "directSubtitle": "Start right away",
+      "teamSize": "Team size",
+      "removeSeat": "Remove a seat",
+      "addSeat": "Add a seat",
+      "seats": {
+        "one": "{count} seat",
+        "other": "{count} seats"
+      },
+      "receivedTitle": "Trial request received",
+      "receivedBody": "We’re reviewing the request for {company} ({seats}) and will reply on WhatsApp or email within a few hours.",
+      "email": "Email",
+      "whatsapp": "WhatsApp",
+      "speedUp": "Speed Up on WhatsApp",
+      "submitAnother": "Submit another request",
+      "companyLabel": "Company name",
+      "companyPlaceholder": "Northfield Studio…",
+      "emailLabel": "Work email",
+      "whatsappLabel": "WhatsApp number",
+      "whatsappHint": "Include the country code.",
+      "submitting": "Submitting…",
+      "redirecting": "Redirecting to checkout…",
+      "requestTrial": "Request Free Trial",
+      "subscribeFor": "Subscribe for {price}/mo",
+      "trialNote": "We check each trial request and reply on WhatsApp or email.",
+      "directNote": "Secure checkout by Stripe. Cancel or change seats anytime.",
+      "summaryLabel": "Plan summary",
+      "today": "today",
+      "perMonth": "per month",
+      "trialThen": "Then {total} for {seats} after the trial. Cancel anytime.",
+      "totalPerMonth": "{price}/month",
+      "perSeatPerMonth": "{price} per seat, per month.",
+      "includedTitle": "Included on every seat",
+      "included": [
+        "Screenshots across all monitors",
+        "Activity levels without keylogging",
+        "App usage breakdown",
+        "Timesheets with CSV export",
+        "Offline tracking and sync",
+        "Personal dashboard for every member"
+      ],
+      "customSetup": "Need invoicing or a custom setup?",
+      "errorTrial": "Failed to submit free trial request.",
+      "errorCheckout": "Failed to start checkout",
+      "errorNetwork": "Network error. Please try again."
+    },
+    "faq": {
+      "title": "Questions, answered",
+      "description": "Still unsure about something?",
+      "items": [
+        {
+          "q": "Does it record keystrokes or passwords?",
+          "a": "No. It counts how often the keyboard and mouse are used to measure activity. What anyone types, copies or enters as a password is never recorded."
+        },
+        {
+          "q": "Does it capture more than one monitor?",
+          "a": "Yes. The desktop app detects every connected display and combines them into one screenshot. No screen-sharing prompts."
+        },
+        {
+          "q": "Can employees see their own data?",
+          "a": "Yes. Every team member has a personal dashboard with their hours, timesheets and screenshots."
+        },
+        {
+          "q": "How does pricing work?",
+          "a": "{price} per team member, per month. No setup fees, no tiers, no annual contract. Add or remove seats anytime."
+        },
+        {
+          "q": "Does the app update itself?",
+          "a": "Yes. The app shows an update notice and upgrades in one click. Sessions, history and settings are kept."
+        },
+        {
+          "q": "What happens if the internet drops?",
+          "a": "The app keeps tracking and stores time locally, then syncs when the connection is back."
+        }
+      ]
+    },
+    "cta": {
+      "title": "See your team’s real working day",
+      "assurances": [
+        "Free trial to start",
+        "{price} per seat, per month",
+        "Add or remove seats anytime"
+      ],
+      "primary": "Start tracking free"
+    },
+    "footer": {
+      "tagline": "Honest time tracking for remote teams.",
+      "product": "Product",
+      "account": "Account",
+      "support": "Support",
+      "whatsapp": "WhatsApp"
+    },
+    "whatsappButton": {
+      "label": "Chat on WhatsApp (opens in a new tab)",
+      "short": "Chat"
+    },
+    "mocks": {
+      "days": [
+        "Mon",
+        "Tue",
+        "Wed",
+        "Thu",
+        "Fri",
+        "Sat",
+        "Sun"
+      ],
+      "today": "Today",
+      "week": "Week",
+      "month": "Month",
+      "thisWeek": "This week",
+      "live": "Live",
+      "total": "{value} total",
+      "overview": {
+        "title": "Overview",
+        "summary": "Example dashboard: 38 hours 12 minutes tracked today across 12 members, 9 active now, 76% average activity, with a weekly hours chart and a live team list.",
+        "stats": {
+          "tracked": "Tracked today",
+          "activeNow": "Active now",
+          "avgActivity": "Avg. activity",
+          "screenshots": "Screenshots"
+        },
+        "vsYesterday": "vs yesterday",
+        "hoursThisWeek": "Hours this week",
+        "weekTotal": "{hours}h total",
+        "team": "Team",
+        "members": "{count} members",
+        "status": {
+          "active": "Active",
+          "idle": "Idle",
+          "offline": "Offline"
+        }
+      },
+      "activity": {
+        "title": "Activity",
+        "summary": "Example activity view for one member: 81% average activity, 6 hours 48 minutes active, 34 minutes idle across 4 sessions, with a 15-minute activity timeline from 9:00 to 18:00 and a log of active apps and task notes.",
+        "stats": {
+          "avgActivity": "Avg. activity",
+          "activeTime": "Active time",
+          "idle": "Idle",
+          "sessions": "Sessions"
+        },
+        "timeline": "Timeline",
+        "legend": {
+          "high": "High",
+          "medium": "Medium",
+          "low": "Low",
+          "idle": "Idle",
+          "none": "Not tracking"
+        },
+        "log": "Activity log",
+        "memos": [
+          "Review pull requests",
+          "Invoice export: CSV columns",
+          "Sprint planning call",
+          "Fix timezone bug in timesheets"
+        ]
+      },
+      "timesheets": {
+        "title": "Timesheets",
+        "summary": "Example weekly timesheet: hours per member for Monday to Sunday with row and team totals. Team total 104 hours 38 minutes.",
+        "exportCsv": "Export CSV",
+        "member": "Member",
+        "total": "Total",
+        "teamTotal": "Team total"
+      },
+      "screenshots": {
+        "title": "Screenshots",
+        "summary": "Example screenshot gallery for one member today: eight captures with time and activity score, including a dual-monitor capture and one shown with privacy blur.",
+        "blurred": "Blurred",
+        "twoScreens": "2 screens"
+      },
+      "apps": {
+        "title": "App usage",
+        "summary": "Example app usage for the team today: time per application, grouped by category. VS Code leads with 14 hours 20 minutes, followed by Figma, Google Meet, Chrome, Notion and Terminal.",
+        "byCategory": "By category",
+        "categories": {
+          "development": "Development",
+          "design": "Design",
+          "meetings": "Meetings",
+          "docs": "Docs",
+          "browsing": "Browsing"
+        }
+      }
+    }
+  },
+  "auth": {
+    "common": {
+      "logoAlt": "TrackMyCursor logo",
+      "loadingForm": "Loading form…",
+      "email": "Email",
+      "emailPlaceholder": "Enter your email",
+      "password": "Password",
+      "passwordPlaceholder": "Enter your password",
+      "showPassword": "Show password",
+      "hidePassword": "Hide password",
+      "backHome": "← Back to home",
+      "backToSignIn": "Back to sign in",
+      "goToSignIn": "Go to sign in",
+      "networkError": "Network error. Please try again.",
+      "somethingWrong": "Something went wrong. Please try again."
+    },
+    "login": {
+      "title": "Welcome back",
+      "subtitle": "Log in to manage your team's time.",
+      "forgot": "Forgot password?",
+      "invalid": "Invalid email or password",
+      "signingIn": "Signing in…",
+      "signIn": "Sign in",
+      "newCompany": "New company?",
+      "createAccount": "Create free account →"
+    },
+    "signup": {
+      "title": "Create company account",
+      "subtitle": "Explore all features and set up your workspace for free. Subscribe whenever you are ready to invite team members.",
+      "haveAccount": "Already have an account?",
+      "login": "Log in",
+      "companyName": "Company name",
+      "companyPlaceholder": "Acme Technologies",
+      "fullName": "Your full name",
+      "fullNamePlaceholder": "John Doe",
+      "workEmail": "Work email address",
+      "workEmailPlaceholder": "admin@company.com",
+      "whatsapp": "WhatsApp number (with country code)",
+      "whatsappPlaceholder": "+1 234 567 8900",
+      "password": "Password (min 8 characters)",
+      "passwordPlaceholder": "Create a strong password",
+      "sending": "Sending verification code…",
+      "verifyContinue": "Verify email & continue →",
+      "codeNotice": "🔒 A 6-digit confirmation code will be sent to your email to verify ownership.",
+      "errorFillAll": "Please fill in all required fields.",
+      "errorPasswordLength": "Password must be at least 8 characters long.",
+      "errorSendFailed": "Failed to send verification code.",
+      "errorOtpRequired": "Please enter the 6-digit verification code.",
+      "errorCreateFailed": "Failed to create account.",
+      "errorResendFailed": "Failed to resend code.",
+      "errorResendNetwork": "Network error resending code.",
+      "verifyTitle": "Verify your email",
+      "verifyBody": "We sent a 6-digit code to {email}. Enter it below to complete your registration.",
+      "codeLabel": "6-digit verification code",
+      "codeSent": "A 6-digit verification code has been sent to {email}",
+      "newCodeSent": "New verification code sent to your email.",
+      "verifying": "Verifying…",
+      "verifyCreate": "Verify & create workspace →",
+      "editDetails": "← Edit details",
+      "resendIn": "Resend code in {seconds}s",
+      "resend": "Resend code"
+    },
+    "forgot": {
+      "title": "Reset your password",
+      "subtitle": "Enter your email and we will send a secure reset link.",
+      "sent": "If an account exists for that email, a reset link has been sent.",
+      "error": "We could not send a reset link. Please try again.",
+      "sending": "Sending link…",
+      "send": "Send reset link"
+    },
+    "reset": {
+      "title": "Choose a new password",
+      "subtitle": "Use at least 8 characters for your new password.",
+      "newPassword": "New password",
+      "confirmPassword": "Confirm password",
+      "invalidLink": "This reset link is invalid or has expired.",
+      "tooShort": "Use a password with at least 8 characters.",
+      "mismatch": "Passwords do not match.",
+      "failed": "Unable to reset password.",
+      "done": "Your password has been updated. You can now sign in.",
+      "updating": "Updating password…",
+      "update": "Update password"
+    }
+  }
+}

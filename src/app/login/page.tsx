@@ -2,11 +2,16 @@ import React, { Suspense } from 'react';
 import Link from 'next/link';
 import { prisma } from '@/lib/prisma';
 import { LoginForm } from './LoginForm';
+import { AuthI18nProvider } from '@/components/auth/auth-i18n';
+import { getAuthI18n } from '@/i18n/server';
 import styles from '../auth.module.css';
 
 export default async function LoginPage() {
-  let title = 'Welcome back';
-  let subtitle = "Log in to manage your team's time.";
+  const i18n = await getAuthI18n();
+  const t = i18n.messages;
+  // Superadmin can override these in settings; otherwise use the translated defaults.
+  let title = t.login.title;
+  let subtitle = t.login.subtitle;
 
   try {
     const settings = await prisma.setting.findMany({
@@ -19,13 +24,14 @@ export default async function LoginPage() {
   } catch {}
 
   return (
-    <div className={styles.container}>
+    <AuthI18nProvider value={i18n}>
+    <div className={styles.container} lang={i18n.locale} dir={i18n.dir}>
       <div className={styles.authCard}>
         <div className={styles.header}>
           <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '1.25rem' }}>
             <img
               src="/images/trackmycursor-logo.png"
-              alt="TrackMyCursor Logo"
+              alt={t.common.logoAlt}
               style={{ height: '34px', maxWidth: '230px', width: 'auto', objectFit: 'contain', userSelect: 'none', pointerEvents: 'none' }}
             />
           </div>
@@ -33,10 +39,11 @@ export default async function LoginPage() {
           <p className={styles.subtitle}>{subtitle}</p>
         </div>
         
-        <Suspense fallback={<div>Loading form...</div>}>
+        <Suspense fallback={<div>{t.common.loadingForm}</div>}>
           <LoginForm />
         </Suspense>
       </div>
     </div>
+    </AuthI18nProvider>
   );
 }
