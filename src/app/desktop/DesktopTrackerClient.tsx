@@ -855,6 +855,7 @@ export default function DesktopTracker() {
         let keyCount = 0;
         let mouseCount = 0;
         let nativeApps: any[] = [];
+        let systemIdleTimeSecs = diffSecs;
 
         if (typeof window !== 'undefined' && (window as any).electronAPI?.getActivityStats) {
           const stats = await (window as any).electronAPI.getActivityStats();
@@ -869,12 +870,23 @@ export default function DesktopTracker() {
           nativeApps = Array.isArray(stats.activeApps) ? stats.activeApps : [];
         }
 
+        if (typeof window !== 'undefined' && (window as any).electronAPI?.getSystemIdleTime) {
+          try {
+            systemIdleTimeSecs = await (window as any).electronAPI.getSystemIdleTime();
+          } catch {}
+        } else {
+          systemIdleTimeSecs = Math.floor((Date.now() - lastBrowserActivityRef.current) / 1000);
+        }
+
         const hadKeyboard = keyCount > 0;
         const hadMouse = mouseCount >= 1;
+        // System-wide OS idle < interval means the user moved/scrolled the mouse
+        // or used keyboard on ANY monitor during this interval (not just clicks).
+        const hadSystemInput = systemIdleTimeSecs < diffSecs;
 
-        // Any keyboard or mouse input during the interval counts as active time;
-        // only intervals with zero input are counted as idle.
-        const hasAnyInput = hadKeyboard || hadMouse || keyCount > 0 || mouseCount > 0;
+        // Any keyboard, mouse click, or OS-level input (mouse move/scroll across monitors)
+        // counts as active time; only intervals with zero input are counted as idle.
+        const hasAnyInput = hadKeyboard || hadMouse || hadSystemInput;
         const intervalScore = hasAnyInput ? 100 : 0;
 
         if (intervalScore > 0) {
@@ -1460,9 +1472,13 @@ export default function DesktopTracker() {
 
           // Proactively prune idle screenshots and truncate session on server
           if (realUserIdRef.current && timeEntryId) {
+            const purgedEntryId = timeEntryId;
+            // Server idle-purge closes this timeEntry at idleStart, so clear local
+            // timeEntryId so auto-resume creates a fresh timeEntry on /api/tracker/start.
+            setTimeEntryId(null);
             fetchWithOfflineQueue('/api/tracker/idle-purge', 'POST', {
               userId: realUserIdRef.current,
-              timeEntryId,
+              timeEntryId: purgedEntryId,
               idleStartedAt: new Date(idleStartTimeMs).toISOString(),
             }).catch((e) => console.error('Error auto-purging idle time:', e));
           }
