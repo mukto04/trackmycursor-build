@@ -807,7 +807,7 @@ export default function DesktopTracker() {
 
 
 
-  // Activity Polling (approx every 10 seconds, but using true time diff for perfection)
+  // Activity Polling (approx every 30 seconds, using true time diff)
   useEffect(() => {
     let activityInterval: NodeJS.Timeout;
     if (trackingState === 'TRACKING') {
@@ -894,7 +894,7 @@ export default function DesktopTracker() {
             }).catch(() => undefined);
           }
         }
-      }, 10000);
+      }, 30000);
     }
     return () => clearInterval(activityInterval);
   }, [trackingState]);
@@ -1033,6 +1033,7 @@ export default function DesktopTracker() {
     let unlisten: (() => void) | undefined;
     if (typeof window !== 'undefined' && (window as any).electronAPI?.onScreenshot) {
       unlisten = (window as any).electronAPI.onScreenshot((base64Image: string) => {
+        if (trackingStateRef.current !== 'TRACKING') return;
         saveScreenshotToDbRef.current?.(base64Image);
       });
     }

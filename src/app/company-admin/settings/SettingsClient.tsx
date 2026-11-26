@@ -24,11 +24,10 @@ type SettingsData = {
 
 const cardStyle: React.CSSProperties = {
   backgroundColor: 'white',
-  borderRadius: '12px',
+  borderRadius: '14px',
   border: '1px solid #e2e8f0',
-  boxShadow: '0 1px 3px 0 rgb(0 0 0 / 0.08)',
-  padding: '1.5rem',
-  marginBottom: '1.5rem',
+  boxShadow: '0 1px 3px 0 rgb(0 0 0 / 0.05)',
+  padding: '1.35rem 1.5rem',
 };
 
 export default function SettingsClient() {
@@ -93,77 +92,38 @@ export default function SettingsClient() {
 
   return (
     <div>
-      <h1 style={{ fontSize: '1.5rem', fontWeight: 700, color: '#0f172a', marginBottom: '1.5rem' }}>Settings</h1>
-
-      <div style={cardStyle}>
-        <h2 style={{ fontSize: '1.125rem', fontWeight: 700, color: '#0f172a', marginTop: 0, marginBottom: '0.5rem' }}>Idle Timeout & Screenshot Interval</h2>
-        <p style={{ color: '#64748b', fontSize: '0.875rem', marginBottom: '1.25rem' }}>
-          Configure auto-pause inactivity limits and periodic screenshot intervals for all tracking agents.
-        </p>
-        <IdleTimeoutForm companyId={company.id} initialValue={company.idleTimeoutMinutes} />
-      </div>
-
-      <div style={cardStyle}>
-        <h2 style={{ fontSize: '1.125rem', fontWeight: 700, color: '#0f172a', marginTop: 0, marginBottom: '0.5rem' }}>
-          🎯 Daily Target Hours &amp; Employee Alerts
-        </h2>
-        <p style={{ color: '#64748b', fontSize: '0.875rem', marginBottom: '1.25rem' }}>
-          Set the required daily working hours for your team. If an employee logs less than this target, the system can automatically send an encouraging notification email the next morning.
-        </p>
-        <DailyTargetForm
-          companyId={company.id}
-          initialTargetHours={company.dailyTargetHours ?? 8.0}
-          initialAlertsEnabled={company.targetAlertsEnabled ?? true}
-          adminEmail={data.adminEmail || ''}
-        />
-      </div>
-
-      {/* Read-only Platform Backup & Retention Policy Notice */}
-      <div
-        style={{
-          backgroundColor: '#eff6ff',
-          border: '1px solid #bfdbfe',
-          borderRadius: '12px',
-          padding: '1rem 1.25rem',
-          marginBottom: '1.5rem',
-          display: 'flex',
-          alignItems: 'flex-start',
-          gap: '0.85rem',
+      <style
+        dangerouslySetInnerHTML={{
+          __html: `
+            .settings-main-grid { display: grid; grid-template-columns: 1fr; gap: 1.35rem; align-items: start; }
+            .settings-sub-grid { display: grid; grid-template-columns: 1fr; gap: 1.35rem; align-items: start; }
+            @media (min-width: 1100px) {
+              .settings-main-grid { grid-template-columns: minmax(0, 1.45fr) minmax(300px, 0.95fr); }
+              .settings-sub-grid { grid-template-columns: 1fr 1fr; }
+            }
+          `,
         }}
-      >
-        <span style={{ fontSize: '1.2rem', lineHeight: 1.2 }}>ℹ️</span>
+      />
+
+      {/* Page Header */}
+      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '1rem', marginBottom: '1.35rem' }}>
         <div>
-          <div style={{ fontSize: '0.92rem', fontWeight: 700, color: '#1e3a8a', marginBottom: '0.2rem' }}>
-            Data Backup &amp; Retention Policy ({retentionDays} Days)
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
+            <h1 style={{ fontSize: '1.5rem', fontWeight: 800, color: '#0f172a', margin: 0, letterSpacing: '-0.02em' }}>
+              Workspace Settings
+            </h1>
+            <span style={{ padding: '0.2rem 0.65rem', borderRadius: '999px', backgroundColor: '#ecfdf5', color: '#059669', border: '1px solid #a7f3d0', fontSize: '0.75rem', fontWeight: 700 }}>
+              PRO Defaults
+            </span>
           </div>
-          <p style={{ margin: 0, fontSize: '0.84rem', color: '#1e40af', lineHeight: 1.55 }}>
-            Screenshots and detailed activity logs are securely stored for up to <strong>{retentionDays} days</strong>. Records older than {retentionDays} days are automatically deleted to keep platform performance fast. Please export reports or download important screenshots if you need long-term archives.
+          <p style={{ color: '#64748b', fontSize: '0.86rem', margin: '0.25rem 0 0' }}>
+            Configure tracking rules, daily work targets, active projects, and workspace security.
           </p>
         </div>
-      </div>
 
-      <div className="dashboard-columns">
-        <style
-          dangerouslySetInnerHTML={{
-            __html: `
-          .dashboard-columns { display: grid; grid-template-columns: 1fr; gap: 1.5rem; align-items: start; }
-          @media (min-width: 1024px) { .dashboard-columns { grid-template-columns: 1fr 1fr; } }
-        `,
-          }}
-        />
-
-        <div style={cardStyle}>
-          <h2 style={{ fontSize: '1.125rem', fontWeight: 700, color: '#0f172a', marginTop: 0, marginBottom: '0.5rem' }}>Company Logo</h2>
-          <p style={{ color: '#64748b', fontSize: '0.875rem', marginBottom: '1.25rem' }}>
-            Upload a logo to display in the sidebar. Maximum 500KB.
-          </p>
-          <ImageUploadForm id={company.id} type="company" currentImage={company.logoUrl} onUploaded={() => loadSettings()} />
-        </div>
-
-        <div style={cardStyle}>
-          <h2 style={{ fontSize: '1.125rem', fontWeight: 700, color: '#0f172a', marginTop: 0, marginBottom: '0.5rem' }}>Security</h2>
-          <p style={{ color: '#64748b', fontSize: '0.875rem', marginBottom: '1.25rem' }}>Change your admin account password.</p>
-          <ChangePasswordForm userId={userId} />
+        <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.45rem', padding: '0.45rem 0.85rem', borderRadius: '8px', backgroundColor: '#eff6ff', border: '1px solid #bfdbfe', color: '#1d4ed8', fontSize: '0.78rem', fontWeight: 600 }}>
+          <span>ℹ️</span>
+          <span>{retentionDays}-Day Data Retention Active</span>
         </div>
       </div>
 
@@ -171,8 +131,8 @@ export default function SettingsClient() {
         <div
           style={{
             padding: '0.75rem 1rem',
-            borderRadius: '8px',
-            marginBottom: '1.5rem',
+            borderRadius: '10px',
+            marginBottom: '1.25rem',
             fontSize: '0.875rem',
             fontWeight: 600,
             backgroundColor: actionMsg.type === 'ok' ? '#f0fdf4' : '#fef2f2',
@@ -194,115 +154,198 @@ export default function SettingsClient() {
         </div>
       )}
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(280px, 380px)', gap: '1.5rem', alignItems: 'start' }}>
-        <div style={cardStyle}>
-          <h2 style={{ fontSize: '1.125rem', fontWeight: 700, color: '#0f172a', marginTop: 0, marginBottom: '1rem' }}>
-            Projects ({company.projects.length})
-          </h2>
-          {company.projects.length === 0 ? (
-            <p style={{ color: '#94a3b8', fontSize: '0.875rem', textAlign: 'center', padding: '2rem 0' }}>
-              No projects yet. Create your first project.
-            </p>
-          ) : (
-            <ul style={{ listStyle: 'none', padding: 0, margin: 0 }}>
-              {company.projects.map((project) => (
-                <li
-                  key={project.id}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    gap: '1rem',
-                    padding: '0.875rem 0',
-                    borderBottom: '1px solid #f1f5f9',
-                  }}
-                >
-                  <div style={{ minWidth: 0 }}>
-                    <div style={{ fontWeight: 600, color: '#0f172a', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                      <span>📁</span>
-                      <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                        {project.name}
-                      </span>
-                    </div>
-                    {project.description && (
-                      <div style={{ fontSize: '0.78rem', color: '#64748b', marginTop: '0.2rem', paddingLeft: '1.4rem' }}>
-                        {project.description}
-                      </div>
-                    )}
-                  </div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexShrink: 0 }}>
-                    <span
-                      style={{
-                        padding: '0.25rem 0.65rem',
-                        backgroundColor: '#ecfdf5',
-                        color: '#059669',
-                        borderRadius: '99px',
-                        fontSize: '0.75rem',
-                        fontWeight: 600,
-                      }}
-                    >
-                      Active
-                    </span>
-                    <button
-                      type="button"
-                      disabled={isPending}
-                      onClick={() =>
-                        setEditingProject({
-                          id: project.id,
-                          name: project.name,
-                          description: project.description || '',
-                        })
-                      }
-                      title={`Edit ${project.name}`}
-                      style={{
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: '4px',
-                        padding: '0.3rem 0.65rem',
-                        borderRadius: '6px',
-                        border: '1px solid #cbd5e1',
-                        backgroundColor: '#ffffff',
-                        color: '#334155',
-                        fontSize: '0.75rem',
-                        fontWeight: 600,
-                        cursor: 'pointer',
-                        transition: 'all 0.15s ease',
-                      }}
-                    >
-                      ✏️ Edit
-                    </button>
-                    <button
-                      type="button"
-                      disabled={isPending}
-                      onClick={() => setDeletingProject({ id: project.id, name: project.name })}
-                      title={`Delete ${project.name}`}
-                      style={{
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: '4px',
-                        padding: '0.3rem 0.65rem',
-                        borderRadius: '6px',
-                        border: '1px solid #fecaca',
-                        backgroundColor: '#fef2f2',
-                        color: '#dc2626',
-                        fontSize: '0.75rem',
-                        fontWeight: 600,
-                        cursor: 'pointer',
-                        transition: 'all 0.15s ease',
-                      }}
-                    >
-                      🗑️ Delete
-                    </button>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          )}
+      {/* Main 2-Column Workspace */}
+      <div className="settings-main-grid">
+        {/* Left Column */}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '1.35rem', minWidth: 0 }}>
+          {/* Tracking Rules */}
+          <div style={cardStyle}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '0.9rem' }}>
+              <div style={{ width: '34px', height: '34px', borderRadius: '9px', backgroundColor: '#ecfdf5', color: '#059669', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1rem', flexShrink: 0 }}>
+                ⏱️
+              </div>
+              <div>
+                <h2 style={{ fontSize: '1.05rem', fontWeight: 700, color: '#0f172a', margin: 0 }}>Idle Timeout &amp; Screenshot Interval</h2>
+                <p style={{ color: '#64748b', fontSize: '0.8rem', margin: '0.15rem 0 0' }}>
+                  Global defaults applied to all active tracking agents.
+                </p>
+              </div>
+            </div>
+            <IdleTimeoutForm companyId={company.id} initialValue={company.idleTimeoutMinutes} />
+            <div
+              style={{
+                marginTop: '1rem',
+                padding: '0.75rem 1rem',
+                borderRadius: '9px',
+                backgroundColor: '#eff6ff',
+                border: '1px solid #bfdbfe',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '0.6rem',
+                fontSize: '0.8rem',
+                color: '#1e40af',
+                lineHeight: 1.5,
+              }}
+            >
+              <span>ℹ️</span>
+              <span>
+                <strong>Data Backup &amp; Retention Policy ({retentionDays} Days):</strong> Screenshots and activity logs are securely stored for up to <strong>{retentionDays} days</strong> before automatic cleanup.
+              </span>
+            </div>
+          </div>
+
+          {/* Daily Target */}
+          <div style={cardStyle}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '0.9rem' }}>
+              <div style={{ width: '34px', height: '34px', borderRadius: '9px', backgroundColor: '#f5f3ff', color: '#7c3aed', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1rem', flexShrink: 0 }}>
+                🎯
+              </div>
+              <div>
+                <h2 style={{ fontSize: '1.05rem', fontWeight: 700, color: '#0f172a', margin: 0 }}>
+                  Daily Target Hours &amp; Employee Alerts
+                </h2>
+                <p style={{ color: '#64748b', fontSize: '0.8rem', margin: '0.15rem 0 0' }}>
+                  Used across Reports, Timesheets, Desktop App, and automated morning check-ins.
+                </p>
+              </div>
+            </div>
+            <DailyTargetForm
+              companyId={company.id}
+              initialTargetHours={company.dailyTargetHours ?? 8.0}
+              initialAlertsEnabled={company.targetAlertsEnabled ?? true}
+              adminEmail={data.adminEmail || ''}
+            />
+          </div>
+
+          {/* Brand & Security */}
+          <div className="settings-sub-grid">
+            <div style={cardStyle}>
+              <h2 style={{ fontSize: '1.02rem', fontWeight: 700, color: '#0f172a', marginTop: 0, marginBottom: '0.3rem' }}>Company Logo</h2>
+              <p style={{ color: '#64748b', fontSize: '0.8rem', marginBottom: '1rem' }}>
+                Upload a logo to display in the sidebar (max 500KB).
+              </p>
+              <ImageUploadForm id={company.id} type="company" currentImage={company.logoUrl} onUploaded={() => loadSettings()} />
+            </div>
+
+            <div style={cardStyle}>
+              <h2 style={{ fontSize: '1.02rem', fontWeight: 700, color: '#0f172a', marginTop: 0, marginBottom: '0.3rem' }}>Admin Security</h2>
+              <p style={{ color: '#64748b', fontSize: '0.8rem', marginBottom: '1rem' }}>Change your admin account password.</p>
+              <ChangePasswordForm userId={userId} />
+            </div>
+          </div>
         </div>
 
-        <div style={cardStyle}>
-          <h2 style={{ fontSize: '1.125rem', fontWeight: 700, color: '#0f172a', marginTop: 0, marginBottom: '1.25rem' }}>Create Project</h2>
-          <AddProjectForm companyId={company.id} onCreated={() => loadSettings()} />
+        {/* Right Column: Projects & Create Project */}
+        <div style={{ ...cardStyle, display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+          <div>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.9rem' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
+                <div style={{ width: '32px', height: '32px', borderRadius: '8px', backgroundColor: '#fffbeb', color: '#d97706', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.95rem', flexShrink: 0 }}>
+                  📁
+                </div>
+                <div>
+                  <h2 style={{ fontSize: '1.05rem', fontWeight: 700, color: '#0f172a', margin: 0 }}>
+                    Projects ({company.projects.length})
+                  </h2>
+                  <p style={{ color: '#64748b', fontSize: '0.78rem', margin: '0.1rem 0 0' }}>
+                    Active client &amp; internal work tracks
+                  </p>
+                </div>
+              </div>
+              <span style={{ padding: '0.2rem 0.6rem', borderRadius: '999px', backgroundColor: '#ecfdf5', color: '#059669', border: '1px solid #a7f3d0', fontSize: '0.72rem', fontWeight: 700 }}>
+                All Synced
+              </span>
+            </div>
+
+            {company.projects.length === 0 ? (
+              <p style={{ color: '#94a3b8', fontSize: '0.85rem', textAlign: 'center', padding: '1.5rem 0', backgroundColor: '#f8fafc', borderRadius: '10px', border: '1px dashed #cbd5e1' }}>
+                No projects yet. Create your first project below.
+              </p>
+            ) : (
+              <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: '0.55rem' }}>
+                {company.projects.map((project) => (
+                  <li
+                    key={project.id}
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      gap: '0.75rem',
+                      padding: '0.7rem 0.85rem',
+                      borderRadius: '10px',
+                      backgroundColor: '#f8fafc',
+                      border: '1px solid #e2e8f0',
+                    }}
+                  >
+                    <div style={{ minWidth: 0 }}>
+                      <div style={{ fontWeight: 600, fontSize: '0.88rem', color: '#0f172a', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                        <span style={{ width: '7px', height: '7px', borderRadius: '999px', backgroundColor: '#10b981', flexShrink: 0 }} />
+                        <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                          {project.name}
+                        </span>
+                      </div>
+                      {project.description && (
+                        <div style={{ fontSize: '0.75rem', color: '#64748b', marginTop: '0.15rem', paddingLeft: '0.85rem', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                          {project.description}
+                        </div>
+                      )}
+                    </div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', flexShrink: 0 }}>
+                      <button
+                        type="button"
+                        disabled={isPending}
+                        onClick={() =>
+                          setEditingProject({
+                            id: project.id,
+                            name: project.name,
+                            description: project.description || '',
+                          })
+                        }
+                        title={`Edit ${project.name}`}
+                        style={{
+                          padding: '0.28rem 0.55rem',
+                          borderRadius: '6px',
+                          border: '1px solid #cbd5e1',
+                          backgroundColor: '#ffffff',
+                          color: '#334155',
+                          fontSize: '0.72rem',
+                          fontWeight: 600,
+                          cursor: 'pointer',
+                        }}
+                      >
+                        Edit
+                      </button>
+                      <button
+                        type="button"
+                        disabled={isPending}
+                        onClick={() => setDeletingProject({ id: project.id, name: project.name })}
+                        title={`Delete ${project.name}`}
+                        style={{
+                          padding: '0.28rem 0.55rem',
+                          borderRadius: '6px',
+                          border: '1px solid #fecaca',
+                          backgroundColor: '#fef2f2',
+                          color: '#dc2626',
+                          fontSize: '0.72rem',
+                          fontWeight: 600,
+                          cursor: 'pointer',
+                        }}
+                      >
+                        Delete
+                      </button>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+
+          <div style={{ borderTop: '1px solid #e2e8f0', paddingTop: '1.1rem' }}>
+            <h3 style={{ fontSize: '0.95rem', fontWeight: 700, color: '#0f172a', marginTop: 0, marginBottom: '0.9rem' }}>
+              Create New Project
+            </h3>
+            <AddProjectForm companyId={company.id} onCreated={() => loadSettings()} />
+          </div>
         </div>
       </div>
 

@@ -12,8 +12,8 @@ export type ActivityMetric = {
 
 export type AppUsage = { name: string; duration: number };
 
-const DEFAULT_ACTIVITY_INTERVAL_SECONDS = 10; // matches the 10s frontend polling interval
-const MAX_ACTIVITY_INTERVAL_SECONDS = 20;      // allows for network delays without data loss
+const DEFAULT_ACTIVITY_INTERVAL_SECONDS = 30; // matches the 30s frontend polling interval
+const MAX_ACTIVITY_INTERVAL_SECONDS = 45;      // allows for network delays without data loss
 
 export function secondsInRange(entry: TimeEntryMetric, from: Date, to: Date, now = new Date()) {
   const start = Math.max(entry.startTime.getTime(), from.getTime());
