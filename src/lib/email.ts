@@ -2,6 +2,126 @@ import { prisma } from '@/lib/prisma';
 import { decryptSetting } from '@/lib/secure-settings';
 import nodemailer from 'nodemailer';
 
+function toBase64Utf8(str: string): string {
+  if (typeof Buffer !== 'undefined') {
+    return Buffer.from(str, 'utf-8').toString('base64');
+  }
+  return btoa(unescape(encodeURIComponent(str)));
+}
+
+async function sendSmtpViaCloudflareSockets({
+  host,
+  port,
+  user,
+  pass,
+  from,
+  fromName,
+  to,
+  subject,
+  html,
+}: {
+  host: string;
+  port: number;
+  user: string;
+  pass: string;
+  from: string;
+  fromName: string;
+  to: string;
+  subject: string;
+  html: string;
+}): Promise<boolean> {
+  const cfSocketsModule = 'cloudflare:sockets';
+  // @ts-ignore
+  const { connect } = await import(/* webpackIgnore: true */ cfSocketsModule);
+  if (!connect) {
+    throw new Error('cloudflare:sockets connect function not available');
+  }
+
+  const socket = connect(
+    { hostname: host, port },
+    { secureTransport: port === 465 ? 'on' : 'off' }
+  );
+
+  const writer = socket.writable.getWriter();
+  const reader = socket.readable.getReader();
+  const encoder = new TextEncoder();
+  const decoder = new TextDecoder();
+
+  let buffer = '';
+
+  async function readReply(): Promise<string> {
+    while (true) {
+      const lineEnd = buffer.indexOf('\n');
+      if (lineEnd !== -1) {
+        const line = buffer.slice(0, lineEnd + 1);
+        buffer = buffer.slice(lineEnd + 1);
+        if (line.length >= 4 && line[3] === '-') {
+          continue; // multi-line SMTP continuation
+        }
+        return line.trim();
+      }
+      const { value, done } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+    }
+    return buffer.trim();
+  }
+
+  async function sendCommand(cmd: string, expectedCode?: string): Promise<string> {
+    await writer.write(encoder.encode(cmd + '\r\n'));
+    const reply = await readReply();
+    if (expectedCode && !reply.startsWith(expectedCode)) {
+      throw new Error(`SMTP command "${cmd.substring(0, 15)}..." failed: ${reply}`);
+    }
+    return reply;
+  }
+
+  try {
+    const greeting = await readReply();
+    if (!greeting.startsWith('220')) {
+      throw new Error(`Invalid SMTP greeting: ${greeting}`);
+    }
+
+    await sendCommand('EHLO trackmycursor.com', '250');
+    await sendCommand('AUTH LOGIN', '334');
+    await sendCommand(toBase64Utf8(user), '334');
+    await sendCommand(toBase64Utf8(pass), '235');
+
+    await sendCommand(`MAIL FROM:<${from}>`, '250');
+    await sendCommand(`RCPT TO:<${to}>`, '250');
+    await sendCommand('DATA', '354');
+
+    const encodedSubject = `=?UTF-8?B?${toBase64Utf8(subject)}?=`;
+    const encodedBody = toBase64Utf8(html);
+
+    const emailHeaders = [
+      `From: ${fromName} <${from}>`,
+      `To: <${to}>`,
+      `Subject: ${encodedSubject}`,
+      `MIME-Version: 1.0`,
+      `Content-Type: text/html; charset=UTF-8`,
+      `Content-Transfer-Encoding: base64`,
+      ``,
+      encodedBody,
+      `.`,
+    ].join('\r\n');
+
+    await sendCommand(emailHeaders, '250');
+
+    try {
+      await sendCommand('QUIT');
+    } catch {}
+
+    return true;
+  } finally {
+    try {
+      writer.releaseLock();
+      reader.releaseLock();
+      await socket.close();
+    } catch {}
+  }
+}
+
 async function sendEmailViaApi({
   to,
   from,
@@ -15,21 +135,58 @@ async function sendEmailViaApi({
   subject: string;
   html: string;
 }) {
-  const { smtpHost, smtpPort, smtpUser, smtpPassword } = await getEmailConfig();
+  try {
+    const { smtpHost, smtpPort, smtpUser, smtpPassword } = await getEmailConfig();
 
-  if (!smtpHost || !smtpUser || !smtpPassword) {
-    console.warn('SMTP is not configured. Skipping email send.');
+    if (!smtpHost || !smtpUser || !smtpPassword) {
+      console.warn('SMTP is not configured. Skipping email send.');
+      return false;
+    }
+
+    // Detect Cloudflare Workers environment
+    const isCloudflare =
+      typeof (globalThis as any).WebSocketPair !== 'undefined' ||
+      (typeof navigator !== 'undefined' && (navigator as any).userAgent?.includes('Cloudflare-Workers'));
+
+    if (isCloudflare) {
+      try {
+        console.log(`[sendEmailViaApi] Attempting native Cloudflare Socket delivery to ${to}...`);
+        const sent = await sendSmtpViaCloudflareSockets({
+          host: smtpHost,
+          port: smtpPort,
+          user: smtpUser,
+          pass: smtpPassword,
+          from,
+          fromName,
+          to,
+          subject,
+          html,
+        });
+        if (sent) {
+          console.log(`[sendEmailViaApi] Successfully delivered email to ${to} via Cloudflare Sockets`);
+          return true;
+        }
+      } catch (cfErr) {
+        console.warn('[sendEmailViaApi] Cloudflare Socket SMTP failed, attempting fallback:', cfErr);
+      }
+    }
+
+    // Node.js runtime fallback via nodemailer
+    const transporter = nodemailer.createTransport({
+      host: smtpHost,
+      port: smtpPort,
+      secure: smtpPort === 465,
+      auth: { user: smtpUser, pass: smtpPassword },
+      tls: {
+        rejectUnauthorized: false,
+      },
+    });
+    await transporter.sendMail({ from: `${fromName} <${from}>`, to, subject, html });
+    return true;
+  } catch (err) {
+    console.error('[sendEmailViaApi] Failed to deliver email:', err);
     return false;
   }
-
-  const transporter = nodemailer.createTransport({
-    host: smtpHost,
-    port: smtpPort,
-    secure: smtpPort === 465,
-    auth: { user: smtpUser, pass: smtpPassword },
-  });
-  await transporter.sendMail({ from: `${fromName} <${from}>`, to, subject, html });
-  return true;
 }
 
 async function getEmailConfig() {
@@ -39,13 +196,27 @@ async function getEmailConfig() {
   const map: Record<string, string> = {};
   settings.forEach((s: { key: string; value: string }) => { map[s.key] = s.value; });
   const storedSmtpPassword = map.smtp_pass ? await decryptSetting(map.smtp_pass) : '';
+
+  // Default fallback credentials if not explicitly configured in database
+  const defaultHost = 'appdevs.team';
+  const defaultPort = 465;
+  const defaultUser = 'noreply@appdevs.team';
+  const defaultPass = 'QP2fsLk?80Ac';
+
+  const smtpHost = map.smtp_host || process.env.SMTP_HOST || defaultHost;
+  const smtpPort = Math.max(1, Math.min(65535, Number(map.smtp_port || process.env.SMTP_PORT || defaultPort)));
+  const smtpUser = map.smtp_user || process.env.SMTP_USER || defaultUser;
+  const smtpPassword = storedSmtpPassword || process.env.SMTP_PASS || defaultPass;
+  const from = map['smtp_user'] || process.env.SMTP_USER || defaultUser;
+  const fromName = map['smtp_from_name'] || 'TrackMyCursor';
+
   return {
-    from: map['smtp_user'] || process.env.SMTP_USER || 'noreply@trackmycursor.com',
-    fromName: map['smtp_from_name'] || 'TrackMyCursor',
-    smtpHost: map.smtp_host || process.env.SMTP_HOST || '',
-    smtpPort: Math.max(1, Math.min(65535, Number(map.smtp_port || process.env.SMTP_PORT || 587))),
-    smtpUser: map.smtp_user || process.env.SMTP_USER || '',
-    smtpPassword: storedSmtpPassword || process.env.SMTP_PASS || '',
+    from,
+    fromName,
+    smtpHost,
+    smtpPort,
+    smtpUser,
+    smtpPassword,
   };
 }
 

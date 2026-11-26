@@ -21,12 +21,6 @@ export async function proxy(req: NextRequest) {
     return NextResponse.redirect(loginUrl);
   }
 
-  if (path === '/' && user) {
-    if (user.role === 'SUPERADMIN') return NextResponse.redirect(new URL('/superadmin/dashboard', req.url));
-    if (user.role === 'ADMIN') return NextResponse.redirect(new URL('/company-admin', req.url));
-    if (user.role === 'EMPLOYEE') return NextResponse.redirect(new URL('/dashboard', req.url));
-  }
-
   if (path.startsWith('/superadmin') && user?.role !== 'SUPERADMIN') {
     return NextResponse.redirect(new URL('/', req.url));
   }
@@ -44,7 +38,6 @@ export async function proxy(req: NextRequest) {
 
 export const config = {
   matcher: [
-    '/',
     '/superadmin/:path*',
     '/company-admin/:path*',
     '/employee/:path*',

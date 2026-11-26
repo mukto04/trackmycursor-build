@@ -167,7 +167,7 @@ export type DesktopPlatformId = 'windows' | 'macos' | 'linux';
 const desktopDownloads: { id: DesktopPlatformId; href: string | null }[] = [
   { id: 'windows', href: '/TrackMyCursor-setup.exe' },
   { id: 'macos', href: '/TrackMyCursor.dmg' },
-  { id: 'linux', href: '/TrackMyCursor.AppImage' },
+  { id: 'linux', href: '/TrackMyCursor.deb' },
 ];
 
 /** Decorative activity bars in the highlighted value column, as % of bar-area height. */

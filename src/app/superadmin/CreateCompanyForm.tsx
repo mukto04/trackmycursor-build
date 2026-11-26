@@ -13,6 +13,7 @@ export default function CreateCompanyForm() {
     adminName: '', 
     adminEmail: '', 
     adminPassword: '',
+    whatsappNumber: '',
     employeeCount: '1',
     validityDays: '30',
     plan: 'PRO',
@@ -38,9 +39,10 @@ export default function CreateCompanyForm() {
         validityDays,
         form.plan,
         monthlySeatPrice,
+        form.whatsappNumber,
       );
       if (res.success) {
-        setForm({ companyName: '', adminName: '', adminEmail: '', adminPassword: '', employeeCount: '1', validityDays: '30', plan: 'PRO', monthlySeatPrice: '1' });
+        setForm({ companyName: '', adminName: '', adminEmail: '', adminPassword: '', whatsappNumber: '', employeeCount: '1', validityDays: '30', plan: 'PRO', monthlySeatPrice: '1' });
         alert('Company created with a pending subscription payment. The admin can add a card from Settings.');
       } else {
         alert(res.error);
@@ -129,6 +131,17 @@ export default function CreateCompanyForm() {
         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
           <label style={{ fontSize: '0.875rem', fontWeight: 500, color: '#94a3b8' }}>Monthly Price Per Seat (USD)</label>
           <input type="number" min="0.01" step="0.01" value={form.monthlySeatPrice} onChange={e => setForm({...form, monthlySeatPrice: e.target.value})} required style={{ padding: '0.75rem 1rem', borderRadius: '8px', border: '1px solid #334155', backgroundColor: '#1e293b', color: '#f8fafc', outline: 'none' }} />
+        </div>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+          <label style={{ fontSize: '0.875rem', fontWeight: 500, color: '#94a3b8' }}>WhatsApp Number</label>
+          <input
+            type="text"
+            placeholder="e.g. +8801712345678"
+            value={form.whatsappNumber}
+            onChange={e => setForm({...form, whatsappNumber: e.target.value})}
+            required
+            style={{ padding: '0.75rem 1rem', borderRadius: '8px', border: '1px solid #334155', backgroundColor: '#1e293b', color: '#f8fafc', outline: 'none' }}
+          />
         </div>
         <div style={{ gridColumn: '1 / -1', display: 'flex', justifyContent: 'flex-end', marginTop: '0.5rem' }}>
           <Button type="submit" disabled={isPending} style={{ backgroundColor: '#3b82f6', padding: '0.75rem 2rem' }}>{isPending ? 'Creating...' : 'Create Company'}</Button>

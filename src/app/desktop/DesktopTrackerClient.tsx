@@ -159,8 +159,8 @@ export default function DesktopTracker() {
       });
       const data = await res.json() as any;
       if (res.ok && (data.success || data.ok)) {
-        if (data.user?.role !== 'EMPLOYEE') {
-          setLoginError('Desktop tracker is only for employee accounts.');
+        if (!['EMPLOYEE', 'ADMIN'].includes(data.user?.role)) {
+          setLoginError('Desktop tracker is only available for workspace admin or employee accounts.');
           return;
         }
         await loadSession();
@@ -837,16 +837,10 @@ export default function DesktopTracker() {
         const hadKeyboard = keyCount > 0;
         const hadMouse = mouseCount >= 1;
 
-        // Weighted productivity score:
-        // keyboard + mouse = 100% (fully engaged)
-        // keyboard only   = 90%  (reading & typing)
-        // mouse only       = 60%  (browsing / pointing, reduced from 70 to account for sensor noise)
-        // nothing          = 0%   (idle)
-        let intervalScore = 0;
-        if (hadKeyboard && hadMouse) intervalScore = 100;
-        else if (hadKeyboard)        intervalScore = 90;
-        else if (hadMouse)           intervalScore = 60;
-        else if (keyCount > 0 || mouseCount > 0) intervalScore = 50;
+        // Any keyboard or mouse input during the interval counts as active time;
+        // only intervals with zero input are counted as idle.
+        const hasAnyInput = hadKeyboard || hadMouse || keyCount > 0 || mouseCount > 0;
+        const intervalScore = hasAnyInput ? 100 : 0;
 
         if (intervalScore > 0) {
           latestActivityScoreRef.current = intervalScore;
@@ -856,13 +850,7 @@ export default function DesktopTracker() {
           recentIntervalScoresRef.current.shift();
         }
 
-        // Local active seconds mirrors the server-side weighted calculation:
-        // keyboard + mouse = 100% active, keyboard-only = 90%, mouse-only = 60%, nothing = 0%
-        const activeInputSeconds = hadKeyboard && hadMouse ? diffSecs
-                                 : hadKeyboard             ? Math.round(diffSecs * 0.9)
-                                 : hadMouse                ? Math.round(diffSecs * 0.6)
-                                 : (keyCount > 0 || mouseCount > 0) ? Math.round(diffSecs * 0.5)
-                                 : 0;
+        const activeInputSeconds = hasAnyInput ? diffSecs : 0;
 
         setRecentInputs({
           keys: keyCount,
@@ -1526,45 +1514,55 @@ export default function DesktopTracker() {
 
             <div style={{ display: 'flex', gap: '0.75rem' }}>
               <a
-                href="/TrackMyCursor-setup.exe"
+                href="/TrackMyCursor.dmg"
+                download="TrackMyCursor.dmg"
                 style={{
                   flex: 1,
                   display: 'flex',
+                  flexDirection: 'column',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  gap: '0.4rem',
-                  padding: '0.75rem 1rem',
+                  gap: '0.15rem',
+                  padding: '0.65rem 0.75rem',
                   backgroundColor: '#1e293b',
-                  color: '#cbd5e1',
+                  color: '#f8fafc',
                   borderRadius: '10px',
                   fontWeight: 600,
-                  fontSize: '0.82rem',
+                  fontSize: '0.8rem',
                   textDecoration: 'none',
-                  border: '1px solid #334155'
+                  border: '1px solid #334155',
                 }}
               >
-                <span>🍏</span> macOS (.DMG)
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+                  <span>🍏</span> macOS (.DMG)
+                </div>
+                <span style={{ fontSize: '0.66rem', color: '#34d399' }}>Apple Silicon • Ready</span>
               </a>
-              <a
-                href="/TrackMyCursor-setup.exe"
+              <div
+                title="Linux native .AppImage installer is coming soon"
                 style={{
                   flex: 1,
                   display: 'flex',
+                  flexDirection: 'column',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  gap: '0.4rem',
-                  padding: '0.75rem 1rem',
+                  gap: '0.15rem',
+                  padding: '0.65rem 0.75rem',
                   backgroundColor: '#1e293b',
-                  color: '#cbd5e1',
+                  color: '#94a3b8',
                   borderRadius: '10px',
                   fontWeight: 600,
-                  fontSize: '0.82rem',
-                  textDecoration: 'none',
-                  border: '1px solid #334155'
+                  fontSize: '0.8rem',
+                  border: '1px solid #334155',
+                  opacity: 0.85,
+                  cursor: 'not-allowed',
                 }}
               >
-                <span>🐧</span> Linux (.AppImage)
-              </a>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', color: '#cbd5e1' }}>
+                  <span>🐧</span> Linux (.AppImage)
+                </div>
+                <span style={{ fontSize: '0.66rem', color: '#64748b' }}>Coming Soon</span>
+              </div>
             </div>
           </div>
 
@@ -1750,7 +1748,8 @@ export default function DesktopTracker() {
                 <button
                   onClick={async () => {
                     await fetch('/api/auth/logout', { method: 'POST' });
-                    window.location.href = '/login';
+                    try { localStorage.removeItem('tracker_cached_user'); } catch {}
+                    window.location.href = '/desktop';
                   }}
                   style={{
                     padding: '10px 14px', color: '#ef4444', fontSize: '13px', textDecoration: 'none',
@@ -2035,11 +2034,10 @@ export default function DesktopTracker() {
                 <div>
                   <div style={{ color: '#a3a3a3', fontSize: '13px', marginBottom: '4px' }}>Activity time (h)</div>
                   {(() => {
-                    const rawActive = Math.max(displayActivitySeconds, summaryData?.totalActivitySecondsToday || 0);
-                    const displayActive = Math.min(displayTotalSeconds, rawActive);
-                    const displayIdle = Math.min(Math.max(0, displayTotalSeconds - displayActive), displayIdleSeconds);
+                    const displayIdle = Math.min(displayTotalSeconds, Math.max(0, displayIdleSeconds));
+                    const displayActive = Math.max(0, displayTotalSeconds - displayIdle);
                     const activePct = displayTotalSeconds > 0 ? Math.min(100, Math.round((displayActive / displayTotalSeconds) * 100)) : 0;
-                    const idlePct = displayTotalSeconds > 0 ? Math.min(100 - activePct, Math.round((displayIdle / displayTotalSeconds) * 100)) : 0;
+                    const idlePct = displayTotalSeconds > 0 ? Math.max(0, 100 - activePct) : 0;
                     return (
                       <>
                         <div style={{ display: 'flex', alignItems: 'baseline', gap: '8px' }}>

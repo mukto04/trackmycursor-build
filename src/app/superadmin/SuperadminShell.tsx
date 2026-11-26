@@ -3,6 +3,7 @@
 import React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import SuperadminNotifications, { NotificationCounts } from './SuperadminNotifications';
 
 const styles = {
   layout: {
@@ -89,6 +90,13 @@ const styles = {
 
 export default function SuperadminShell({ children, name, email }: { children: React.ReactNode; name: string; email: string }) {
   const [isMobileOpen, setIsMobileOpen] = React.useState(false);
+  const [counts, setCounts] = React.useState<NotificationCounts>({
+    newUsers: 0,
+    trials: 0,
+    purchases: 0,
+    dealmirror: 0,
+    total: 0,
+  });
   const pathname = usePathname();
 
   const navLinks = [
@@ -96,56 +104,64 @@ export default function SuperadminShell({ children, name, email }: { children: R
       href: '/superadmin/dashboard',
       title: 'Dashboard',
       subtitle: 'KPIs, revenue & live telemetry',
-      isActive: pathname === '/superadmin/dashboard'
+      isActive: pathname === '/superadmin/dashboard',
     },
     {
       href: '/superadmin/users',
       title: 'New Users',
       subtitle: 'Registered accounts & status',
-      isActive: pathname.startsWith('/superadmin/users')
+      isActive: pathname.startsWith('/superadmin/users'),
+      badge: counts.newUsers,
+      badgeColor: '#facc15',
     },
     {
       href: '/superadmin/purchases',
       title: 'New Purchases',
       subtitle: 'View recent orders',
-      isActive: pathname === '/superadmin/purchases'
+      isActive: pathname === '/superadmin/purchases',
+      badge: counts.purchases,
+      badgeColor: '#4ade80',
     },
     {
       href: '/superadmin/trials',
       title: 'Free Trial Requests',
       subtitle: 'Review & approve trials',
-      isActive: pathname.startsWith('/superadmin/trials')
+      isActive: pathname.startsWith('/superadmin/trials'),
+      badge: counts.trials,
+      badgeColor: '#38bdf8',
     },
     {
       href: '/superadmin',
       title: 'Manage Subscriptions',
       subtitle: 'View active & cancelled',
-      isActive: pathname === '/superadmin'
+      isActive: pathname === '/superadmin',
     },
     {
       href: '/superadmin/tenants',
       title: 'Service Controller',
       subtitle: 'Manage Instances & DBs',
-      isActive: pathname.startsWith('/superadmin/tenants')
+      isActive: pathname.startsWith('/superadmin/tenants'),
     },
     {
       href: '/superadmin/pricing',
       title: 'Pricing & Plans',
       subtitle: 'Seat price & plan settings',
-      isActive: pathname.startsWith('/superadmin/pricing')
+      isActive: pathname.startsWith('/superadmin/pricing'),
     },
     {
       href: '/superadmin/dealmirror',
       title: 'DealMirror Licenses',
       subtitle: 'Manage 300 purchase codes',
-      isActive: pathname.startsWith('/superadmin/dealmirror')
+      isActive: pathname.startsWith('/superadmin/dealmirror'),
+      badge: counts.dealmirror,
+      badgeColor: '#c084fc',
     },
     {
       href: '/superadmin/settings',
       title: 'System Settings',
       subtitle: 'Change admin password',
-      isActive: pathname.startsWith('/superadmin/settings')
-    }
+      isActive: pathname.startsWith('/superadmin/settings'),
+    },
   ];
 
   return (
@@ -247,31 +263,37 @@ export default function SuperadminShell({ children, name, email }: { children: R
               <div style={{ fontSize: '0.7rem', color: '#3b82f6', fontWeight: 700 }}>Root Console</div>
             </div>
           </div>
-          <button
-            type="button"
-            className="sa-mobile-btn"
-            onClick={() => setIsMobileOpen(!isMobileOpen)}
-            aria-label="Toggle Navigation"
-          >
-            {isMobileOpen ? '✕' : '☰'}
-          </button>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
+            <SuperadminNotifications onCountsUpdate={setCounts} />
+            <button
+              type="button"
+              className="sa-mobile-btn"
+              onClick={() => setIsMobileOpen(!isMobileOpen)}
+              aria-label="Toggle Navigation"
+            >
+              {isMobileOpen ? '✕' : '☰'}
+            </button>
+          </div>
         </div>
 
         <div className={`sa-nav-container ${isMobileOpen ? 'open' : ''}`}>
-          {/* Brand/Profile (Desktop) */}
-          <div style={styles.brand}>
-            <div style={styles.brandIcon}>
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          {/* Brand/Profile (Desktop) with Notification Bell */}
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '2.5rem' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+              <div style={styles.brandIcon}>
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+              </div>
+              <div>
+                <div style={{ fontWeight: 800, color: 'white', fontSize: '1.05rem' }}>Master</div>
+                <div style={{ fontSize: '0.72rem', color: '#3b82f6', fontWeight: 700 }}>Root Access</div>
+                <div title={email} style={{ marginTop: '0.2rem', maxWidth: '130px', fontSize: '0.7rem', color: '#94a3b8', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{name}</div>
+                <div title={email} style={{ maxWidth: '130px', fontSize: '0.65rem', color: '#64748b', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{email}</div>
+              </div>
             </div>
-            <div>
-              <div style={{ fontWeight: 800, color: 'white', fontSize: '1.1rem' }}>Master</div>
-              <div style={{ fontSize: '0.75rem', color: '#3b82f6', fontWeight: 700 }}>Root Access</div>
-              <div title={email} style={{ marginTop: '0.35rem', maxWidth: '170px', fontSize: '0.72rem', color: '#94a3b8', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{name}</div>
-              <div title={email} style={{ maxWidth: '170px', fontSize: '0.68rem', color: '#64748b', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{email}</div>
-            </div>
+            <SuperadminNotifications onCountsUpdate={setCounts} />
           </div>
 
-          {/* Navigation Links */}
+          {/* Navigation Links with Notification Badges */}
           <nav style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
             {navLinks.map((link) => (
               <Link 
@@ -284,8 +306,29 @@ export default function SuperadminShell({ children, name, email }: { children: R
                   ...(link.isActive ? styles.navItemActive : styles.navItemInactive)
                 }}
               >
-                <span style={styles.navTitle}>{link.title}</span>
-                <span style={styles.navSubtitle}>{link.subtitle}</span>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%' }}>
+                  <div style={{ display: 'flex', flexDirection: 'column' }}>
+                    <span style={styles.navTitle}>{link.title}</span>
+                    <span style={styles.navSubtitle}>{link.subtitle}</span>
+                  </div>
+                  {typeof link.badge === 'number' && link.badge > 0 && (
+                    <span
+                      style={{
+                        backgroundColor: link.isActive ? '#ffffff' : (link.badgeColor || '#3b82f6'),
+                        color: link.isActive ? '#0f172a' : '#0f172a',
+                        fontSize: '0.7rem',
+                        fontWeight: 800,
+                        padding: '0.15rem 0.5rem',
+                        borderRadius: '999px',
+                        marginLeft: '0.5rem',
+                        flexShrink: 0,
+                        boxShadow: '0 2px 6px rgba(0,0,0,0.3)',
+                      }}
+                    >
+                      {link.badge}
+                    </span>
+                  )}
+                </div>
               </Link>
             ))}
           </nav>

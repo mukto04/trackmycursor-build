@@ -21,7 +21,7 @@ export async function POST(req: Request) {
     }
 
     const employee = await prisma.user.findFirst({
-      where: { id: userId, companyId: admin.companyId, role: 'EMPLOYEE' },
+      where: { id: userId, companyId: admin.companyId, role: { in: ['EMPLOYEE', 'ADMIN'] } },
       select: { id: true, screenshotsEnabled: true },
     });
 

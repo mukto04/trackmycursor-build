@@ -191,7 +191,7 @@
       "macosTitle": "macOS",
       "macosNote": "macOS इंस्टॉलर (.dmg)",
       "linuxTitle": "Linux",
-      "linuxNote": "पोर्टेबल ऐप (.AppImage)",
+      "linuxNote": "Ubuntu / Debian इंस्टॉलर (.deb)",
       "downloadMac": "macOS के लिए डाउनलोड करें",
       "downloadLinux": "Linux के लिए डाउनलोड करें",
       "requestBuild": "WhatsApp पर माँगें",
@@ -449,7 +449,12 @@
       "signingIn": "साइन इन हो रहा है…",
       "signIn": "साइन इन करें",
       "newCompany": "नई कंपनी?",
-      "createAccount": "मुफ़्त अकाउंट बनाएँ →"
+      "createAccount": "मुफ़्त अकाउंट बनाएँ →",
+      "verifyLogin": "वेरिफ़ाई करें और लॉग इन करें →",
+      "setPassword": "अपने अकाउंट का पासवर्ड सेट करें",
+      "setPasswordPlaceholder": "कम से कम 8 अक्षर",
+      "verifyFailed": "वेरिफ़िकेशन विफल रहा। कृपया अपना कोड जाँचें।",
+      "verifyBody": "हमने {email} पर 6 अंकों का कोड भेजा है। रजिस्ट्रेशन पूरा करने और लॉग इन करने के लिए इसे नीचे दर्ज करें।"
     },
     "signup": {
       "title": "कंपनी अकाउंट बनाएँ",
@@ -468,6 +473,7 @@
       "passwordPlaceholder": "मज़बूत पासवर्ड बनाएँ",
       "sending": "वेरिफ़िकेशन कोड भेजा जा रहा है…",
       "verifyContinue": "ईमेल वेरिफ़ाई करें और आगे बढ़ें →",
+      "signInVerify": "साइन इन करें और अपना खाता वेरिफ़ाई करें →",
       "codeNotice": "🔒 ईमेल आपका है यह पुष्टि करने के लिए उस पर 6 अंकों का कोड भेजा जाएगा।",
       "errorFillAll": "कृपया सभी ज़रूरी फ़ील्ड भरें।",
       "errorPasswordLength": "पासवर्ड कम से कम 8 अक्षरों का होना चाहिए।",

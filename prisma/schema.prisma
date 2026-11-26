@@ -1,4 +1,19 @@
 generator client {
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  engineType          = "client"
+  importFileExtension = "ts"
+}
+
+generator workerClient {
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma-worker"
+  engineType          = "client"
+  runtime             = "workerd"
+  importFileExtension = "ts"
+}
+
+generator defaultClient {
   provider = "prisma-client-js"
 }
 

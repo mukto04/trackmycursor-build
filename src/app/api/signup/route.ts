@@ -21,22 +21,37 @@ export async function POST(req: Request) {
       otpCode?: string;
     };
 
-    const companyName = String(body.companyName || '').trim();
-    const name = String(body.name || '').trim();
+    let companyName = String(body.companyName || '').trim();
+    let name = String(body.name || '').trim();
     const email = String(body.email || '').trim().toLowerCase();
-    const whatsappNumber = String(body.whatsappNumber || '').trim();
-    const password = String(body.password || '');
+    let whatsappNumber = String(body.whatsappNumber || '').trim();
+    let password = String(body.password || '');
     const otpCode = String(body.otpCode || '').trim();
 
-    if (!companyName || !name || !email || !whatsappNumber || password.length < 8) {
-      return NextResponse.json(
-        { error: 'Company Name, Your Name, Email, WhatsApp Number, and an 8+ character password are required.' },
-        { status: 400 }
-      );
+    // Check if there is an unverified record for fallback details
+    let savedHashedPassword = '';
+    const unverifiedRecord = await prisma.setting.findUnique({
+      where: { key: `signup_unverified_${email}` },
+    });
+    if (unverifiedRecord?.value) {
+      try {
+        const uData = JSON.parse(unverifiedRecord.value);
+        if (!companyName) companyName = uData.companyName || 'Workspace';
+        if (!name) name = uData.name || 'Admin';
+        if (!whatsappNumber) whatsappNumber = uData.whatsappNumber || '';
+        if (uData.hashedPassword) savedHashedPassword = uData.hashedPassword;
+      } catch {}
     }
 
-    if (!otpCode || otpCode.length !== 6) {
+    if (!email || !otpCode || otpCode.length !== 6) {
       return NextResponse.json({ error: 'A 6-digit email verification code is required.' }, { status: 400 });
+    }
+
+    if (!password && !savedHashedPassword) {
+      return NextResponse.json(
+        { error: 'An 8+ character password is required.' },
+        { status: 400 }
+      );
     }
 
     // Verify OTP from database
@@ -82,7 +97,9 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: 'An account already exists for this email' }, { status: 409 });
     }
 
-    const hashedPassword = await bcrypt.hash(password, 10);
+    const hashedPassword = password && password.length >= 8
+      ? await bcrypt.hash(password, 10)
+      : savedHashedPassword;
     const company = await prisma.company.create({
       data: {
         name: companyName,

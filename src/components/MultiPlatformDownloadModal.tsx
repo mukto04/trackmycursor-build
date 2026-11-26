@@ -285,9 +285,8 @@ export function MultiPlatformDownload({
 
                   <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
                     <a
-                      href="https://github.com/mukto04/tracker/releases/latest"
-                      target="_blank"
-                      rel="noreferrer"
+                      href="/TrackMyCursor.dmg"
+                      download="TrackMyCursor.dmg"
                       style={{
                         padding: '0.75rem 0.5rem',
                         backgroundColor: '#1e293b',
@@ -306,13 +305,12 @@ export function MultiPlatformDownload({
                     >
                       <span style={{ fontSize: '1.2rem' }}>⚡</span>
                       <span>Apple Silicon</span>
-                      <span style={{ fontSize: '0.7rem', color: '#94a3b8' }}>M1, M2, M3, M4 (.DMG)</span>
+                      <span style={{ fontSize: '0.7rem', color: '#34d399' }}>M1, M2, M3, M4 (.DMG)</span>
                     </a>
 
                     <a
-                      href="https://github.com/mukto04/tracker/releases/latest"
-                      target="_blank"
-                      rel="noreferrer"
+                      href="/TrackMyCursor-Intel.dmg"
+                      download="TrackMyCursor-Intel.dmg"
                       style={{
                         padding: '0.75rem 0.5rem',
                         backgroundColor: '#1e293b',
@@ -331,7 +329,7 @@ export function MultiPlatformDownload({
                     >
                       <span style={{ fontSize: '1.2rem' }}>💻</span>
                       <span>Intel Mac</span>
-                      <span style={{ fontSize: '0.7rem', color: '#94a3b8' }}>x86_64 (.DMG)</span>
+                      <span style={{ fontSize: '0.7rem', color: '#94a3b8' }}>x64 Processors (.DMG)</span>
                     </a>
                   </div>
 
@@ -342,10 +340,10 @@ export function MultiPlatformDownload({
                       backgroundColor: 'rgba(51, 65, 85, 0.3)',
                       fontSize: '0.75rem',
                       color: '#94a3b8',
-                      lineHeight: 1.5,
+                      lineHeight: 1.55,
                     }}
                   >
-                    🔒 <b>macOS Security Tip:</b> Upon first launch, allow <i>Screen Recording</i> and <i>Accessibility</i> permissions in <b>System Settings → Privacy &amp; Security</b>.
+                    🔒 <b>macOS Installation Guide:</b> Drag TrackMyCursor to <b>Applications</b>. If macOS shows a security prompt, open <b>System Settings → Privacy &amp; Security</b> and click <b>&quot;Open Anyway&quot;</b>, then allow <i>Screen Recording</i> &amp; <i>Accessibility</i>.
                   </div>
                 </div>
               )}
@@ -365,16 +363,15 @@ export function MultiPlatformDownload({
 
                   <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
                     <a
-                      href="https://github.com/mukto04/tracker/releases/latest"
+                      href="https://github.com/mukto04/trackmycursor-build/releases/download/v1.0.0/TrackMyCursor_1.0.0_amd64.AppImage"
                       target="_blank"
-                      rel="noreferrer"
+                      rel="noopener noreferrer"
                       style={{
                         padding: '0.75rem 0.5rem',
                         backgroundColor: '#1e293b',
                         border: '1px solid #334155',
                         borderRadius: '10px',
                         color: '#f8fafc',
-                        textDecoration: 'none',
                         textAlign: 'center',
                         fontSize: '0.82rem',
                         fontWeight: 600,
@@ -382,24 +379,23 @@ export function MultiPlatformDownload({
                         flexDirection: 'column',
                         alignItems: 'center',
                         gap: '0.25rem',
+                        textDecoration: 'none',
                       }}
                     >
                       <span style={{ fontSize: '1.2rem' }}>📦</span>
-                      <span>Universal AppImage</span>
-                      <span style={{ fontSize: '0.7rem', color: '#94a3b8' }}>Runs anywhere (.AppImage)</span>
+                      <span style={{ color: '#e2e8f0' }}>Universal AppImage</span>
+                      <span style={{ fontSize: '0.7rem', color: '#34d399' }}>.AppImage • Ready</span>
                     </a>
 
                     <a
-                      href="https://github.com/mukto04/tracker/releases/latest"
-                      target="_blank"
-                      rel="noreferrer"
+                      href="/TrackMyCursor.deb"
+                      download="TrackMyCursor.deb"
                       style={{
                         padding: '0.75rem 0.5rem',
-                        backgroundColor: '#1e293b',
-                        border: '1px solid #334155',
+                        backgroundColor: 'rgba(16, 185, 129, 0.14)',
+                        border: '1px solid rgba(16, 185, 129, 0.35)',
                         borderRadius: '10px',
-                        color: '#f8fafc',
-                        textDecoration: 'none',
+                        color: '#ffffff',
                         textAlign: 'center',
                         fontSize: '0.82rem',
                         fontWeight: 600,
@@ -407,11 +403,12 @@ export function MultiPlatformDownload({
                         flexDirection: 'column',
                         alignItems: 'center',
                         gap: '0.25rem',
+                        textDecoration: 'none',
                       }}
                     >
                       <span style={{ fontSize: '1.2rem' }}>🐧</span>
-                      <span>Debian / Ubuntu</span>
-                      <span style={{ fontSize: '0.7rem', color: '#94a3b8' }}>Native package (.DEB)</span>
+                      <span style={{ color: '#e2e8f0' }}>Debian / Ubuntu</span>
+                      <span style={{ fontSize: '0.7rem', color: '#34d399' }}>.deb • Ready</span>
                     </a>
                   </div>
 
@@ -426,7 +423,7 @@ export function MultiPlatformDownload({
                       fontFamily: 'monospace',
                     }}
                   >
-                    chmod +x TrackMyCursor-Linux.AppImage &amp;&amp; ./TrackMyCursor-Linux.AppImage
+                    sudo apt install ./TrackMyCursor.deb
                   </div>
                 </div>
               )}

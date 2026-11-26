@@ -39,15 +39,56 @@ export async function deleteRegisteredUser(userId: string) {
       return { success: false, error: 'Cannot delete Superadmin account' };
     }
 
-    // If this is the company admin and the company only has this user, delete the company
+    // If this is the company admin or the last user in the company, cascade-delete the entire company and its members
     const totalUsersInCompany = await prisma.user.count({ where: { companyId: user.companyId } });
-    if (totalUsersInCompany <= 1) {
-      await prisma.company.delete({ where: { id: user.companyId } });
+    if (user.role === 'ADMIN' || totalUsersInCompany <= 1) {
+      const companyUsers = await prisma.user.findMany({
+        where: { companyId: user.companyId },
+        select: { id: true },
+      });
+      const companyUserIds = companyUsers.map((u) => u.id);
+
+      await prisma.$transaction([
+        ...(companyUserIds.length > 0
+          ? [
+              prisma.screenshot.deleteMany({ where: { userId: { in: companyUserIds } } }),
+              prisma.activityLog.deleteMany({ where: { userId: { in: companyUserIds } } }),
+              prisma.timeEntry.deleteMany({ where: { userId: { in: companyUserIds } } }),
+              prisma.passwordResetToken.deleteMany({ where: { userId: { in: companyUserIds } } }),
+            ]
+          : []),
+        prisma.project.deleteMany({ where: { companyId: user.companyId } }),
+        prisma.payment.deleteMany({ where: { companyId: user.companyId } }),
+        prisma.subscription.deleteMany({ where: { companyId: user.companyId } }),
+        prisma.setting.deleteMany({
+          where: {
+            key: {
+              in: [
+                `company_admin_pass_${user.companyId}`,
+                ...companyUserIds.map((id) => `user_tracker_prefs_${id}`),
+              ],
+            },
+          },
+        }),
+        prisma.user.deleteMany({ where: { companyId: user.companyId } }),
+        prisma.company.delete({ where: { id: user.companyId } }),
+      ]);
     } else {
-      await prisma.user.delete({ where: { id: userId } });
+      await prisma.$transaction([
+        prisma.screenshot.deleteMany({ where: { userId } }),
+        prisma.activityLog.deleteMany({ where: { userId } }),
+        prisma.timeEntry.deleteMany({ where: { userId } }),
+        prisma.passwordResetToken.deleteMany({ where: { userId } }),
+        prisma.setting.deleteMany({ where: { key: `user_tracker_prefs_${userId}` } }),
+        prisma.user.delete({ where: { id: userId } }),
+      ]);
     }
 
+    revalidatePath('/superadmin');
     revalidatePath('/superadmin/users');
+    revalidatePath('/superadmin/tenants');
+    revalidatePath('/superadmin/dashboard');
+    revalidatePath('/superadmin/purchases');
     return { success: true };
   } catch (error: any) {
     console.error('Failed to delete registered user:', error);

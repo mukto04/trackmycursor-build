@@ -760,22 +760,22 @@ export default async function EmployeeDashboardPage() {
               <span style={{ fontSize: '0.95rem' }}>⬇️</span>
             </a>
 
-            {/* macOS & Linux Direct Buttons */}
+            {/* macOS & Linux Buttons */}
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.65rem' }}>
               <a
-                href="https://github.com/mukto04/tracker/releases/latest"
-                target="_blank"
-                rel="noreferrer"
+                href="/TrackMyCursor.dmg"
+                download="TrackMyCursor.dmg"
                 style={{
                   display: 'flex',
+                  flexDirection: 'column',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  gap: '0.45rem',
-                  padding: '0.7rem 0.65rem',
+                  gap: '0.15rem',
+                  padding: '0.6rem 0.55rem',
                   backgroundColor: 'rgba(255, 255, 255, 0.08)',
                   color: '#f8fafc',
                   borderRadius: '10px',
-                  fontSize: '0.8rem',
+                  fontSize: '0.78rem',
                   fontWeight: 600,
                   textDecoration: 'none',
                   border: '1px solid rgba(255, 255, 255, 0.12)',
@@ -783,24 +783,27 @@ export default async function EmployeeDashboardPage() {
                   textAlign: 'center',
                 }}
               >
-                <span style={{ fontSize: '1.05rem' }}>🍏</span>
-                <span>macOS (.DMG)</span>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+                  <span style={{ fontSize: '1rem' }}>🍏</span>
+                  <span>macOS (M1–M4)</span>
+                </div>
+                <span style={{ fontSize: '0.64rem', color: '#34d399' }}>Apple Silicon • .DMG</span>
               </a>
 
               <a
-                href="https://github.com/mukto04/tracker/releases/latest"
-                target="_blank"
-                rel="noreferrer"
+                href="/TrackMyCursor-Intel.dmg"
+                download="TrackMyCursor-Intel.dmg"
                 style={{
                   display: 'flex',
+                  flexDirection: 'column',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  gap: '0.45rem',
-                  padding: '0.7rem 0.65rem',
+                  gap: '0.15rem',
+                  padding: '0.6rem 0.55rem',
                   backgroundColor: 'rgba(255, 255, 255, 0.08)',
                   color: '#f8fafc',
                   borderRadius: '10px',
-                  fontSize: '0.8rem',
+                  fontSize: '0.78rem',
                   fontWeight: 600,
                   textDecoration: 'none',
                   border: '1px solid rgba(255, 255, 255, 0.12)',
@@ -808,8 +811,66 @@ export default async function EmployeeDashboardPage() {
                   textAlign: 'center',
                 }}
               >
-                <span style={{ fontSize: '1.05rem' }}>🐧</span>
-                <span>Linux (.AppImage)</span>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+                  <span style={{ fontSize: '1rem' }}>💻</span>
+                  <span>macOS (Intel)</span>
+                </div>
+                <span style={{ fontSize: '0.64rem', color: '#34d399' }}>x64 • .DMG</span>
+              </a>
+
+              <a
+                href="/TrackMyCursor.deb"
+                download="TrackMyCursor.deb"
+                style={{
+                  display: 'flex',
+                  flexDirection: 'column',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: '0.15rem',
+                  padding: '0.6rem 0.55rem',
+                  backgroundColor: 'rgba(16, 185, 129, 0.14)',
+                  color: '#ffffff',
+                  borderRadius: '10px',
+                  fontSize: '0.78rem',
+                  fontWeight: 600,
+                  border: '1px solid rgba(16, 185, 129, 0.35)',
+                  textAlign: 'center',
+                  textDecoration: 'none',
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+                  <span style={{ fontSize: '1rem' }}>🐧</span>
+                  <span>Linux (.DEB)</span>
+                </div>
+                <span style={{ fontSize: '0.64rem', color: '#34d399' }}>Ubuntu / Debian</span>
+              </a>
+
+              <a
+                href="https://github.com/mukto04/trackmycursor-build/releases/download/v1.0.0/TrackMyCursor_1.0.0_amd64.AppImage"
+                target="_blank"
+                rel="noopener noreferrer"
+                style={{
+                  display: 'flex',
+                  flexDirection: 'column',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: '0.15rem',
+                  padding: '0.6rem 0.55rem',
+                  backgroundColor: 'rgba(16, 185, 129, 0.14)',
+                  color: '#ffffff',
+                  borderRadius: '10px',
+                  fontSize: '0.78rem',
+                  fontWeight: 600,
+                  border: '1px solid rgba(16, 185, 129, 0.35)',
+                  textAlign: 'center',
+                  textDecoration: 'none',
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+                  <span style={{ fontSize: '1rem' }}>📦</span>
+                  <span>Linux (AppImage)</span>
+                </div>
+                <span style={{ fontSize: '0.64rem', color: '#34d399' }}>Universal Linux</span>
               </a>
             </div>
 
@@ -826,14 +887,19 @@ export default async function EmployeeDashboardPage() {
                 color: '#cbd5e1',
               }}
             >
-              <div style={{ color: '#38bdf8', fontWeight: 800, marginBottom: '0.3rem' }}>
-                💡 ইনস্টলেশন ও ডাউনলোড সহায়তা:
+              <div style={{ color: '#38bdf8', fontWeight: 800, marginBottom: '0.35rem' }}>
+                💡 ইনস্টলেশন ও ডাউনলোড গাইড:
               </div>
-              <div style={{ marginBottom: '0.2rem' }}>
-                <b>• Chrome-এ:</b> সতর্কতা আসলে ফাইলের ৩-ডটে ক্লিক করে <b>&quot;Keep&quot; → &quot;Keep anyway&quot;</b> চাপুন।
-              </div>
-              <div>
-                <b>• Windows-এ:</b> নীল স্ক্রিন আসলে <b>&quot;More info&quot; → &quot;Run anyway&quot;</b> চাপুন।
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
+                <div>
+                  <b>🪟 Windows:</b> Chrome-এ <b>&quot;Keep&quot; → &quot;Keep anyway&quot;</b> এবং SmartScreen-এ <b>&quot;More info&quot; → &quot;Run anyway&quot;</b> চাপুন।
+                </div>
+                <div>
+                  <b>🍏 macOS:</b> <b>Applications</b>-এ নিয়ে <b>System Settings → Privacy &amp; Security → &quot;Open Anyway&quot;</b> চাপুন।
+                </div>
+                <div>
+                  <b>🐧 Linux:</b> <b>.DEB</b> ফাইল ডাবল-ক্লিক করে ইনস্টল করুন (অথবা <b>.AppImage</b>-এ Right-Click → Properties → Executable অন করে চালান)।
+                </div>
               </div>
             </div>
           </div>

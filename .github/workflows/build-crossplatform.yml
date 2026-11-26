@@ -17,12 +17,12 @@ jobs:
           - platform: 'macos-latest'
             args: '--target aarch64-apple-darwin'
             artifact-name: 'SigmaTracker-macOS-AppleSilicon.dmg'
-          - platform: 'macos-13'
+          - platform: 'macos-15-intel'
             args: '--target x86_64-apple-darwin'
             artifact-name: 'SigmaTracker-macOS-Intel.dmg'
           - platform: 'ubuntu-22.04'
-            args: ''
-            artifact-name: 'SigmaTracker-Linux.AppImage'
+            args: '--bundles deb,appimage'
+            artifact-name: 'TrackMyCursor-Linux'
           - platform: 'windows-latest'
             args: ''
             artifact-name: 'SigmaTracker-Setup.exe'
@@ -36,16 +36,17 @@ jobs:
         with:
           node-version: '24.22.3'
 
-      - name: Install Rust stable
-        uses: dtolnay/rust-toolchain@stable
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@master
         with:
-          targets: ${{ matrix.platform == 'macos-latest' && 'aarch64-apple-darwin' || matrix.platform == 'macos-13' && 'x86_64-apple-darwin' || '' }}
+          toolchain: ${{ matrix.platform == 'ubuntu-22.04' && '1.90.0' || 'stable' }}
+          targets: ${{ matrix.platform == 'macos-latest' && 'aarch64-apple-darwin' || matrix.platform == 'macos-15-intel' && 'x86_64-apple-darwin' || '' }}
 
       - name: Install dependencies (Ubuntu only)
         if: matrix.platform == 'ubuntu-22.04'
         run: |
           sudo apt-get update
-          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf xprintidle xdotool
+          sudo apt-get install -y libwebkit2gtk-4.1-dev build-essential curl wget file libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev patchelf libxcb1-dev libxcb-shm0-dev libxcb-randr0-dev libdbus-1-dev xprintidle xdotool
 
       - name: Install npm dependencies
         run: npm install --ignore-scripts
@@ -54,10 +55,13 @@ jobs:
         uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          NO_STRIP: 'true'
+          APPIMAGE_EXTRACT_AND_RUN: '1'
+          RUSTFLAGS: '--cap-lints warn'
         with:
           tagName: v__VERSION__
-          releaseName: 'SigmaTracker v__VERSION__'
-          releaseBody: 'SigmaTracker Desktop for Windows (.exe), macOS (.dmg), and Linux (.AppImage, .deb)'
+          releaseName: 'TrackMyCursor v__VERSION__'
+          releaseBody: 'TrackMyCursor Desktop for Windows (.exe), macOS (.dmg), and Linux (.AppImage, .deb)'
           releaseDraft: false
           prerelease: false
           args: ${{ matrix.args }}

@@ -191,7 +191,7 @@
       "macosTitle": "macOS",
       "macosNote": "Installateur macOS (.dmg)",
       "linuxTitle": "Linux",
-      "linuxNote": "Application portable (.AppImage)",
+      "linuxNote": "Installateur Ubuntu / Debian (.deb)",
       "downloadMac": "Télécharger pour macOS",
       "downloadLinux": "Télécharger pour Linux",
       "requestBuild": "Demander sur WhatsApp",
@@ -449,7 +449,12 @@
       "signingIn": "Connexion…",
       "signIn": "Se connecter",
       "newCompany": "Nouvelle entreprise ?",
-      "createAccount": "Créer un compte gratuit →"
+      "createAccount": "Créer un compte gratuit →",
+      "verifyLogin": "Vérifier et se connecter →",
+      "setPassword": "Définissez le mot de passe de votre compte",
+      "setPasswordPlaceholder": "8 caractères minimum",
+      "verifyFailed": "La vérification a échoué. Vérifiez votre code.",
+      "verifyBody": "Nous avons envoyé un code à 6 chiffres à {email}. Saisissez-le ci-dessous pour terminer votre inscription et vous connecter."
     },
     "signup": {
       "title": "Créer un compte entreprise",
@@ -468,6 +473,7 @@
       "passwordPlaceholder": "Créez un mot de passe solide",
       "sending": "Envoi du code de vérification…",
       "verifyContinue": "Vérifier l’e-mail et continuer →",
+      "signInVerify": "Se connecter et vérifier votre compte →",
       "codeNotice": "🔒 Un code de confirmation à 6 chiffres sera envoyé à votre e-mail pour vérifier qu’il vous appartient.",
       "errorFillAll": "Veuillez remplir tous les champs obligatoires.",
       "errorPasswordLength": "Le mot de passe doit contenir au moins 8 caractères.",

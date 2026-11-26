@@ -37,8 +37,8 @@ export async function addEmployee(companyId: string, name: string, email: string
     const cleanEmail = normalizeEmail(email);
     const cleanPass = String(pass || '');
 
-    if (!cleanName || !cleanEmail || cleanPass.length < 8) {
-      return { success: false, error: 'Name, email and an 8+ character password are required' };
+    if (!cleanName || !cleanEmail || cleanPass.length < 6) {
+      return { success: false, error: 'Name, email and a 6+ character password are required' };
     }
 
     const seatLimit = admin.company?.paidSeats || 0;
@@ -61,8 +61,28 @@ export async function addEmployee(companyId: string, name: string, email: string
       };
     }
 
-    const existing = await prisma.user.findUnique({ where: { email: cleanEmail } });
-    if (existing) return { success: false, error: 'Email already exists' };
+    const existing = await prisma.user.findUnique({
+      where: { email: cleanEmail },
+      include: { company: { select: { subscriptionStatus: true } } },
+    });
+    if (existing) {
+      const canReclaimFromInactiveCompany =
+        existing.role === 'EMPLOYEE' &&
+        ['Deleted', 'Terminated', 'Expired'].includes(existing.company?.subscriptionStatus || '');
+
+      if (!canReclaimFromInactiveCompany) {
+        return { success: false, error: 'Email already exists' };
+      }
+
+      await prisma.$transaction([
+        prisma.screenshot.deleteMany({ where: { userId: existing.id } }),
+        prisma.activityLog.deleteMany({ where: { userId: existing.id } }),
+        prisma.timeEntry.deleteMany({ where: { userId: existing.id } }),
+        prisma.passwordResetToken.deleteMany({ where: { userId: existing.id } }),
+        prisma.setting.deleteMany({ where: { key: `user_tracker_prefs_${existing.id}` } }),
+        prisma.user.delete({ where: { id: existing.id } }),
+      ]);
+    }
 
     const bcrypt = (await import('bcryptjs')).default;
     const hashedPassword = await bcrypt.hash(cleanPass, 10);

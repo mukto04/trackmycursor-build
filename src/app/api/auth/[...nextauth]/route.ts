@@ -9,7 +9,7 @@ import { isUserDisabled } from '@/lib/tracker-api';
 
 // POST /api/auth/login - Login
 export async function POST(req: NextRequest) {
-  const { pathname } = req.nextUrl;
+  const pathname = req.nextUrl?.pathname || new URL(req.url).pathname;
 
   if (pathname.endsWith('/login') || pathname.includes('credentials')) {
     const limit = checkRateLimit(`login:${getClientIp(req.headers)}`, 10, 15 * 60 * 1000);

@@ -6,6 +6,8 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { useAuthMessages } from '@/components/auth/auth-i18n';
+import { format } from '@/i18n/messages';
+import { interpolate } from '@/i18n/interpolate';
 import styles from '../auth.module.css';
 
 export function LoginForm() {
@@ -18,6 +20,14 @@ export function LoginForm() {
   const [isLoading, setIsLoading] = useState(false);
   const [isPasswordVisible, setIsPasswordVisible] = useState(false);
   const [isNativeApp, setIsNativeApp] = useState(false);
+
+  // Unverified user login verification state
+  const [isVerifying, setIsVerifying] = useState(false);
+  const [otpCode, setOtpCode] = useState('');
+  const [unverifiedData, setUnverifiedData] = useState<any>(null);
+  const [resendCountdown, setResendCountdown] = useState(60);
+  const [newPassword, setNewPassword] = useState('');
+  const [isResending, setIsResending] = useState(false);
 
   useEffect(() => {
     if (typeof window !== 'undefined') {
@@ -32,6 +42,14 @@ export function LoginForm() {
     }
   }, []);
 
+  useEffect(() => {
+    let timer: NodeJS.Timeout;
+    if (resendCountdown > 0 && isVerifying) {
+      timer = setTimeout(() => setResendCountdown((c) => c - 1), 1000);
+    }
+    return () => clearTimeout(timer);
+  }, [resendCountdown, isVerifying]);
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsLoading(true);
@@ -45,13 +63,23 @@ export function LoginForm() {
         body: JSON.stringify({ email: cleanEmail, password }),
       });
 
+      let data: any = null;
+      try {
+        data = await res.json();
+      } catch {
+        // Fallback when response is non-JSON
+      }
+
       if (!res.ok) {
-        const data = (await res.json()) as { error?: string };
-        setError(data.error || t.login.invalid);
+        setError(data?.error || t.login.invalid);
+      } else if (data?.unverified) {
+        setIsVerifying(true);
+        setUnverifiedData(data);
+        setResendCountdown(60);
+        setError('');
       } else {
-        const data = (await res.json()) as { user?: { role?: string } };
         const callbackUrl = searchParams.get('callbackUrl');
-        const role = data.user?.role;
+        const role = data?.user?.role;
         const roleHome = role === 'SUPERADMIN' ? '/superadmin/dashboard' : role === 'ADMIN' ? '/company-admin' : '/dashboard';
         const allowedCallback =
           callbackUrl &&
@@ -67,11 +95,186 @@ export function LoginForm() {
         window.location.href = targetUrl;
       }
     } catch {
-      setError(t.common.somethingWrong);
+      setError(t.common.networkError);
     } finally {
       setIsLoading(false);
     }
   };
+
+  const handleVerifyOtp = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!otpCode || otpCode.trim().length !== 6) {
+      setError(t.signup.errorOtpRequired);
+      return;
+    }
+    setIsLoading(true);
+    setError('');
+
+    try {
+      const res = await fetch('/api/signup', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: email.trim().toLowerCase(),
+          password: password || newPassword,
+          otpCode: otpCode.trim(),
+          name: unverifiedData?.name,
+          companyName: unverifiedData?.companyName,
+          whatsappNumber: unverifiedData?.whatsappNumber,
+        }),
+      });
+
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data?.error || t.login.verifyFailed);
+        setIsLoading(false);
+        return;
+      }
+
+      window.location.href = data?.redirectTo || '/company-admin';
+    } catch {
+      setError(t.common.networkError);
+      setIsLoading(false);
+    }
+  };
+
+  const handleResendOtp = async () => {
+    if (resendCountdown > 0 || isResending) return;
+    setIsResending(true);
+    setError('');
+    try {
+      const res = await fetch('/api/signup/send-otp', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: email.trim().toLowerCase(),
+          isResend: true,
+        }),
+      });
+      const data = await res.json();
+      if (res.ok) {
+        setResendCountdown(60);
+      } else {
+        setError(data?.error || t.signup.errorResendFailed);
+      }
+    } catch {
+      setError(t.signup.errorResendNetwork);
+    } finally {
+      setIsResending(false);
+    }
+  };
+
+  if (isVerifying) {
+    return (
+      <form className={styles.form} onSubmit={handleVerifyOtp}>
+        <div
+          style={{
+            backgroundColor: '#f0fdf4',
+            border: '1px solid #bbf7d0',
+            borderRadius: '10px',
+            padding: '1rem',
+            textAlign: 'center',
+            marginBottom: '1rem',
+          }}
+        >
+          <div style={{ fontSize: '1.5rem', marginBottom: '0.25rem' }}>✉️</div>
+          <div style={{ fontSize: '0.95rem', fontWeight: 700, color: '#166534' }}>{t.signup.verifyTitle}</div>
+          <p style={{ margin: '0.35rem 0 0', fontSize: '0.82rem', color: '#4b5563', lineHeight: 1.4 }}>
+            {interpolate(t.login.verifyBody, { email: <strong style={{ color: '#0f172a' }}>{email}</strong> })}
+          </p>
+        </div>
+
+        <div className={styles.field}>
+          <label className={styles.label} htmlFor="otpCode" style={{ textAlign: 'center', display: 'block' }}>
+            {t.signup.codeLabel}
+          </label>
+          <Input
+            id="otpCode"
+            type="text"
+            maxLength={6}
+            autoFocus
+            pattern="\d{6}"
+            value={otpCode}
+            onChange={(e) => {
+              setOtpCode(e.target.value.replace(/\D/g, ''));
+              if (error) setError('');
+            }}
+            placeholder="1 2 3 4 5 6"
+            dir="ltr"
+            style={{
+              textAlign: 'center',
+              fontSize: '1.4rem',
+              letterSpacing: '0.35em',
+              fontWeight: 800,
+            }}
+            required
+          />
+        </div>
+
+        {!unverifiedData?.hasPassword && !password && (
+          <div className={styles.field}>
+            <label className={styles.label} htmlFor="newPassword">{t.login.setPassword}</label>
+            <Input
+              id="newPassword"
+              type="password"
+              minLength={8}
+              value={newPassword}
+              onChange={(e) => setNewPassword(e.target.value)}
+              placeholder={t.login.setPasswordPlaceholder}
+              required
+            />
+          </div>
+        )}
+
+        {error && (
+          <p className={styles.error} role="alert">
+            <span aria-hidden="true">!</span>
+            {error}
+          </p>
+        )}
+
+        <Button type="submit" disabled={isLoading} className={styles.submitBtn}>
+          {isLoading ? t.signup.verifying : t.login.verifyLogin}
+        </Button>
+
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '0.85rem', fontSize: '0.82rem' }}>
+          <button
+            type="button"
+            onClick={() => {
+              setIsVerifying(false);
+              setError('');
+            }}
+            style={{
+              background: 'none',
+              border: 'none',
+              color: '#64748b',
+              cursor: 'pointer',
+              fontWeight: 600,
+              padding: 0,
+            }}
+          >
+            ← {t.common.backToSignIn}
+          </button>
+
+          <button
+            type="button"
+            onClick={handleResendOtp}
+            disabled={resendCountdown > 0 || isResending}
+            style={{
+              background: 'none',
+              border: 'none',
+              color: resendCountdown > 0 ? '#94a3b8' : '#10b981',
+              cursor: resendCountdown > 0 ? 'default' : 'pointer',
+              fontWeight: 600,
+              padding: 0,
+            }}
+          >
+            {resendCountdown > 0 ? format(t.signup.resendIn, { seconds: resendCountdown }) : t.signup.resend}
+          </button>
+        </div>
+      </form>
+    );
+  }
 
   return (
     <form className={styles.form} onSubmit={handleSubmit}>

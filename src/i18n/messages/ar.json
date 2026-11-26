@@ -191,7 +191,7 @@
       "macosTitle": "macOS",
       "macosNote": "مثبّت macOS ‏(.dmg)",
       "linuxTitle": "Linux",
-      "linuxNote": "تطبيق محمول ‏(.AppImage)",
+      "linuxNote": "مثبّت Ubuntu / Debian ‏(.deb)",
       "downloadMac": "تنزيل لنظام macOS",
       "downloadLinux": "تنزيل لنظام Linux",
       "requestBuild": "اطلبه عبر WhatsApp",
@@ -457,7 +457,12 @@
       "signingIn": "جارٍ تسجيل الدخول…",
       "signIn": "تسجيل الدخول",
       "newCompany": "شركة جديدة؟",
-      "createAccount": "أنشئ حسابًا مجانيًا ←"
+      "createAccount": "أنشئ حسابًا مجانيًا ←",
+      "verifyLogin": "تحقّق وسجّل الدخول ←",
+      "setPassword": "عيّن كلمة مرور حسابك",
+      "setPasswordPlaceholder": "8 أحرف على الأقل",
+      "verifyFailed": "فشل التحقق. يُرجى مراجعة الرمز.",
+      "verifyBody": "أرسلنا رمزًا من 6 أرقام إلى {email}. أدخله أدناه لإكمال تسجيلك وتسجيل الدخول."
     },
     "signup": {
       "title": "إنشاء حساب شركة",
@@ -476,6 +481,7 @@
       "passwordPlaceholder": "أنشئ كلمة مرور قوية",
       "sending": "جارٍ إرسال رمز التحقق…",
       "verifyContinue": "تحقّق من البريد وتابع ←",
+      "signInVerify": "سجّل الدخول وتحقّق من حسابك ←",
       "codeNotice": "🔒 سيُرسَل رمز تأكيد من 6 أرقام إلى بريدك للتحقق من ملكيته.",
       "errorFillAll": "يُرجى ملء جميع الحقول المطلوبة.",
       "errorPasswordLength": "يجب أن تتكون كلمة المرور من 8 أحرف على الأقل.",

@@ -191,7 +191,7 @@
       "macosTitle": "macOS",
       "macosNote": "macOS installer (.dmg)",
       "linuxTitle": "Linux",
-      "linuxNote": "Portable app (.AppImage)",
+      "linuxNote": "Ubuntu / Debian installer (.deb)",
       "downloadMac": "Download for macOS",
       "downloadLinux": "Download for Linux",
       "requestBuild": "Request on WhatsApp",
@@ -449,7 +449,12 @@
       "signingIn": "Signing in…",
       "signIn": "Sign in",
       "newCompany": "New company?",
-      "createAccount": "Create free account →"
+      "createAccount": "Create free account →",
+      "verifyLogin": "Verify & log in →",
+      "setPassword": "Set your account password",
+      "setPasswordPlaceholder": "Minimum 8 characters",
+      "verifyFailed": "Verification failed. Please check your code.",
+      "verifyBody": "We sent a 6-digit code to {email}. Enter it below to complete your registration and log in."
     },
     "signup": {
       "title": "Create company account",
@@ -468,6 +473,7 @@
       "passwordPlaceholder": "Create a strong password",
       "sending": "Sending verification code…",
       "verifyContinue": "Verify email & continue →",
+      "signInVerify": "Sign in & verify your account →",
       "codeNotice": "🔒 A 6-digit confirmation code will be sent to your email to verify ownership.",
       "errorFillAll": "Please fill in all required fields.",
       "errorPasswordLength": "Password must be at least 8 characters long.",

@@ -85,7 +85,32 @@ export async function checkCompanyAccess(companyId: string): Promise<CompanyAcce
   // Manual onboarding creates the workspace before money is collected so the
   // customer can securely add a card. It must not grant tracker access until
   // that pending invoice is settled.
-  if (rawStatus === 'Payment Pending' || subscription?.status === 'Payment Pending') {
+  const isFreeWorkspace = rawStatus === 'Free' || company.plan === 'FREE';
+
+  if (rawStatus === 'Payment Pending') {
+    return {
+      isFrozen: true,
+      isTrialing: false,
+      daysLeft: 0,
+      trialEndsAt,
+      reason: 'payment_failed',
+      status: 'Payment Pending',
+    };
+  }
+
+  // If a card checkout session was attempted but not completed:
+  // If the company is exploring on Free plan and has never had a paid invoice, keep the free exploration active.
+  if (subscription?.status === 'Payment Pending') {
+    if (isFreeWorkspace) {
+      return {
+        isFrozen: false,
+        isTrialing: false,
+        daysLeft: 0,
+        trialEndsAt,
+        reason: null,
+        status: 'Free',
+      };
+    }
     return {
       isFrozen: true,
       isTrialing: false,

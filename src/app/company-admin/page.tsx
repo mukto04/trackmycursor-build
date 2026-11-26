@@ -57,7 +57,7 @@ export default async function CompanyAdminDashboard() {
         },
       },
       users: {
-        where: { role: 'EMPLOYEE' },
+        where: { role: { in: ['EMPLOYEE', 'ADMIN'] } },
         select: { id: true, name: true, email: true },
         orderBy: { name: 'asc' },
         take: 200,
