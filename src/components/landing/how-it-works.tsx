@@ -90,9 +90,14 @@ export function HowItWorks() {
                 style={{ '--tilt': `${look.tilt}deg` } as CSSProperties}
               >
                 <article
-                  className="relative flex h-full flex-col rounded-box border border-ink/5 bg-card p-6 max-[1439px]:aspect-[4/5] sm:max-[1201px]:aspect-auto sm:max-[1201px]:min-h-[16rem] min-[1440px]:min-h-[28rem] min-[1440px]:p-10 min-[1440px]:opacity-0 min-[1440px]:translate-y-10 min-[1440px]:scale-95 min-[1440px]:transition-[translate,opacity,scale] min-[1440px]:duration-600 min-[1440px]:ease-[cubic-bezier(0.34,1.4,0.64,1)] min-[1440px]:group-data-[in=true]/steps:translate-y-0 min-[1440px]:group-data-[in=true]/steps:scale-100 min-[1440px]:group-data-[in=true]/steps:opacity-100 min-[1440px]:hover:-translate-y-1 min-[1440px]:[transition-delay:var(--delay)] motion-reduce:translate-y-0 motion-reduce:scale-100 motion-reduce:opacity-100 motion-reduce:transition-none"
+                  className="relative isolate flex h-full flex-col overflow-hidden rounded-box border border-ink/5 bg-card p-6 max-[1439px]:aspect-[4/5] sm:max-[1201px]:aspect-auto sm:max-[1201px]:min-h-[16rem] min-[1440px]:min-h-[28rem] min-[1440px]:p-10 min-[1440px]:opacity-0 min-[1440px]:translate-y-10 min-[1440px]:scale-95 min-[1440px]:transition-[translate,opacity,scale] min-[1440px]:duration-600 min-[1440px]:ease-[cubic-bezier(0.34,1.4,0.64,1)] min-[1440px]:group-data-[in=true]/steps:translate-y-0 min-[1440px]:group-data-[in=true]/steps:scale-100 min-[1440px]:group-data-[in=true]/steps:opacity-100 min-[1440px]:hover:-translate-y-1 min-[1440px]:[transition-delay:var(--delay)] motion-reduce:translate-y-0 motion-reduce:scale-100 motion-reduce:opacity-100 motion-reduce:transition-none"
                   style={{ '--delay': `${i * 120}ms` } as CSSProperties}
                 >
+                  {/* <1440px: very soft dot grid in the card's empty middle, fading out toward number and copy. */}
+                  <div
+                    aria-hidden
+                    className="bg-dots-ink pointer-events-none absolute inset-0 -z-10 [mask-image:radial-gradient(55%_32%_at_50%_45%,#000_0%,transparent_100%)] min-[1440px]:hidden"
+                  />
                   <div className="flex items-start justify-between">
                     <span
                       aria-hidden

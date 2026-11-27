@@ -586,14 +586,14 @@
       "login": "Inicia sesión",
       "companyName": "Nombre de la empresa",
       "companyPlaceholder": "Acme Tecnologías",
-      "fullName": "Tu nombre completo",
+      "fullName": "Nombre completo",
       "fullNamePlaceholder": "Juan Pérez",
       "workEmail": "Correo de trabajo",
       "workEmailPlaceholder": "admin@empresa.com",
-      "whatsapp": "Número de WhatsApp (con prefijo del país)",
+      "whatsapp": "Número de WhatsApp",
       "whatsappPlaceholder": "+34 612 345 678",
-      "password": "Contraseña (mínimo 8 caracteres)",
-      "passwordPlaceholder": "Crea una contraseña segura",
+      "password": "Contraseña",
+      "passwordPlaceholder": "Mínimo 8 caracteres",
       "sending": "Enviando código de verificación…",
       "verifyContinue": "Verificar correo y continuar →",
       "signInVerify": "Inicia sesión y verifica tu cuenta →",
@@ -636,6 +636,15 @@
       "done": "Tu contraseña se ha actualizado. Ya puedes iniciar sesión.",
       "updating": "Actualizando contraseña…",
       "update": "Actualizar contraseña"
+    },
+    "shell": {
+      "title": "Mira la jornada real de tu equipo",
+      "points": [
+        "Tiempo, actividad y capturas en una sola consola",
+        "App de escritorio para Windows, macOS y Linux",
+        "Añade o quita puestos cuando quieras"
+      ],
+      "backHome": "Volver al inicio"
     }
   }
 }

@@ -586,14 +586,14 @@
       "login": "Se connecter",
       "companyName": "Nom de l’entreprise",
       "companyPlaceholder": "Acme Technologies",
-      "fullName": "Votre nom complet",
+      "fullName": "Nom complet",
       "fullNamePlaceholder": "Jean Dupont",
       "workEmail": "E-mail professionnel",
       "workEmailPlaceholder": "admin@entreprise.fr",
-      "whatsapp": "Numéro WhatsApp (avec indicatif pays)",
+      "whatsapp": "Numéro WhatsApp",
       "whatsappPlaceholder": "+33 6 12 34 56 78",
-      "password": "Mot de passe (8 caractères min.)",
-      "passwordPlaceholder": "Créez un mot de passe solide",
+      "password": "Mot de passe",
+      "passwordPlaceholder": "8 caractères minimum",
       "sending": "Envoi du code de vérification…",
       "verifyContinue": "Vérifier l’e-mail et continuer →",
       "signInVerify": "Se connecter et vérifier votre compte →",
@@ -636,6 +636,15 @@
       "done": "Votre mot de passe a été mis à jour. Vous pouvez maintenant vous connecter.",
       "updating": "Mise à jour…",
       "update": "Mettre à jour le mot de passe"
+    },
+    "shell": {
+      "title": "Voyez la vraie journée de votre équipe",
+      "points": [
+        "Temps, activité et captures dans une seule console",
+        "Application de bureau pour Windows, macOS et Linux",
+        "Ajoutez ou retirez des postes à tout moment"
+      ],
+      "backHome": "Retour à l’accueil"
     }
   }
 }

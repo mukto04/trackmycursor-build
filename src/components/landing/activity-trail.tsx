@@ -204,8 +204,13 @@ export function ActivityTrail() {
             return (
               <li
                 key={i}
-                className="flex aspect-[4/5] w-[78vw] max-w-[20rem] shrink-0 snap-start flex-col rounded-box border border-primary/25 bg-white/[0.04] p-6 sm:max-lg:aspect-auto sm:max-lg:min-h-[15rem] sm:max-lg:w-auto sm:max-lg:max-w-none lg:max-[1201px]:aspect-auto lg:max-[1201px]:min-h-[17rem] lg:max-[1201px]:w-[calc((100%-1rem)/2)] lg:max-[1201px]:max-w-none"
+                className="relative isolate flex aspect-[4/5] w-[78vw] overflow-hidden max-w-[20rem] shrink-0 snap-start flex-col rounded-box border border-primary/25 bg-white/[0.04] p-6 sm:max-lg:aspect-auto sm:max-lg:min-h-[15rem] sm:max-lg:w-auto sm:max-lg:max-w-none lg:max-[1201px]:aspect-auto lg:max-[1201px]:min-h-[17rem] lg:max-[1201px]:w-[calc((100%-1rem)/2)] lg:max-[1201px]:max-w-none"
               >
+                {/* Very soft mint dot grid filling the empty middle of the card, fading out toward the number and the copy. */}
+                <div
+                  aria-hidden
+                  className="bg-dots-mint pointer-events-none absolute inset-0 -z-10 [mask-image:radial-gradient(55%_32%_at_50%_45%,#000_0%,transparent_100%)]"
+                />
                 <div className="flex items-start justify-between gap-3">
                   <span className="font-display text-fluid-number leading-none font-extrabold tracking-[-0.03em] text-primary tabular-nums">
                     {String(i + 1).padStart(2, '0')}

@@ -3,12 +3,15 @@
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Button } from '@/components/ui/Button';
-import { Input } from '@/components/ui/Input';
+import { ArrowLeft, ArrowUpRight } from 'lucide-react';
 import { useAuthMessages } from '@/components/auth/auth-i18n';
+import { authField, authInput, authLabel, authOtpInput, authSubmit, authTextButton } from '@/components/auth/field-styles';
+import { FormMessage } from '@/components/auth/form-message';
+import { PasswordInput } from '@/components/auth/password-input';
+import { VerifyNotice } from '@/components/auth/verify-notice';
+import { cn } from '@/lib/utils';
 import { format } from '@/i18n/messages';
 import { interpolate } from '@/i18n/interpolate';
-import styles from '../auth.module.css';
 
 export function SignupForm() {
   const router = useRouter();
@@ -157,30 +160,19 @@ export function SignupForm() {
 
   if (step === 'verify') {
     return (
-      <form className={styles.form} onSubmit={handleVerifyAndRegister}>
-        <div
-          style={{
-            backgroundColor: '#f0fdf4',
-            border: '1px solid #bbf7d0',
-            borderRadius: '10px',
-            padding: '1rem',
-            textAlign: 'center',
-            marginBottom: '1rem',
-          }}
-        >
-          <div style={{ fontSize: '1.5rem', marginBottom: '0.25rem' }}>✉️</div>
-          <div style={{ fontSize: '0.92rem', fontWeight: 700, color: '#166534' }}>{t.verifyTitle}</div>
-          <p style={{ margin: '0.35rem 0 0', fontSize: '0.82rem', color: '#4b5563', lineHeight: 1.4 }}>
-            {interpolate(t.verifyBody, { email: <strong style={{ color: '#0f172a' }}>{form.email}</strong> })}
-          </p>
-        </div>
+      <form className="grid gap-5" onSubmit={handleVerifyAndRegister}>
+        <VerifyNotice title={t.verifyTitle}>
+          {interpolate(t.verifyBody, { email: <strong>{form.email}</strong> })}
+        </VerifyNotice>
 
-        <div style={{ marginBottom: '1rem' }}>
-          <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 600, color: '#334155', marginBottom: '0.45rem', textAlign: 'center' }}>
+        <div className={authField}>
+          <label className={cn(authLabel, 'text-center')} htmlFor="signup-otp">
             {t.codeLabel}
           </label>
           <input
+            id="signup-otp"
             type="text"
+            inputMode="numeric"
             required
             maxLength={6}
             autoFocus
@@ -189,49 +181,29 @@ export function SignupForm() {
             onChange={(e) => setForm({ ...form, otpCode: e.target.value.replace(/\D/g, '') })}
             placeholder="1 2 3 4 5 6"
             dir="ltr"
-            style={{
-              width: '100%',
-              padding: '0.85rem',
-              borderRadius: '10px',
-              border: '2px solid #10b981',
-              textAlign: 'center',
-              fontSize: '1.5rem',
-              fontWeight: 800,
-              letterSpacing: '0.4em',
-              fontFamily: 'monospace',
-              outline: 'none',
-              backgroundColor: '#f8fafc',
-            }}
+            aria-invalid={error ? true : undefined}
+            aria-describedby={error ? 'signup-error' : undefined}
+            className={authOtpInput}
           />
         </div>
 
-        {error && <p className={styles.error} style={{ textAlign: 'center' }}>{error}</p>}
-        {infoMessage && !error && (
-          <p style={{ fontSize: '0.8rem', color: '#059669', textAlign: 'center', margin: '0.25rem 0 0.75rem' }}>
-            {infoMessage}
-          </p>
-        )}
+        {error && <FormMessage tone="error" id="signup-error">{error}</FormMessage>}
+        {infoMessage && !error && <FormMessage tone="info">{infoMessage}</FormMessage>}
 
-        <Button type="submit" variant="primary" fullWidth size="lg" className={styles.submitBtn} disabled={loading || form.otpCode.length !== 6}>
+        <button type="submit" className={authSubmit} disabled={loading || form.otpCode.length !== 6}>
           {loading ? t.verifying : t.verifyCreate}
-        </Button>
+        </button>
 
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '1rem', fontSize: '0.84rem' }}>
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <button
             type="button"
             onClick={() => {
               setStep('details');
               setError('');
             }}
-            style={{
-              background: 'none',
-              border: 'none',
-              color: '#64748b',
-              cursor: 'pointer',
-              fontWeight: 600,
-              padding: 0,
-            }}
+            className={authTextButton}
           >
+            <ArrowLeft aria-hidden className="size-4 rtl:-scale-x-100" />
             {t.editDetails}
           </button>
 
@@ -239,14 +211,7 @@ export function SignupForm() {
             type="button"
             onClick={handleResendOtp}
             disabled={countdown > 0 || loading}
-            style={{
-              background: 'none',
-              border: 'none',
-              color: countdown > 0 ? '#94a3b8' : '#10b981',
-              cursor: countdown > 0 ? 'default' : 'pointer',
-              fontWeight: 700,
-              padding: 0,
-            }}
+            className={cn(authTextButton, countdown <= 0 && 'text-mint-deep hover:text-mint-deep', 'tabular-nums')}
           >
             {countdown > 0 ? format(t.resendIn, { seconds: countdown }) : t.resend}
           </button>
@@ -255,115 +220,100 @@ export function SignupForm() {
     );
   }
 
+  const describedBy = error ? 'signup-error' : undefined;
+
   return (
-    <form className={styles.form} onSubmit={handleSendOtp}>
-      <Input
-        label={t.companyName}
-        type="text"
-        placeholder={t.companyPlaceholder}
-        value={form.companyName}
-        onChange={(e) => setForm({ ...form, companyName: e.target.value })}
-        required
-      />
+    <form className="grid gap-4" onSubmit={handleSendOtp}>
+      <div className={authField}>
+        <label className={authLabel} htmlFor="signup-company">{t.companyName}</label>
+        <input
+          id="signup-company"
+          type="text"
+          placeholder={t.companyPlaceholder}
+          value={form.companyName}
+          onChange={(e) => setForm({ ...form, companyName: e.target.value })}
+          aria-describedby={describedBy}
+          className={authInput}
+          required
+        />
+      </div>
 
-      <Input
-        label={t.fullName}
-        type="text"
-        placeholder={t.fullNamePlaceholder}
-        value={form.name}
-        onChange={(e) => setForm({ ...form, name: e.target.value })}
-        required
-      />
+      <div className={authField}>
+        <label className={authLabel} htmlFor="signup-name">{t.fullName}</label>
+        <input
+          id="signup-name"
+          type="text"
+          placeholder={t.fullNamePlaceholder}
+          value={form.name}
+          onChange={(e) => setForm({ ...form, name: e.target.value })}
+          aria-describedby={describedBy}
+          className={authInput}
+          required
+        />
+      </div>
 
-      <Input
-        label={t.workEmail}
-        type="email"
-        placeholder={t.workEmailPlaceholder}
-        value={form.email}
-        onChange={(e) => setForm({ ...form, email: e.target.value })}
-        required
-      />
+      <div className={authField}>
+        <label className={authLabel} htmlFor="signup-email">{t.workEmail}</label>
+        <input
+          id="signup-email"
+          type="email"
+          placeholder={t.workEmailPlaceholder}
+          value={form.email}
+          onChange={(e) => setForm({ ...form, email: e.target.value })}
+          dir="ltr"
+          aria-describedby={describedBy}
+          className={authInput}
+          required
+        />
+      </div>
 
-      <Input
-        label={t.whatsapp}
-        type="tel"
-        placeholder={t.whatsappPlaceholder}
-        value={form.whatsappNumber}
-        onChange={(e) => setForm({ ...form, whatsappNumber: e.target.value })}
-        required
-      />
+      <div className={authField}>
+        <label className={authLabel} htmlFor="signup-whatsapp">{t.whatsapp}</label>
+        <input
+          id="signup-whatsapp"
+          type="tel"
+          placeholder={t.whatsappPlaceholder}
+          value={form.whatsappNumber}
+          onChange={(e) => setForm({ ...form, whatsappNumber: e.target.value })}
+          dir="ltr"
+          aria-describedby={describedBy}
+          className={authInput}
+          required
+        />
+      </div>
 
-      <div style={{ position: 'relative' }}>
-        <Input
-          label={t.password}
-          type={showPassword ? 'text' : 'password'}
+      <div className={authField}>
+        <label className={authLabel} htmlFor="signup-password">{t.password}</label>
+        <PasswordInput
+          id="signup-password"
+          visible={showPassword}
+          onToggle={() => setShowPassword(!showPassword)}
+          showLabel={m.common.showPassword}
+          hideLabel={m.common.hidePassword}
           placeholder={t.passwordPlaceholder}
           value={form.password}
           onChange={(e) => setForm({ ...form, password: e.target.value })}
           minLength={8}
+          aria-describedby={describedBy}
           required
         />
-        <button
-          type="button"
-          onClick={() => setShowPassword(!showPassword)}
-          style={{
-            position: 'absolute',
-            insetInlineEnd: '12px',
-            top: '38px',
-            background: 'none',
-            border: 'none',
-            color: '#64748b',
-            cursor: 'pointer',
-            padding: '4px',
-            display: 'flex',
-            alignItems: 'center',
-          }}
-          aria-label={showPassword ? m.common.hidePassword : m.common.showPassword}
-        >
-          {showPassword ? (
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/>
-              <line x1="1" y1="1" x2="23" y2="23"/>
-            </svg>
-          ) : (
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
-              <circle cx="12" cy="12" r="3"/>
-            </svg>
-          )}
-        </button>
       </div>
 
-      {error && <p className={styles.error}>{error}</p>}
+      {error && <FormMessage tone="error" id="signup-error">{error}</FormMessage>}
 
       {isAlreadyRegistered && (
         <Link
           href="/login"
-          style={{
-            display: 'block',
-            textAlign: 'center',
-            backgroundColor: '#059669',
-            color: '#ffffff',
-            padding: '0.75rem 1rem',
-            borderRadius: '8px',
-            fontWeight: 700,
-            textDecoration: 'none',
-            fontSize: '0.9rem',
-            marginBottom: '1rem',
-            boxShadow: '0 4px 12px rgba(5, 150, 105, 0.3)',
-          }}
+          className="surface-ink flex h-12 items-center justify-center gap-2 rounded-box bg-ink px-6 font-display text-body font-bold text-white transition-colors duration-150 hover:bg-ink/90"
         >
           {t.signInVerify}
+          <ArrowUpRight aria-hidden className="size-4 text-primary rtl:-scale-x-100" />
         </Link>
       )}
 
-      <Button type="submit" variant="primary" fullWidth size="lg" className={styles.submitBtn} disabled={loading || isAlreadyRegistered}>
+      <button type="submit" className={cn(authSubmit, 'mt-1')} disabled={loading || isAlreadyRegistered}>
         {loading ? t.sending : t.verifyContinue}
-      </Button>
-
-      <div style={{ textAlign: 'center', marginTop: '0.5rem', fontSize: '0.78rem', color: '#94a3b8' }}>
-        {t.codeNotice}
-      </div>
+      </button>
     </form>
   );
 }

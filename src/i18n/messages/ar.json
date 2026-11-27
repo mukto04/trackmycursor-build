@@ -594,14 +594,14 @@
       "login": "سجّل الدخول",
       "companyName": "اسم الشركة",
       "companyPlaceholder": "شركة أكمي للتقنية",
-      "fullName": "اسمك الكامل",
+      "fullName": "الاسم الكامل",
       "fullNamePlaceholder": "أحمد علي",
-      "workEmail": "بريد العمل الإلكتروني",
+      "workEmail": "بريد العمل",
       "workEmailPlaceholder": "admin@company.com",
-      "whatsapp": "رقم WhatsApp (مع رمز الدولة)",
+      "whatsapp": "رقم WhatsApp",
       "whatsappPlaceholder": "+971 50 123 4567",
-      "password": "كلمة المرور (8 أحرف على الأقل)",
-      "passwordPlaceholder": "أنشئ كلمة مرور قوية",
+      "password": "كلمة المرور",
+      "passwordPlaceholder": "8 أحرف على الأقل",
       "sending": "جارٍ إرسال رمز التحقق…",
       "verifyContinue": "تحقّق من البريد وتابع ←",
       "signInVerify": "سجّل الدخول وتحقّق من حسابك ←",
@@ -644,6 +644,15 @@
       "done": "تم تحديث كلمة المرور. يمكنك الآن تسجيل الدخول.",
       "updating": "جارٍ تحديث كلمة المرور…",
       "update": "تحديث كلمة المرور"
+    },
+    "shell": {
+      "title": "شاهد يوم العمل الحقيقي لفريقك",
+      "points": [
+        "الوقت والنشاط ولقطات الشاشة في لوحة واحدة",
+        "تطبيق سطح مكتب لنظام Windows وmacOS وLinux",
+        "أضف المقاعد أو احذفها في أي وقت"
+      ],
+      "backHome": "العودة إلى الرئيسية"
     }
   }
 }

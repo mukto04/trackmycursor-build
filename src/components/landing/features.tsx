@@ -100,8 +100,8 @@ export function Features() {
 
       <FeatureStack features={features} />
 
-      {/* Mobile & >1200px (<1440px): horizontal scroll cards; Tablet & 1024-1200px: 2x2 grid. */}
-      <ul className="flex snap-x snap-mandatory items-stretch gap-4 overflow-x-auto px-gutter pb-section [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:max-[1201px]:mx-auto sm:max-[1201px]:grid sm:max-[1201px]:max-w-6xl sm:max-[1201px]:grid-cols-2 sm:max-[1201px]:gap-5 sm:max-[1201px]:overflow-visible min-[1440px]:hidden">
+      {/* Mobile & >1200px (<1440px): horizontal scroll cards; Tablet: one card per row, full navbar width (bigger screenshots); 1024-1200px: 2x2 grid. */}
+      <ul className="flex snap-x snap-mandatory items-stretch gap-4 overflow-x-auto px-gutter pb-section [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:max-[1201px]:mx-auto sm:max-[1201px]:grid lg:max-[1201px]:max-w-6xl lg:max-[1201px]:grid-cols-2 sm:max-[1201px]:gap-5 sm:max-[1201px]:overflow-visible min-[1440px]:hidden">
         {features.map((feature, i) => (
           <li
             key={feature.id}

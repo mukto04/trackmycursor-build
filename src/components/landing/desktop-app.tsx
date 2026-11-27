@@ -175,9 +175,16 @@ export function DesktopApp() {
           {/* Install help opens in a dialog: nothing in the page expands, so the
               layout (and the pinned sections below) never jump. */}
           <Dialog>
-            <DialogTrigger className="mt-4 flex min-h-12 w-full cursor-pointer items-center justify-between gap-4 rounded-box border border-white/15 px-5 text-start font-display text-small font-semibold text-white transition-colors duration-150 hover:bg-white/5 focus-visible:outline-2 focus-visible:outline-offset-2">
-              {c.warningTitle}
-              <CircleHelp aria-hidden className="size-4 shrink-0 text-primary" />
+            {/* Same frame as the platform cards above: glass fill, p-6 inset, icon in a tile. */}
+            <DialogTrigger className="group mt-4 flex w-full cursor-pointer items-center gap-4 rounded-box border border-white/10 bg-white/[0.04] p-6 text-start text-white transition-colors duration-150 hover:bg-white/[0.08] focus-visible:outline-2 focus-visible:outline-offset-2 lg:max-xl:p-5">
+              <span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-box bg-primary/15 text-primary">
+                <CircleHelp className="size-5" />
+              </span>
+              <span className="min-w-0 flex-1 font-display text-small leading-snug font-semibold text-balance">{c.warningTitle}</span>
+              <ArrowUpRight
+                aria-hidden
+                className="size-4 shrink-0 text-white/60 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 rtl:-scale-x-100 motion-reduce:transition-none"
+              />
             </DialogTrigger>
             <DialogContent
               lang={portal.lang}

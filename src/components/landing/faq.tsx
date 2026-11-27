@@ -6,7 +6,7 @@ import { cn } from '@/lib/utils';
 import { supportLinks } from './content';
 import { useLandingContent } from './landing-content';
 
-/** Frame colours cycled through the deck: each card is a thick-bordered frame. */
+/** Frame colours by stack depth (front, second, third): each card is a thick-bordered frame. */
 const frames = [
   { frame: 'border-primary', label: 'bg-primary text-ink' },
   { frame: 'border-mint-wash', label: 'bg-mint-wash text-ink' },
@@ -61,18 +61,19 @@ export function Faq() {
               go(-1);
             }
           }}
-          className="relative mt-10 grid w-full max-w-4xl pt-10 focus-visible:outline-2 focus-visible:outline-offset-8 md:mt-16"
+          className="relative mt-10 grid w-full max-w-4xl pt-10 focus-visible:outline-2 focus-visible:outline-offset-8 sm:max-lg:mt-2 lg:mt-16"
         >
           {faqs.map((faq, i) => {
             const depth = (i - active + count) % count; // 0 front, 1–2 peeking, rest hidden
-            const tone = frames[i % frames.length];
+            // Colour follows stack position, not the card: front is always mint, then wash, then white.
+            const tone = frames[Math.min(depth, frames.length - 1)];
             return (
               <article
                 key={i}
                 aria-hidden={depth !== 0 || undefined}
                 inert={depth !== 0}
                 className={cn(
-                  '[grid-area:1/1] flex min-h-[20rem] flex-col border-[10px] bg-card p-7 text-start text-ink transition-[translate,scale,opacity] duration-500 ease-[cubic-bezier(0.2,0.8,0.2,1)] max-sm:min-h-[18rem] max-sm:border-[6px] max-sm:p-5 sm:min-h-[24rem] sm:border-[16px] sm:p-12 motion-reduce:transition-none',
+                  '[grid-area:1/1] flex min-h-[20rem] flex-col border-[10px] bg-card p-7 text-start text-ink transition-[translate,scale,opacity,border-color] duration-500 ease-[cubic-bezier(0.2,0.8,0.2,1)] max-sm:min-h-[18rem] max-sm:border-[6px] max-sm:p-5 sm:min-h-[24rem] sm:border-[16px] sm:p-12 motion-reduce:transition-none',
                   tone.frame,
                 )}
                 style={{

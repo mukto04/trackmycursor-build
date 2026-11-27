@@ -113,33 +113,34 @@ function PriceCard({ stat, examples, className, delay }: PriceCardProps) {
   return (
     <div
       className={cn(
-        'on-accent relative flex flex-col overflow-hidden rounded-box bg-primary p-7 text-ink sm:p-12 max-sm:aspect-[4/5] max-sm:w-[82vw] max-sm:max-w-[23rem] max-sm:shrink-0 max-sm:snap-start max-sm:p-6 sm:max-lg:p-8',
+        'on-accent relative flex flex-col overflow-hidden rounded-box bg-primary p-7 text-ink sm:p-12 max-sm:w-[82vw] max-sm:max-w-[23rem] max-sm:shrink-0 max-sm:snap-start max-sm:p-6 sm:max-lg:p-8',
         popIn,
         className,
       )}
       style={{ '--delay': `${delay}ms` } as CSSProperties}
     >
-      <p className="font-display text-fluid-number leading-[0.85] font-extrabold tracking-[-0.04em] tabular-nums">
+      <p className="relative font-display text-fluid-number leading-[0.85] font-extrabold tracking-[-0.04em] tabular-nums">
         {stat.value}
       </p>
-      <p className="mt-4 font-display text-subtitle font-bold">{stat.label}</p>
-      <p className="mt-1 max-w-[34ch] text-body text-ink/75">{stat.detail}</p>
+      <p className="relative mt-4 font-display text-subtitle font-bold">{stat.label}</p>
+      <p className="relative mt-1 max-w-[34ch] text-body text-ink/75">{stat.detail}</p>
 
-      <dl className="mt-8 flex flex-wrap gap-2.5 max-sm:mt-5 max-sm:gap-2">
+      {/* Seat totals as white badges; on phones they sit at the card bottom (chart hidden there). */}
+      <dl className="mt-8 flex flex-wrap gap-2.5 max-sm:mt-auto max-sm:gap-2 max-sm:pt-6">
         {examples.map((e, i) => (
           <div
             key={e.seats}
             className="inline-flex items-baseline gap-2 rounded-box bg-card px-4 py-2 min-[1440px]:[rotate:var(--tilt)] max-sm:px-3 max-sm:py-1.5"
             style={{ '--tilt': `${[-2, 1.5, -1, 2.5][i % 4]}deg` } as CSSProperties}
           >
-            <dt className="text-small font-medium text-ink/70 max-sm:text-caption">{e.label}</dt>
-            <dd className="font-display text-small font-bold text-ink tabular-nums max-sm:text-caption">{e.total}</dd>
+            <dt className="text-small font-medium text-ink/70">{e.label}</dt>
+            <dd className="font-display text-small font-bold text-ink tabular-nums">{e.total}</dd>
           </div>
         ))}
       </dl>
 
       {/* Static work-activity SVG chart along the bottom (no animation). */}
-      <div aria-hidden className="mt-auto pt-8 max-sm:pt-5 sm:max-lg:pt-6">
+      <div aria-hidden className="mt-auto pt-8 max-sm:hidden sm:max-lg:pt-6">
         <WorkActivityChart />
       </div>
     </div>
@@ -180,12 +181,20 @@ function StatCard({ stat, tone, illustration, delay }: StatCardProps) {
   return (
     <div
       className={cn(
-        'relative flex min-h-64 flex-col justify-between rounded-box p-7 sm:p-10 max-sm:aspect-[4/5] max-sm:min-h-0 max-sm:w-[82vw] max-sm:max-w-[23rem] max-sm:shrink-0 max-sm:snap-start max-sm:p-6 sm:max-lg:min-h-48 sm:max-lg:p-7',
+        'relative isolate flex min-h-64 flex-col justify-between overflow-hidden rounded-box p-7 sm:p-10 max-sm:aspect-[4/5] max-sm:min-h-0 max-sm:w-[82vw] max-sm:max-w-[23rem] max-sm:shrink-0 max-sm:snap-start max-sm:p-6 sm:max-lg:min-h-48 sm:max-lg:p-7',
         ink ? 'surface-ink bg-ink text-white' : 'bg-mint-wash text-ink',
         popIn,
       )}
       style={{ '--delay': `${delay}ms` } as CSSProperties}
     >
+      {/* <1440px: very soft dot grid in the card's empty middle, fading out toward illustration and copy. */}
+      <div
+        aria-hidden
+        className={cn(
+          'pointer-events-none absolute inset-0 -z-10 [mask-image:radial-gradient(55%_30%_at_50%_50%,#000_0%,transparent_100%)] min-[1440px]:hidden',
+          ink ? 'bg-dots-mint' : 'bg-dots-ink',
+        )}
+      />
       <div aria-hidden className="flex justify-end pb-4">
         <StatIllustration kind={illustration} />
       </div>

@@ -586,14 +586,14 @@
       "login": "लॉग इन करें",
       "companyName": "कंपनी का नाम",
       "companyPlaceholder": "Acme Technologies",
-      "fullName": "आपका पूरा नाम",
+      "fullName": "पूरा नाम",
       "fullNamePlaceholder": "राहुल शर्मा",
-      "workEmail": "वर्क ईमेल पता",
+      "workEmail": "वर्क ईमेल",
       "workEmailPlaceholder": "admin@company.com",
-      "whatsapp": "WhatsApp नंबर (देश के कोड के साथ)",
+      "whatsapp": "WhatsApp नंबर",
       "whatsappPlaceholder": "+91 98765 43210",
-      "password": "पासवर्ड (कम से कम 8 अक्षर)",
-      "passwordPlaceholder": "मज़बूत पासवर्ड बनाएँ",
+      "password": "पासवर्ड",
+      "passwordPlaceholder": "कम से कम 8 अक्षर",
       "sending": "वेरिफ़िकेशन कोड भेजा जा रहा है…",
       "verifyContinue": "ईमेल वेरिफ़ाई करें और आगे बढ़ें →",
       "signInVerify": "साइन इन करें और अपना खाता वेरिफ़ाई करें →",
@@ -636,6 +636,15 @@
       "done": "आपका पासवर्ड अपडेट हो गया है। अब आप साइन इन कर सकते हैं।",
       "updating": "पासवर्ड अपडेट हो रहा है…",
       "update": "पासवर्ड अपडेट करें"
+    },
+    "shell": {
+      "title": "अपनी टीम का असली कामकाजी दिन देखें",
+      "points": [
+        "समय, गतिविधि और स्क्रीनशॉट एक ही कंसोल में",
+        "Windows, macOS और Linux के लिए डेस्कटॉप ऐप",
+        "कभी भी सीटें जोड़ें या हटाएँ"
+      ],
+      "backHome": "होम पर वापस जाएँ"
     }
   }
 }

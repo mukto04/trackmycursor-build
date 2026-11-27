@@ -255,6 +255,15 @@ html[data-tmc-theme="dark"] .tmc {
     75% { transform: translate3d(0, -6%, 0) rotate(6deg); }
   }
 
+  /* Auth panel points: each card nudges toward the inline end and grows a
+     touch, one after another (stagger via animation-delay), then rests. */
+  --animate-auth-nudge: tmc-auth-nudge 4.8s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+
+  @keyframes tmc-auth-nudge {
+    0%, 26%, 100% { translate: 0 0; scale: 1; border-color: rgb(255 255 255 / 0.15); }
+    11% { translate: var(--tmc-nudge-x, 10px) 0; scale: 1.025; border-color: rgb(255 255 255 / 0.32); }
+  }
+
   @keyframes wave {
     from { transform: translate3d(0, 0, 0); }
     to { transform: translate3d(-50%, 0, 0); }
@@ -343,6 +352,12 @@ html[data-tmc-theme="dark"] .tmc {
 }
 
 /* Dot grid for dark-on-mint surfaces (same pitch as bg-dots). */
+/* Dot grid in brand mint at very low strength, for dark (ink) cards. */
+@utility bg-dots-mint {
+  background-image: radial-gradient(color-mix(in oklab, var(--tmc-mint) 22%, transparent) 1px, transparent 1.3px);
+  background-size: 14px 14px;
+  background-position: 0 0;
+}
 @utility bg-dots-ink {
   background-image: radial-gradient(color-mix(in oklab, var(--tmc-ink) 16%, transparent) 1px, transparent 1.2px);
   background-size: 16px 16px;

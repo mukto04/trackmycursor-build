@@ -122,7 +122,7 @@ export function SiteHeader({ nav: navProp }: SiteHeaderProps) {
         <BrandLogo
           priority
           variant="light"
-          className="h-4 justify-self-start transition-[height] duration-500 min-[375px]:h-[1.125rem] sm:h-6 min-[1440px]:group-data-condensed/header:h-5"
+          className="h-5 justify-self-start transition-[height] duration-500 min-[375px]:h-[1.375rem] sm:h-6 min-[1440px]:group-data-condensed/header:h-5"
         />
 
         <div className="flex items-center justify-center max-lg:order-last max-lg:ms-0">

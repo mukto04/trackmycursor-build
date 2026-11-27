@@ -586,14 +586,14 @@
       "login": "Log in",
       "companyName": "Company name",
       "companyPlaceholder": "Acme Technologies",
-      "fullName": "Your full name",
+      "fullName": "Full name",
       "fullNamePlaceholder": "John Doe",
-      "workEmail": "Work email address",
+      "workEmail": "Work email",
       "workEmailPlaceholder": "admin@company.com",
-      "whatsapp": "WhatsApp number (with country code)",
+      "whatsapp": "WhatsApp number",
       "whatsappPlaceholder": "+1 234 567 8900",
-      "password": "Password (min 8 characters)",
-      "passwordPlaceholder": "Create a strong password",
+      "password": "Password",
+      "passwordPlaceholder": "At least 8 characters",
       "sending": "Sending verification code…",
       "verifyContinue": "Verify email & continue →",
       "signInVerify": "Sign in & verify your account →",
@@ -636,6 +636,15 @@
       "done": "Your password has been updated. You can now sign in.",
       "updating": "Updating password…",
       "update": "Update password"
+    },
+    "shell": {
+      "title": "See your team’s real working day",
+      "points": [
+        "Time, activity and screenshots in one console",
+        "Desktop app for Windows, macOS and Linux",
+        "Add or remove seats anytime"
+      ],
+      "backHome": "Back to home"
     }
   }
 }

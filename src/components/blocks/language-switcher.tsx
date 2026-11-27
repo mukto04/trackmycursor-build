@@ -75,12 +75,6 @@ export function LanguageSwitcher({ className, side = 'top' }: LanguageSwitcherPr
                 )}
               >
                 <span className="flex-1">{localeNames[code]}</span>
-                <span
-                  aria-hidden
-                  className="font-display text-caption font-medium text-muted-foreground uppercase tabular-nums"
-                >
-                  {code}
-                </span>
               </DropdownMenuRadioItem>
             ))}
           </DropdownMenuRadioGroup>

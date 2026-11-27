@@ -3,10 +3,10 @@
 import { FormEvent, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { Button } from '@/components/ui/Button';
-import { Input } from '@/components/ui/Input';
+import { ArrowUpRight } from 'lucide-react';
 import { useAuthMessages } from '@/components/auth/auth-i18n';
-import styles from '../auth.module.css';
+import { authField, authInput, authLabel, authSubmit } from '@/components/auth/field-styles';
+import { FormMessage } from '@/components/auth/form-message';
 
 export function ResetPasswordForm() {
   const searchParams = useSearchParams();
@@ -35,6 +35,49 @@ export function ResetPasswordForm() {
     } finally { setIsSubmitting(false); }
   };
 
-  if (isComplete) return <div className={styles.form}><p className={styles.success} role="status">{t.done}</p><Link href="/login" className={styles.backLink}>{m.common.goToSignIn}</Link></div>;
-  return <form className={styles.form} onSubmit={submit}><div className={styles.field}><label className={styles.label} htmlFor="password">{t.newPassword}</label><Input id="password" type="password" value={password} onChange={(event) => setPassword(event.target.value)} autoComplete="new-password" required /></div><div className={styles.field}><label className={styles.label} htmlFor="confirmPassword">{t.confirmPassword}</label><Input id="confirmPassword" type="password" value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} autoComplete="new-password" required /></div>{error && <p className={styles.error} role="alert"><span aria-hidden="true">!</span>{error}</p>}<Button type="submit" disabled={isSubmitting} className={styles.submitBtn}>{isSubmitting ? t.updating : t.update}</Button></form>;
+  if (isComplete) {
+    return (
+      <div className="grid gap-5">
+        <FormMessage tone="success">{t.done}</FormMessage>
+        <Link href="/login" className={authSubmit}>
+          {m.common.goToSignIn}
+          <ArrowUpRight aria-hidden className="size-4 rtl:-scale-x-100" />
+        </Link>
+      </div>
+    );
+  }
+  return (
+    <form className="grid gap-5" onSubmit={submit}>
+      <div className={authField}>
+        <label className={authLabel} htmlFor="password">{t.newPassword}</label>
+        <input
+          id="password"
+          type="password"
+          value={password}
+          onChange={(event) => setPassword(event.target.value)}
+          autoComplete="new-password"
+          aria-describedby={error ? 'reset-error' : undefined}
+          className={authInput}
+          required
+        />
+      </div>
+      <div className={authField}>
+        <label className={authLabel} htmlFor="confirmPassword">{t.confirmPassword}</label>
+        <input
+          id="confirmPassword"
+          type="password"
+          value={confirmPassword}
+          onChange={(event) => setConfirmPassword(event.target.value)}
+          autoComplete="new-password"
+          aria-describedby={error ? 'reset-error' : undefined}
+          className={authInput}
+          required
+        />
+      </div>
+      {error && <FormMessage tone="error" id="reset-error">{error}</FormMessage>}
+      <button type="submit" disabled={isSubmitting} className={authSubmit}>
+        {isSubmitting ? t.updating : t.update}
+      </button>
+    </form>
+  );
 }

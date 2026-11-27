@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { ArrowUpRight, MessageCircle } from 'lucide-react';
 import { LanguageSwitcher } from '@/components/blocks/language-switcher';
 import { ScrollProgress } from '@/components/blocks/scroll-motion';
@@ -19,7 +20,8 @@ const BIG_HREFS = ['#features', '/pricing', '/demo'];
  * 5. A thin closing row with language + theme controls.
  */
 export function SiteFooter() {
-  const { landingNav, footerColumns, footerTagline, footerCta, whatsappButton } = useLandingContent();
+  const { landingNav, footerColumns, footerTagline, footerCta, whatsappButton, nav: navLabels } = useLandingContent();
+  const onHome = usePathname() === '/';
   // Off the home page, `#section` links point back to `/#section`.
   const { links: nav } = useNavLinks(landingNav);
   const year = new Date().getFullYear();
@@ -31,14 +33,16 @@ export function SiteFooter() {
     ...footerColumns
       .slice(1)
       .flatMap((c) => c.links.filter((l) => l.href !== footerCta.href && l.href !== supportLinks.whatsapp)),
+    // Extra chip for the sm+ row (WhatsApp stays out: the Chat button already covers it).
+    { label: navLabels.faq, href: onHome ? '#faq' : '/#faq' },
   ];
 
   return (
     <footer className="px-2 pt-section pb-2 sm:px-3 sm:pb-3">
       <div className="surface-ink overflow-hidden rounded-box bg-ink px-gutter pt-12 pb-5 text-white md:pt-16">
-        <div className="mx-auto max-w-[96rem]">
-          {/* 1 + 2. Big links, then small links */}
-          <nav aria-label={footerColumns[0]?.title}>
+        <div className="mx-auto flex max-w-[96rem] flex-col">
+          {/* 1 + 2. Big links, then small links (sm+). */}
+          <nav aria-label={footerColumns[0]?.title} className="max-sm:hidden">
             <ul className="flex flex-wrap items-baseline justify-between gap-x-8 gap-y-3">
               {big.map((link) => (
                 <li key={link.href}>
@@ -62,16 +66,32 @@ export function SiteFooter() {
             </ul>
           </nav>
 
-          {/* 3. Tagline + copyright · CTA */}
-          <div className="mt-12 flex flex-wrap items-end justify-between gap-6 md:mt-16">
+          {/* Phones: just the three main sections, one row of boxy cells (header menu has the rest). */}
+          <nav aria-label={footerColumns[0]?.title} className="mt-8 sm:hidden">
+            <ul className="grid grid-cols-3 border border-white/10">
+              {big.map((link) => (
+                <li key={link.href} className="border-white/10 not-first:border-s">
+                  <NavAnchor
+                    href={link.href}
+                    className="flex min-h-12 items-center justify-center px-2 font-display text-small font-semibold text-white/85 transition-colors duration-150 hover:bg-white/5 hover:text-primary"
+                  >
+                    {link.label}
+                  </NavAnchor>
+                </li>
+              ))}
+            </ul>
+          </nav>
+
+          {/* 3. Tagline + copyright · CTA (phones: first, CTAs full width). */}
+          <div className="mt-12 flex flex-wrap items-end justify-between gap-6 max-sm:order-first max-sm:mt-0 md:mt-16">
             <div>
-              <p className="font-display text-subtitle font-bold">{footerTagline}</p>
-              <p className="mt-1 text-caption text-white/55">
+              <p className="font-display text-subtitle font-bold max-sm:text-fluid-lg max-sm:leading-tight">{footerTagline}</p>
+              <p className="mt-1 text-caption text-white/55 max-sm:hidden">
                 © {year} <span translate="no">TrackMyCursor</span>
               </p>
             </div>
             {/* Actions: outlined Chat + solid mint Start free (same CTA as the header). */}
-            <div className="flex flex-wrap items-center gap-3">
+            <div className="flex flex-wrap items-center gap-3 max-sm:grid max-sm:w-full max-sm:grid-cols-[auto_1fr]">
               <a
                 href={supportLinks.whatsapp}
                 target="_blank"
@@ -84,7 +104,7 @@ export function SiteFooter() {
               </a>
               <Link
                 href={footerCta.href}
-                className="on-accent group inline-flex h-12 items-center gap-2 rounded-box bg-primary px-6 font-display text-body font-semibold text-ink transition-colors duration-150 hover:bg-mint-hover"
+                className="on-accent group inline-flex h-12 items-center justify-center gap-2 rounded-box bg-primary px-6 font-display text-body font-semibold text-ink transition-colors duration-150 hover:bg-mint-hover"
               >
                 {footerCta.label}
                 <ArrowUpRight
@@ -118,10 +138,13 @@ export function SiteFooter() {
             </svg>
           </ScrollProgress>
 
-          {/* 5. Preferences */}
+          {/* 5. Preferences (+ copyright on phones). */}
           <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-5">
-            <LanguageSwitcher />
+            <LanguageSwitcher className="max-[374px]:[&>span]:sr-only" />
             <ThemeToggle />
+            <p className="w-full pt-2 text-center text-caption text-white/55 sm:hidden">
+              © {year} <span translate="no">TrackMyCursor</span>
+            </p>
           </div>
         </div>
       </div>
