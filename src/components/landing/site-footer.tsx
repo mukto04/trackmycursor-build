@@ -120,6 +120,9 @@ export function SiteFooter() {
           <ScrollProgress start={1.05} end={0.55} className="mt-8 overflow-hidden md:mt-10">
             <svg
               aria-hidden
+              // Brand name is always Latin LTR: in RTL pages the inherited direction
+              // would draw the text leftward from x=0, i.e. outside the viewBox.
+              direction="ltr"
               viewBox="0 0 1000 166"
               className="block w-full"
               style={{ translate: '0 calc((1 - var(--progress, 1)) * 40%)' }}
@@ -129,6 +132,8 @@ export function SiteFooter() {
                 y="128"
                 textLength="1000"
                 lengthAdjust="spacingAndGlyphs"
+                direction="ltr"
+                textAnchor="start"
                 className="font-display"
                 style={{ fontSize: 176, fontWeight: 800, letterSpacing: '-0.03em' }}
               >

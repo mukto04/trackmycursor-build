@@ -50,8 +50,8 @@ export function DesktopApp() {
 
   useEffect(() => {
     // Reading the browser's OS is only possible after mount.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
     const os = detectPlatform();
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setDetected(os);
     setHelpTab(os === 'macos' ? 'macos' : os === 'linux' ? 'linux' : 'smartscreen');
   }, []);
