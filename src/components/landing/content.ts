@@ -211,20 +211,19 @@ const previewTabIds: PreviewTabId[] = ['overview', 'activity', 'timesheets', 'sc
  * listed render their coded mock (see `product-preview.tsx`). To swap an asset:
  * replace the file, then update width/height (and backdrop) to match.
  */
-const consoleImage: Omit<PreviewImage, 'alt'> = {
-  src: '/images/preview/overview-console.webp',
-  width: 1024,
-  height: 765,
-  backdrop: '#e4e8e9',
-};
+/** Tablet mockups (transparent PNG → WebP, trimmed to the device, 1800px wide). */
+const tabletImage = (file: string): Omit<PreviewImage, 'alt'> => ({
+  src: `/images/preview/${file}-tablet.webp`,
+  width: 1800,
+  height: 1381,
+});
 
-// Placeholder: every tab shows the console shot until per-module screenshots exist.
 const previewImages: Partial<Record<PreviewTabId, Omit<PreviewImage, 'alt'>>> = {
-  overview: consoleImage,
-  activity: consoleImage,
-  timesheets: consoleImage,
-  screenshots: consoleImage,
-  apps: consoleImage,
+  overview: tabletImage('overview'),
+  activity: tabletImage('activity'),
+  timesheets: tabletImage('timesheets'),
+  screenshots: tabletImage('screenshots'),
+  apps: tabletImage('app-usage'),
 };
 
 const featureIds: FeatureId[] = ['capture', 'activity', 'apps', 'timesheets'];
@@ -407,13 +406,12 @@ export function buildLandingContent(m: LandingMessages, locale: Locale, seatPric
     assurances: m.hero.assurances,
   };
 
-  const previewAlt: Partial<Record<PreviewTabId, string>> = { overview: m.preview.overviewImageAlt };
   const previewTabs: PreviewTab[] = previewTabIds.map((id) => {
     const image = previewImages[id];
     return {
       id,
       label: m.preview.tabs[id],
-      image: image && { ...image, alt: previewAlt[id] ?? m.preview.overviewImageAlt },
+      image: image && { ...image, alt: m.preview.imageAlts[id] },
     };
   });
 

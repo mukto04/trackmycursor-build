@@ -9,12 +9,17 @@ import { cn } from "@/lib/utils";
 import type { Feature, FeatureId } from "./content";
 import { useLandingContent } from "./landing-content";
 
-/** Product screenshots (991x740, sidebar on the left 172px) per feature. */
-const shots: Record<FeatureId, string> = {
-  capture: "/images/features/capture.png",
-  activity: "/images/features/activity.png",
-  apps: "/images/features/apps.png",
-  timesheets: "/images/features/timesheets.png",
+/**
+ * Visual per feature. Plain screenshots (991x740, sidebar on the left 172px)
+ * sit inside a framed card, top-right anchored. `photo` shots are full scenes
+ * (tablet on the mint backdrop, 1800x1440 = 5:4) shown whole in a 5:4 box.
+ * `cutout` = transparent device image on a grid pattern (unused now, kept for swaps).
+ */
+const shots: Record<FeatureId, { src: string; photo?: boolean; cutout?: boolean }> = {
+  capture: { src: "/images/features/capture-tablet.webp", photo: true },
+  activity: { src: "/images/features/activity-tablet.webp", photo: true },
+  apps: { src: "/images/features/apps-tablet.webp", photo: true },
+  timesheets: { src: "/images/features/timesheets-tablet.webp", photo: true },
 };
 
 /** Panel tones, back to front: white, ink, mint wash, mint. Text on mint is ink.
@@ -244,21 +249,72 @@ function FeatureStack({ features }: { features: Feature[] }) {
   );
 }
 
+/**
+ * Pattern behind a transparent device cut-out: 1px ink grid (32px cells),
+ * a few solid ink-tint cells for rhythm, faded out toward the edges.
+ */
+function CutoutBackdrop() {
+  return (
+    <div
+      aria-hidden
+      className="pointer-events-none absolute inset-0 [mask-image:radial-gradient(ellipse_at_center,black_35%,transparent_80%)]"
+    >
+      <div className="absolute inset-0 bg-[linear-gradient(to_right,color-mix(in_oklab,var(--tmc-ink)_14%,transparent)_1px,transparent_1px),linear-gradient(to_bottom,color-mix(in_oklab,var(--tmc-ink)_14%,transparent)_1px,transparent_1px)] bg-[size:32px_32px] bg-[position:-1px_-1px]" />
+      {[
+        [3, 2],
+        [14, 3],
+        [5, 9],
+        [16, 10],
+        [10, 1],
+      ].map(([col, row]) => (
+        <span
+          key={`${col}-${row}`}
+          className="absolute size-8 bg-ink/10"
+          style={{ left: col * 32 - 1, top: row * 32 - 1 }}
+        />
+      ))}
+    </div>
+  );
+}
+
 /** Panel content: product shot + title, description and facts. */
 function PanelBody({ feature, index, compact = false }: { feature: Feature; index: number; compact?: boolean }) {
   const tone = tones[index % tones.length];
+  const shot = shots[feature.id];
+  const shotPosition = shot.photo ? "object-center" : "object-[100%_0]";
   if (compact) {
     return (
       <article className="flex h-full flex-col">
-        <div className="relative aspect-[4/3] w-full shrink-0 overflow-hidden border-b border-ink/10 bg-card">
-          <Image
-            src={shots[feature.id]}
-            alt=""
-            fill
-            unoptimized
-            sizes="(min-width: 1024px) 480px, 90vw"
-            className="object-cover object-[100%_0]"
-          />
+        <div
+          className={cn(
+            "relative aspect-[5/4] w-full shrink-0 overflow-hidden",
+            !shot.cutout && "border-b border-ink/10 bg-card",
+          )}
+        >
+          {shot.cutout ? (
+            <>
+              <CutoutBackdrop />
+              <div className="absolute inset-[8%]">
+                <Image
+                  src={shot.src}
+                  alt=""
+                  fill
+                  unoptimized
+                  sizes="(min-width: 1024px) 480px, 90vw"
+                  className="object-contain drop-shadow-[0_16px_16px_rgb(23_40_31/0.25)]"
+                />
+              </div>
+            </>
+          ) : (
+            <Image
+              src={shot.src}
+              alt=""
+              fill
+              unoptimized
+              sizes="(min-width: 1024px) 480px, 90vw"
+              className={cn("object-cover", shotPosition)}
+            />
+          )}
         </div>
 
         <div className="flex flex-1 flex-col p-5 sm:p-6">
@@ -295,22 +351,69 @@ function PanelBody({ feature, index, compact = false }: { feature: Feature; inde
     );
   }
   return (
-    <article className="grid h-full items-center gap-8 p-6 md:p-10 lg:grid-cols-[1.2fr_1fr] lg:gap-14 lg:py-10 lg:pe-14">
-      {/* Shot sits inside a soft frame so every panel tone reads the same. */}
-      <div className="relative aspect-[4/3] overflow-hidden rounded-box bg-ink/[0.06] p-3 lg:aspect-auto lg:h-full lg:max-h-[32rem] lg:p-4">
-        <div className="relative size-full overflow-hidden rounded-box border border-ink/10 bg-card">
-        <Image
-          src={shots[feature.id]}
-          alt=""
-          fill
-          unoptimized
-          sizes="(min-width: 1024px) 40vw, 100vw"
-          className="object-cover object-[100%_0]"
-        />
+    <article
+      className={cn(
+        "grid h-full items-center",
+        // Photo: two equal columns, image flush to the panel edges, padding only on the text side.
+        shot.photo
+          ? "lg:grid-cols-2"
+          : "gap-8 p-6 md:p-10 lg:grid-cols-[1.2fr_1fr] lg:gap-14 lg:py-10 lg:pe-14",
+      )}
+    >
+      {shot.photo ? (
+        // Inset photo. Left padding (4rem) is wider than the stack offset (3.5rem),
+        // so the strip of this panel left visible under the next one shows only
+        // the panel tone, never a sliver of the photo.
+        <div className="p-6 md:p-10 lg:py-10 lg:ps-16 lg:pe-0">
+          <div
+            className={cn(
+              "relative aspect-[5/4] w-full overflow-hidden rounded-box border",
+              shot.cutout ? "border-ink/15" : "border-ink/10 bg-card",
+            )}
+          >
+            {shot.cutout ? (
+              <>
+                <CutoutBackdrop />
+                <div className="absolute inset-[8%]">
+                  <Image
+                    src={shot.src}
+                    alt=""
+                    fill
+                    unoptimized
+                    sizes="(min-width: 1024px) 40vw, 90vw"
+                    className="object-contain drop-shadow-[0_24px_24px_rgb(23_40_31/0.25)]"
+                  />
+                </div>
+              </>
+            ) : (
+              <Image
+                src={shot.src}
+                alt=""
+                fill
+                unoptimized
+                sizes="(min-width: 1024px) 45vw, 100vw"
+                className={cn("object-cover", shotPosition)}
+              />
+            )}
+          </div>
         </div>
-      </div>
+      ) : (
+        // Shot sits inside a soft frame so every panel tone reads the same.
+        <div className="relative aspect-[4/3] overflow-hidden rounded-box bg-ink/[0.06] p-3 lg:aspect-auto lg:h-full lg:max-h-[32rem] lg:p-4">
+          <div className="relative size-full overflow-hidden rounded-box border border-ink/10 bg-card">
+            <Image
+              src={shot.src}
+              alt=""
+              fill
+              unoptimized
+              sizes="(min-width: 1024px) 40vw, 100vw"
+              className={cn("object-cover", shotPosition)}
+            />
+          </div>
+        </div>
+      )}
 
-      <div>
+      <div className={cn(shot.photo && "p-6 md:p-10 lg:px-14")}>
         <span
           className={cn(
             "inline-block -rotate-3 rounded-box px-3 py-1 font-display text-small font-bold tabular-nums min-[1440px]:px-3.5 min-[1440px]:py-1.5 min-[1440px]:text-subtitle",
