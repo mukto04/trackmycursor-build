@@ -201,7 +201,7 @@ const navOrder = [
  */
 const demoAccounts = [
   { role: 'admin', email: 'trackmycursor@gmail.com', password: 'trackmycursor' },
-  { role: 'employee', email: 'empoylee@trackmycursor.com', password: 'trackmycurs' },
+  { role: 'employee', email: 'empoylee@trackmycursor.com', password: 'trackmycursor' },
 ] as const satisfies { role: keyof LandingMessages['demo']['credentials']['roles']; email: string; password: string }[];
 
 const previewTabIds: PreviewTabId[] = ['overview', 'activity', 'timesheets', 'screenshots', 'apps'];
