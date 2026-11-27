@@ -1,6 +1,15 @@
 import { ForgotPasswordForm } from './ForgotPasswordForm';
-import styles from '../auth.module.css';
+import { AuthShell } from '@/components/auth/auth-shell';
+import { AuthHeader } from '@/components/auth/auth-header';
+import { getAuthI18n, getBrandPrefs } from '@/i18n/server';
 
-export default function ForgotPasswordPage() {
-  return <main className={styles.container}><section className={styles.authCard}><div className={styles.header}><img src="/images/trackmycursor-logo.png" alt="TrackMyCursor Logo" style={{ height: '40px', maxWidth: '250px', width: 'auto', objectFit: 'contain', marginBottom: '1.5rem' }} /><h1 className={styles.title}>Reset your password</h1><p className={styles.subtitle}>Enter your email and we will send a secure reset link.</p></div><ForgotPasswordForm /></section></main>;
+export default async function ForgotPasswordPage() {
+  const [i18n, prefs] = await Promise.all([getAuthI18n(), getBrandPrefs()]);
+  const t = i18n.messages;
+  return (
+    <AuthShell prefs={prefs} i18n={i18n}>
+      <AuthHeader title={t.forgot.title} subtitle={t.forgot.subtitle} />
+      <ForgotPasswordForm />
+    </AuthShell>
+  );
 }

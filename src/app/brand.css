@@ -1,0 +1,476 @@
+/* ==========================================================================
+   TrackMyCursor brand layer — Tailwind v4 + shadcn tokens
+   Scope: landing + auth only (wrap pages in `.tmc`).
+   No preflight: dashboards keep their existing global CSS.
+   Tokens are namespaced `--tmc-*` to avoid clashes with legacy `:root` vars
+   (e.g. `--primary` in premium-landing.module.css).
+   ========================================================================== */
+
+@layer theme, base, components, utilities;
+
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities);
+@import "tw-animate-css";
+
+/* `dark:` matches an explicit `.dark` root, or a `data-theme="system"` root
+   while the OS is in dark mode. Only landing/auth roots set either. */
+@custom-variant dark {
+  &:where(.dark, .dark *, html[data-tmc-theme="dark"] .tmc, html[data-tmc-theme="dark"] .tmc *) {
+    @slot;
+  }
+  @media (prefers-color-scheme: dark) {
+    &:where([data-theme="system"], [data-theme="system"] *):not(:where(html[data-tmc-theme="light"] *)) {
+      @slot;
+    }
+  }
+}
+
+/* ---- Brand palette (sampled from /images/trackmycursor-logo.png) ---- */
+:root {
+  --tmc-ink: #17281f;          /* logo wordmark "TrackMy"; flips to light text in dark */
+  --tmc-on-accent: #17281f;    /* text on accent fills; stays dark in both themes */
+  --tmc-ink-surface: #17281f;  /* fill of `surface-ink` blocks; stays dark in both themes */
+  --tmc-ink-soft: #3d4d44;
+  --tmc-nav: #0b1510;          /* header bar: deeper than ink sections (#17281f), the hero field and dark-theme blocks, so it never blends; dark theme lifts it (see .tmc.dark) */
+  --tmc-nav-hero: #08100c;  /* header bar while over the hero: a step darker than --tmc-nav against the hero field */
+  --tmc-mint: #1dd681;       /* logo cursor + "Cursor" */
+  --tmc-mint-hover: #19c979;
+  --tmc-mint-deep: #0ea362;    /* text-safe green on white */
+  --tmc-mint-wash: #e9fbf2;
+  --tmc-band: #f2f9f5;         /* soft section band: faint mint tint */
+
+  --tmc-bg: #fbfcfb;
+  --tmc-surface: #ffffff;
+  --tmc-fg: var(--tmc-ink);
+  --tmc-muted: #f1f4f2;
+  --tmc-muted-fg: #5b6b62;
+  --tmc-border: #dde3df;
+  --tmc-dot: #dde3df;          /* bg-dots pattern */
+  --tmc-border-strong: #17281f;
+  --tmc-ring: #0ea362;
+  --tmc-danger: #dc2626;
+
+  --tmc-radius: 0.25rem;       /* boxy: near-square corners */
+}
+
+/* Dark palette:
+     #1ED480 Green         accent
+     #A4A4A4 Rainy Grey    secondary text
+     #777674 Steel Wool    strong rules
+     mint-wash = 14% accent mixed into Cursed Black: a deep green tint that
+                 matches the brand (a neutral grey read as unrelated)
+     #262625 Nero          muted fills, 1px rules, ink blocks
+     #131313 Cursed Black  page + cards
+   Primary text is a warm off-white (not in the palette) for AA contrast.
+   Applied to `.tmc.dark`, and to `.tmc[data-theme="system"]` when the OS
+   prefers dark. Keep both blocks in sync. */
+.tmc.dark,
+html[data-tmc-theme="dark"] .tmc {
+  color-scheme: dark;
+  --tmc-ink: #f0efec;
+  --tmc-on-accent: #131313;
+  --tmc-ink-surface: #262625;
+  --tmc-nav: #1b2520;       /* header bar: a step lighter than the #131313 page so it reads as a raised bar */
+  --tmc-nav-hero: #17201b;
+  --tmc-mint: #1ed480;
+  --tmc-mint-hover: color-mix(in oklab, #1ed480 88%, #131313);
+  --tmc-mint-deep: #1ed480;
+  --tmc-mint-wash: color-mix(in oklab, #1ed480 14%, #131313); /* deep mint, derived from the accent */
+  --tmc-band: #1a1b1a;
+  --tmc-bg: #131313;
+  --tmc-surface: #131313;
+  --tmc-fg: #f0efec;
+  --tmc-muted: #262625;
+  --tmc-muted-fg: #a4a4a4;
+  --tmc-border: #262625;
+  --tmc-dot: #262625;         /* softer dots on dark */
+  --tmc-border-strong: #777674;
+  --tmc-ring: #1ed480;
+}
+
+@media (prefers-color-scheme: dark) {
+  html:not([data-tmc-theme="light"]) .tmc[data-theme="system"] {
+    color-scheme: dark;
+    --tmc-ink: #f0efec;
+    --tmc-on-accent: #131313;
+    --tmc-ink-surface: #262625;
+    --tmc-nav: #1b2520;       /* header bar: a step lighter than the #131313 page so it reads as a raised bar */
+    --tmc-nav-hero: #17201b;
+    --tmc-mint: #1ed480;
+    --tmc-mint-hover: color-mix(in oklab, #1ed480 88%, #131313);
+    --tmc-mint-deep: #1ed480;
+    --tmc-mint-wash: color-mix(in oklab, #1ed480 14%, #131313); /* deep mint, derived from the accent */
+    --tmc-band: #1a1b1a;
+    --tmc-bg: #131313;
+    --tmc-surface: #131313;
+    --tmc-fg: #f0efec;
+    --tmc-muted: #262625;
+    --tmc-muted-fg: #a4a4a4;
+    --tmc-border: #262625;
+    --tmc-dot: #262625;
+    --tmc-border-strong: #777674;
+    --tmc-ring: #1ed480;
+  }
+}
+
+/* Accent fill (bg-primary) blocks: `ink` inside means "dark text on the
+   accent", in both themes. */
+@utility on-accent {
+  --tmc-ink: var(--tmc-on-accent);
+}
+
+/* Solid ink blocks with white text: keep the block dark in dark mode too
+   (Nero), instead of flipping to the light text colour. */
+@utility surface-ink {
+  --tmc-ink: var(--tmc-ink-surface);
+}
+
+/* Card/badge on its own surface (bg-card) nested inside an ink or accent block:
+   restore the page text colour, which dark mode flips to light. */
+@utility on-surface {
+  --tmc-ink: var(--tmc-fg);
+}
+
+/* Safety net: every solid mint fill / ink slab gets the matching `ink` for its
+   contents even when `on-accent` / `surface-ink` was left off. Without it, dark
+   mode turns `text-ink` light on mint, and turns `bg-ink` itself light. */
+@layer utilities {
+  .tmc .bg-primary {
+    --tmc-ink: var(--tmc-on-accent);
+  }
+  .tmc .bg-ink {
+    --tmc-ink: var(--tmc-ink-surface);
+  }
+}
+
+/* Hero backdrop: dark green field with soft mint glows (top-right, bottom-left)
+   and a darker core behind the headline. Static gradients only — replaces the
+   animated canvas beams, which made scrolling lag. Same in both themes. */
+@utility bg-hero-glow {
+  background-color: #11201a;
+  background-image:
+    radial-gradient(60% 55% at 85% 10%, color-mix(in oklab, var(--tmc-mint) 22%, transparent), transparent 70%),
+    radial-gradient(55% 60% at 10% 95%, color-mix(in oklab, var(--tmc-mint) 16%, transparent), transparent 70%),
+    radial-gradient(45% 50% at 35% 45%, rgb(0 0 0 / 0.35), transparent 75%),
+    linear-gradient(160deg, #142a20 0%, #0f1c16 50%, #16302a 100%);
+}
+
+/* Script fallback font per language: Latin keeps Fira/Inter, Arabic and
+   Devanagari letters fall through to Noto (see components/landing/fonts.ts). */
+.tmc:lang(ar) {
+  --font-script: var(--font-noto-arabic);
+}
+.tmc:lang(hi) {
+  --font-script: var(--font-noto-devanagari);
+}
+
+/* Arabic is cursive: any letter-spacing breaks the joins between letters.
+   Unlayered on purpose so it beats `tracking-*` utilities. */
+.tmc:lang(ar),
+.tmc:lang(ar) * {
+  letter-spacing: 0;
+}
+
+@theme inline {
+  --color-background: var(--tmc-bg);
+  --color-foreground: var(--tmc-fg);
+  --color-card: var(--tmc-surface);
+  --color-card-foreground: var(--tmc-fg);
+  --color-popover: var(--tmc-surface);
+  --color-popover-foreground: var(--tmc-fg);
+  --color-primary: var(--tmc-mint);
+  --color-primary-foreground: var(--tmc-on-accent);
+  --color-secondary: var(--tmc-ink);
+  --color-secondary-foreground: #ffffff;
+  --color-muted: var(--tmc-muted);
+  --color-muted-foreground: var(--tmc-muted-fg);
+  --color-accent: var(--tmc-mint-wash);
+  --color-accent-foreground: var(--tmc-ink);
+  --color-destructive: var(--tmc-danger);
+  --color-border: var(--tmc-border);
+  --color-input: var(--tmc-border);
+  --color-ring: var(--tmc-ring);
+
+  --color-ink: var(--tmc-ink);
+  --color-nav: var(--tmc-nav);
+  --color-nav-hero: var(--tmc-nav-hero);
+  --color-mint: var(--tmc-mint);
+  --color-mint-hover: var(--tmc-mint-hover);
+  --color-mint-deep: var(--tmc-mint-deep);
+  --color-mint-wash: var(--tmc-mint-wash);
+  --color-band: var(--tmc-band);
+  --color-line: var(--tmc-border);
+  --color-line-strong: var(--tmc-border-strong);
+
+  --radius-box: var(--tmc-radius);
+
+  --font-sans: var(--font-inter), var(--font-script, ui-sans-serif), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-fira), var(--font-script, ui-sans-serif), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  /* Fluid type + space */
+  /* Text scale: one token per role. rem-based, so it follows the user's
+     browser font size. Use these instead of text-sm/base/lg or px values. */
+  --text-subtitle: 1.125rem;            /* 18px - mini titles, card/FAQ headings */
+  --text-subtitle--line-height: 1.4;
+  --text-body: 1rem;                    /* 16px - paragraphs, buttons, fields */
+  --text-body--line-height: 1.6;
+  --text-small: 1rem;                   /* 16px - labels, meta, helper text (was 14px) */
+  --text-small--line-height: 1.5;
+  --text-caption: 0.875rem;             /* 14px - secondary meta in dense UI (charts, tables, mocks) */
+  --text-caption--line-height: 1.45;
+  --text-fluid-xl: clamp(1.5rem, 1.2rem + 1.5vw, 2.25rem);
+  --text-fluid-ribbon: clamp(1.125rem, 0.9rem + 1.1vw, 1.875rem);
+  --text-fluid-stat: clamp(2.75rem, 2rem + 3vw, 4.5rem);
+  --text-fluid-hero: clamp(2.25rem, 1.5rem + 3.75vw, 4.5rem);
+  --text-fluid-display: clamp(2.5rem, 1rem + 6.5vw, 7rem);
+  --text-fluid-lg: clamp(1.25rem, 1.1rem + 0.6vw, 1.625rem);
+  /* Landing heading scale (one size per role, shared by every section):
+     h1  = hero headline + the two big "moment" lines (statement, closing CTA)
+     section = every section h2 (and the manifesto paragraph)
+     card    = titles inside cards / rows / stops
+     number  = big stat and step numbers
+     Calm scale: each step ~1.5x the one below, capped so nothing shouts.
+     Max (≥1440px): h1 72px, section 48px, card 28px, number 56px.
+     Min (320px):   h1 36px, section 30px, card 22px, number 40px. */
+  --text-fluid-h1: clamp(2.25rem, 1.5rem + 3.2vw, 4.5rem);
+  --text-fluid-section: clamp(1.875rem, 1.35rem + 1.9vw, 3rem);
+  --text-fluid-card: clamp(1.375rem, 1.2rem + 0.6vw, 1.75rem);
+  --text-fluid-number: clamp(2.5rem, 1.9rem + 2.2vw, 3.5rem);
+  --spacing-gutter: clamp(1rem, 0.5rem + 2.5vw, 2rem);
+  --spacing-section: clamp(3rem, 2rem + 5vw, 7rem);
+}
+
+/* ---- Motion ---- */
+@theme {
+  --animate-marquee: marquee 60s linear infinite;
+
+  @keyframes marquee {
+    from { transform: translate3d(0, 0, 0); }
+    to { transform: translate3d(-50%, 0, 0); }
+  }
+
+  --animate-float: float 6s ease-in-out infinite;
+
+  @keyframes float {
+    0%, 100% { translate: 0 0; }
+    50% { translate: 0 -7px; }
+  }
+
+  /* Seamless wave crest: the SVG holds two identical periods; slide by one. */
+  --animate-wave: wave 7s linear infinite;
+
+  /* Value-band activity bars: soft equalizer sway (scaleY from the baseline). */
+  --animate-bar-sway: tmc-bar-sway 2s ease-in-out infinite;
+
+  @keyframes tmc-bar-sway {
+    0%, 100% { transform: scaleY(1); }
+    50% { transform: scaleY(0.55); }
+  }
+
+  /* Activity-trail icon badge: gentle bob + sway while its stop is lit. */
+  --animate-badge-bob: tmc-badge-bob 2.4s ease-in-out infinite;
+
+  @keyframes tmc-badge-bob {
+    0%, 100% { transform: translate3d(0, 0, 0) rotate(0deg); }
+    25% { transform: translate3d(0, -6%, 0) rotate(-6deg); }
+    50% { transform: translate3d(0, 0, 0) rotate(0deg); }
+    75% { transform: translate3d(0, -6%, 0) rotate(6deg); }
+  }
+
+  /* Auth panel points: each card nudges toward the inline end and grows a
+     touch, one after another (stagger via animation-delay), then rests. */
+  --animate-auth-nudge: tmc-auth-nudge 4.8s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+
+  @keyframes tmc-auth-nudge {
+    0%, 26%, 100% { translate: 0 0; scale: 1; border-color: rgb(255 255 255 / 0.15); }
+    11% { translate: var(--tmc-nudge-x, 10px) 0; scale: 1.025; border-color: rgb(255 255 255 / 0.32); }
+  }
+
+  @keyframes wave {
+    from { transform: translate3d(0, 0, 0); }
+    to { transform: translate3d(-50%, 0, 0); }
+  }
+}
+
+/* ---- Document scrolling on landing/auth ----
+   Legacy globals.css gives html AND body `height: 100%; overflow-x: hidden`,
+   which turns both into scroll containers (two scrollbars, and a blank strip
+   after the footer). On pages that render `.tmc`, let the viewport scroll
+   normally; `clip` hides sideways overflow without creating a scroller.
+   Dashboards don't render `.tmc`, so they are untouched. */
+@layer base {
+  html[data-tmc-locale-loading="1"] .tmc > * {
+    opacity: 0;
+  }
+
+  html:has(.tmc),
+  html:has(.tmc) body {
+    height: auto;
+    overflow-x: clip;
+    overflow-y: visible;
+  }
+}
+
+/* ---- Scoped base (replaces preflight inside .tmc only) ---- */
+@layer base {
+  .tmc,
+  .tmc *,
+  .tmc ::before,
+  .tmc ::after {
+    /* Reference next/font vars directly: --font-sans resolves at :root, where
+       --font-inter is undefined, which would make this declaration invalid. */
+    font-family: var(--font-inter), var(--font-script, ui-sans-serif), ui-sans-serif, system-ui, sans-serif;
+    border: 0 solid var(--tmc-border);
+  }
+
+  .tmc :is(h1, h2, h3, h4, h5, h6) {
+    font-family: var(--font-fira), var(--font-script, ui-sans-serif), ui-sans-serif, system-ui, sans-serif;
+    letter-spacing: -0.01em;
+  }
+
+  /* Form controls don't inherit type by default (browser uses ~13.3px). */
+  .tmc :is(button, input, select, textarea, optgroup) {
+    font-size: 100%;
+    line-height: inherit;
+    letter-spacing: inherit;
+    color: inherit;
+  }
+
+  /* Lists are structural (nav, footer, facts); add markers back per use if needed. */
+  .tmc :is(ul, ol, menu) {
+    list-style: none;
+  }
+
+  .tmc :is(code, kbd, pre, samp) {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+
+  .tmc :focus-visible {
+    outline: 2px solid var(--tmc-ring);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .tmc *,
+    .tmc ::before,
+    .tmc ::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+/* ---- Patterns ----
+   Tiny dot grid in the rule color. Pair with `mask-fade-center` to keep the
+   area behind copy clean. A dot pattern, not a decorative color gradient. */
+@utility bg-dots {
+  background-image: radial-gradient(var(--tmc-dot) 1px, transparent 1.2px);
+  background-size: 16px 16px;
+  background-position: center;
+}
+
+@utility mask-fade-center {
+  mask-image: radial-gradient(ellipse 60% 55% at 50% 45%, transparent 35%, black 100%);
+}
+
+/* Dot grid for dark-on-mint surfaces (same pitch as bg-dots). */
+/* Dot grid in brand mint at very low strength, for dark (ink) cards. */
+@utility bg-dots-mint {
+  background-image: radial-gradient(color-mix(in oklab, var(--tmc-mint) 22%, transparent) 1px, transparent 1.3px);
+  background-size: 14px 14px;
+  background-position: 0 0;
+}
+@utility bg-dots-ink {
+  background-image: radial-gradient(color-mix(in oklab, var(--tmc-ink) 16%, transparent) 1px, transparent 1.2px);
+  background-size: 16px 16px;
+  background-position: center;
+}
+
+/* ---- Scroll motion ----
+   Driven by blocks/scroll-motion.tsx. `--progress` (0..1) is written by
+   <ScrollProgress>; `data-inview` is set once by <Reveal>. Without JS or
+   with reduced motion everything renders in its final state. */
+@layer components {
+  .tmc [data-reveal] {
+    transition:
+      opacity 700ms cubic-bezier(0.22, 1, 0.36, 1),
+      translate 700ms cubic-bezier(0.22, 1, 0.36, 1);
+    transition-delay: var(--reveal-delay, 0ms);
+  }
+  .tmc [data-reveal='pending'] {
+    opacity: 0;
+    translate: 0 2.5rem;
+  }
+
+  /* Word-by-word title: word i lights up over [i/n, (i+1)/n] of --progress. */
+  .tmc [data-scroll-word] {
+    --local: clamp(0, calc(var(--progress, 1) * var(--n) - var(--i)), 1);
+    display: inline-block;
+    opacity: calc(0.14 + 0.86 * var(--local));
+    translate: 0 calc((1 - var(--local)) * 0.18em);
+  }
+
+  /* Parallax layer: drifts against scroll inside a clipped frame. */
+  .tmc [data-parallax] {
+    translate: 0 calc((0.5 - var(--progress, 0.5)) * var(--parallax, 40px));
+    will-change: translate;
+  }
+
+  /* Corner fly-in, scrubbed to scroll. --fx/--fy (-1 | 0 | 1) pick the
+     corner; ease-out curve p(2-p) so cards settle softly. Distance shrinks
+     on narrow screens. */
+  .tmc [data-fly] {
+    --e: calc(var(--progress, 1) * (2 - var(--progress, 1)));
+    --fly-x: min(14vw, 10rem);
+    --fly-y: 6rem;
+    translate:
+      calc((1 - var(--e)) * var(--fx, 0) * var(--fly-x))
+      calc((1 - var(--e)) * var(--fy, 0) * var(--fly-y));
+    scale: calc(0.9 + 0.1 * var(--e));
+    opacity: calc(0.15 + 0.85 * var(--e));
+    will-change: translate, scale, opacity;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .tmc [data-fly] {
+      translate: none;
+      scale: none;
+      opacity: 1;
+    }
+    .tmc [data-reveal='pending'] {
+      opacity: 1;
+      translate: none;
+    }
+    .tmc [data-scroll-word] {
+      opacity: 1;
+      translate: none;
+    }
+    .tmc [data-parallax] {
+      translate: none;
+    }
+  }
+
+  /* Plain landing below 1440px: no scroll-driven reveal/fly/parallax/word animations. */
+  @media (max-width: 1439px) {
+    .tmc.tmc-landing [data-fly] {
+      translate: none;
+      scale: none;
+      opacity: 1;
+    }
+    .tmc.tmc-landing [data-reveal] {
+      transition: none;
+    }
+    .tmc.tmc-landing [data-reveal='pending'] {
+      opacity: 1;
+      translate: none;
+    }
+    .tmc.tmc-landing [data-scroll-word] {
+      opacity: 1;
+      translate: none;
+    }
+    .tmc.tmc-landing [data-parallax] {
+      translate: none;
+    }
+  }
+}

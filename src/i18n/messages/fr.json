@@ -1,0 +1,650 @@
+{
+  "preferences": {
+    "language": "Langue",
+    "theme": "Thème",
+    "themeLight": "Clair",
+    "themeDark": "Sombre",
+    "themeSystem": "Système"
+  },
+  "landing": {
+    "common": {
+      "opensNewTab": "(s’ouvre dans un nouvel onglet)",
+      "askWhatsApp": "Demander sur WhatsApp",
+      "homeLabel": "Accueil TrackMyCursor",
+      "hoursMinutes": "{h} h {m}",
+      "minutes": "{m} min",
+      "percent": "{value} %"
+    },
+    "nav": {
+      "features": "Fonctionnalités",
+      "howItWorks": "Fonctionnement",
+      "desktopApp": "Application",
+      "pricing": "Tarifs",
+      "faq": "FAQ",
+      "primaryLabel": "Principale",
+      "mobileLabel": "Mobile",
+      "openMenu": "Ouvrir le menu",
+      "closeMenu": "Fermer le menu",
+      "menu": "Menu",
+      "siteNavigation": "Navigation du site",
+      "login": "Se connecter",
+      "signup": "Essai gratuit",
+      "demo": "Démo"
+    },
+    "hero": {
+      "eyebrow": "Suivi du temps sur ordinateur",
+      "title": "Un suivi du temps honnête pour les équipes à distance",
+      "description": "Captures d’écran, activité et feuilles de temps dans une seule application de bureau. {price} par poste et par mois.",
+      "downloadCta": "Télécharger l’app",
+      "watchVideo": "Voir la vidéo",
+      "assurances": [
+        "Aucun enregistrement des frappes",
+        "Captures multi-écrans",
+        "Ajoutez ou retirez des postes à tout moment"
+      ]
+    },
+    "preview": {
+      "label": "Modules du produit",
+      "tabs": {
+        "overview": "Aperçu",
+        "activity": "Activité",
+        "timesheets": "Feuilles de temps",
+        "screenshots": "Captures",
+        "apps": "Applications"
+      },
+      "scrollCue": "Faites défiler pour explorer",
+      "statement": "Toute votre équipe, en un coup d’œil.",
+      "overviewImageAlt": "Console de gestion TrackMyCursor sur un écran : postes de l’équipe, heures enregistrées aujourd’hui, activité moyenne, graphique des heures sur 7 jours, présence de l’équipe et applications les plus utilisées."
+    },
+    "manifesto": {
+      "eyebrow": "Pourquoi nous l’avons créé",
+      "text": "Nous suivons le temps, pas les personnes. Aucune frappe, aucune supposition : juste un relevé honnête du travail.",
+      "stickers": [
+        "Aucun keylogging",
+        "1 $ par poste",
+        "Pensé pour le télétravail"
+      ]
+    },
+    "ribbon": {
+      "label": "Points forts du produit",
+      "items": [
+        "Capture double écran",
+        "Aucun keylogger",
+        "Détection automatique d’inactivité",
+        "Fonctionne hors ligne",
+        "Windows, macOS, Linux",
+        "Natif Rust + Tauri",
+        "Rapports CSV"
+      ]
+    },
+    "features": {
+      "title": "Arrêtez de deviner où en est le travail",
+      "description": "Qui a travaillé, quand et sur quoi.",
+      "items": {
+        "capture": {
+          "title": "Chaque écran, capturé",
+          "description": "Des captures de tous les écrans connectés, assemblées en une seule image. Floutez-les quand le travail est confidentiel.",
+          "facts": [
+            "Multi-écrans",
+            "Floutage optionnel"
+          ]
+        },
+        "activity": {
+          "title": "L’activité, pas les frappes",
+          "description": "Le rythme de saisie distingue le travail concentré du temps d’inactivité. Rien de ce qui est tapé n’est jamais enregistré.",
+          "facts": [
+            "Aucun keylogger",
+            "Détection automatique d’inactivité"
+          ]
+        },
+        "apps": {
+          "title": "Voyez où passent les heures",
+          "description": "Le temps est regroupé par application : code, design, appels et recherche visibles d’un coup d’œil.",
+          "facts": [
+            "Totaux par application",
+            "Windows, macOS et Linux"
+          ]
+        },
+        "timesheets": {
+          "title": "Des feuilles de temps qui se remplissent seules",
+          "description": "Début, fin et temps actif enregistrés pour chacun. Exportez un rapport d’activité en un clic.",
+          "facts": [
+            "Aucune saisie manuelle",
+            "Export CSV"
+          ]
+        }
+      }
+    },
+    "activityTrail": {
+      "stops": [
+        {
+          "lead": "Démarrage",
+          "tail": "auto",
+          "description": "Le suivi démarre avec l’ordinateur. Aucun minuteur à lancer."
+        },
+        {
+          "lead": "Usage des",
+          "tail": "applis",
+          "description": "Chaque appli et site chronométré à la minute, productif ou non."
+        },
+        {
+          "lead": "Capture",
+          "tail": "d’écran",
+          "description": "Captures de tous les écrans, à l’intervalle de votre choix."
+        },
+        {
+          "lead": "Détection",
+          "tail": "d’inactivité",
+          "description": "Loin du clavier ? Ce temps est marqué inactif, pas facturé."
+        },
+        {
+          "lead": "Score",
+          "tail": "d’activité",
+          "description": "Le rythme de saisie devient un niveau d’activité juste. Jamais de frappes."
+        },
+        {
+          "lead": "Feuilles",
+          "tail": "de temps",
+          "description": "La journée se clôt en feuille de temps, prête à exporter."
+        }
+      ]
+    },
+    "appCloud": {
+      "eyebrow": "Chaque app, chaque minute",
+      "title": "Suivez toute l’activité",
+      "description": "Chaque app et chaque site utilisés par votre équipe sont chronométrés automatiquement. Aucun minuteur à lancer, aucune heure à deviner."
+    },
+    "comparison": {
+      "title": "Le suivi, sans le logiciel espion",
+      "description": "Pour les équipes qui se font confiance.",
+      "topicLabel": "Sujet",
+      "themLabel": "Outils classiques",
+      "rows": [
+        {
+          "topic": "Tarifs",
+          "them": "Formules par paliers et options payantes",
+          "us": "{price} par poste, toutes les fonctionnalités incluses"
+        },
+        {
+          "topic": "Saisie",
+          "them": "Certains enregistrent ce qui est tapé",
+          "us": "Niveaux d’activité uniquement, jamais les frappes"
+        },
+        {
+          "topic": "Écrans",
+          "them": "Souvent l’écran principal seulement",
+          "us": "Tous les écrans connectés"
+        },
+        {
+          "topic": "Visibilité",
+          "them": "Données visibles des seuls administrateurs",
+          "us": "Chacun voit ses propres données"
+        },
+        {
+          "topic": "Application",
+          "them": "Surcouches lourdes basées sur le navigateur",
+          "us": "Application native en Rust et Tauri"
+        },
+        {
+          "topic": "Engagement",
+          "them": "Engagements annuels fréquents",
+          "us": "Mensuel, postes modifiables à tout moment"
+        }
+      ]
+    },
+    "howItWorks": {
+      "title": "Opérationnel en un après-midi",
+      "description": "Pas de projet informatique. Quatre étapes de l’inscription à votre premier rapport.",
+      "stepArc": "Étape {index} · {title}",
+      "steps": [
+        {
+          "title": "Choisissez vos postes",
+          "description": "Choisissez la taille de l’équipe, puis démarrez un essai gratuit ou abonnez-vous. Ajustez les postes plus tard."
+        },
+        {
+          "title": "Invitez votre équipe",
+          "description": "Ajoutez les e-mails des employés dans la console d’administration. Chacun reçoit un accès et le lien de téléchargement."
+        },
+        {
+          "title": "Lancez le suivi",
+          "description": "Les employés installent l’application et cliquent sur Démarrer. Elle tourne depuis la barre système, même hors ligne."
+        },
+        {
+          "title": "Consultez le travail",
+          "description": "Heures, captures et usage des applications arrivent dans votre tableau de bord. Exportez les feuilles de temps en CSV."
+        }
+      ]
+    },
+    "tutorial": {
+      "title": "Découvrez TrackMyCursor en action",
+      "description": "Une courte présentation de l’application : invitez votre équipe, lancez le suivi et consultez la journée dans votre tableau de bord.",
+      "play": "Lancer le tutoriel",
+      "videoLabel": "Tutoriel de l’application TrackMyCursor"
+    },
+    "desktopApp": {
+      "title": "Une application de bureau qui se fait oublier",
+      "description": "Développée nativement en Rust et Tauri. Elle se loge dans la barre système, se met à jour seule et continue le suivi quand internet coupe.",
+      "points": [
+        "Capture tous les écrans connectés",
+        "Stocke le temps hors ligne et synchronise ensuite",
+        "Se met à jour en arrière-plan",
+        "Détecte automatiquement l’inactivité"
+      ],
+      "windowsTitle": "Windows",
+      "windowsNote": "Installateur, mises à jour automatiques",
+      "download": "Télécharger pour Windows",
+      "macosTitle": "macOS",
+      "macosNote": "Apple Silicon ou Intel (.dmg)",
+      "linuxTitle": "Linux",
+      "linuxNote": "Ubuntu / Debian (.deb) ou toute distribution (AppImage)",
+      "downloadMac": "Télécharger pour macOS",
+      "downloadLinux": "Télécharger pour Linux",
+      "requestBuild": "Demander sur WhatsApp",
+      "detected": "Votre système",
+      "otherNote": "Disponible sur demande",
+      "warningTitle": "Aide à l’installation et alertes de téléchargement",
+      "warningSteps": {
+        "browser": {
+          "where": "Chrome",
+          "what": "Ouvrez le menu à côté du fichier, choisissez Conserver, puis Conserver quand même."
+        },
+        "smartscreen": {
+          "where": "Windows SmartScreen",
+          "what": "Cliquez sur Informations complémentaires, puis Exécuter quand même pour lancer l’installation."
+        },
+        "macos": {
+          "where": "macOS",
+          "what": "Glissez l’app dans Applications. Si macOS la bloque, ouvrez Réglages Système → Confidentialité et sécurité et cliquez sur Ouvrir quand même, puis autorisez l’Enregistrement de l’écran et l’Accessibilité."
+        },
+        "linux": {
+          "where": "Linux",
+          "what": "Installez le .deb avec sudo apt install ./TrackMyCursor.deb, ou rendez l’AppImage exécutable dans ses Propriétés puis lancez-la."
+        }
+      }
+    },
+    "value": {
+      "title": "Tout est suivi. Rien n’est caché dans le prix.",
+      "description": "Captures, activité et feuilles de temps pour chaque poste. Sans paliers, sans frais d’installation, sans engagement annuel.",
+      "secondaryCta": "Voir les tarifs",
+      "stats": {
+        "keystrokes": {
+          "label": "Frappes enregistrées",
+          "detail": "Le rythme de saisie seulement, jamais le contenu tapé"
+        },
+        "modules": {
+          "label": "Modules inclus",
+          "detail": "Captures, activité, feuilles de temps et applications"
+        },
+        "price": {
+          "label": "Par poste et par mois",
+          "detail": "Ajoutez ou retirez des postes à tout moment"
+        }
+      },
+      "exampleSeats": {
+        "one": "{count} poste",
+        "other": "{count} postes"
+      },
+      "examplePerMonth": "{price} / mois"
+    },
+    "pricing": {
+      "title": "Un seul prix par poste",
+      "description": "Toutes les fonctionnalités sur chaque poste.",
+      "descriptionPrice": "{price} par membre de l’équipe et par mois.",
+      "planType": "Type de formule",
+      "trialTitle": "Essai gratuit",
+      "trialSubtitle": "Rien à payer aujourd’hui",
+      "directTitle": "S’abonner",
+      "directSubtitle": "Démarrer tout de suite",
+      "teamSize": "Taille de l’équipe",
+      "removeSeat": "Retirer un poste",
+      "addSeat": "Ajouter un poste",
+      "seats": {
+        "one": "{count} poste",
+        "other": "{count} postes"
+      },
+      "receivedTitle": "Demande d’essai reçue",
+      "receivedBody": "Nous examinons la demande de {company} ({seats}) et vous répondrons sur WhatsApp ou par e-mail d’ici quelques heures.",
+      "email": "E-mail",
+      "whatsapp": "WhatsApp",
+      "speedUp": "Accélérer via WhatsApp",
+      "submitAnother": "Envoyer une autre demande",
+      "companyLabel": "Nom de l’entreprise",
+      "companyPlaceholder": "Studio Nordic…",
+      "emailLabel": "E-mail professionnel",
+      "whatsappLabel": "Numéro WhatsApp",
+      "whatsappHint": "Indiquez l’indicatif du pays.",
+      "submitting": "Envoi…",
+      "redirecting": "Redirection vers le paiement…",
+      "requestTrial": "Demander un essai gratuit",
+      "subscribeFor": "S’abonner pour {price}/mois",
+      "trialNote": "Nous vérifions chaque demande d’essai et répondons sur WhatsApp ou par e-mail.",
+      "directNote": "Paiement sécurisé par Stripe. Résiliez ou modifiez les postes à tout moment.",
+      "summaryLabel": "Récapitulatif",
+      "today": "aujourd’hui",
+      "perMonth": "par mois",
+      "trialThen": "Puis {total} pour {seats} après l’essai. Résiliable à tout moment.",
+      "totalPerMonth": "{price}/mois",
+      "perSeatPerMonth": "{price} par poste et par mois.",
+      "includedTitle": "Inclus sur chaque poste",
+      "included": [
+        "Captures de tous les écrans",
+        "Niveaux d’activité sans keylogger",
+        "Répartition par application",
+        "Feuilles de temps avec export CSV",
+        "Suivi hors ligne et synchronisation",
+        "Tableau de bord personnel pour chaque membre"
+      ],
+      "customSetup": "Besoin d’une facture ou d’une configuration sur mesure ?",
+      "errorTrial": "Impossible d’envoyer la demande d’essai gratuit.",
+      "errorCheckout": "Impossible de lancer le paiement",
+      "errorNetwork": "Erreur réseau. Veuillez réessayer."
+    },
+    "testimonials": {
+      "title": "Ce qu’en disent les équipes",
+      "items": [
+        {
+          "headline": "Nous avons arrêté de demander « sur quoi as-tu travaillé ? »",
+          "quote": "Nos points du lundi passaient pour moitié en comptes rendus. Désormais les feuilles de temps se remplissent seules et nous parlons des vrais sujets. L’équipe a adopté les captures dès qu’elle a vu qu’on pouvait les flouter.",
+          "role": "Responsable des opérations, Brightfold Agency"
+        },
+        {
+          "headline": "La facturation client reflète enfin la réalité",
+          "quote": "Nous facturons à l’heure et reconstituions la semaine de mémoire chaque vendredi. Les totaux par application correspondent maintenant à nos factures, et les litiges ont quasiment disparu.",
+          "role": "Fondateur, Harbor Nine"
+        },
+        {
+          "headline": "Un dollar par poste a rendu le choix évident",
+          "quote": "Nous avons testé deux outils plus gros et payions pour des fonctions jamais ouvertes. Celui-ci fait exactement ce qu’il nous faut, tourne aussi sur nos postes Linux, pour un coût dérisoire.",
+          "role": "CTO, Kestrel Labs"
+        },
+        {
+          "headline": "Le suivi, sans le côté intrusif",
+          "quote": "L’absence d’enregistreur de frappe était indispensable pour nos développeurs. Dès qu’ils ont vu qu’il mesure l’activité et non ce qu’ils tapent, personne n’a freiné.",
+          "role": "Responsable ingénierie, Lumen & Lane"
+        }
+      ]
+    },
+    "faq": {
+      "prev": "Question précédente",
+      "next": "Question suivante",
+      "title": "Vos questions, nos réponses",
+      "description": "Un doute sur quelque chose ?",
+      "items": [
+        {
+          "q": "Enregistre-t-il les frappes ou les mots de passe ?",
+          "a": "Non. Il compte la fréquence d’utilisation du clavier et de la souris pour mesurer l’activité. Ce qui est tapé, copié ou saisi comme mot de passe n’est jamais enregistré."
+        },
+        {
+          "q": "Capture-t-il plusieurs écrans ?",
+          "a": "Oui. L’application détecte tous les écrans connectés et les assemble en une seule capture. Aucune demande de partage d’écran."
+        },
+        {
+          "q": "Les employés voient-ils leurs propres données ?",
+          "a": "Oui. Chaque membre de l’équipe dispose d’un tableau de bord personnel avec ses heures, feuilles de temps et captures."
+        },
+        {
+          "q": "Comment fonctionne la tarification ?",
+          "a": "{price} par membre de l’équipe et par mois. Pas de frais d’installation, pas de paliers, pas d’engagement annuel. Ajoutez ou retirez des postes à tout moment."
+        },
+        {
+          "q": "L’application se met-elle à jour seule ?",
+          "a": "Oui. L’application affiche une notification et se met à jour en un clic. Sessions, historique et réglages sont conservés."
+        },
+        {
+          "q": "Que se passe-t-il si internet coupe ?",
+          "a": "L’application continue le suivi et stocke le temps localement, puis synchronise au retour de la connexion."
+        }
+      ]
+    },
+    "cta": {
+      "title": "Découvrez la vraie journée de votre équipe",
+      "assurances": [
+        "Commencez par un essai gratuit",
+        "{price} par poste et par mois",
+        "Ajoutez ou retirez des postes à tout moment"
+      ],
+      "primary": "Commencer gratuitement"
+    },
+    "footer": {
+      "tagline": "Un suivi du temps honnête pour les équipes à distance.",
+      "product": "Produit",
+      "account": "Compte",
+      "support": "Assistance",
+      "whatsapp": "WhatsApp"
+    },
+    "whatsappButton": {
+      "label": "Discuter sur WhatsApp (s’ouvre dans un nouvel onglet)",
+      "short": "Chat"
+    },
+    "mocks": {
+      "days": [
+        "Lun",
+        "Mar",
+        "Mer",
+        "Jeu",
+        "Ven",
+        "Sam",
+        "Dim"
+      ],
+      "today": "Aujourd’hui",
+      "week": "Semaine",
+      "month": "Mois",
+      "thisWeek": "Cette semaine",
+      "live": "En direct",
+      "total": "{value} au total",
+      "overview": {
+        "title": "Aperçu",
+        "summary": "Tableau de bord d’exemple : 38 heures 12 minutes suivies aujourd’hui sur 12 membres, 9 actifs en ce moment, 76 % d’activité moyenne, avec un graphique hebdomadaire des heures et une liste d’équipe en direct.",
+        "stats": {
+          "tracked": "Suivi aujourd’hui",
+          "activeNow": "Actifs",
+          "avgActivity": "Activité moy.",
+          "screenshots": "Captures"
+        },
+        "vsYesterday": "vs hier",
+        "hoursThisWeek": "Heures cette semaine",
+        "weekTotal": "{hours} h au total",
+        "team": "Équipe",
+        "members": "{count} membres",
+        "status": {
+          "active": "Actif",
+          "idle": "Inactif",
+          "offline": "Hors ligne"
+        }
+      },
+      "activity": {
+        "title": "Activité",
+        "summary": "Vue d’activité d’exemple pour un membre : 81 % d’activité moyenne, 6 heures 48 minutes d’activité, 34 minutes d’inactivité sur 4 sessions, avec une chronologie par tranches de 15 minutes de 9 h à 18 h et un journal des applications et notes de tâches.",
+        "stats": {
+          "avgActivity": "Activité moy.",
+          "activeTime": "Temps actif",
+          "idle": "Inactif",
+          "sessions": "Sessions"
+        },
+        "timeline": "Chronologie",
+        "legend": {
+          "high": "Élevée",
+          "medium": "Moyenne",
+          "low": "Faible",
+          "idle": "Inactif",
+          "none": "Pas de suivi"
+        },
+        "log": "Journal d’activité",
+        "memos": [
+          "Relire les pull requests",
+          "Export des factures : colonnes CSV",
+          "Réunion de planification du sprint",
+          "Corriger le bug de fuseau horaire des feuilles de temps"
+        ]
+      },
+      "timesheets": {
+        "title": "Feuilles de temps",
+        "summary": "Feuille de temps hebdomadaire d’exemple : heures par membre du lundi au dimanche avec totaux par ligne et pour l’équipe. Total de l’équipe : 104 heures 38 minutes.",
+        "exportCsv": "Exporter en CSV",
+        "member": "Membre",
+        "total": "Total",
+        "teamTotal": "Total équipe"
+      },
+      "screenshots": {
+        "title": "Captures",
+        "summary": "Galerie de captures d’exemple pour un membre aujourd’hui : huit captures avec heure et score d’activité, dont une capture double écran et une floutée.",
+        "blurred": "Flouté",
+        "twoScreens": "2 écrans"
+      },
+      "apps": {
+        "title": "Applications",
+        "summary": "Utilisation des applications par l’équipe aujourd’hui : temps par application, regroupé par catégorie. VS Code arrive en tête avec 14 heures 20 minutes, suivi de Figma, Google Meet, Chrome, Notion et Terminal.",
+        "byCategory": "Par catégorie",
+        "categories": {
+          "development": "Développement",
+          "design": "Design",
+          "meetings": "Réunions",
+          "docs": "Documents",
+          "browsing": "Navigation"
+        }
+      }
+    },
+    "pages": {
+      "download": {
+        "eyebrow": "Application de bureau",
+        "title": "Suivez le temps depuis votre ordinateur",
+        "description": "Installez l’application légère sur Windows, macOS ou Linux. Connectez-vous une fois, elle suit discrètement en arrière-plan."
+      },
+      "pricing": {
+        "eyebrow": "Tarifs",
+        "title": "Des tarifs justes pour toutes les équipes",
+        "description": "{price} par poste et par mois. Commencez par un essai gratuit et ajoutez ou retirez des postes à tout moment."
+      },
+      "demo": {
+        "eyebrow": "Démo",
+        "title": "Découvrez TrackMyCursor en action",
+        "description": "Connectez-vous dès maintenant à l’espace de démo, sans inscription."
+      }
+    },
+    "demo": {
+      "credentials": {
+        "title": "Essayez la démo en direct",
+        "description": "Connectez-vous en administrateur pour voir la console complète, ou en employé pour voir sa vue.",
+        "emailLabel": "E-mail",
+        "passwordLabel": "Mot de passe",
+        "copy": "Copier {label}",
+        "copied": "{label} copié dans le presse-papiers",
+        "show": "Afficher le mot de passe",
+        "hide": "Masquer le mot de passe",
+        "cta": "Ouvrir la console démo",
+        "note": "Ouvre la page de connexion. Collez les identifiants ci-dessus.",
+        "roles": {
+          "admin": "Administrateur d’entreprise",
+          "employee": "Employé"
+        }
+      }
+    },
+    "errorPage": {
+      "eyebrow": "Souci de connexion",
+      "title": "La connexion a été coupée un instant",
+      "description": "La page n’a pas fini de se charger. C’est généralement temporaire, réessayez.",
+      "reload": "Recharger la page",
+      "home": "Retour à l’accueil",
+      "reference": "Référence"
+    }
+  },
+  "auth": {
+    "common": {
+      "logoAlt": "Logo TrackMyCursor",
+      "loadingForm": "Chargement du formulaire…",
+      "email": "E-mail",
+      "emailPlaceholder": "Saisissez votre e-mail",
+      "password": "Mot de passe",
+      "passwordPlaceholder": "Saisissez votre mot de passe",
+      "showPassword": "Afficher le mot de passe",
+      "hidePassword": "Masquer le mot de passe",
+      "backHome": "← Retour à l’accueil",
+      "backToSignIn": "Retour à la connexion",
+      "goToSignIn": "Aller à la connexion",
+      "networkError": "Erreur réseau. Veuillez réessayer.",
+      "somethingWrong": "Une erreur s’est produite. Veuillez réessayer."
+    },
+    "login": {
+      "title": "Bon retour",
+      "subtitle": "Connectez-vous pour gérer le temps de votre équipe.",
+      "forgot": "Mot de passe oublié ?",
+      "invalid": "E-mail ou mot de passe incorrect",
+      "signingIn": "Connexion…",
+      "signIn": "Se connecter",
+      "newCompany": "Nouvelle entreprise ?",
+      "createAccount": "Créer un compte gratuit →",
+      "verifyLogin": "Vérifier et se connecter →",
+      "setPassword": "Définissez le mot de passe de votre compte",
+      "setPasswordPlaceholder": "8 caractères minimum",
+      "verifyFailed": "La vérification a échoué. Vérifiez votre code.",
+      "verifyBody": "Nous avons envoyé un code à 6 chiffres à {email}. Saisissez-le ci-dessous pour terminer votre inscription et vous connecter."
+    },
+    "signup": {
+      "title": "Créer un compte entreprise",
+      "subtitle": "Découvrez toutes les fonctionnalités et configurez votre espace gratuitement. Abonnez-vous quand vous êtes prêt à inviter votre équipe.",
+      "haveAccount": "Vous avez déjà un compte ?",
+      "login": "Se connecter",
+      "companyName": "Nom de l’entreprise",
+      "companyPlaceholder": "Acme Technologies",
+      "fullName": "Nom complet",
+      "fullNamePlaceholder": "Jean Dupont",
+      "workEmail": "E-mail professionnel",
+      "workEmailPlaceholder": "admin@entreprise.fr",
+      "whatsapp": "Numéro WhatsApp",
+      "whatsappPlaceholder": "+33 6 12 34 56 78",
+      "password": "Mot de passe",
+      "passwordPlaceholder": "8 caractères minimum",
+      "sending": "Envoi du code de vérification…",
+      "verifyContinue": "Vérifier l’e-mail et continuer →",
+      "signInVerify": "Se connecter et vérifier votre compte →",
+      "codeNotice": "🔒 Un code de confirmation à 6 chiffres sera envoyé à votre e-mail pour vérifier qu’il vous appartient.",
+      "errorFillAll": "Veuillez remplir tous les champs obligatoires.",
+      "errorPasswordLength": "Le mot de passe doit contenir au moins 8 caractères.",
+      "errorSendFailed": "Impossible d’envoyer le code de vérification.",
+      "errorOtpRequired": "Veuillez saisir le code de vérification à 6 chiffres.",
+      "errorCreateFailed": "Impossible de créer le compte.",
+      "errorResendFailed": "Impossible de renvoyer le code.",
+      "errorResendNetwork": "Erreur réseau lors du renvoi du code.",
+      "verifyTitle": "Vérifiez votre e-mail",
+      "verifyBody": "Nous avons envoyé un code à 6 chiffres à {email}. Saisissez-le ci-dessous pour terminer votre inscription.",
+      "codeLabel": "Code de vérification à 6 chiffres",
+      "codeSent": "Un code de vérification à 6 chiffres a été envoyé à {email}",
+      "newCodeSent": "Un nouveau code de vérification a été envoyé à votre e-mail.",
+      "verifying": "Vérification…",
+      "verifyCreate": "Vérifier et créer l’espace →",
+      "editDetails": "← Modifier les informations",
+      "resendIn": "Renvoyer le code dans {seconds} s",
+      "resend": "Renvoyer le code"
+    },
+    "forgot": {
+      "title": "Réinitialiser votre mot de passe",
+      "subtitle": "Saisissez votre e-mail et nous vous enverrons un lien de réinitialisation sécurisé.",
+      "sent": "Si un compte existe pour cet e-mail, un lien de réinitialisation a été envoyé.",
+      "error": "Impossible d’envoyer le lien. Veuillez réessayer.",
+      "sending": "Envoi du lien…",
+      "send": "Envoyer le lien"
+    },
+    "reset": {
+      "title": "Choisissez un nouveau mot de passe",
+      "subtitle": "Utilisez au moins 8 caractères pour votre nouveau mot de passe.",
+      "newPassword": "Nouveau mot de passe",
+      "confirmPassword": "Confirmer le mot de passe",
+      "invalidLink": "Ce lien de réinitialisation est invalide ou a expiré.",
+      "tooShort": "Utilisez un mot de passe d’au moins 8 caractères.",
+      "mismatch": "Les mots de passe ne correspondent pas.",
+      "failed": "Impossible de réinitialiser le mot de passe.",
+      "done": "Votre mot de passe a été mis à jour. Vous pouvez maintenant vous connecter.",
+      "updating": "Mise à jour…",
+      "update": "Mettre à jour le mot de passe"
+    },
+    "shell": {
+      "title": "Voyez la vraie journée de votre équipe",
+      "points": [
+        "Temps, activité et captures dans une seule console",
+        "Application de bureau pour Windows, macOS et Linux",
+        "Ajoutez ou retirez des postes à tout moment"
+      ],
+      "backHome": "Retour à l’accueil"
+    }
+  }
+}

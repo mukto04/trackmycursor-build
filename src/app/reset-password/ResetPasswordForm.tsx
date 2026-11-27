@@ -3,12 +3,15 @@
 import { FormEvent, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { Button } from '@/components/ui/Button';
-import { Input } from '@/components/ui/Input';
-import styles from '../auth.module.css';
+import { ArrowUpRight } from 'lucide-react';
+import { useAuthMessages } from '@/components/auth/auth-i18n';
+import { authField, authInput, authLabel, authSubmit } from '@/components/auth/field-styles';
+import { FormMessage } from '@/components/auth/form-message';
 
 export function ResetPasswordForm() {
   const searchParams = useSearchParams();
+  const m = useAuthMessages();
+  const t = m.reset;
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [error, setError] = useState('');
@@ -18,20 +21,63 @@ export function ResetPasswordForm() {
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     const token = searchParams.get('token');
-    if (!token) return setError('This reset link is invalid or has expired.');
-    if (password.length < 8) return setError('Use a password with at least 8 characters.');
-    if (password !== confirmPassword) return setError('Passwords do not match.');
+    if (!token) return setError(t.invalidLink);
+    if (password.length < 8) return setError(t.tooShort);
+    if (password !== confirmPassword) return setError(t.mismatch);
     setError(''); setIsSubmitting(true);
     try {
       const response = await fetch('/api/auth/reset-password', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token, password }) });
       const data = await response.json() as { error?: string };
-      if (!response.ok) throw new Error(data.error || 'Unable to reset password.');
+      if (!response.ok) throw new Error(data.error || t.failed);
       setIsComplete(true);
     } catch (requestError) {
-      setError(requestError instanceof Error ? requestError.message : 'Unable to reset password.');
+      setError(requestError instanceof Error ? requestError.message : t.failed);
     } finally { setIsSubmitting(false); }
   };
 
-  if (isComplete) return <div className={styles.form}><p className={styles.success} role="status">Your password has been updated. You can now sign in.</p><Link href="/login" className={styles.backLink}>Go to sign in</Link></div>;
-  return <form className={styles.form} onSubmit={submit}><div className={styles.field}><label className={styles.label} htmlFor="password">New password</label><Input id="password" type="password" value={password} onChange={(event) => setPassword(event.target.value)} autoComplete="new-password" required /></div><div className={styles.field}><label className={styles.label} htmlFor="confirmPassword">Confirm password</label><Input id="confirmPassword" type="password" value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} autoComplete="new-password" required /></div>{error && <p className={styles.error} role="alert"><span aria-hidden="true">!</span>{error}</p>}<Button type="submit" disabled={isSubmitting} className={styles.submitBtn}>{isSubmitting ? 'Updating password...' : 'Update password'}</Button></form>;
+  if (isComplete) {
+    return (
+      <div className="grid gap-5">
+        <FormMessage tone="success">{t.done}</FormMessage>
+        <Link href="/login" className={authSubmit}>
+          {m.common.goToSignIn}
+          <ArrowUpRight aria-hidden className="size-4 rtl:-scale-x-100" />
+        </Link>
+      </div>
+    );
+  }
+  return (
+    <form className="grid gap-5" onSubmit={submit}>
+      <div className={authField}>
+        <label className={authLabel} htmlFor="password">{t.newPassword}</label>
+        <input
+          id="password"
+          type="password"
+          value={password}
+          onChange={(event) => setPassword(event.target.value)}
+          autoComplete="new-password"
+          aria-describedby={error ? 'reset-error' : undefined}
+          className={authInput}
+          required
+        />
+      </div>
+      <div className={authField}>
+        <label className={authLabel} htmlFor="confirmPassword">{t.confirmPassword}</label>
+        <input
+          id="confirmPassword"
+          type="password"
+          value={confirmPassword}
+          onChange={(event) => setConfirmPassword(event.target.value)}
+          autoComplete="new-password"
+          aria-describedby={error ? 'reset-error' : undefined}
+          className={authInput}
+          required
+        />
+      </div>
+      {error && <FormMessage tone="error" id="reset-error">{error}</FormMessage>}
+      <button type="submit" disabled={isSubmitting} className={authSubmit}>
+        {isSubmitting ? t.updating : t.update}
+      </button>
+    </form>
+  );
 }

@@ -1,51 +1,25 @@
 import React from 'react';
 import Link from 'next/link';
-import styles from '../auth.module.css';
 import { SignupForm } from './SignupForm';
+import { AuthShell } from '@/components/auth/auth-shell';
+import { AuthHeader } from '@/components/auth/auth-header';
+import { authLink } from '@/components/auth/field-styles';
+import { getAuthI18n, getBrandPrefs } from '@/i18n/server';
 
-export default function SignupPage() {
+export default async function SignupPage() {
+  const [i18n, prefs] = await Promise.all([getAuthI18n(), getBrandPrefs()]);
+  const t = i18n.messages;
+
   return (
-    <div className={styles.container}>
-      <div className={styles.authCard}>
-        <div className={styles.header}>
-          <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '1.25rem' }}>
-            <img
-              src="/images/trackmycursor-logo.png"
-              alt="TrackMyCursor Logo"
-              style={{ height: '34px', maxWidth: '230px', width: 'auto', objectFit: 'contain', userSelect: 'none', pointerEvents: 'none' }}
-            />
-          </div>
-          <h1 className={styles.title}>Create Company Account</h1>
-          <p className={styles.subtitle}>
-            Explore all features and set up your workspace for free. Subscribe whenever you are ready to invite team members.
-          </p>
-        </div>
-        
-        <SignupForm />
-        <div className={styles.footer} style={{ marginTop: '1.25rem', textAlign: 'center', fontSize: '0.875rem', color: '#64748b' }}>
-          Already have an account?{' '}
-          <Link href="/login" className={styles.link} style={{ color: '#10b981', fontWeight: 600, textDecoration: 'none' }}>
-            Log in
-          </Link>
-        </div>
-        <div style={{ textAlign: 'center', marginTop: '0.65rem' }}>
-          <Link
-            href="/"
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '6px',
-              color: '#64748b',
-              fontWeight: 600,
-              fontSize: '0.875rem',
-              textDecoration: 'none',
-              transition: 'color 0.15s ease',
-            }}
-          >
-            ← Back to home
-          </Link>
-        </div>
-      </div>
-    </div>
+    <AuthShell prefs={prefs} i18n={i18n}>
+      <AuthHeader title={t.signup.title} />
+      <SignupForm />
+      <p className="mt-6 text-center text-small text-muted-foreground">
+        {t.signup.haveAccount}{' '}
+        <Link href="/login" className={authLink}>
+          {t.signup.login}
+        </Link>
+      </p>
+    </AuthShell>
   );
 }

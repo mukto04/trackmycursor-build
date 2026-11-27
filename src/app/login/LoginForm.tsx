@@ -3,13 +3,28 @@
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Button } from '@/components/ui/Button';
-import { Input } from '@/components/ui/Input';
-import styles from '../auth.module.css';
+import { ArrowLeft, ArrowUpRight } from 'lucide-react';
+import { useAuthMessages } from '@/components/auth/auth-i18n';
+import {
+  authField,
+  authInput,
+  authLabel,
+  authLink,
+  authOtpInput,
+  authSubmit,
+  authTextButton,
+} from '@/components/auth/field-styles';
+import { FormMessage } from '@/components/auth/form-message';
+import { PasswordInput } from '@/components/auth/password-input';
+import { VerifyNotice } from '@/components/auth/verify-notice';
+import { cn } from '@/lib/utils';
+import { format } from '@/i18n/messages';
+import { interpolate } from '@/i18n/interpolate';
 
 export function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const t = useAuthMessages();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
@@ -67,7 +82,7 @@ export function LoginForm() {
       }
 
       if (!res.ok) {
-        setError(data?.error || 'Invalid email or password');
+        setError(data?.error || t.login.invalid);
       } else if (data?.unverified) {
         setIsVerifying(true);
         setUnverifiedData(data);
@@ -91,7 +106,7 @@ export function LoginForm() {
         window.location.href = targetUrl;
       }
     } catch {
-      setError('Connection error. Please try again.');
+      setError(t.common.networkError);
     } finally {
       setIsLoading(false);
     }
@@ -100,7 +115,7 @@ export function LoginForm() {
   const handleVerifyOtp = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!otpCode || otpCode.trim().length !== 6) {
-      setError('Please enter the 6-digit verification code.');
+      setError(t.signup.errorOtpRequired);
       return;
     }
     setIsLoading(true);
@@ -122,14 +137,14 @@ export function LoginForm() {
 
       const data = await res.json();
       if (!res.ok) {
-        setError(data?.error || 'Verification failed. Please check your code.');
+        setError(data?.error || t.login.verifyFailed);
         setIsLoading(false);
         return;
       }
 
       window.location.href = data?.redirectTo || '/company-admin';
     } catch {
-      setError('Connection error. Please try again.');
+      setError(t.common.networkError);
       setIsLoading(false);
     }
   };
@@ -151,10 +166,10 @@ export function LoginForm() {
       if (res.ok) {
         setResendCountdown(60);
       } else {
-        setError(data?.error || 'Failed to resend code.');
+        setError(data?.error || t.signup.errorResendFailed);
       }
     } catch {
-      setError('Failed to resend verification code.');
+      setError(t.signup.errorResendNetwork);
     } finally {
       setIsResending(false);
     }
@@ -162,31 +177,19 @@ export function LoginForm() {
 
   if (isVerifying) {
     return (
-      <form className={styles.form} onSubmit={handleVerifyOtp}>
-        <div
-          style={{
-            backgroundColor: '#f0fdf4',
-            border: '1px solid #bbf7d0',
-            borderRadius: '10px',
-            padding: '1rem',
-            textAlign: 'center',
-            marginBottom: '1rem',
-          }}
-        >
-          <div style={{ fontSize: '1.5rem', marginBottom: '0.25rem' }}>✉️</div>
-          <div style={{ fontSize: '0.95rem', fontWeight: 700, color: '#166534' }}>Verify Your Email</div>
-          <p style={{ margin: '0.35rem 0 0', fontSize: '0.82rem', color: '#4b5563', lineHeight: 1.4 }}>
-            We sent a 6-digit verification code to <strong style={{ color: '#0f172a' }}>{email}</strong>. Enter it below to complete your registration and log in.
-          </p>
-        </div>
+      <form className="grid gap-5" onSubmit={handleVerifyOtp}>
+        <VerifyNotice title={t.signup.verifyTitle}>
+          {interpolate(t.login.verifyBody, { email: <strong>{email}</strong> })}
+        </VerifyNotice>
 
-        <div className={styles.field}>
-          <label className={styles.label} htmlFor="otpCode" style={{ textAlign: 'center', display: 'block' }}>
-            6-Digit Verification Code
+        <div className={authField}>
+          <label className={cn(authLabel, 'text-center')} htmlFor="otpCode">
+            {t.signup.codeLabel}
           </label>
-          <Input
+          <input
             id="otpCode"
             type="text"
+            inputMode="numeric"
             maxLength={6}
             autoFocus
             pattern="\d{6}"
@@ -196,75 +199,56 @@ export function LoginForm() {
               if (error) setError('');
             }}
             placeholder="1 2 3 4 5 6"
-            style={{
-              textAlign: 'center',
-              fontSize: '1.4rem',
-              letterSpacing: '0.35em',
-              fontWeight: 800,
-            }}
+            dir="ltr"
+            aria-invalid={error ? true : undefined}
+            aria-describedby={error ? 'login-error' : undefined}
+            className={authOtpInput}
             required
           />
         </div>
 
         {!unverifiedData?.hasPassword && !password && (
-          <div className={styles.field}>
-            <label className={styles.label} htmlFor="newPassword">Set Your Account Password</label>
-            <Input
+          <div className={authField}>
+            <label className={authLabel} htmlFor="newPassword">{t.login.setPassword}</label>
+            <input
               id="newPassword"
               type="password"
               minLength={8}
               value={newPassword}
               onChange={(e) => setNewPassword(e.target.value)}
-              placeholder="Minimum 8 characters"
+              placeholder={t.login.setPasswordPlaceholder}
+              className={authInput}
               required
             />
           </div>
         )}
 
-        {error && (
-          <p className={styles.error} role="alert">
-            <span aria-hidden="true">!</span>
-            {error}
-          </p>
-        )}
+        {error && <FormMessage tone="error" id="login-error">{error}</FormMessage>}
 
-        <Button type="submit" disabled={isLoading} className={styles.submitBtn}>
-          {isLoading ? 'Verifying...' : 'Verify & Log In →'}
-        </Button>
+        <button type="submit" disabled={isLoading} className={authSubmit}>
+          {isLoading ? t.signup.verifying : t.login.verifyLogin}
+        </button>
 
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '0.85rem', fontSize: '0.82rem' }}>
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <button
             type="button"
             onClick={() => {
               setIsVerifying(false);
               setError('');
             }}
-            style={{
-              background: 'none',
-              border: 'none',
-              color: '#64748b',
-              cursor: 'pointer',
-              fontWeight: 600,
-              padding: 0,
-            }}
+            className={authTextButton}
           >
-            ← Back to sign in
+            <ArrowLeft aria-hidden className="size-4 rtl:-scale-x-100" />
+            {t.common.backToSignIn}
           </button>
 
           <button
             type="button"
             onClick={handleResendOtp}
             disabled={resendCountdown > 0 || isResending}
-            style={{
-              background: 'none',
-              border: 'none',
-              color: resendCountdown > 0 ? '#94a3b8' : '#10b981',
-              cursor: resendCountdown > 0 ? 'default' : 'pointer',
-              fontWeight: 600,
-              padding: 0,
-            }}
+            className={cn(authTextButton, resendCountdown <= 0 && 'text-mint-deep hover:text-mint-deep', 'tabular-nums')}
           >
-            {resendCountdown > 0 ? `Resend in ${resendCountdown}s` : 'Resend code'}
+            {resendCountdown > 0 ? format(t.signup.resendIn, { seconds: resendCountdown }) : t.signup.resend}
           </button>
         </div>
       </form>
@@ -272,10 +256,10 @@ export function LoginForm() {
   }
 
   return (
-    <form className={styles.form} onSubmit={handleSubmit}>
-      <div className={styles.field}>
-        <label className={styles.label} htmlFor="email">Email</label>
-        <Input
+    <form className="grid gap-5" onSubmit={handleSubmit}>
+      <div className={authField}>
+        <label className={authLabel} htmlFor="email">{t.common.email}</label>
+        <input
           id="email"
           type="email"
           value={email}
@@ -283,106 +267,75 @@ export function LoginForm() {
             setEmail(e.target.value);
             if (error) setError('');
           }}
-          placeholder="Enter your email"
-          className={error ? styles.invalidInput : undefined}
+          placeholder={t.common.emailPlaceholder}
+          dir="ltr"
+          aria-invalid={error ? true : undefined}
+          aria-describedby={error ? 'login-error' : undefined}
+          className={authInput}
           required
         />
       </div>
-      <div className={styles.field}>
-        <label className={styles.label} htmlFor="password">Password</label>
-        <div className={styles.passwordField}>
-          <Input
-            id="password"
-            type={isPasswordVisible ? 'text' : 'password'}
-            value={password}
-            onChange={(e) => {
-              setPassword(e.target.value);
-              if (error) setError('');
+      <div className={authField}>
+        <div className="flex items-baseline justify-between gap-3">
+          <label className={authLabel} htmlFor="password">{t.common.password}</label>
+          <Link
+            href="/forgot-password"
+            className={cn(authLink, 'text-small')}
+            onClick={(e) => {
+              if (typeof window !== 'undefined' && (window as any).__TAURI__) {
+                e.preventDefault();
+                const win = window as any;
+                const url = `${window.location.origin}/forgot-password`;
+                if (win.__TAURI__?.core) {
+                  win.__TAURI__.core.invoke('open_browser', { url }).catch(() => window.open(url, '_blank'));
+                } else {
+                  window.open(url, '_blank');
+                }
+              }
             }}
-            placeholder="Enter your password"
-            className={`${styles.passwordInput} ${error ? styles.invalidInput : ''}`}
-            required
-          />
-          <button
-            type="button"
-            className={styles.passwordToggle}
-            onClick={() => setIsPasswordVisible((visible) => !visible)}
-            aria-label={isPasswordVisible ? 'Hide password' : 'Show password'}
-            aria-pressed={isPasswordVisible}
-            title={isPasswordVisible ? 'Hide password' : 'Show password'}
           >
-            {isPasswordVisible ? (
-              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-                <path d="m3 3 18 18M10.6 10.7a2 2 0 0 0 2.7 2.7M9.9 4.2A10.8 10.8 0 0 1 12 4c5.5 0 9.4 4.9 10 7.1a.9.9 0 0 1 0 .5 12 12 0 0 1-3 4.5M6.6 6.6A12 12 0 0 0 2 11.1a.9.9 0 0 0 0 .5C2.6 13.8 6.5 18 12 18c1 0 2-.2 2.9-.5" />
-              </svg>
-            ) : (
-              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-                <path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6S2 12 2 12Z" />
-                <circle cx="12" cy="12" r="2.7" />
-              </svg>
-            )}
-          </button>
+            {t.login.forgot}
+          </Link>
         </div>
+        <PasswordInput
+          id="password"
+          visible={isPasswordVisible}
+          onToggle={() => setIsPasswordVisible((visible) => !visible)}
+          showLabel={t.common.showPassword}
+          hideLabel={t.common.hidePassword}
+          value={password}
+          onChange={(e) => {
+            setPassword(e.target.value);
+            if (error) setError('');
+          }}
+          placeholder={t.common.passwordPlaceholder}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={error ? 'login-error' : undefined}
+          required
+        />
       </div>
-      <Link
-        href="/forgot-password"
-        className={styles.forgotPassword}
-        onClick={(e) => {
-          if (typeof window !== 'undefined' && (window as any).__TAURI__) {
-            e.preventDefault();
-            const win = window as any;
-            const url = `${window.location.origin}/forgot-password`;
-            if (win.__TAURI__?.core) {
-              win.__TAURI__.core.invoke('open_browser', { url }).catch(() => window.open(url, '_blank'));
-            } else {
-              window.open(url, '_blank');
-            }
-          }
-        }}
-      >
-        Forgot password?
-      </Link>
-      {error && (
-        <p className={styles.error} role="alert">
-          <span aria-hidden="true">!</span>
-          {error}
-        </p>
-      )}
-      <Button type="submit" disabled={isLoading} className={styles.submitBtn}>
-        {isLoading ? 'Signing in...' : 'Sign In'}
-      </Button>
+      {error && <FormMessage tone="error" id="login-error">{error}</FormMessage>}
+      <button type="submit" disabled={isLoading} className={cn(authSubmit, 'mt-1')}>
+        {isLoading ? t.login.signingIn : t.login.signIn}
+        {!isLoading && (
+          <ArrowUpRight
+            aria-hidden
+            className="size-4 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 rtl:-scale-x-100 motion-reduce:transition-none"
+          />
+        )}
+      </button>
 
       {!isNativeApp && (
         <>
-          <div style={{ textAlign: 'center', marginTop: '1rem', fontSize: '0.875rem', color: '#64748b' }}>
-            New company?{' '}
-            <Link
-              href="/signup"
-              style={{ color: '#10b981', fontWeight: 700, textDecoration: 'none' }}
-              onMouseEnter={(e) => (e.currentTarget.style.textDecoration = 'underline')}
-              onMouseLeave={(e) => (e.currentTarget.style.textDecoration = 'none')}
-            >
-              Create free account →
+          <p className="mt-3 border-t border-line pt-6 text-center text-small text-muted-foreground">
+            {t.login.newCompany}{' '}
+            <Link href="/signup" className={authLink}>
+              {t.login.createAccount}
             </Link>
-          </div>
-          <div style={{ textAlign: 'center', marginTop: '0.65rem' }}>
-            <Link
-              href="/"
-              className={styles.backLink}
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '6px',
-                color: '#64748b',
-                fontWeight: 600,
-                fontSize: '0.875rem',
-                textDecoration: 'none',
-                transition: 'color 0.15s ease',
-              }}
-              onMouseEnter={(e) => (e.currentTarget.style.color = '#10b981')}
-              onMouseLeave={(e) => (e.currentTarget.style.color = '#64748b')}
-            >
-              ← Back to home
+          </p>
+          <div className="-mt-2 flex justify-center">
+            <Link href="/" className={authTextButton}>
+              {t.common.backHome}
             </Link>
           </div>
         </>

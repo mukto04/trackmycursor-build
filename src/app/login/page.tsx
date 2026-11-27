@@ -1,12 +1,16 @@
 import React, { Suspense } from 'react';
-import Link from 'next/link';
 import { prisma } from '@/lib/prisma';
 import { LoginForm } from './LoginForm';
-import styles from '../auth.module.css';
+import { AuthShell } from '@/components/auth/auth-shell';
+import { AuthHeader } from '@/components/auth/auth-header';
+import { getAuthI18n, getBrandPrefs } from '@/i18n/server';
 
 export default async function LoginPage() {
-  let title = 'Welcome back';
-  let subtitle = "Log in to manage your team's time.";
+  const [i18n, prefs] = await Promise.all([getAuthI18n(), getBrandPrefs()]);
+  const t = i18n.messages;
+  // Superadmin can override these in settings; otherwise use the translated defaults.
+  let title = t.login.title;
+  let subtitle = t.login.subtitle;
 
   try {
     const settings = await prisma.setting.findMany({
@@ -19,24 +23,11 @@ export default async function LoginPage() {
   } catch {}
 
   return (
-    <div className={styles.container}>
-      <div className={styles.authCard}>
-        <div className={styles.header}>
-          <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '1.25rem' }}>
-            <img
-              src="/images/trackmycursor-logo.png"
-              alt="TrackMyCursor Logo"
-              style={{ height: '34px', maxWidth: '230px', width: 'auto', objectFit: 'contain', userSelect: 'none', pointerEvents: 'none' }}
-            />
-          </div>
-          <h1 className={styles.title}>{title}</h1>
-          <p className={styles.subtitle}>{subtitle}</p>
-        </div>
-        
-        <Suspense fallback={<div>Loading form...</div>}>
-          <LoginForm />
-        </Suspense>
-      </div>
-    </div>
+    <AuthShell prefs={prefs} i18n={i18n}>
+      <AuthHeader title={title} subtitle={subtitle} />
+      <Suspense fallback={<p className="text-small text-muted-foreground">{t.common.loadingForm}</p>}>
+        <LoginForm />
+      </Suspense>
+    </AuthShell>
   );
 }

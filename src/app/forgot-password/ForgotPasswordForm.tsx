@@ -2,11 +2,13 @@
 
 import { FormEvent, useState } from 'react';
 import Link from 'next/link';
-import { Button } from '@/components/ui/Button';
-import { Input } from '@/components/ui/Input';
-import styles from '../auth.module.css';
+import { ArrowLeft } from 'lucide-react';
+import { useAuthMessages } from '@/components/auth/auth-i18n';
+import { authField, authInput, authLabel, authSubmit, authTextButton } from '@/components/auth/field-styles';
+import { FormMessage } from '@/components/auth/form-message';
 
 export function ForgotPasswordForm() {
+  const t = useAuthMessages();
   const [email, setEmail] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSubmitted, setIsSubmitted] = useState(false);
@@ -23,16 +25,45 @@ export function ForgotPasswordForm() {
       if (!response.ok) throw new Error('Request failed');
       setIsSubmitted(true);
     } catch {
-      setError('We could not send a reset link. Please try again.');
+      setError(t.forgot.error);
     } finally {
       setIsSubmitting(false);
     }
   };
 
-  return <form className={styles.form} onSubmit={submit}>
-    {isSubmitted ? <p className={styles.success} role="status">If an account exists for that email, a reset link has been sent.</p> : <div className={styles.field}><label className={styles.label} htmlFor="email">Email</label><Input id="email" type="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="Enter your email" required /></div>}
-    {error && <p className={styles.error} role="alert"><span aria-hidden="true">!</span>{error}</p>}
-    {!isSubmitted && <Button type="submit" disabled={isSubmitting} className={styles.submitBtn}>{isSubmitting ? 'Sending link...' : 'Send reset link'}</Button>}
-    <Link href="/login" className={styles.backLink}>Back to sign in</Link>
-  </form>;
+  return (
+    <form className="grid gap-5" onSubmit={submit}>
+      {isSubmitted ? (
+        <FormMessage tone="success">{t.forgot.sent}</FormMessage>
+      ) : (
+        <div className={authField}>
+          <label className={authLabel} htmlFor="email">{t.common.email}</label>
+          <input
+            id="email"
+            type="email"
+            value={email}
+            onChange={(event) => setEmail(event.target.value)}
+            placeholder={t.common.emailPlaceholder}
+            dir="ltr"
+            aria-invalid={error ? true : undefined}
+            aria-describedby={error ? 'forgot-error' : undefined}
+            className={authInput}
+            required
+          />
+        </div>
+      )}
+      {error && <FormMessage tone="error" id="forgot-error">{error}</FormMessage>}
+      {!isSubmitted && (
+        <button type="submit" disabled={isSubmitting} className={authSubmit}>
+          {isSubmitting ? t.forgot.sending : t.forgot.send}
+        </button>
+      )}
+      <div className="flex justify-center">
+        <Link href="/login" className={authTextButton}>
+          <ArrowLeft aria-hidden className="size-4 rtl:-scale-x-100" />
+          {t.common.backToSignIn}
+        </Link>
+      </div>
+    </form>
+  );
 }
