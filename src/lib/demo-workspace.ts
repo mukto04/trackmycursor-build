@@ -409,13 +409,18 @@ export async function seedDemoWorkspaceInternal() {
           description: spec.memo,
         });
 
-        for (let t = startMs + 2 * 60_000; t <= effectiveEndMs; t += 10 * 60_000) {
-          const jitter = ((Math.floor(t / 60_000) + empIndex * 5) % 11) - 5;
-          const score = Math.max(75, Math.min(98, Math.round(spec.baseScore + jitter)));
+        // Activity logs every 40 seconds up to right now (matches MAX_ACTIVITY_INTERVAL_SECONDS=45
+        // so today's Focus & Activity % and Active Applications durations calculate accurately!)
+        for (let t = startMs + 30_000; t <= effectiveEndMs; t += 40_000) {
+          const stepIndex = Math.floor((t - startMs) / 40_000);
+          // Occasional brief 40s idle pause (~8% of intervals) so activity % lands realistically at ~88-93%
+          const isBriefIdle = (stepIndex + empIndex * 3) % 13 === 0;
+          const jitter = ((stepIndex + empIndex * 5) % 11) - 5;
+          const score = isBriefIdle ? 0 : Math.max(75, Math.min(98, Math.round(spec.baseScore + jitter)));
           activityLogsData.push({
             userId: empId,
             productivityScore: score,
-            activeApps: makeAppsJson(spec.apps, 600),
+            activeApps: makeAppsJson(spec.apps, 40),
             createdAt: new Date(t),
           });
         }

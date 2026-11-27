@@ -356,13 +356,22 @@ export default async function EmployeeDashboardPage() {
         .emp-table-row:hover {
           background-color: #f8fafc;
         }
-        @media (max-width: 1024px) {
-          .emp-grid-middle {
+        @media (max-width: 1080px) {
+          .emp-bento-grid {
             grid-template-columns: 1fr !important;
           }
-          .emp-grid-bottom {
-            grid-template-columns: 1fr !important;
-          }
+        }
+        .emp-shot-card img {
+          transition: transform 0.25s ease;
+        }
+        .emp-shot-card:hover img {
+          transform: scale(1.04);
+        }
+        .emp-dl-btn {
+          transition: transform 0.15s ease, background-color 0.15s ease, border-color 0.15s ease;
+        }
+        .emp-dl-btn:hover {
+          transform: translateY(-1px);
         }
         @media (max-width: 640px) {
           .emp-kpi-grid {
@@ -581,85 +590,116 @@ export default async function EmployeeDashboardPage() {
         </div>
       </div>
 
-      {/* MIDDLE ROW: 7-DAY BAR CHART + DESKTOP CLIENT CARD */}
-      <div className="emp-grid-middle" style={{ display: 'grid', gridTemplateColumns: '2fr 1.1fr', gap: '1.25rem' }}>
-        {/* 7-Day Personal Productivity Bar Chart */}
-        <div style={{ ...cardStyle, display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
-          <div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem', flexWrap: 'wrap', gap: '0.5rem' }}>
+      {/* BALANCED 2-COLUMN BENTO GRID (align-items: start eliminates dead vertical gaps) */}
+      <div
+        className="emp-bento-grid"
+        style={{
+          display: 'grid',
+          gridTemplateColumns: 'minmax(0, 1.85fr) minmax(320px, 1fr)',
+          gap: '1.25rem',
+          alignItems: 'start',
+        }}
+      >
+        {/* LEFT COLUMN: 7-Day Productivity Chart + Recent Tracking Sessions */}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem', minWidth: 0 }}>
+          {/* 7-Day Personal Productivity Bar Chart */}
+          <div style={cardStyle}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '1.25rem', flexWrap: 'wrap', gap: '0.75rem' }}>
               <div>
                 <h2 style={{ fontSize: '1.05rem', fontWeight: 800, color: '#0f172a', margin: 0 }}>
-                  Personal Productivity (Last 7 Days)
+                  Personal Productivity — Last 7 Days
                 </h2>
-                <p style={{ fontSize: '0.78rem', color: '#64748b', margin: '0.2rem 0 0' }}>
-                  Daily tracked work hours across the week
+                <p style={{ fontSize: '0.78rem', color: '#64748b', margin: '0.25rem 0 0' }}>
+                  Daily tracked work hours across the past week
                 </p>
               </div>
-              <span style={{ fontSize: '0.78rem', fontWeight: 700, padding: '0.3rem 0.75rem', borderRadius: '999px', backgroundColor: '#f1f5f9', color: '#334155', border: '1px solid #e2e8f0' }}>
-                Weekly Total: {formatDuration(totalSecondsSevenDays)}
-              </span>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+                <span style={{ fontSize: '0.74rem', fontWeight: 700, padding: '0.28rem 0.7rem', borderRadius: '999px', backgroundColor: '#ecfdf5', color: '#059669', border: '1px solid #a7f3d0' }}>
+                  Avg {formatDuration(Math.round(totalSecondsSevenDays / 7))}/day
+                </span>
+                <span style={{ fontSize: '0.74rem', fontWeight: 800, padding: '0.28rem 0.75rem', borderRadius: '999px', backgroundColor: '#f8fafc', color: '#0f172a', border: '1px solid #e2e8f0' }}>
+                  7-Day Total: {formatDuration(totalSecondsSevenDays)}
+                </span>
+              </div>
             </div>
 
-            {/* Vertical Bars Container */}
-            <div style={{ height: '200px', display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: '0.75rem', padding: '1rem 0.5rem 0' }}>
+            {/* Vertical Track-Bars Container */}
+            <div
+              style={{
+                height: '220px',
+                display: 'flex',
+                alignItems: 'flex-end',
+                justifyContent: 'space-between',
+                gap: '0.85rem',
+                padding: '1.5rem 0.5rem 0.25rem',
+                borderBottom: '1px solid #f1f5f9',
+              }}
+            >
               {dailyBreakdown.map((day) => {
                 const heightPercent = maxDailySeconds > 0 ? Math.round((day.seconds / maxDailySeconds) * 100) : 0;
-                const safeHeight = day.seconds > 0 ? Math.max(10, heightPercent) : 5;
+                const safeHeight = day.seconds > 0 ? Math.max(10, heightPercent) : 4;
 
                 return (
                   <div
                     key={day.dateStr}
                     className="emp-bar-item"
-                    style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', height: '100%', justifyContent: 'flex-end', position: 'relative', cursor: 'pointer' }}
+                    style={{
+                      flex: 1,
+                      display: 'flex',
+                      flexDirection: 'column',
+                      alignItems: 'center',
+                      height: '100%',
+                      justifyContent: 'flex-end',
+                      position: 'relative',
+                    }}
                   >
-                    {/* Hover Tooltip */}
+                    {/* Always-visible hours label above bar */}
                     <div
-                      className="emp-bar-tooltip"
                       style={{
-                        position: 'absolute',
-                        bottom: `calc(${safeHeight}% + 10px)`,
-                        backgroundColor: '#0f172a',
-                        color: '#ffffff',
                         fontSize: '0.7rem',
-                        fontWeight: 700,
-                        padding: '0.2rem 0.5rem',
-                        borderRadius: '6px',
+                        fontWeight: 800,
+                        color: day.isToday ? '#059669' : day.seconds > 0 ? '#475569' : '#cbd5e1',
+                        marginBottom: '0.4rem',
                         whiteSpace: 'nowrap',
-                        opacity: 0,
-                        transform: 'translateY(4px)',
-                        transition: 'all 0.15s ease',
-                        pointerEvents: 'none',
-                        boxShadow: '0 4px 6px rgba(0,0,0,0.1)',
-                        zIndex: 10,
                       }}
                     >
-                      {day.formatted}
+                      {day.seconds > 0 ? day.formatted : '0h'}
                     </div>
 
-                    {/* Bar Pill */}
+                    {/* Track Pill */}
                     <div
                       style={{
                         width: '100%',
-                        maxWidth: '44px',
-                        height: `${safeHeight}%`,
-                        borderRadius: '8px 8px 0 0',
-                        backgroundColor: day.isToday
-                          ? '#14b268'
-                          : day.seconds > 0
-                          ? '#94a3b8'
-                          : '#e2e8f0',
-                        backgroundImage: day.isToday
-                          ? 'linear-gradient(180deg, #3b82f6 0%, #109858 100%)'
-                          : undefined,
-                        boxShadow: day.isToday ? '0 4px 10px rgba(37, 99, 235, 0.3)' : undefined,
-                        transition: 'all 0.3s ease',
+                        maxWidth: '42px',
+                        flex: 1,
+                        backgroundColor: '#f1f5f9',
+                        borderRadius: '10px',
+                        display: 'flex',
+                        alignItems: 'flex-end',
+                        overflow: 'hidden',
+                        padding: '2px',
                       }}
-                    />
+                    >
+                      <div
+                        style={{
+                          width: '100%',
+                          height: `${safeHeight}%`,
+                          borderRadius: '8px',
+                          background: day.isToday
+                            ? 'linear-gradient(180deg, #10b981 0%, #059669 100%)'
+                            : day.seconds > 0
+                            ? 'linear-gradient(180deg, #34d399 0%, #10b981 100%)'
+                            : '#e2e8f0',
+                          boxShadow: day.isToday ? '0 4px 12px rgba(16, 185, 129, 0.35)' : undefined,
+                          transition: 'height 0.35s ease',
+                        }}
+                      />
+                    </div>
 
                     {/* Date label */}
-                    <div style={{ marginTop: '0.5rem', textAlign: 'center' }}>
-                      <div style={{ fontSize: '0.75rem', fontWeight: 700, color: day.isToday ? '#14b268' : '#334155' }}>
-                        {day.dayName}
+                    <div style={{ marginTop: '0.55rem', textAlign: 'center' }}>
+                      <div style={{ fontSize: '0.75rem', fontWeight: 700, color: day.isToday ? '#059669' : '#334155' }}>
+                        {day.isToday ? 'Today' : day.dayName}
                       </div>
                       <div style={{ fontSize: '0.68rem', color: '#94a3b8', fontWeight: 600 }}>
                         {day.dayNumber}
@@ -669,343 +709,121 @@ export default async function EmployeeDashboardPage() {
                 );
               })}
             </div>
-          </div>
 
-          <div style={{ marginTop: '1.25rem', paddingTop: '0.9rem', borderTop: '1px solid #f1f5f9', display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.78rem', color: '#64748b', flexWrap: 'wrap', gap: '0.5rem' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-              <span style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-                <span style={{ width: '9px', height: '9px', borderRadius: '50%', backgroundColor: '#14b268' }} /> Today&apos;s Hours
-              </span>
-              <span style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-                <span style={{ width: '9px', height: '9px', borderRadius: '50%', backgroundColor: '#94a3b8' }} /> Past Workdays
-              </span>
-            </div>
-            <Link href="/dashboard/timesheets" prefetch={false} style={{ color: '#14b268', fontWeight: 700, textDecoration: 'none' }}>
-              Open Complete Timesheets →
-            </Link>
-          </div>
-        </div>
-
-        {/* TrackMyCursor Desktop Client Card */}
-        <div
-          style={{
-            background: 'linear-gradient(135deg, #0f172a 0%, #1e293b 100%)',
-            borderRadius: '16px',
-            padding: '1.5rem',
-            color: '#ffffff',
-            boxShadow: '0 4px 14px rgba(15, 23, 42, 0.15)',
-            display: 'flex',
-            flexDirection: 'column',
-            justifyContent: 'space-between',
-            gap: '1rem',
-          }}
-        >
-          <div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
-              <div style={{ width: '42px', height: '42px', borderRadius: '12px', backgroundColor: 'rgba(255, 255, 255, 0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.35rem' }}>
-                💻
-              </div>
-              <span style={{ fontSize: '0.7rem', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.05em', padding: '0.2rem 0.6rem', borderRadius: '6px', backgroundColor: 'rgba(59, 130, 246, 0.2)', color: '#60a5fa', border: '1px solid rgba(59, 130, 246, 0.3)' }}>
-                Desktop Client
-              </span>
-            </div>
-
-            <h3 style={{ fontSize: '1.15rem', fontWeight: 800, color: '#ffffff', margin: '0 0 0.4rem' }}>
-              TrackMyCursor Desktop App
-            </h3>
-            <p style={{ fontSize: '0.8rem', color: '#cbd5e1', lineHeight: 1.5, margin: '0 0 1rem' }}>
-              Install the official desktop application to track your working hours, assign tasks to projects, and automatically sync your work history.
-            </p>
-
-            <div style={{ backgroundColor: 'rgba(255, 255, 255, 0.05)', borderRadius: '12px', padding: '0.85rem 1rem', border: '1px solid rgba(255, 255, 255, 0.08)', display: 'flex', flexDirection: 'column', gap: '0.5rem', fontSize: '0.76rem', color: '#cbd5e1' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                <span style={{ color: '#34d399', fontWeight: 800 }}>✓</span> Start &amp; pause tracking anytime with one click
-              </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                <span style={{ color: '#34d399', fontWeight: 800 }}>✓</span> Select and switch your assigned work projects
-              </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                <span style={{ color: '#34d399', fontWeight: 800 }}>✓</span> Automatically records your attendance &amp; hours
-              </div>
-            </div>
-          </div>
-
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem', marginTop: '0.75rem' }}>
-            {/* Windows 64-bit Direct Download */}
-            <a
-              href="/TrackMyCursor-setup.exe"
-              download="TrackMyCursor-setup.exe"
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                padding: '0.75rem 1rem',
-                backgroundColor: '#14b268',
-                color: '#ffffff',
-                borderRadius: '10px',
-                fontSize: '0.84rem',
-                fontWeight: 700,
-                textDecoration: 'none',
-                boxShadow: '0 4px 10px rgba(37, 99, 235, 0.35)',
-                transition: 'all 0.15s ease',
-              }}
-            >
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
-                <span style={{ fontSize: '1.15rem' }}>🪟</span>
-                <span style={{ textAlign: 'left' }}>
-                  <div style={{ lineHeight: 1.2 }}>Download for Windows</div>
-                  <div style={{ fontSize: '0.68rem', color: '#bfdbfe', fontWeight: 500 }}>Windows 10 / 11 (64-bit .EXE)</div>
+            <div style={{ marginTop: '0.9rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.78rem', color: '#64748b', flexWrap: 'wrap', gap: '0.5rem' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.9rem' }}>
+                <span style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+                  <span style={{ width: '9px', height: '9px', borderRadius: '50%', backgroundColor: '#059669' }} /> Today
+                </span>
+                <span style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+                  <span style={{ width: '9px', height: '9px', borderRadius: '50%', backgroundColor: '#34d399' }} /> Logged Workdays
                 </span>
               </div>
-              <span style={{ fontSize: '0.95rem' }}>⬇️</span>
-            </a>
-
-            {/* macOS & Linux Buttons */}
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.65rem' }}>
-              <a
-                href="/TrackMyCursor.dmg"
-                download="TrackMyCursor.dmg"
-                style={{
-                  display: 'flex',
-                  flexDirection: 'column',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: '0.15rem',
-                  padding: '0.6rem 0.55rem',
-                  backgroundColor: 'rgba(255, 255, 255, 0.08)',
-                  color: '#f8fafc',
-                  borderRadius: '10px',
-                  fontSize: '0.78rem',
-                  fontWeight: 600,
-                  textDecoration: 'none',
-                  border: '1px solid rgba(255, 255, 255, 0.12)',
-                  transition: 'all 0.15s ease',
-                  textAlign: 'center',
-                }}
-              >
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-                  <span style={{ fontSize: '1rem' }}>🍏</span>
-                  <span>macOS (M1–M4)</span>
-                </div>
-                <span style={{ fontSize: '0.64rem', color: '#34d399' }}>Apple Silicon • .DMG</span>
-              </a>
-
-              <a
-                href="/TrackMyCursor-Intel.dmg"
-                download="TrackMyCursor-Intel.dmg"
-                style={{
-                  display: 'flex',
-                  flexDirection: 'column',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: '0.15rem',
-                  padding: '0.6rem 0.55rem',
-                  backgroundColor: 'rgba(255, 255, 255, 0.08)',
-                  color: '#f8fafc',
-                  borderRadius: '10px',
-                  fontSize: '0.78rem',
-                  fontWeight: 600,
-                  textDecoration: 'none',
-                  border: '1px solid rgba(255, 255, 255, 0.12)',
-                  transition: 'all 0.15s ease',
-                  textAlign: 'center',
-                }}
-              >
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-                  <span style={{ fontSize: '1rem' }}>💻</span>
-                  <span>macOS (Intel)</span>
-                </div>
-                <span style={{ fontSize: '0.64rem', color: '#34d399' }}>x64 • .DMG</span>
-              </a>
-
-              <a
-                href="/TrackMyCursor.deb"
-                download="TrackMyCursor.deb"
-                style={{
-                  display: 'flex',
-                  flexDirection: 'column',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: '0.15rem',
-                  padding: '0.6rem 0.55rem',
-                  backgroundColor: 'rgba(16, 185, 129, 0.14)',
-                  color: '#ffffff',
-                  borderRadius: '10px',
-                  fontSize: '0.78rem',
-                  fontWeight: 600,
-                  border: '1px solid rgba(16, 185, 129, 0.35)',
-                  textAlign: 'center',
-                  textDecoration: 'none',
-                }}
-              >
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-                  <span style={{ fontSize: '1rem' }}>🐧</span>
-                  <span>Linux (.DEB)</span>
-                </div>
-                <span style={{ fontSize: '0.64rem', color: '#34d399' }}>Ubuntu / Debian</span>
-              </a>
-
-              <a
-                href="https://github.com/mukto04/trackmycursor-build/releases/download/v1.0.0/TrackMyCursor_1.0.0_amd64.AppImage"
-                target="_blank"
-                rel="noopener noreferrer"
-                style={{
-                  display: 'flex',
-                  flexDirection: 'column',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: '0.15rem',
-                  padding: '0.6rem 0.55rem',
-                  backgroundColor: 'rgba(16, 185, 129, 0.14)',
-                  color: '#ffffff',
-                  borderRadius: '10px',
-                  fontSize: '0.78rem',
-                  fontWeight: 600,
-                  border: '1px solid rgba(16, 185, 129, 0.35)',
-                  textAlign: 'center',
-                  textDecoration: 'none',
-                }}
-              >
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-                  <span style={{ fontSize: '1rem' }}>📦</span>
-                  <span>Linux (AppImage)</span>
-                </div>
-                <span style={{ fontSize: '0.64rem', color: '#34d399' }}>Universal Linux</span>
-              </a>
-            </div>
-
-            {/* Quick Install Help Notice */}
-            <div
-              style={{
-                marginTop: '0.75rem',
-                padding: '0.75rem 0.85rem',
-                borderRadius: '10px',
-                backgroundColor: 'rgba(255, 255, 255, 0.05)',
-                border: '1px solid rgba(255, 255, 255, 0.1)',
-                fontSize: '0.74rem',
-                lineHeight: 1.55,
-                color: '#cbd5e1',
-              }}
-            >
-              <div style={{ color: '#38bdf8', fontWeight: 800, marginBottom: '0.35rem' }}>
-                💡 ইনস্টলেশন ও ডাউনলোড গাইড:
-              </div>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
-                <div>
-                  <b>🪟 Windows:</b> Chrome-এ <b>&quot;Keep&quot; → &quot;Keep anyway&quot;</b> এবং SmartScreen-এ <b>&quot;More info&quot; → &quot;Run anyway&quot;</b> চাপুন।
-                </div>
-                <div>
-                  <b>🍏 macOS:</b> <b>Applications</b>-এ নিয়ে <b>System Settings → Privacy &amp; Security → &quot;Open Anyway&quot;</b> চাপুন।
-                </div>
-                <div>
-                  <b>🐧 Linux:</b> <b>.DEB</b> ফাইল ডাবল-ক্লিক করে ইনস্টল করুন (অথবা <b>.AppImage</b>-এ Right-Click → Properties → Executable অন করে চালান)।
-                </div>
-              </div>
+              <Link href="/dashboard/timesheets" prefetch={false} style={{ color: '#059669', fontWeight: 700, textDecoration: 'none' }}>
+                Open Complete Timesheets →
+              </Link>
             </div>
           </div>
-        </div>
-      </div>
 
-      {/* BOTTOM OPERATIONAL ROW: RECENT SESSIONS + ACTIVE APPS */}
-      <div className="emp-grid-bottom" style={{ display: 'grid', gridTemplateColumns: '2fr 1.1fr', gap: '1.25rem' }}>
-        {/* Left: Recent Work Sessions */}
-        <div style={cardStyle}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.15rem' }}>
-            <div>
-              <h2 style={{ fontSize: '1.05rem', fontWeight: 800, color: '#0f172a', margin: 0 }}>
-                My Recent Tracking Sessions
-              </h2>
-              <p style={{ fontSize: '0.78rem', color: '#64748b', margin: '0.2rem 0 0' }}>
-                Your personal logged work intervals and timers
-              </p>
-            </div>
-            <Link href="/dashboard/timesheets" prefetch={false} style={{ fontSize: '0.78rem', fontWeight: 700, color: '#14b268', textDecoration: 'none' }}>
-              View My Timesheets →
-            </Link>
-          </div>
-
-          {recentEntries.length === 0 ? (
-            <div style={{ padding: '3.5rem 1rem', textAlign: 'center' }}>
-              <div style={{ width: '48px', height: '48px', borderRadius: '50%', backgroundColor: '#f1f5f9', color: '#94a3b8', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.4rem', margin: '0 auto 0.75rem' }}>
-                ⏱️
+          {/* My Recent Tracking Sessions */}
+          <div style={cardStyle}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.15rem', gap: '0.5rem', flexWrap: 'wrap' }}>
+              <div>
+                <h2 style={{ fontSize: '1.05rem', fontWeight: 800, color: '#0f172a', margin: 0 }}>
+                  My Recent Tracking Sessions
+                </h2>
+                <p style={{ fontSize: '0.78rem', color: '#64748b', margin: '0.2rem 0 0' }}>
+                  Your personal logged work intervals and active timers
+                </p>
               </div>
-              <div style={{ fontSize: '0.925rem', fontWeight: 700, color: '#334155' }}>No Tracking Sessions Recorded Yet</div>
-              <p style={{ fontSize: '0.8rem', color: '#94a3b8', marginTop: '0.35rem', maxWidth: '340px', margin: '0.35rem auto 0' }}>
-                Launch the desktop tracker to record your work hours for today.
-              </p>
+              <Link href="/dashboard/timesheets" prefetch={false} style={{ fontSize: '0.78rem', fontWeight: 700, color: '#059669', textDecoration: 'none' }}>
+                View My Timesheets →
+              </Link>
             </div>
-          ) : (
-            <div style={{ overflowX: 'auto', WebkitOverflowScrolling: 'touch' }}>
-              <table style={{ width: '100%', minWidth: '480px', borderCollapse: 'collapse', textAlign: 'left', fontSize: '0.85rem' }}>
-                <thead>
-                  <tr style={{ borderBottom: '1px solid #e2e8f0', color: '#64748b', fontSize: '0.72rem', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-                    <th style={{ paddingBottom: '0.75rem' }}>Time Interval</th>
-                    <th style={{ paddingBottom: '0.75rem' }}>Project</th>
-                    <th style={{ paddingBottom: '0.75rem' }}>Duration</th>
-                    <th style={{ paddingBottom: '0.75rem', textAlign: 'right' }}>Status</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {recentEntries.map((entry) => {
-                    const isTrackingNow = !entry.endTime;
-                    const durationSecs = entry.duration || 0;
 
-                    return (
-                      <tr key={entry.id} className="emp-table-row" style={{ borderBottom: '1px solid #f1f5f9' }}>
-                        <td style={{ padding: '0.85rem 0.5rem 0.85rem 0' }}>
-                          <div style={{ fontWeight: 700, color: '#0f172a' }}>
-                            {formatClockTime(entry.startTime)}
-                            {entry.endTime ? ` – ${formatClockTime(entry.endTime)}` : ' – Now'}
-                          </div>
-                          <div style={{ fontSize: '0.72rem', color: '#94a3b8', marginTop: '0.15rem' }}>
-                            {new Date(entry.startTime).toLocaleDateString('en-US', {
-                              month: 'short',
-                              day: 'numeric',
-                              year: 'numeric',
-                            })}
-                          </div>
-                        </td>
-                        <td style={{ padding: '0.85rem 0.5rem' }}>
-                          {entry.project ? (
-                            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem', padding: '0.2rem 0.6rem', borderRadius: '6px', fontSize: '0.75rem', fontWeight: 700, backgroundColor: '#eef2ff', color: '#4338ca', border: '1px solid #c7d2fe' }}>
-                              📁 {entry.project.name}
-                            </span>
-                          ) : (
-                            <span style={{ display: 'inline-flex', padding: '0.15rem 0.5rem', borderRadius: '6px', fontSize: '0.75rem', fontWeight: 600, backgroundColor: '#f1f5f9', color: '#64748b' }}>
-                              General Task
-                            </span>
-                          )}
-                        </td>
-                        <td style={{ padding: '0.85rem 0.5rem', fontFamily: 'monospace', fontWeight: 700, color: '#0f172a' }}>
-                          {isTrackingNow ? (
-                            <span style={{ color: '#059669', fontWeight: 800 }}>Tracking...</span>
-                          ) : (
-                            formatDuration(durationSecs)
-                          )}
-                        </td>
-                        <td style={{ padding: '0.85rem 0 0.85rem 0.5rem', textAlign: 'right' }}>
-                          {isTrackingNow ? (
-                            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', padding: '0.2rem 0.65rem', borderRadius: '999px', fontSize: '0.72rem', fontWeight: 700, backgroundColor: '#ecfdf5', color: '#059669', border: '1px solid #a7f3d0' }}>
-                              <span style={{ width: '6px', height: '6px', borderRadius: '50%', backgroundColor: '#10b981' }} />
-                              Active Now
-                            </span>
-                          ) : (
-                            <span style={{ display: 'inline-flex', padding: '0.15rem 0.55rem', borderRadius: '6px', fontSize: '0.72rem', fontWeight: 600, backgroundColor: '#f1f5f9', color: '#64748b' }}>
-                              ✓ Completed
-                            </span>
-                          )}
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          )}
+            {recentEntries.length === 0 ? (
+              <div style={{ padding: '3rem 1rem', textAlign: 'center' }}>
+                <div style={{ width: '48px', height: '48px', borderRadius: '50%', backgroundColor: '#f1f5f9', color: '#94a3b8', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.4rem', margin: '0 auto 0.75rem' }}>
+                  ⏱️
+                </div>
+                <div style={{ fontSize: '0.925rem', fontWeight: 700, color: '#334155' }}>No Tracking Sessions Recorded Yet</div>
+                <p style={{ fontSize: '0.8rem', color: '#94a3b8', marginTop: '0.35rem', maxWidth: '340px', margin: '0.35rem auto 0' }}>
+                  Launch the desktop tracker to record your work hours for today.
+                </p>
+              </div>
+            ) : (
+              <div style={{ overflowX: 'auto', WebkitOverflowScrolling: 'touch' }}>
+                <table style={{ width: '100%', minWidth: '480px', borderCollapse: 'collapse', textAlign: 'left', fontSize: '0.85rem' }}>
+                  <thead>
+                    <tr style={{ borderBottom: '1px solid #e2e8f0', color: '#64748b', fontSize: '0.72rem', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                      <th style={{ paddingBottom: '0.75rem' }}>Time Interval</th>
+                      <th style={{ paddingBottom: '0.75rem' }}>Project</th>
+                      <th style={{ paddingBottom: '0.75rem' }}>Duration</th>
+                      <th style={{ paddingBottom: '0.75rem', textAlign: 'right' }}>Status</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {recentEntries.map((entry) => {
+                      const isTrackingNow = !entry.endTime;
+                      const durationSecs = entry.duration || 0;
+
+                      return (
+                        <tr key={entry.id} className="emp-table-row" style={{ borderBottom: '1px solid #f1f5f9' }}>
+                          <td style={{ padding: '0.85rem 0.5rem 0.85rem 0' }}>
+                            <div style={{ fontWeight: 700, color: '#0f172a' }}>
+                              {formatClockTime(entry.startTime)}
+                              {entry.endTime ? ` – ${formatClockTime(entry.endTime)}` : ' – Now'}
+                            </div>
+                            <div style={{ fontSize: '0.72rem', color: '#94a3b8', marginTop: '0.15rem' }}>
+                              {new Date(entry.startTime).toLocaleDateString('en-US', {
+                                month: 'short',
+                                day: 'numeric',
+                                year: 'numeric',
+                              })}
+                            </div>
+                          </td>
+                          <td style={{ padding: '0.85rem 0.5rem' }}>
+                            {entry.project ? (
+                              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem', padding: '0.22rem 0.65rem', borderRadius: '7px', fontSize: '0.75rem', fontWeight: 700, backgroundColor: '#f1f5f9', color: '#334155', border: '1px solid #e2e8f0' }}>
+                                {entry.project.name}
+                              </span>
+                            ) : (
+                              <span style={{ display: 'inline-flex', padding: '0.15rem 0.5rem', borderRadius: '6px', fontSize: '0.75rem', fontWeight: 600, backgroundColor: '#f8fafc', color: '#64748b' }}>
+                                General Task
+                              </span>
+                            )}
+                          </td>
+                          <td style={{ padding: '0.85rem 0.5rem', fontFamily: 'monospace', fontWeight: 700, color: '#0f172a' }}>
+                            {isTrackingNow ? (
+                              <span style={{ color: '#059669', fontWeight: 800 }}>Tracking...</span>
+                            ) : (
+                              formatDuration(durationSecs)
+                            )}
+                          </td>
+                          <td style={{ padding: '0.85rem 0 0.85rem 0.5rem', textAlign: 'right' }}>
+                            {isTrackingNow ? (
+                              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', padding: '0.2rem 0.65rem', borderRadius: '999px', fontSize: '0.72rem', fontWeight: 700, backgroundColor: '#ecfdf5', color: '#059669', border: '1px solid #a7f3d0' }}>
+                                <span style={{ width: '6px', height: '6px', borderRadius: '50%', backgroundColor: '#10b981' }} />
+                                Active Now
+                              </span>
+                            ) : (
+                              <span style={{ display: 'inline-flex', padding: '0.15rem 0.55rem', borderRadius: '6px', fontSize: '0.72rem', fontWeight: 600, backgroundColor: '#f1f5f9', color: '#64748b' }}>
+                                ✓ Completed
+                              </span>
+                            )}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
         </div>
 
-        {/* Right: Active Applications & Recent Screenshots Preview */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+        {/* RIGHT COLUMN: Active Applications + Recent Captures + Desktop App */}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem', minWidth: 0 }}>
           {/* Active Applications */}
           <div style={cardStyle}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
@@ -1015,22 +833,21 @@ export default async function EmployeeDashboardPage() {
                 </h2>
                 <p style={{ fontSize: '0.78rem', color: '#64748b', margin: '0.2rem 0 0' }}>Software used today</p>
               </div>
-              <span style={{ fontSize: '0.75rem', fontWeight: 700, color: '#64748b', backgroundColor: '#f1f5f9', padding: '0.15rem 0.5rem', borderRadius: '6px' }}>
+              <span style={{ fontSize: '0.74rem', fontWeight: 700, color: '#475569', backgroundColor: '#f1f5f9', padding: '0.2rem 0.6rem', borderRadius: '999px' }}>
                 {topApps.length} detected
               </span>
             </div>
 
             {topApps.length === 0 ? (
               <div style={{ padding: '1.75rem 0.5rem', textAlign: 'center', color: '#94a3b8', fontSize: '0.78rem' }}>
-                <div style={{ fontSize: '1.75rem', marginBottom: '0.35rem' }}>💻</div>
                 No software activity logged today yet. Active apps will appear here once you track work.
               </div>
             ) : (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.9rem' }}>
                 {topApps.map((app) => (
                   <div key={app.name}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.78rem', marginBottom: '0.3rem' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: '170px' }} title={app.name}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.8rem', marginBottom: '0.35rem' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: '175px' }} title={app.name}>
                         <span style={{ width: '8px', height: '8px', borderRadius: '50%', flexShrink: 0, backgroundColor: app.color }} />
                         <span style={{ fontWeight: 700, color: '#1e293b', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                           {app.name}
@@ -1041,11 +858,11 @@ export default async function EmployeeDashboardPage() {
                           </span>
                         )}
                       </div>
-                      <div style={{ fontFamily: 'monospace', fontWeight: 600, color: '#64748b' }}>
+                      <div style={{ fontFamily: 'monospace', fontWeight: 700, color: '#475569', fontSize: '0.78rem' }}>
                         {app.formatted} ({app.percent}%)
                       </div>
                     </div>
-                    <div style={{ width: '100%', backgroundColor: '#f1f5f9', borderRadius: '999px', height: '6px', overflow: 'hidden' }}>
+                    <div style={{ width: '100%', backgroundColor: '#f1f5f9', borderRadius: '999px', height: '7px', overflow: 'hidden' }}>
                       <div
                         style={{
                           height: '100%',
@@ -1064,26 +881,24 @@ export default async function EmployeeDashboardPage() {
 
           {/* Recent Screenshots Preview */}
           <div style={cardStyle}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.85rem' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.9rem' }}>
               <div>
                 <h2 style={{ fontSize: '1.05rem', fontWeight: 800, color: '#0f172a', margin: 0 }}>
                   Recent Captures
                 </h2>
                 <p style={{ fontSize: '0.78rem', color: '#64748b', margin: '0.2rem 0 0' }}>Latest screen records</p>
               </div>
-              <Link href="/dashboard/screenshots" prefetch={false} style={{ fontSize: '0.78rem', fontWeight: 700, color: '#14b268', textDecoration: 'none' }}>
+              <Link href="/dashboard/screenshots" prefetch={false} style={{ fontSize: '0.78rem', fontWeight: 700, color: '#059669', textDecoration: 'none' }}>
                 Gallery →
               </Link>
             </div>
 
             {user.screenshotsEnabled === false ? (
               <div style={{ padding: '1.5rem 0.5rem', textAlign: 'center', color: '#94a3b8', fontSize: '0.78rem' }}>
-                <div style={{ fontSize: '1.6rem', marginBottom: '0.25rem' }}>🔒</div>
                 Screenshots turned off by administrator.
               </div>
             ) : normalizedScreenshots.length === 0 ? (
               <div style={{ padding: '1.5rem 0.5rem', textAlign: 'center', color: '#94a3b8', fontSize: '0.78rem' }}>
-                <div style={{ fontSize: '1.6rem', marginBottom: '0.25rem' }}>📸</div>
                 No screenshots captured yet.
               </div>
             ) : (
@@ -1093,11 +908,12 @@ export default async function EmployeeDashboardPage() {
                     key={shot.id}
                     href="/dashboard/screenshots"
                     prefetch={false}
+                    className="emp-shot-card"
                     style={{
                       position: 'relative',
                       display: 'block',
                       aspectRatio: '16/10',
-                      borderRadius: '8px',
+                      borderRadius: '10px',
                       overflow: 'hidden',
                       border: '1px solid #e2e8f0',
                       backgroundColor: '#f1f5f9',
@@ -1128,6 +944,197 @@ export default async function EmployeeDashboardPage() {
                 ))}
               </div>
             )}
+          </div>
+
+          {/* TrackMyCursor Desktop Client Card */}
+          <div
+            style={{
+              background: 'linear-gradient(145deg, #0b1220 0%, #111c2e 100%)',
+              borderRadius: '16px',
+              padding: '1.4rem',
+              color: '#ffffff',
+              border: '1px solid rgba(16, 185, 129, 0.2)',
+              boxShadow: '0 8px 24px rgba(15, 23, 42, 0.14)',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '0.95rem',
+            }}
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
+                <div style={{ width: '36px', height: '36px', borderRadius: '10px', backgroundColor: 'rgba(16, 185, 129, 0.16)', color: '#34d399', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                    <rect x="2" y="3" width="20" height="14" rx="2" ry="2" />
+                    <line x1="8" y1="21" x2="16" y2="21" />
+                    <line x1="12" y1="17" x2="12" y2="21" />
+                  </svg>
+                </div>
+                <div>
+                  <h3 style={{ fontSize: '1rem', fontWeight: 800, color: '#ffffff', margin: 0 }}>
+                    TrackMyCursor Desktop App
+                  </h3>
+                  <div style={{ fontSize: '0.72rem', color: '#94a3b8' }}>Official native tracker</div>
+                </div>
+              </div>
+              <span style={{ fontSize: '0.66rem', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.05em', padding: '0.2rem 0.55rem', borderRadius: '999px', backgroundColor: 'rgba(16, 185, 129, 0.16)', color: '#34d399', border: '1px solid rgba(16, 185, 129, 0.3)' }}>
+                v1.0
+              </span>
+            </div>
+
+            <p style={{ fontSize: '0.78rem', color: '#cbd5e1', lineHeight: 1.5, margin: 0 }}>
+              Track work hours with one click, switch assigned projects, and sync attendance automatically across all platforms.
+            </p>
+
+            {/* Download Buttons */}
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.55rem' }}>
+              <a
+                href="/TrackMyCursor-setup.exe"
+                download="TrackMyCursor-setup.exe"
+                className="emp-dl-btn"
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  padding: '0.7rem 0.95rem',
+                  backgroundColor: '#10b981',
+                  color: '#ffffff',
+                  borderRadius: '10px',
+                  fontSize: '0.82rem',
+                  fontWeight: 700,
+                  textDecoration: 'none',
+                  boxShadow: '0 4px 12px rgba(16, 185, 129, 0.28)',
+                }}
+              >
+                <div>
+                  <div style={{ lineHeight: 1.2 }}>Download for Windows</div>
+                  <div style={{ fontSize: '0.67rem', color: '#d1fae5', fontWeight: 500 }}>Windows 10 / 11 (64-bit .EXE)</div>
+                </div>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                  <polyline points="7 10 12 15 17 10" />
+                  <line x1="12" y1="15" x2="12" y2="3" />
+                </svg>
+              </a>
+
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.55rem' }}>
+                <a
+                  href="/TrackMyCursor.dmg"
+                  download="TrackMyCursor.dmg"
+                  className="emp-dl-btn"
+                  style={{
+                    display: 'flex',
+                    flexDirection: 'column',
+                    alignItems: 'center',
+                    padding: '0.55rem 0.5rem',
+                    backgroundColor: 'rgba(255, 255, 255, 0.06)',
+                    color: '#f8fafc',
+                    borderRadius: '9px',
+                    fontSize: '0.76rem',
+                    fontWeight: 700,
+                    textDecoration: 'none',
+                    border: '1px solid rgba(255, 255, 255, 0.12)',
+                  }}
+                >
+                  <span>macOS (M1–M4)</span>
+                  <span style={{ fontSize: '0.63rem', color: '#34d399', fontWeight: 500 }}>Apple Silicon • .DMG</span>
+                </a>
+
+                <a
+                  href="/TrackMyCursor-Intel.dmg"
+                  download="TrackMyCursor-Intel.dmg"
+                  className="emp-dl-btn"
+                  style={{
+                    display: 'flex',
+                    flexDirection: 'column',
+                    alignItems: 'center',
+                    padding: '0.55rem 0.5rem',
+                    backgroundColor: 'rgba(255, 255, 255, 0.06)',
+                    color: '#f8fafc',
+                    borderRadius: '9px',
+                    fontSize: '0.76rem',
+                    fontWeight: 700,
+                    textDecoration: 'none',
+                    border: '1px solid rgba(255, 255, 255, 0.12)',
+                  }}
+                >
+                  <span>macOS (Intel)</span>
+                  <span style={{ fontSize: '0.63rem', color: '#34d399', fontWeight: 500 }}>x64 • .DMG</span>
+                </a>
+
+                <a
+                  href="/TrackMyCursor.deb"
+                  download="TrackMyCursor.deb"
+                  className="emp-dl-btn"
+                  style={{
+                    display: 'flex',
+                    flexDirection: 'column',
+                    alignItems: 'center',
+                    padding: '0.55rem 0.5rem',
+                    backgroundColor: 'rgba(16, 185, 129, 0.12)',
+                    color: '#ffffff',
+                    borderRadius: '9px',
+                    fontSize: '0.76rem',
+                    fontWeight: 700,
+                    border: '1px solid rgba(16, 185, 129, 0.3)',
+                    textDecoration: 'none',
+                  }}
+                >
+                  <span>Linux (.DEB)</span>
+                  <span style={{ fontSize: '0.63rem', color: '#6ee7b7', fontWeight: 500 }}>Ubuntu / Debian</span>
+                </a>
+
+                <a
+                  href="https://github.com/mukto04/trackmycursor-build/releases/download/v1.0.0/TrackMyCursor_1.0.0_amd64.AppImage"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="emp-dl-btn"
+                  style={{
+                    display: 'flex',
+                    flexDirection: 'column',
+                    alignItems: 'center',
+                    padding: '0.55rem 0.5rem',
+                    backgroundColor: 'rgba(16, 185, 129, 0.12)',
+                    color: '#ffffff',
+                    borderRadius: '9px',
+                    fontSize: '0.76rem',
+                    fontWeight: 700,
+                    border: '1px solid rgba(16, 185, 129, 0.3)',
+                    textDecoration: 'none',
+                  }}
+                >
+                  <span>Linux (AppImage)</span>
+                  <span style={{ fontSize: '0.63rem', color: '#6ee7b7', fontWeight: 500 }}>Universal Linux</span>
+                </a>
+              </div>
+            </div>
+
+            {/* Clean English Quick Install Guide */}
+            <div
+              style={{
+                padding: '0.75rem 0.85rem',
+                borderRadius: '10px',
+                backgroundColor: 'rgba(255, 255, 255, 0.04)',
+                border: '1px solid rgba(255, 255, 255, 0.08)',
+                fontSize: '0.72rem',
+                lineHeight: 1.55,
+                color: '#cbd5e1',
+              }}
+            >
+              <div style={{ color: '#38bdf8', fontWeight: 700, marginBottom: '0.3rem' }}>
+                Quick Installation Guide
+              </div>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
+                <div>
+                  <strong style={{ color: '#f1f5f9' }}>Windows:</strong> In Chrome click <strong>&quot;Keep&quot; → &quot;Keep anyway&quot;</strong>, then in SmartScreen click <strong>&quot;More info&quot; → &quot;Run anyway&quot;</strong>.
+                </div>
+                <div>
+                  <strong style={{ color: '#f1f5f9' }}>macOS:</strong> Move to <strong>Applications</strong>, then open <strong>System Settings → Privacy &amp; Security → &quot;Open Anyway&quot;</strong>.
+                </div>
+                <div>
+                  <strong style={{ color: '#f1f5f9' }}>Linux:</strong> Double-click the <strong>.DEB</strong> package to install (or for <strong>.AppImage</strong>, enable <em>Executable</em> in File Properties).
+                </div>
+              </div>
+            </div>
           </div>
         </div>
       </div>
