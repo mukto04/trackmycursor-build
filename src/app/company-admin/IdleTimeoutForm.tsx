@@ -66,18 +66,26 @@ export function IdleTimeoutForm({ companyId, initialValue }: { companyId: string
     borderRadius: '6px', fontSize: '1rem',
   };
   const btnStyle: React.CSSProperties = {
-    backgroundColor: '#3b82f6', color: 'white', padding: '0.75rem',
-    borderRadius: '6px', fontWeight: 600, border: 'none', cursor: 'pointer',
+    backgroundColor: '#10b981',
+    color: 'white',
+    padding: '0.625rem 1.15rem',
+    borderRadius: '8px',
+    fontSize: '0.85rem',
+    fontWeight: 600,
+    border: '1px solid #059669',
+    cursor: 'pointer',
+    alignSelf: 'flex-start',
+    boxShadow: '0 1px 2px rgba(16, 185, 129, 0.2)',
   };
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '2rem', marginTop: '1rem' }}>
-      <form onSubmit={handleIdleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '1.25rem', marginTop: '0.5rem' }}>
+      <form onSubmit={handleIdleSubmit} style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: '0.85rem', padding: '1rem', borderRadius: '10px', backgroundColor: '#f8fafc', border: '1px solid #e2e8f0' }}>
         <div>
-          <label style={{ display: 'block', fontSize: '0.875rem', fontWeight: 600, color: '#334155', marginBottom: '0.5rem' }}>
+          <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 700, color: '#0f172a', marginBottom: '0.25rem' }}>
             Auto-Pause Idle Timeout
           </label>
-          <p style={{ fontSize: '0.75rem', color: '#64748b', marginBottom: '1rem' }}>
+          <p style={{ fontSize: '0.75rem', color: '#64748b', marginBottom: '0.75rem', lineHeight: 1.45 }}>
             Tracker auto-pauses after this many minutes of inactivity (no mouse/keyboard). Set to 0 to disable.
           </p>
           <PremiumSelect
@@ -87,11 +95,12 @@ export function IdleTimeoutForm({ companyId, initialValue }: { companyId: string
             options={[
               { value: '0', label: 'Disabled', description: 'Never auto-pause on inactivity' },
               { value: '1', label: '1 minute', description: 'Ultra-strict / testing timeout' },
+              { value: '2', label: '2 minutes', description: 'Standard strict idle detection' },
               { value: '3', label: '3 minutes', description: 'Strict idle detection' },
               { value: '5', label: '5 minutes', badge: 'Recommended', description: 'Balanced default for remote teams' },
               { value: '10', label: '10 minutes', description: 'Relaxed idle detection' },
               { value: '15', label: '15 minutes', description: 'Extended idle window' },
-              ...([0, 1, 3, 5, 10, 15].includes(idleMinutes)
+              ...([0, 1, 2, 3, 5, 10, 15].includes(idleMinutes)
                 ? []
                 : [{ value: String(idleMinutes), label: `${idleMinutes} minutes`, description: 'Current custom value' }]),
             ]}
@@ -102,13 +111,13 @@ export function IdleTimeoutForm({ companyId, initialValue }: { companyId: string
         </button>
       </form>
 
-      <form onSubmit={handleCaptureSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+      <form onSubmit={handleCaptureSubmit} style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: '0.85rem', padding: '1rem', borderRadius: '10px', backgroundColor: '#f8fafc', border: '1px solid #e2e8f0' }}>
         <div>
-          <label style={{ display: 'block', fontSize: '0.875rem', fontWeight: 600, color: '#334155', marginBottom: '0.5rem' }}>
+          <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 700, color: '#0f172a', marginBottom: '0.25rem' }}>
             Screenshot Capture Interval
           </label>
-          <p style={{ fontSize: '0.75rem', color: '#64748b', marginBottom: '1rem' }}>
-            How often the desktop agent takes a screenshot during active sessions. Applies to all employees unless screenshots are disabled for a specific user.
+          <p style={{ fontSize: '0.75rem', color: '#64748b', marginBottom: '0.75rem', lineHeight: 1.45 }}>
+            How often the desktop agent takes a screenshot during active sessions. Applies to all employees unless disabled per user.
           </p>
           <PremiumSelect
             theme="light"

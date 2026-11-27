@@ -25,7 +25,7 @@ const TIERS: TierConfig[] = [
   {
     tier: 1,
     planName: 'DealMirror Tier 1 (1 Year - 50 Seats)',
-    priceUsd: 49,
+    priceUsd: 69,
     seatCount: 50,
     durationDays: 365,
     prefix: 'DM1',
@@ -34,7 +34,7 @@ const TIERS: TierConfig[] = [
   {
     tier: 2,
     planName: 'DealMirror Tier 2 (2 Years - 100 Seats)',
-    priceUsd: 129,
+    priceUsd: 139,
     seatCount: 100,
     durationDays: 730,
     prefix: 'DM2',

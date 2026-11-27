@@ -13,17 +13,6 @@ export async function GET(req: Request) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
     const userId = session.user.id;
-    const user = await prisma.user.findUnique({
-      where: { id: userId },
-      include: { company: true },
-    });
-    const targetSetting = user?.companyId
-      ? await prisma.setting.findUnique({ where: { key: `company_target_hours_${user.companyId}` } })
-      : null;
-    const dailyTargetHours = user?.company?.dailyTargetHours ?? (
-      targetSetting?.value ? Math.max(1, Math.min(24, Number(targetSetting.value) || 8)) : 8
-    );
-
     const { searchParams } = new URL(req.url);
     const dateParam = searchParams.get('date');
     const rawOffset = Number(searchParams.get('tzOffset'));
@@ -46,29 +35,67 @@ export async function GET(req: Request) {
     targetDateEnd.setTime(targetDate.getTime() + 24 * 60 * 60 * 1000 - 1);
     const today = targetDate; // keeping variable name for compatibility
 
-    // Fetch today's time entries
-    // Auto-cleanup stale (abandoned) sessions before reading times
-    await cleanupStaleUserSessions(userId);
+    const weekStart = new Date(today);
+    weekStart.setDate(weekStart.getDate() - 7);
 
-    const effectiveTracker = await getEffectiveUserTrackerSettings(
-      userId,
-      user?.companyId,
-      user?.company?.idleTimeoutMinutes ?? 10
+    // Run user lookup and stale-session cleanup in parallel first
+    const [user] = await Promise.all([
+      prisma.user.findUnique({
+        where: { id: userId },
+        include: { company: true },
+      }),
+      cleanupStaleUserSessions(userId),
+    ]);
+
+    // Fetch all independent summary datasets in parallel to minimize D1 round-trips
+    const [
+      targetSetting,
+      effectiveTracker,
+      timeEntries,
+      rawActivityLogsDesc,
+      weekEntries,
+      weekActivityLogs,
+      liveActiveEntry,
+    ] = await Promise.all([
+      user?.companyId && user?.company?.dailyTargetHours == null
+        ? prisma.setting.findUnique({ where: { key: `company_target_hours_${user.companyId}` } })
+        : Promise.resolve(null),
+      getEffectiveUserTrackerSettings(
+        userId,
+        user?.companyId,
+        user?.company?.idleTimeoutMinutes ?? 10
+      ),
+      prisma.timeEntry.findMany({
+        where: { userId, startTime: { lte: targetDateEnd }, OR: [{ endTime: null }, { endTime: { gte: targetDate } }] },
+      }),
+      prisma.activityLog.findMany({
+        where: { userId, createdAt: { gte: targetDate, lte: targetDateEnd } },
+        select: { createdAt: true, productivityScore: true, activeApps: true },
+        orderBy: { createdAt: 'desc' },
+        take: 10000,
+      }),
+      prisma.timeEntry.findMany({
+        where: { userId, startTime: { gte: weekStart } },
+        orderBy: { startTime: 'desc' },
+        take: 500,
+      }),
+      prisma.activityLog.findMany({
+        where: { userId, createdAt: { gte: weekStart } },
+        select: { createdAt: true, productivityScore: true },
+        orderBy: { createdAt: 'asc' },
+        take: 5000,
+      }),
+      prisma.timeEntry.findFirst({
+        where: { userId, endTime: null },
+        orderBy: { startTime: 'desc' },
+      }),
+    ]);
+
+    const dailyTargetHours = user?.company?.dailyTargetHours ?? (
+      targetSetting?.value ? Math.max(1, Math.min(24, Number(targetSetting.value) || 8)) : 8
     );
     const captureIntervalMinutes = effectiveTracker.captureIntervalMinutes;
-
-    const timeEntries = await prisma.timeEntry.findMany({
-      where: { userId, startTime: { lte: targetDateEnd }, OR: [{ endTime: null }, { endTime: { gte: targetDate } }] }
-    });
-
-    // Fetch today's activity logs
-    const rawActivityLogs = await prisma.activityLog.findMany({
-      where: { userId, createdAt: { gte: targetDate, lte: targetDateEnd } },
-      // Support full working days with 10s polling (up to ~8640 logs/24h)
-      orderBy: { createdAt: 'desc' },
-      take: 10000,
-    });
-    rawActivityLogs.reverse();
+    const rawActivityLogs = rawActivityLogsDesc.slice().reverse();
 
     // Filter activity logs so ONLY logs that fall inside valid timeEntries (duration > 0 or ongoing) are kept
     const activityLogs = rawActivityLogs.filter(log => {
@@ -202,28 +229,11 @@ export async function GET(req: Request) {
     const avgActivityScore = dailyActivity.averageScore;
 
     // Calculate daily totals for the past 7 days and future 7 days (15 days total)
-    const weekStart = new Date(today);
-    weekStart.setDate(weekStart.getDate() - 7);
-    
-    const weekEntries = await prisma.timeEntry.findMany({
-      where: { userId, startTime: { gte: weekStart } },
-      orderBy: { startTime: 'desc' },
-      take: 500,
-    });
-
     const getLocalISODate = (d: Date) => {
       const local = new Date(d.getTime() - timezoneOffsetMinutes * 60_000);
       return local.getUTCFullYear() + '-' + String(local.getUTCMonth() + 1).padStart(2, '0') + '-' + String(local.getUTCDate()).padStart(2, '0');
     };
     const todayLocalStr = getLocalISODate(today);
-
-    // Fetch weekly activity logs to calculate per-day activity percent for the calendar strip
-    const weekActivityLogs = await prisma.activityLog.findMany({
-      where: { userId, createdAt: { gte: weekStart } },
-      select: { createdAt: true, productivityScore: true },
-      orderBy: { createdAt: 'asc' },
-      take: 5000,
-    });
 
     const weeklyTotals: { date: string; seconds: number; activityPercent: number }[] = [];
     for (let i = 0; i < 15; i++) {
@@ -287,20 +297,14 @@ export async function GET(req: Request) {
     }
 
     // Safety fallback: if targetDate was in the past but user has an open active session right now
-    if (!activeTimeEntry) {
-      const liveActiveEntry = await prisma.timeEntry.findFirst({
-        where: { userId, endTime: null },
-        orderBy: { startTime: 'desc' },
-      });
-      if (liveActiveEntry) {
-        activeProjectId = liveActiveEntry.projectId || null;
-        activeTimeEntry = {
-          id: liveActiveEntry.id,
-          startTime: liveActiveEntry.startTime.toISOString(),
-          projectId: liveActiveEntry.projectId || null,
-          description: liveActiveEntry.description || null,
-        };
-      }
+    if (!activeTimeEntry && liveActiveEntry) {
+      activeProjectId = liveActiveEntry.projectId || null;
+      activeTimeEntry = {
+        id: liveActiveEntry.id,
+        startTime: liveActiveEntry.startTime.toISOString(),
+        projectId: liveActiveEntry.projectId || null,
+        description: liveActiveEntry.description || null,
+      };
     }
 
     return NextResponse.json({

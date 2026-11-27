@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import { ensureDealMirrorCodesSeeded } from '@/lib/dealmirror-seed';
 import bcrypt from 'bcryptjs';
 import crypto from 'crypto';
 import { checkRateLimit, getClientIp } from '@/lib/rate-limit';
@@ -17,6 +18,7 @@ export async function GET(req: Request) {
     }
 
     const cleanCode = rawCode.trim().toUpperCase();
+    await ensureDealMirrorCodesSeeded();
     const record = await prisma.redemptionCode.findUnique({
       where: { code: cleanCode },
       select: {
