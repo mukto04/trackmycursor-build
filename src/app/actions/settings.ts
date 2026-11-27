@@ -5,6 +5,7 @@ import bcrypt from 'bcryptjs';
 import { revalidatePath } from 'next/cache';
 import { getCompanyAdminSession } from '@/lib/auth';
 import { encryptSetting } from '@/lib/secure-settings';
+import { isDemoProtectedEmail } from '@/lib/demo-workspace';
 
 async function getSessionUser() {
   const session = await getCompanyAdminSession();
@@ -12,7 +13,7 @@ async function getSessionUser() {
 
   return prisma.user.findUnique({
     where: { id: session.user.id },
-    select: { id: true, role: true, companyId: true, password: true },
+    select: { id: true, email: true, role: true, companyId: true, password: true },
   });
 }
 
@@ -67,6 +68,10 @@ export async function changePassword(userId: string, oldPass: string, newPass: s
   try {
     const user = await getSessionUser();
     if (!user || user.id !== userId) return { error: 'Unauthorized' };
+
+    if (isDemoProtectedEmail(user.email)) {
+      return { error: 'Password changes are disabled for the public demo account.' };
+    }
 
     if (!newPass || newPass.length < 8) {
       return { error: 'New password must be at least 8 characters long' };

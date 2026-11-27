@@ -65,9 +65,16 @@ export function DemoWorkspaceCard() {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
-      <div style={{ fontSize: '0.9rem', color: '#cbd5e1', lineHeight: 1.6 }}>
-        Prepare <strong style={{ color: '#34d399' }}>trackmycursor@gmail.com</strong> for live client demos with one click.
-        Existing data in that workspace is wiped cleanly (login email &amp; password stay unchanged) and replaced with 7 days of realistic team hours, live online employees, app usage, and screenshots.
+      <div style={{ fontSize: '0.9rem', color: '#cbd5e1', lineHeight: 1.65 }}>
+        <div>
+          <strong>Company Demo:</strong> <code style={{ color: '#34d399' }}>trackmycursor@gmail.com</code> / <code style={{ color: '#93c5fd' }}>trackmycursor</code>
+        </div>
+        <div>
+          <strong>Employee Demo:</strong> <code style={{ color: '#34d399' }}>empoylee@trackmycursor.com</code> / <code style={{ color: '#93c5fd' }}>trackmycursor</code>
+        </div>
+        <div style={{ marginTop: '0.45rem', fontSize: '0.82rem', color: '#94a3b8' }}>
+          Auto-resets every 1 day with fresh live data &amp; today&apos;s dates. Password changes &amp; resets are permanently locked for both demo accounts.
+        </div>
       </div>
 
       <div style={{ display: 'flex', gap: '0.85rem', flexWrap: 'wrap' }}>

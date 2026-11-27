@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import bcrypt from 'bcryptjs';
 import { checkRateLimit, getClientIp } from '@/lib/rate-limit';
+import { isDemoProtectedEmail } from '@/lib/demo-workspace';
 
 async function hashToken(token: string) {
   const data = new TextEncoder().encode(token);
@@ -24,11 +25,15 @@ export async function POST(request: NextRequest) {
         tokenHash,
         expiresAt: { gt: BigInt(Date.now()) },
       },
-      select: { id: true, userId: true },
+      select: { id: true, userId: true, user: { select: { email: true } } },
     });
 
     if (!reset) {
       return NextResponse.json({ error: 'This reset link is invalid or has expired.' }, { status: 400 });
+    }
+
+    if (isDemoProtectedEmail(reset.user?.email)) {
+      return NextResponse.json({ error: 'Password resets are disabled for the public demo account.' }, { status: 403 });
     }
 
     const passwordHash = await bcrypt.hash(password, 12);

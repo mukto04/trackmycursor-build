@@ -282,6 +282,11 @@ export async function resetEmployeePassword(userId: string, newPassword: string)
       return { success: false, error: 'Employee not found' };
     }
 
+    const { isDemoProtectedEmail } = await import('@/lib/demo-workspace');
+    if (isDemoProtectedEmail(targetUser.email)) {
+      return { success: false, error: 'Password changes are disabled for the public demo employee account.' };
+    }
+
     const bcrypt = (await import('bcryptjs')).default;
     const hashedPassword = await bcrypt.hash(cleanPassword, 10);
 

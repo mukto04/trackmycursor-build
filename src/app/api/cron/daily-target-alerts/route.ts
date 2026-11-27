@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { processDailyTargetAlerts } from '@/lib/target-alerts';
 import { getCompanyAdminSession } from '@/lib/auth';
+import { ensureDailyDemoReset } from '@/lib/demo-workspace';
 
 export const dynamic = 'force-dynamic';
 
@@ -14,8 +15,14 @@ export async function GET(req: Request) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    const summary = await processDailyTargetAlerts();
-    return NextResponse.json(summary);
+    const [summary, demoReset] = await Promise.all([
+      processDailyTargetAlerts(),
+      ensureDailyDemoReset().catch((err) => {
+        console.error('Daily demo auto-reset failed:', err);
+        return { reset: false, error: true };
+      }),
+    ]);
+    return NextResponse.json({ ...summary, demoReset });
   } catch (error) {
     console.error('Error running daily target alerts cron:', error);
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
