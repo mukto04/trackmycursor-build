@@ -58,7 +58,7 @@ export function DesktopApp() {
 
   return (
     <section id="desktop-app" aria-labelledby="desktop-app-title" className="scroll-mt-24 px-2 py-section">
-      <div className="surface-ink grid gap-12 rounded-box bg-ink px-gutter py-section text-white sm:rounded-box lg:grid-cols-[1fr_minmax(0,29rem)] lg:gap-10 xl:grid-cols-[1fr_minmax(0,34rem)] xl:gap-16 xl:px-[clamp(2rem,6vw,7rem)]">
+      <div className="surface-ink grid gap-12 rounded-box bg-ink px-gutter py-section text-white sm:rounded-box dark:bg-[color-mix(in_oklab,var(--tmc-mint)_5%,var(--tmc-bg))] lg:grid-cols-[1fr_minmax(0,29rem)] lg:gap-10 xl:grid-cols-[1fr_minmax(0,34rem)] xl:gap-16 xl:px-[clamp(2rem,6vw,7rem)]">
         <div className="lg:self-center">
           <h2
             id="desktop-app-title"
@@ -124,7 +124,7 @@ export function DesktopApp() {
                       {platform.title}
                       {primary && <span className="sr-only"> ({c.detected})</span>}
                     </p>
-                    <p className={cn('mt-1 text-caption', primary ? 'text-ink/70' : 'text-white/60')}>{platform.note}</p>
+                    <p className={cn('mt-1 text-caption', primary ? 'text-ink/80' : 'text-white/60')}>{platform.note}</p>
                   </div>
                   {platform.variants.length > 0 ? (
                     <div className="flex flex-wrap gap-2 lg:max-[1201px]:shrink-0 min-[1440px]:shrink-0">

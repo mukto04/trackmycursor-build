@@ -557,7 +557,7 @@ function Icon({ id }: { id: PreviewTabId }) {
 const PreviewPanel = memo(function PreviewPanel({ tab, index }: { tab: PreviewTab; index: number }) {
   if (tab.image) {
     return (
-      <div className="relative size-full" style={{ backgroundColor: tab.image.backdrop ?? 'var(--color-muted)' }}>
+      <div className="relative size-full" style={{ backgroundColor: tab.image.backdrop ?? 'var(--tmc-muted)' }}>
         <Image
           src={tab.image.src}
           alt={tab.image.alt}

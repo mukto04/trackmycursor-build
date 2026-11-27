@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { ArrowUpRight } from 'lucide-react';
 import { BrandLogo } from '@/components/blocks/brand-logo';
@@ -27,11 +27,19 @@ const HEADER_STATE_KEY = 'tmc-header:';
 const restoreHeaderScript = `(function(){try{var h=document.currentScript.parentElement;var n=performance.getEntriesByType('navigation')[0];if(!n||(n.type!=='reload'&&n.type!=='back_forward'))return;var v=sessionStorage.getItem('${HEADER_STATE_KEY}'+location.pathname);if(!v)return;if(v[0]==='1'&&matchMedia('(min-width: 1440px)').matches)h.setAttribute('data-condensed','');if(v[1]!=='1')h.removeAttribute('data-on-hero');}catch(e){}})();`;
 
 /**
- * True once the app has hydrated. The restore script is only needed in the
- * server HTML; headers mounted later (client navigation, which lands at the
- * top) skip it, so React never creates a <script> on the client.
+ * The restore script only matters in server HTML. `useSyncExternalStore`
+ * returns the server snapshot (true) on the server and while hydrating that
+ * HTML, and the client snapshot (false) for any client-only mount, e.g. a
+ * client navigation from /login, where no header has hydrated yet. So React
+ * never creates a <script> in the browser.
  */
-let appHydrated = false;
+const noopSubscribe = () => () => {};
+const useIsServerHtml = () =>
+  useSyncExternalStore(
+    noopSubscribe,
+    () => false,
+    () => true,
+  );
 
 /**
  * Landing header, boxy and clean: solid brand-ink bar (`bg-nav`, #17281f), content width
@@ -49,12 +57,8 @@ export function SiteHeader({ nav: navProp }: SiteHeaderProps) {
   const [condensed, setCondensed] = useState(false);
   // Pages open at the top, over the dark hero; the inline script below corrects it on reload.
   const [onHero, setOnHero] = useState(true);
-  // Same value on the server and during hydration (false → render the script), so markup matches.
-  const [withRestoreScript] = useState(() => !appHydrated);
-
-  useEffect(() => {
-    appHydrated = true;
-  }, []);
+  // True on the server and during hydration (markup matches); false on client-only mounts.
+  const withRestoreScript = useIsServerHtml();
 
   useEffect(() => {
     // Darker bar fill while it overlaps the dark hero (marked `data-hero`).
@@ -122,7 +126,7 @@ export function SiteHeader({ nav: navProp }: SiteHeaderProps) {
         <BrandLogo
           priority
           variant="light"
-          className="h-5 justify-self-start transition-[height] duration-500 min-[375px]:h-[1.375rem] sm:h-6 min-[1440px]:group-data-condensed/header:h-5"
+          className="h-[1.375rem] justify-self-start transition-[height] duration-500 min-[375px]:h-6 sm:h-[1.625rem] min-[1440px]:group-data-condensed/header:h-6"
         />
 
         <div className="flex items-center justify-center max-lg:order-last max-lg:ms-0">

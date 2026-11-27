@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { ArrowUpRight, Check, Download } from 'lucide-react';
 import type { CSSProperties } from 'react';
 import { Reveal } from '@/components/blocks/scroll-motion';
+import { ringText } from '@/components/blocks/ring-text';
 import { useLandingContent } from './landing-content';
 
 /** Resting tilt per reassurance chip. */
@@ -82,9 +83,9 @@ export function ClosingCta() {
               <defs>
                 <path id="tmc-cta-ring" d="M50 50 m-37 0 a37 37 0 1 1 74 0 a37 37 0 1 1 -74 0" />
               </defs>
-              <text className="fill-current font-display text-[9px] font-bold uppercase">
+              <text style={{ fontSize: ringText(ctaContent.primaryCta.label, 9).fontSize }} className="fill-current font-display font-bold uppercase">
                 <textPath href="#tmc-cta-ring" textLength="228" lengthAdjust="spacing">
-                  {`${ctaContent.primaryCta.label} • ${ctaContent.primaryCta.label} • `}
+                  {ringText(ctaContent.primaryCta.label, 9).text}
                 </textPath>
               </text>
             </svg>

@@ -130,7 +130,7 @@ function PriceCard({ stat, examples, className, delay }: PriceCardProps) {
         {examples.map((e, i) => (
           <div
             key={e.seats}
-            className="inline-flex items-baseline gap-2 rounded-box bg-card px-4 py-2 min-[1440px]:[rotate:var(--tilt)] max-sm:px-3 max-sm:py-1.5"
+            className="on-surface inline-flex items-baseline gap-2 rounded-box bg-card px-4 py-2 min-[1440px]:[rotate:var(--tilt)] max-sm:px-3 max-sm:py-1.5"
             style={{ '--tilt': `${[-2, 1.5, -1, 2.5][i % 4]}deg` } as CSSProperties}
           >
             <dt className="text-small font-medium text-ink/70">{e.label}</dt>

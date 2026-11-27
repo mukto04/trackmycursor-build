@@ -3,6 +3,7 @@
 import { ArrowLeft, ArrowRight, MessageCircle } from 'lucide-react';
 import { useState } from 'react';
 import { cn } from '@/lib/utils';
+import { ringText } from '@/components/blocks/ring-text';
 import { supportLinks } from './content';
 import { useLandingContent } from './landing-content';
 
@@ -10,7 +11,7 @@ import { useLandingContent } from './landing-content';
 const frames = [
   { frame: 'border-primary', label: 'bg-primary text-ink' },
   { frame: 'border-mint-wash', label: 'bg-mint-wash text-ink' },
-  { frame: 'border-white', label: 'bg-white text-ink' },
+  { frame: 'border-white', label: 'bg-muted text-ink' },
 ] as const;
 
 /**
@@ -73,7 +74,7 @@ export function Faq() {
                 aria-hidden={depth !== 0 || undefined}
                 inert={depth !== 0}
                 className={cn(
-                  '[grid-area:1/1] flex min-h-[20rem] flex-col border-[10px] bg-card p-7 text-start text-ink transition-[translate,scale,opacity,border-color] duration-500 ease-[cubic-bezier(0.2,0.8,0.2,1)] max-sm:min-h-[18rem] max-sm:border-[6px] max-sm:p-5 sm:min-h-[24rem] sm:border-[16px] sm:p-12 motion-reduce:transition-none',
+                  'on-surface [grid-area:1/1] flex min-h-[20rem] flex-col border-[10px] bg-card p-7 text-start text-ink transition-[translate,scale,opacity,border-color] duration-500 ease-[cubic-bezier(0.2,0.8,0.2,1)] max-sm:min-h-[18rem] max-sm:border-[6px] max-sm:p-5 sm:min-h-[24rem] sm:border-[16px] sm:p-12 motion-reduce:transition-none',
                   tone.frame,
                 )}
                 style={{
@@ -160,9 +161,9 @@ export function Faq() {
           <defs>
             <path id="tmc-faq-ring" d="M50 50 m-37 0 a37 37 0 1 1 74 0 a37 37 0 1 1 -74 0" />
           </defs>
-          <text className="fill-current font-display text-[9px] font-bold uppercase">
+          <text style={{ fontSize: ringText(faqContent.supportLabel, 9).fontSize }} className="fill-current font-display font-bold uppercase">
             <textPath href="#tmc-faq-ring" textLength="228" lengthAdjust="spacing">
-              {`${faqContent.supportLabel} • ${faqContent.supportLabel} • `}
+              {ringText(faqContent.supportLabel, 9).text}
             </textPath>
           </text>
         </svg>

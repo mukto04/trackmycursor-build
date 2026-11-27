@@ -1,6 +1,7 @@
 import { ArrowDown, Download } from 'lucide-react';
 import type { CSSProperties } from 'react';
 import { cn } from '@/lib/utils';
+import { ringText } from '@/components/blocks/ring-text';
 import { useLandingContent } from './landing-content';
 import { HeroTicker } from './hero-ticker';
 import { HeroVideoButton } from './hero-video-button';
@@ -10,7 +11,7 @@ import { scrollToY } from './smooth-scroll';
 /** Floating stickers, two per side, mirrored for balance (desktop): position, tilt, look, bob timing. */
 const stickers = [
   { style: { left: '8%', top: '22%' }, tilt: -6, tone: 'bg-primary text-ink', delay: '0s', duration: '6s' },
-  { style: { right: '8%', top: '22%' }, tilt: 6, tone: 'bg-white text-ink', delay: '-2s', duration: '7s' },
+  { style: { right: '8%', top: '22%' }, tilt: 6, tone: 'on-accent bg-white text-ink', delay: '-2s', duration: '7s' },
   { style: { left: '10%', bottom: '24%' }, tilt: 4, tone: 'border border-white/20 bg-white/10 text-white', delay: '-3s', duration: '6.8s' },
   { style: { right: '10%', bottom: '24%' }, tilt: -4, tone: 'border border-white/20 bg-white/10 text-white', delay: '-4s', duration: '6.5s' },
 ] as const;
@@ -76,8 +77,9 @@ export function Hero() {
             <div className="mx-auto w-full max-w-7xl px-gutter text-center">
               {/* Backdrop: static dark-green field with soft mint glows (pure CSS, no
                   animation, no blur, so scrolling stays smooth). Reaches up behind the
-                  floating header so the whole first screen is dark. */}
-              <div aria-hidden className="bg-hero-glow pointer-events-none absolute inset-x-0 -top-[6rem] bottom-0 -z-10" />
+                  floating header so the whole first screen is dark. The pinned stage
+                  stops 1rem short of the viewport bottom, so reach 1rem below it too. */}
+              <div aria-hidden className="bg-hero-glow pointer-events-none absolute inset-x-0 -top-[6rem] -bottom-4 -z-10" />
 
               {/* Floating stickers (decorative; the ticker carries the same lines for AT). */}
               <ul aria-hidden className="pointer-events-none absolute inset-0 hidden lg:block">
@@ -146,9 +148,9 @@ export function Hero() {
                   <defs>
                     <path id="tmc-hero-cue-ring" d="M50 50 m-37 0 a37 37 0 1 1 74 0 a37 37 0 1 1 -74 0" />
                   </defs>
-                  <text className="fill-current font-display text-[8.5px] font-bold uppercase">
+                  <text style={{ fontSize: ringText(preview.scrollCue, 8.5).fontSize }} className="fill-current font-display font-bold uppercase">
                     <textPath href="#tmc-hero-cue-ring" textLength="228" lengthAdjust="spacing">
-                      {`${preview.scrollCue} • ${preview.scrollCue} • `}
+                      {ringText(preview.scrollCue, 8.5).text}
                     </textPath>
                   </text>
                 </svg>

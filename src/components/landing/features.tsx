@@ -17,24 +17,26 @@ const shots: Record<FeatureId, string> = {
   timesheets: "/images/features/timesheets.png",
 };
 
-/** Panel tones, back to front: white, ink, mint wash, mint. Text on mint is ink. */
+/** Panel tones, back to front: white, ink, mint wash, mint. Text on mint is ink.
+ * Dark mode: the three back panels become one mint-tinted ramp (7% → 14% → 26%)
+ * leading into the mint front panel, instead of black / grey / green jumps. */
 const tones = [
   {
-    panel: "bg-card text-ink border-line",
+    panel: "bg-card text-ink border-line dark:bg-[color-mix(in_oklab,var(--tmc-mint)_7%,var(--tmc-bg))] dark:border-white/10",
     badge: "bg-primary text-ink",
     muted: "text-muted-foreground",
     chip: "border-line",
     check: "text-mint-deep",
   },
   {
-    panel: "bg-ink text-white border-ink",
+    panel: "bg-ink text-white border-ink dark:bg-[color-mix(in_oklab,var(--tmc-mint)_14%,var(--tmc-bg))] dark:border-white/10",
     badge: "bg-primary text-ink",
     muted: "text-white/70",
     chip: "border-white/20",
     check: "text-primary",
   },
   {
-    panel: "bg-mint-wash text-ink border-line",
+    panel: "bg-mint-wash text-ink border-line dark:bg-[color-mix(in_oklab,var(--tmc-mint)_26%,var(--tmc-bg))] dark:border-white/10",
     badge: "bg-ink text-primary",
     muted: "text-ink/70",
     chip: "border-ink/15",
@@ -80,7 +82,7 @@ export function Features() {
       id="features"
       labelledBy="features-title"
       // Soft top edge: page white fades into the band over ~10rem, no hard line.
-      className="bg-[linear-gradient(to_bottom,var(--color-background),var(--color-band)_10rem)]"
+      className="bg-[linear-gradient(to_bottom,var(--tmc-bg),var(--tmc-band)_10rem)]"
       frameClassName="max-w-none"
     >
       <header className="mx-auto flex max-w-4xl flex-col items-center px-gutter pt-section pb-12 text-center md:pb-16">

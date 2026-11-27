@@ -31,7 +31,7 @@
   --tmc-on-accent: #17281f;    /* text on accent fills; stays dark in both themes */
   --tmc-ink-surface: #17281f;  /* fill of `surface-ink` blocks; stays dark in both themes */
   --tmc-ink-soft: #3d4d44;
-  --tmc-nav: #0b1510;          /* header bar: deeper than ink sections (#17281f), the hero field and dark-theme blocks, so it never blends; same in both themes */
+  --tmc-nav: #0b1510;          /* header bar: deeper than ink sections (#17281f), the hero field and dark-theme blocks, so it never blends; dark theme lifts it (see .tmc.dark) */
   --tmc-nav-hero: #08100c;  /* header bar while over the hero: a step darker than --tmc-nav against the hero field */
   --tmc-mint: #1dd681;       /* logo cursor + "Cursor" */
   --tmc-mint-hover: #19c979;
@@ -57,7 +57,8 @@
      #1ED480 Green         accent
      #A4A4A4 Rainy Grey    secondary text
      #777674 Steel Wool    strong rules
-     #4B4A48 Private Black tint wash
+     mint-wash = 14% accent mixed into Cursed Black: a deep green tint that
+                 matches the brand (a neutral grey read as unrelated)
      #262625 Nero          muted fills, 1px rules, ink blocks
      #131313 Cursed Black  page + cards
    Primary text is a warm off-white (not in the palette) for AA contrast.
@@ -69,10 +70,12 @@ html[data-tmc-theme="dark"] .tmc {
   --tmc-ink: #f0efec;
   --tmc-on-accent: #131313;
   --tmc-ink-surface: #262625;
+  --tmc-nav: #1b2520;       /* header bar: a step lighter than the #131313 page so it reads as a raised bar */
+  --tmc-nav-hero: #17201b;
   --tmc-mint: #1ed480;
   --tmc-mint-hover: color-mix(in oklab, #1ed480 88%, #131313);
   --tmc-mint-deep: #1ed480;
-  --tmc-mint-wash: #4b4a48;
+  --tmc-mint-wash: color-mix(in oklab, #1ed480 14%, #131313); /* deep mint, derived from the accent */
   --tmc-band: #1a1b1a;
   --tmc-bg: #131313;
   --tmc-surface: #131313;
@@ -91,10 +94,12 @@ html[data-tmc-theme="dark"] .tmc {
     --tmc-ink: #f0efec;
     --tmc-on-accent: #131313;
     --tmc-ink-surface: #262625;
+    --tmc-nav: #1b2520;       /* header bar: a step lighter than the #131313 page so it reads as a raised bar */
+    --tmc-nav-hero: #17201b;
     --tmc-mint: #1ed480;
     --tmc-mint-hover: color-mix(in oklab, #1ed480 88%, #131313);
     --tmc-mint-deep: #1ed480;
-    --tmc-mint-wash: #4b4a48;
+    --tmc-mint-wash: color-mix(in oklab, #1ed480 14%, #131313); /* deep mint, derived from the accent */
     --tmc-band: #1a1b1a;
     --tmc-bg: #131313;
     --tmc-surface: #131313;
@@ -118,6 +123,24 @@ html[data-tmc-theme="dark"] .tmc {
    (Nero), instead of flipping to the light text colour. */
 @utility surface-ink {
   --tmc-ink: var(--tmc-ink-surface);
+}
+
+/* Card/badge on its own surface (bg-card) nested inside an ink or accent block:
+   restore the page text colour, which dark mode flips to light. */
+@utility on-surface {
+  --tmc-ink: var(--tmc-fg);
+}
+
+/* Safety net: every solid mint fill / ink slab gets the matching `ink` for its
+   contents even when `on-accent` / `surface-ink` was left off. Without it, dark
+   mode turns `text-ink` light on mint, and turns `bg-ink` itself light. */
+@layer utilities {
+  .tmc .bg-primary {
+    --tmc-ink: var(--tmc-on-accent);
+  }
+  .tmc .bg-ink {
+    --tmc-ink: var(--tmc-ink-surface);
+  }
 }
 
 /* Hero backdrop: dark green field with soft mint glows (top-right, bottom-left)
