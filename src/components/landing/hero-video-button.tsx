@@ -41,17 +41,12 @@ export function HeroVideoButton({ label }: { label: string }) {
       >
         <DialogTitle className="sr-only">{c.videoLabel}</DialogTitle>
         <DialogDescription className="sr-only">{c.description}</DialogDescription>
-        <video
-          src={c.video.src}
-          poster={c.video.poster}
-          width={c.video.width}
-          height={c.video.height}
-          autoPlay
-          controls
-          playsInline
-          preload="auto"
-          aria-label={c.videoLabel}
-          className="block aspect-video h-auto w-full bg-ink"
+        <iframe
+          src={`${c.video.src}?autoplay=1&rel=0&modestbranding=1`}
+          title={c.videoLabel}
+          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+          allowFullScreen
+          className="block aspect-video h-auto w-full border-0 bg-ink"
         />
       </DialogContent>
     </Dialog>

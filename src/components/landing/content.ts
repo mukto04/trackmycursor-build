@@ -280,7 +280,7 @@ const valueExampleSeats = [5, 10, 25, 50];
  * Poster: `ffmpeg -ss 5 -i app-tutorial.mp4 -frames:v 1 -q:v 4 app-tutorial-poster.jpg`.
  */
 const tutorialVideo = {
-  src: '/videos/app-tutorial.mp4',
+  src: 'https://www.youtube.com/embed/mcPOErorMBg',
   poster: '/videos/app-tutorial-poster.jpg',
   /** Intrinsic size; keeps the frame's aspect ratio stable (no CLS). */
   width: 1280,
