@@ -195,14 +195,14 @@ const navOrder = [
 ] as const satisfies { key: keyof LandingMessages['nav']; href: string }[];
 
 /**
- * Shared sign-in for the public demo workspace, shown on /demo.
- * PLACEHOLDER: create this account (company admin with sample data) and
- * update these values before launch; they must match a real login.
+ * Shared sign-ins for the public demo workspace, shown on /demo (one card row each).
+ * These are public on purpose: keep the accounts limited to demo data and block
+ * password/email changes and billing for them on the server.
  */
-const demoAccount = {
-  email: 'demo@trackmycursor.com',
-  password: 'TrackDemo2026',
-} as const;
+const demoAccounts = [
+  { role: 'admin', email: 'trackmycursor@gmail.com', password: 'trackmycursor' },
+  { role: 'employee', email: 'empoylee@trackmycursor.com', password: 'trackmycurs' },
+] as const satisfies { role: keyof LandingMessages['demo']['credentials']['roles']; email: string; password: string }[];
 
 const previewTabIds: PreviewTabId[] = ['overview', 'activity', 'timesheets', 'screenshots', 'apps'];
 
@@ -568,9 +568,8 @@ export function buildLandingContent(m: LandingMessages, locale: Locale, seatPric
     },
     demoContent: {
       ...m.demo,
-      account: demoAccount,
+      accounts: demoAccounts.map((a) => ({ ...a, label: m.demo.credentials.roles[a.role] })),
       loginHref: hrefs.login,
-      whatsapp: supportLinks.whatsapp,
     },
     preview: { label: m.preview.label, statement: m.preview.statement, scrollCue: m.preview.scrollCue, tabs: previewTabs },
     manifesto: m.manifesto,

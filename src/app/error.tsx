@@ -1,6 +1,11 @@
 'use client';
 
 import { useEffect } from 'react';
+import Link from 'next/link';
+import { ArrowUpRight, RotateCw, WifiOff } from 'lucide-react';
+import { BrandRoot, useMessages } from '@/components/blocks/brand-root';
+import { BrandLogo } from '@/components/blocks/brand-logo';
+import './brand.css';
 
 export default function ErrorBoundary({
   error,
@@ -13,51 +18,82 @@ export default function ErrorBoundary({
     console.error('Unhandled app error:', error);
   }, [error]);
 
+  // BrandRoot picks up the visitor's saved language + theme on the client.
   return (
-    <div style={{
-      display: 'flex',
-      flexDirection: 'column',
-      alignItems: 'center',
-      justifyContent: 'center',
-      minHeight: '60vh',
-      padding: '2rem',
-      fontFamily: 'system-ui, sans-serif'
-    }}>
-      <div style={{
-        backgroundColor: 'white',
-        padding: '2.5rem',
-        borderRadius: '16px',
-        boxShadow: '0 10px 25px -5px rgba(0,0,0,0.08)',
-        border: '1px solid #e2e8f0',
-        textAlign: 'center',
-        maxWidth: '450px'
-      }}>
-        <div style={{ fontSize: '3rem', marginBottom: '1rem' }}>⚠️</div>
-        <h2 style={{ fontSize: '1.25rem', fontWeight: 700, color: '#0f172a', margin: '0 0 0.5rem' }}>
-          Temporary Connection Issue
-        </h2>
-        <p style={{ fontSize: '0.875rem', color: '#64748b', margin: '0 0 1.5rem', lineHeight: 1.5 }}>
-          The page experienced a temporary edge connection delay. Click below to refresh.
-        </p>
-        <button
-          onClick={() => {
-            reset();
-            window.location.reload();
-          }}
-          style={{
-            padding: '0.75rem 1.5rem',
-            backgroundColor: '#14b268',
-            color: 'white',
-            borderRadius: '8px',
-            border: 'none',
-            fontWeight: 700,
-            fontSize: '0.875rem',
-            cursor: 'pointer'
-          }}
-        >
-          Reload Page
-        </button>
+    <BrandRoot className="min-h-dvh bg-background text-foreground">
+      <ErrorPanel
+        digest={error.digest}
+        onReload={() => {
+          reset();
+          window.location.reload();
+        }}
+      />
+    </BrandRoot>
+  );
+}
+
+/**
+ * Boxy brand error card on a faint dot field: logo, mint-wash icon tile,
+ * Fira heading, Inter body, solid mint reload block + outlined home link.
+ */
+function ErrorPanel({ digest, onReload }: { digest?: string; onReload: () => void }) {
+  const t = useMessages().landing.errorPage;
+
+  return (
+    <main className="relative isolate grid min-h-dvh place-items-center px-gutter py-16">
+      <div aria-hidden className="bg-dots mask-fade-center pointer-events-none absolute inset-0 -z-10" />
+
+      <div className="w-full max-w-lg">
+        <div className="mb-8 flex justify-center">
+          <BrandLogo className="h-6" />
+        </div>
+
+        <div role="alert" className="rounded-box border border-line bg-card p-6 text-center sm:p-10">
+          <span aria-hidden className="mx-auto grid size-12 place-items-center rounded-box bg-mint-wash text-mint-deep">
+            <WifiOff className="size-5" strokeWidth={2.25} />
+          </span>
+          <p className="mt-6 font-display text-caption font-semibold tracking-wide text-mint-deep uppercase">
+            {t.eyebrow}
+          </p>
+          <h1 className="mt-2 font-display text-fluid-xl leading-tight font-bold tracking-[-0.01em] text-balance text-ink">
+            {t.title}
+          </h1>
+          <p className="mx-auto mt-3 max-w-[38ch] text-body leading-relaxed text-pretty text-muted-foreground">
+            {t.description}
+          </p>
+
+          <div className="mt-8 grid gap-3 sm:grid-cols-2">
+            <button
+              type="button"
+              onClick={onReload}
+              className="on-accent group flex h-12 cursor-pointer items-center justify-center gap-2 rounded-box bg-primary px-5 font-display text-body font-bold text-ink transition-colors duration-150 hover:bg-mint-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mint-deep active:translate-y-px"
+            >
+              <RotateCw
+                aria-hidden
+                className="size-4 transition-transform duration-300 group-hover:rotate-90 motion-reduce:transition-none"
+                strokeWidth={2.5}
+              />
+              {t.reload}
+            </button>
+            <Link
+              href="/"
+              className="group flex h-12 items-center justify-center gap-2 rounded-box border border-line px-5 font-display text-body font-semibold text-ink transition-colors duration-150 hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mint-deep"
+            >
+              {t.home}
+              <ArrowUpRight
+                aria-hidden
+                className="size-4 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 rtl:-scale-x-100 motion-reduce:transition-none"
+              />
+            </Link>
+          </div>
+        </div>
+
+        {digest ? (
+          <p className="mt-4 text-center text-caption text-muted-foreground">
+            {t.reference}: <span dir="ltr" className="font-mono">{digest}</span>
+          </p>
+        ) : null}
       </div>
-    </div>
+    </main>
   );
 }

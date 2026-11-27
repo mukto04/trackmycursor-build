@@ -518,13 +518,13 @@
       "demo": {
         "eyebrow": "Démo",
         "title": "Découvrez TrackMyCursor en action",
-        "description": "Connectez-vous dès maintenant à l’espace de démo, ou réservez une visite guidée avec notre équipe."
+        "description": "Connectez-vous dès maintenant à l’espace de démo, sans inscription."
       }
     },
     "demo": {
       "credentials": {
         "title": "Essayez la démo en direct",
-        "description": "Utilisez ces identifiants pour explorer un espace d’exemple rempli de données de démo.",
+        "description": "Connectez-vous en administrateur pour voir la console complète, ou en employé pour voir sa vue.",
         "emailLabel": "E-mail",
         "passwordLabel": "Mot de passe",
         "copy": "Copier {label}",
@@ -532,26 +532,20 @@
         "show": "Afficher le mot de passe",
         "hide": "Masquer le mot de passe",
         "cta": "Ouvrir la console démo",
-        "note": "Ouvre la page de connexion. Collez les identifiants ci-dessus."
-      },
-      "request": {
-        "title": "Réservez une démo guidée",
-        "description": "Parlez-nous de votre équipe et nous vous la présentons sur WhatsApp.",
-        "nameLabel": "Nom complet",
-        "namePlaceholder": "Camille Martin",
-        "emailLabel": "E-mail professionnel",
-        "companyLabel": "Entreprise",
-        "companyPlaceholder": "Acme SAS",
-        "seatsLabel": "Taille de l’équipe",
-        "whatsappLabel": "Numéro WhatsApp",
-        "whatsappHint": "Indiquez l’indicatif du pays, p. ex. +33.",
-        "timeLabel": "Créneau préféré (facultatif)",
-        "timePlaceholder": "En semaine après 14 h",
-        "messageLabel": "Que souhaitez-vous voir ? (facultatif)",
-        "submit": "Demander une démo sur WhatsApp",
-        "sent": "WhatsApp s’est ouvert avec votre demande. Appuyez sur envoyer pour confirmer.",
-        "intro": "Bonjour TrackMyCursor, je souhaite réserver une démo."
+        "note": "Ouvre la page de connexion. Collez les identifiants ci-dessus.",
+        "roles": {
+          "admin": "Administrateur d’entreprise",
+          "employee": "Employé"
+        }
       }
+    },
+    "errorPage": {
+      "eyebrow": "Souci de connexion",
+      "title": "La connexion a été coupée un instant",
+      "description": "La page n’a pas fini de se charger. C’est généralement temporaire, réessayez.",
+      "reload": "Recharger la page",
+      "home": "Retour à l’accueil",
+      "reference": "Référence"
     }
   },
   "auth": {

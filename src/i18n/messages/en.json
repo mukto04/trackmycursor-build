@@ -518,13 +518,13 @@
       "demo": {
         "eyebrow": "Demo",
         "title": "See TrackMyCursor in action",
-        "description": "Log in to the demo workspace right now, or book a guided walkthrough with our team."
+        "description": "Sign in to the live demo workspace right now, no signup needed."
       }
     },
     "demo": {
       "credentials": {
         "title": "Try the live demo",
-        "description": "Use these sign-in details to explore a sample workspace filled with demo data.",
+        "description": "Sign in as a company admin to see the full console, or as an employee to see their view.",
         "emailLabel": "Email",
         "passwordLabel": "Password",
         "copy": "Copy {label}",
@@ -532,26 +532,20 @@
         "show": "Show password",
         "hide": "Hide password",
         "cta": "Open demo console",
-        "note": "Opens the sign-in page. Paste the details above."
-      },
-      "request": {
-        "title": "Book a guided demo",
-        "description": "Tell us about your team and we’ll walk you through it on WhatsApp.",
-        "nameLabel": "Full name",
-        "namePlaceholder": "Jane Cooper",
-        "emailLabel": "Work email",
-        "companyLabel": "Company",
-        "companyPlaceholder": "Acme Inc.",
-        "seatsLabel": "Team size",
-        "whatsappLabel": "WhatsApp number",
-        "whatsappHint": "Include your country code, e.g. +44.",
-        "timeLabel": "Preferred time (optional)",
-        "timePlaceholder": "Weekdays after 2pm GMT",
-        "messageLabel": "What would you like to see? (optional)",
-        "submit": "Request demo on WhatsApp",
-        "sent": "WhatsApp opened with your request. Press send there to confirm.",
-        "intro": "Hi TrackMyCursor, I’d like to book a demo."
+        "note": "Opens the sign-in page. Paste the details above.",
+        "roles": {
+          "admin": "Company admin",
+          "employee": "Employee"
+        }
       }
+    },
+    "errorPage": {
+      "eyebrow": "Connection hiccup",
+      "title": "We lost the connection for a moment",
+      "description": "The page didn’t finish loading. This is usually temporary, so try again.",
+      "reload": "Reload page",
+      "home": "Back to home",
+      "reference": "Reference"
     }
   },
   "auth": {

@@ -518,13 +518,13 @@
       "demo": {
         "eyebrow": "Demo",
         "title": "Mira TrackMyCursor en acción",
-        "description": "Entra ahora al espacio de demostración o reserva un recorrido guiado con nuestro equipo."
+        "description": "Entra ahora al espacio de demostración, sin registrarte."
       }
     },
     "demo": {
       "credentials": {
         "title": "Prueba la demo en vivo",
-        "description": "Usa estos datos de acceso para explorar un espacio de ejemplo con datos de demostración.",
+        "description": "Entra como administrador para ver la consola completa, o como empleado para ver su vista.",
         "emailLabel": "Correo",
         "passwordLabel": "Contraseña",
         "copy": "Copiar {label}",
@@ -532,26 +532,20 @@
         "show": "Mostrar contraseña",
         "hide": "Ocultar contraseña",
         "cta": "Abrir consola demo",
-        "note": "Abre la página de acceso. Pega los datos de arriba."
-      },
-      "request": {
-        "title": "Reserva una demo guiada",
-        "description": "Cuéntanos sobre tu equipo y te lo mostramos por WhatsApp.",
-        "nameLabel": "Nombre completo",
-        "namePlaceholder": "Lucía García",
-        "emailLabel": "Correo de trabajo",
-        "companyLabel": "Empresa",
-        "companyPlaceholder": "Acme S.L.",
-        "seatsLabel": "Tamaño del equipo",
-        "whatsappLabel": "Número de WhatsApp",
-        "whatsappHint": "Incluye el prefijo del país, p. ej. +34.",
-        "timeLabel": "Horario preferido (opcional)",
-        "timePlaceholder": "Entre semana después de las 14:00",
-        "messageLabel": "¿Qué te gustaría ver? (opcional)",
-        "submit": "Pedir demo por WhatsApp",
-        "sent": "WhatsApp se abrió con tu solicitud. Pulsa enviar allí para confirmar.",
-        "intro": "Hola TrackMyCursor, me gustaría reservar una demo."
+        "note": "Abre la página de acceso. Pega los datos de arriba.",
+        "roles": {
+          "admin": "Administrador de empresa",
+          "employee": "Empleado"
+        }
       }
+    },
+    "errorPage": {
+      "eyebrow": "Fallo de conexión",
+      "title": "Perdimos la conexión un momento",
+      "description": "La página no terminó de cargar. Suele ser algo temporal, así que inténtalo de nuevo.",
+      "reload": "Recargar página",
+      "home": "Volver al inicio",
+      "reference": "Referencia"
     }
   },
   "auth": {
