@@ -74,6 +74,14 @@ type BrandRootProps = {
  * `useT()`, `useBrandPrefs()` and `useBrandPortalProps()` to the tree.
  * Translates client-side with bundled JSON chunks so it works on static exports / Pages.
  */
+/**
+ * Keeps the reader's place on a language switch: longer copy (e.g. French)
+ * makes the page taller, and without this the browser's scroll anchoring and
+ * the smooth scroller each correct the position in turn (a visible jump).
+ * Module-level: one BrandRoot per page, set in setLocale, consumed after commit.
+ */
+let pendingScrollAnchor: { el: Element; top: number } | null = null;
+
 export function BrandRoot({ prefs = defaultBrandPrefs, className, children }: BrandRootProps) {
   const [locale, setLocaleState] = useState<Locale>(prefs.locale);
   const [messages, setMessagesState] = useState<Messages>(prefs.messages);
@@ -123,11 +131,24 @@ export function BrandRoot({ prefs = defaultBrandPrefs, className, children }: Br
 
   const setLocale = useCallback(
     (next: Locale) => {
+      const el = document.elementFromPoint(window.innerWidth / 2, window.innerHeight / 2);
+      pendingScrollAnchor = el ? { el, top: el.getBoundingClientRect().top } : null;
       writeSavedPref(LOCALE_COOKIE, next);
       applyLocale(next);
     },
     [applyLocale],
   );
+
+  // After the new copy is in the DOM, before paint: put the anchor back where it was.
+  useIsomorphicLayoutEffect(() => {
+    const anchor = pendingScrollAnchor;
+    pendingScrollAnchor = null;
+    if (!anchor || !anchor.el.isConnected) return;
+    const delta = anchor.el.getBoundingClientRect().top - anchor.top;
+    if (Math.abs(delta) > 0.5) window.scrollTo(0, window.scrollY + delta);
+    // Smooth scroller (landing) re-syncs its target to this position.
+    window.dispatchEvent(new Event('tmc:locale-applied'));
+  }, [locale]);
 
   const value = useMemo(
     () => ({ locale, dir, theme, messages, setTheme, setLocale }),

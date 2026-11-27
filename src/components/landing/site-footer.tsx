@@ -38,8 +38,8 @@ export function SiteFooter() {
   ];
 
   return (
-    <footer className="px-2 pt-section pb-2 sm:px-3 sm:pb-3">
-      <div className="surface-ink overflow-hidden rounded-box bg-ink px-gutter pt-12 pb-5 text-white md:pt-16">
+    <footer data-site-footer className="px-2 pt-section pb-2 sm:px-3 sm:pb-3">
+      <div className="surface-ink overflow-hidden rounded-box bg-ink px-gutter py-8 text-white md:py-10">
         <div className="mx-auto flex max-w-[96rem] flex-col">
           {/* 1 + 2. Big links, then small links (sm+). */}
           <nav aria-label={footerColumns[0]?.title} className="max-sm:hidden">

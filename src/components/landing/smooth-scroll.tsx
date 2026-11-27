@@ -50,9 +50,18 @@ export function SmoothScroll() {
       const onLoad = () => lenis.resize();
       window.addEventListener('load', onLoad);
 
+      // Language switch: BrandRoot already restored the reader's place natively;
+      // adopt that position at once so Lenis doesn't glide to its old target.
+      const onLocale = () => {
+        lenis.resize();
+        lenis.scrollTo(window.scrollY, { immediate: true, force: true });
+      };
+      window.addEventListener('tmc:locale-applied', onLocale);
+
       cleanup = () => {
         cancelAnimationFrame(frame);
         window.removeEventListener('load', onLoad);
+        window.removeEventListener('tmc:locale-applied', onLocale);
         lenis.destroy();
         if (active === lenis) active = null;
       };
