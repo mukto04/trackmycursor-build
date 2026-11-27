@@ -1,19 +1,16 @@
 'use client';
 
-import Image from 'next/image';
+import { DeferredImage, usePageSettled } from '@/components/blocks/deferred-image';
 import { Activity, AppWindow, CalendarDays, Camera, LayoutDashboard, type LucideIcon } from 'lucide-react';
 import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState, type ComponentType, type ReactNode, type Ref } from 'react';
 
 const useIsomorphicLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
 import { cn } from '@/lib/utils';
+import { staticVariantLoader } from './static-variant-loader';
 import type { PreviewTab, PreviewTabId } from './content';
 import { useLandingContent } from './landing-content';
 import { isSmoothScrolling, scrollToY } from './smooth-scroll';
-import { ActivityMock } from './activity-mock';
-import { AppUsageMock } from './app-usage-mock';
-import { OverviewMock } from './overview-mock';
-import { ScreenshotsMock } from './screenshots-mock';
-import { TimesheetsMock } from './timesheets-mock';
+import dynamic from 'next/dynamic';
 
 const tabIcons: Record<PreviewTabId, LucideIcon> = {
   overview: LayoutDashboard,
@@ -23,13 +20,16 @@ const tabIcons: Record<PreviewTabId, LucideIcon> = {
   apps: AppWindow,
 };
 
-/** Coded mocks for tabs that have no screenshot in `previewTabs`. */
+/**
+ * Coded mocks for tabs that have no screenshot in `previewTabs`. Lazy: every
+ * tab ships an image today, so these chunks only load if an image is removed.
+ */
 const tabMocks: Partial<Record<PreviewTabId, ComponentType>> = {
-  overview: OverviewMock,
-  activity: ActivityMock,
-  timesheets: TimesheetsMock,
-  screenshots: ScreenshotsMock,
-  apps: AppUsageMock,
+  overview: dynamic(() => import('./overview-mock').then((m) => m.OverviewMock)),
+  activity: dynamic(() => import('./activity-mock').then((m) => m.ActivityMock)),
+  timesheets: dynamic(() => import('./timesheets-mock').then((m) => m.TimesheetsMock)),
+  screenshots: dynamic(() => import('./screenshots-mock').then((m) => m.ScreenshotsMock)),
+  apps: dynamic(() => import('./app-usage-mock').then((m) => m.AppUsageMock)),
 };
 
 /**
@@ -109,6 +109,7 @@ export function ProductPreview({ intro }: { intro?: ReactNode }) {
   const barRefs = useRef<(HTMLSpanElement | null)[]>([]);
   const renderNowRef = useRef<(() => void) | null>(null);
   const [active, setActive] = useState(0);
+  const settled = usePageSettled();
 
   /** Track geometry: where the pinned range starts (page Y) and how long it is. */
   const measure = useCallback(() => {
@@ -360,7 +361,7 @@ export function ProductPreview({ intro }: { intro?: ReactNode }) {
                 opacity: 0, // revealed by the intro wave
               }}
             >
-              <PreviewPanel tab={tab} index={i} bare />
+              <PreviewPanel tab={tab} bare />
               {/* Dims side cards; fades out as a card reaches the centre. Masked to the
                   device image so only the tablet dims, not an empty rectangle. */}
               <div
@@ -371,8 +372,9 @@ export function ProductPreview({ intro }: { intro?: ReactNode }) {
                 className="pointer-events-none absolute inset-0 bg-background"
                 style={{
                   opacity: 0,
-                  ...(tab.image && {
-                    maskImage: `url(${tab.image.src})`,
+                  // Mask only needs the silhouette: smallest variant, once the page settles.
+                  ...(tab.image && settled && {
+                    maskImage: `url(${staticVariantLoader({ src: tab.image.src, width: 640 })})`,
                     maskSize: 'contain',
                     maskPosition: 'center',
                     maskRepeat: 'no-repeat',
@@ -533,7 +535,7 @@ export function ProductPreviewCompact() {
               )}
               style={tab.image ? { aspectRatio: `${tab.image.width} / ${tab.image.height}` } : undefined}
             >
-              <PreviewPanel tab={tab} index={i} bare={Boolean(tab.image)} />
+              <PreviewPanel tab={tab} bare={Boolean(tab.image)} />
             </div>
           </div>
         ))}
@@ -604,7 +606,7 @@ function Icon({ id }: { id: PreviewTabId }) {
  * One module, shown whole: screenshot letterboxed on its backdrop, or a coded mock scaled to fit.
  * Memoized: the stage re-renders when the active module changes, the mocks don't need to.
  */
-const PreviewPanel = memo(function PreviewPanel({ tab, index, bare = false }: { tab: PreviewTab; index: number; bare?: boolean }) {
+const PreviewPanel = memo(function PreviewPanel({ tab, bare = false }: { tab: PreviewTab; bare?: boolean }) {
   if (tab.image) {
     return (
       <div
@@ -612,12 +614,14 @@ const PreviewPanel = memo(function PreviewPanel({ tab, index, bare = false }: { 
         // Bare (desktop stage): just the device image, no panel behind it.
         style={bare ? undefined : { backgroundColor: tab.image.backdrop ?? 'var(--tmc-muted)' }}
       >
-        <Image
+        <DeferredImage
           src={tab.image.src}
           alt={tab.image.alt}
           fill
-          priority={index === 0}
-          unoptimized
+          // Never the LCP: below the hero on phones, hidden (opacity 0) until scroll on
+          // desktop. Deferred + low priority so it never competes with the hero.
+          fetchPriority="low"
+          loader={staticVariantLoader}
           sizes="(min-width: 1280px) 80rem, 100vw"
           className={cn('object-contain', !bare && 'p-3 sm:p-6')}
         />

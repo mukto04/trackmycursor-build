@@ -1,11 +1,12 @@
 "use client";
 
-import Image from "next/image";
+import { DeferredImage } from "@/components/blocks/deferred-image";
 import { Check } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { Section } from "@/components/blocks/section";
 import { Reveal } from "@/components/blocks/scroll-motion";
 import { cn } from "@/lib/utils";
+import { staticVariantLoader } from "./static-variant-loader";
 import type { Feature, FeatureId } from "./content";
 import { useLandingContent } from "./landing-content";
 
@@ -295,22 +296,22 @@ function PanelBody({ feature, index, compact = false }: { feature: Feature; inde
             <>
               <CutoutBackdrop />
               <div className="absolute inset-[8%]">
-                <Image
+                <DeferredImage
                   src={shot.src}
                   alt=""
                   fill
-                  unoptimized
+                  loader={staticVariantLoader}
                   sizes="(min-width: 1024px) 480px, 90vw"
                   className="object-contain drop-shadow-[0_16px_16px_rgb(23_40_31/0.25)]"
                 />
               </div>
             </>
           ) : (
-            <Image
+            <DeferredImage
               src={shot.src}
               alt=""
               fill
-              unoptimized
+              loader={staticVariantLoader}
               sizes="(min-width: 1024px) 480px, 90vw"
               className={cn("object-cover", shotPosition)}
             />
@@ -375,22 +376,22 @@ function PanelBody({ feature, index, compact = false }: { feature: Feature; inde
               <>
                 <CutoutBackdrop />
                 <div className="absolute inset-[8%]">
-                  <Image
+                  <DeferredImage
                     src={shot.src}
                     alt=""
                     fill
-                    unoptimized
+                    loader={staticVariantLoader}
                     sizes="(min-width: 1024px) 40vw, 90vw"
                     className="object-contain drop-shadow-[0_24px_24px_rgb(23_40_31/0.25)]"
                   />
                 </div>
               </>
             ) : (
-              <Image
+              <DeferredImage
                 src={shot.src}
                 alt=""
                 fill
-                unoptimized
+                loader={staticVariantLoader}
                 sizes="(min-width: 1024px) 45vw, 100vw"
                 className={cn("object-cover", shotPosition)}
               />
@@ -401,11 +402,11 @@ function PanelBody({ feature, index, compact = false }: { feature: Feature; inde
         // Shot sits inside a soft frame so every panel tone reads the same.
         <div className="relative aspect-[4/3] overflow-hidden rounded-box bg-ink/[0.06] p-3 lg:aspect-auto lg:h-full lg:max-h-[32rem] lg:p-4">
           <div className="relative size-full overflow-hidden rounded-box border border-ink/10 bg-card">
-            <Image
+            <DeferredImage
               src={shot.src}
               alt=""
               fill
-              unoptimized
+              loader={staticVariantLoader}
               sizes="(min-width: 1024px) 40vw, 100vw"
               className={cn("object-cover", shotPosition)}
             />
