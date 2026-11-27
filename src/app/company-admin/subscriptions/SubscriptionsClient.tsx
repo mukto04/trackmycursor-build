@@ -48,13 +48,17 @@ const formatPlanName = (plan: string) => {
   if (plan === 'DEALMIRROR_T1') return 'DealMirror Tier 1 (50 Seats · 1 Yr)';
   if (plan === 'DEALMIRROR_T2') return 'DealMirror Tier 2 (100 Seats · 2 Yrs)';
   if (plan === 'DEALMIRROR_T3') return 'DealMirror Tier 3 (300 Seats · 5 Yrs)';
+  if (plan === 'APPSUMO_T1') return 'AppSumo Tier 1 (25 Seats · Lifetime)';
+  if (plan === 'APPSUMO_T2') return 'AppSumo Tier 2 (75 Seats · Lifetime)';
+  if (plan === 'APPSUMO_T3') return 'AppSumo Tier 3 (200 Seats · Lifetime)';
   return `${plan} Plan`;
 };
 
-const getDealMirrorDurationLabel = (plan: string) => {
+const getPartnerDurationLabel = (plan: string) => {
   if (plan === 'DEALMIRROR_T1') return '1 Year';
   if (plan === 'DEALMIRROR_T2') return '2 Years';
   if (plan === 'DEALMIRROR_T3') return '5 Years';
+  if (plan.startsWith('APPSUMO_')) return 'Lifetime';
   return 'Prepaid';
 };
 
@@ -137,12 +141,15 @@ export default function SubscriptionsClient() {
   const activeEmployees = data.activeEmployeeCount || 0;
   const due = subscription.payments.find((payment) => payment.status === 'Pending');
   const isActive = subscription.status === 'Active';
+  const isAppSumo = subscription.plan.startsWith('APPSUMO_');
   const isDealMirror = subscription.plan.startsWith('DEALMIRROR_');
-  const dealMirrorDuration = getDealMirrorDurationLabel(subscription.plan);
+  const isPartnerLicense = isDealMirror || isAppSumo;
+  const partnerBrand = isAppSumo ? 'AppSumo' : 'DealMirror';
+  const partnerDuration = getPartnerDurationLabel(subscription.plan);
   const firstPayment = subscription.payments?.[0] || null;
   const effectivePurchaseDate = data.company.purchaseDate || firstPayment?.paidAt || firstPayment?.createdAt || null;
   const total = subscription.seatCount * subscription.unitAmount;
-  const displayPriceCents = isDealMirror && firstPayment?.amount ? firstPayment.amount : total;
+  const displayPriceCents = isPartnerLicense && firstPayment?.amount ? firstPayment.amount : total;
   const unitPriceFormatted = money(subscription.unitAmount, subscription.currency);
 
   const newTotalAmount = targetSeats * subscription.unitAmount;
@@ -372,14 +379,14 @@ export default function SubscriptionsClient() {
               </span>
             </div>
             <p style={{ margin: '0.7rem 0 0', color: '#56709a', fontSize: '0.9rem' }}>
-              {isDealMirror
-                ? `Purchased on ${formatDate(effectivePurchaseDate)} • DealMirror One-Time License (${dealMirrorDuration})`
+              {isPartnerLicense
+                ? `Purchased on ${formatDate(effectivePurchaseDate)} • ${partnerBrand} One-Time License (${partnerDuration})`
                 : `Purchased on ${formatDate(effectivePurchaseDate)} • Rate: ${unitPriceFormatted}/employee/month`}
             </p>
           </div>
 
           <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'center', flexWrap: 'wrap' }}>
-            {!isDealMirror && (
+            {!isPartnerLicense && (
               <button
                 type="button"
                 onClick={() => {
@@ -406,7 +413,7 @@ export default function SubscriptionsClient() {
               </button>
             )}
 
-            {!isDealMirror && (
+            {!isPartnerLicense && (
               <BillingActions
                 hasOutstandingPayment={Boolean(due)}
                 hasCustomer={Boolean(subscription.stripeCustomerId)}
@@ -440,14 +447,16 @@ export default function SubscriptionsClient() {
               Billing Interval
             </div>
             <strong style={{ fontSize: '1.35rem', color: '#0f172a' }}>
-              {isDealMirror
-                ? `${dealMirrorDuration} Prepaid`
+              {isAppSumo
+                ? 'Lifetime Access'
+                : isDealMirror
+                ? `${partnerDuration} Prepaid`
                 : subscription.interval === 'month'
                 ? 'Monthly cycle'
                 : subscription.interval}
             </strong>
             <div style={{ fontSize: '0.75rem', color: '#64748b', marginTop: '0.25rem' }}>
-              {isDealMirror ? 'One-time DealMirror license' : 'Automatic renewal'}
+              {isPartnerLicense ? `One-time ${partnerBrand} license` : 'Automatic renewal'}
             </div>
           </div>
 
@@ -456,13 +465,13 @@ export default function SubscriptionsClient() {
               Subscription Price
             </div>
             <strong style={{ fontSize: '1.35rem', color: '#14b268' }}>
-              {isDealMirror
+              {isPartnerLicense
                 ? `${money(displayPriceCents, subscription.currency)} one-time`
                 : `${money(total, subscription.currency)}/mo`}
             </strong>
             <div style={{ fontSize: '0.75rem', color: '#64748b', marginTop: '0.25rem' }}>
-              {isDealMirror
-                ? `${subscription.seatCount} seats included • ${dealMirrorDuration} access`
+              {isPartnerLicense
+                ? `${subscription.seatCount} seats included • ${partnerDuration} access`
                 : `${unitPriceFormatted} × ${subscription.seatCount} seats`}
             </div>
           </div>
@@ -669,13 +678,13 @@ export default function SubscriptionsClient() {
                 Default payment method
               </div>
               <strong style={{ fontSize: '1.05rem', color: '#0f172a' }}>
-                {isDealMirror
-                  ? subscription.paymentMethodLabel || 'DealMirror Prepaid License'
+                {isPartnerLicense
+                  ? subscription.paymentMethodLabel || `${partnerBrand} ${isAppSumo ? 'Lifetime' : 'Prepaid'} License`
                   : subscription.paymentMethodLabel || (subscription.stripeCustomerId ? 'Card on file' : 'No card added')}
               </strong>
             </div>
 
-            {!isDealMirror && (
+            {!isPartnerLicense && (
               <button
                 type="button"
                 onClick={() => {
@@ -707,9 +716,11 @@ export default function SubscriptionsClient() {
             {due
               ? `${money(due.amount, due.currency)} payment due`
               : isActive
-              ? `${isDealMirror ? 'Valid until' : 'Renews'} ${formatDate(subscription.currentPeriodEnd)}`
-              : isDealMirror
-              ? 'DealMirror license inactive'
+              ? isAppSumo
+                ? 'Never expires (Lifetime Access)'
+                : `${isDealMirror ? 'Valid until' : 'Renews'} ${formatDate(subscription.currentPeriodEnd)}`
+              : isPartnerLicense
+              ? `${partnerBrand} license inactive`
               : 'Add a card to activate your subscription'}
           </span>
         </div>
@@ -746,8 +757,8 @@ export default function SubscriptionsClient() {
                   <td>
                     {formatPlanName(subscription.plan)}
                     <div style={{ color: '#56709a', fontSize: '0.8rem', marginTop: '0.25rem' }}>
-                      {isDealMirror
-                        ? `One-time DealMirror license (${dealMirrorDuration})`
+                      {isPartnerLicense
+                        ? `One-time ${partnerBrand} license (${partnerDuration})`
                         : subscription.interval === 'month'
                         ? 'Monthly billing'
                         : `${subscription.interval} billing`}

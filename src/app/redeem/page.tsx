@@ -12,6 +12,8 @@ interface VerifiedCodeInfo {
   seatCount: number;
   durationDays: number;
   durationYears: number;
+  source?: string;
+  isLifetime?: boolean;
 }
 
 interface RedemptionSuccessData {
@@ -20,6 +22,8 @@ interface RedemptionSuccessData {
   planName: string;
   seats: number;
   durationYears: number;
+  source?: string;
+  isLifetime?: boolean;
   endDate: string;
   email: string;
   loginUrl: string;
@@ -27,6 +31,7 @@ interface RedemptionSuccessData {
 
 export default function DealMirrorRedeemPage() {
   const [code, setCode] = useState('');
+  const [partnerHint, setPartnerHint] = useState<'appsumo' | 'dealmirror' | null>(null);
   const [companyName, setCompanyName] = useState('');
   const [email, setEmail] = useState('');
   const [whatsappNumber, setWhatsappNumber] = useState('');
@@ -43,16 +48,26 @@ export default function DealMirrorRedeemPage() {
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [successData, setSuccessData] = useState<RedemptionSuccessData | null>(null);
 
-  // Read code from URL if provided (e.g. ?code=DM1-XXXX-XXXX-XXXX)
+  // Read code & partner hint from URL if provided (e.g. ?partner=appsumo&code=AS1-XXXX-XXXX-XXXX)
   useEffect(() => {
     if (typeof window !== 'undefined') {
       const params = new URLSearchParams(window.location.search);
       const urlCode = params.get('code');
+      const partner = (params.get('partner') || '').toLowerCase();
+      if (partner === 'appsumo') setPartnerHint('appsumo');
+      else if (partner === 'dealmirror') setPartnerHint('dealmirror');
       if (urlCode) {
         setCode(urlCode.toUpperCase().trim());
       }
     }
   }, []);
+
+  const isAppSumoMode =
+    verifiedInfo?.source === 'AppSumo' ||
+    successData?.source === 'AppSumo' ||
+    code.trim().toUpperCase().startsWith('AS') ||
+    partnerHint === 'appsumo';
+  const partnerLabel = isAppSumoMode ? 'AppSumo' : partnerHint === 'dealmirror' ? 'DealMirror' : 'DealMirror & AppSumo';
 
   // Debounced live validation of code
   useEffect(() => {
@@ -140,11 +155,11 @@ export default function DealMirrorRedeemPage() {
         <div className={styles.heroHeader}>
           <div className={styles.partnerBadge}>
             <span>🤝</span>
-            <span>Official DealMirror Partner Redemption</span>
+            <span>Official {partnerLabel} Partner Redemption</span>
           </div>
-          <h1>Redeem Your DealMirror Purchase License</h1>
+          <h1>Redeem Your {partnerLabel} License</h1>
           <p>
-            Enter your unique single-use DealMirror license code below to instantly provision your dedicated workspace and unlock real-time workforce monitoring.
+            Enter your unique single-use {partnerLabel} license code below to instantly provision your dedicated workspace and unlock real-time workforce monitoring.
           </p>
         </div>
 
@@ -154,7 +169,7 @@ export default function DealMirrorRedeemPage() {
             <div className={styles.successIcon}>✓</div>
             <h2 className={styles.successTitle}>Workspace Successfully Activated!</h2>
             <p className={styles.successSubtitle}>
-              Congratulations! Your DealMirror license has been verified and your workspace is fully live.
+              Congratulations! Your {successData.source || partnerLabel} license has been verified and your workspace is fully live.
             </p>
 
             <div className={styles.successSummaryBox}>
@@ -175,7 +190,9 @@ export default function DealMirrorRedeemPage() {
               <div className={styles.successSummaryRow}>
                 <span className={styles.successSummaryLabel}>License Validity:</span>
                 <span className={styles.successSummaryValue} style={{ color: '#059669' }}>
-                  {successData.durationYears} Years (Valid until {successData.endDate})
+                  {successData.isLifetime
+                    ? 'Lifetime Access (Never expires)'
+                    : `${successData.durationYears} Year${successData.durationYears === 1 ? '' : 's'} (Valid until ${successData.endDate})`}
                 </span>
               </div>
               <div className={styles.successSummaryRow}>
@@ -198,9 +215,9 @@ export default function DealMirrorRedeemPage() {
               {/* Purchase Code Input */}
               <div className={styles.formGroup}>
                 <label className={styles.formLabel}>
-                  <span>DealMirror Purchase Code</span>
+                  <span>{isAppSumoMode ? 'AppSumo License Code' : 'Partner Purchase Code'}</span>
                   <span style={{ fontSize: '0.74rem', color: '#64748b', fontWeight: 600 }}>
-                    e.g. DM1-XXXX-XXXX-XXXX
+                    {isAppSumoMode ? 'e.g. AS1-XXXX-XXXX-XXXX' : 'e.g. DM1-XXXX or AS1-XXXX'}
                   </span>
                 </label>
                 <div className={styles.formInputWrapper}>
@@ -208,7 +225,7 @@ export default function DealMirrorRedeemPage() {
                   <input
                     type="text"
                     required
-                    placeholder="Enter your DealMirror code"
+                    placeholder={isAppSumoMode ? 'Enter your AppSumo license code' : 'Enter your DealMirror or AppSumo code'}
                     value={code}
                     onChange={(e) => setCode(e.target.value.toUpperCase())}
                     className={`${styles.formInput} ${styles.codeInput}`}
@@ -219,7 +236,7 @@ export default function DealMirrorRedeemPage() {
                 {isVerifyingCode && (
                   <div className={`${styles.codeVerifyBox} ${styles.codeVerifyLoading}`}>
                     <span>⏳</span>
-                    <span>Verifying code with DealMirror registry...</span>
+                    <span>Verifying license code...</span>
                   </div>
                 )}
 
@@ -227,7 +244,7 @@ export default function DealMirrorRedeemPage() {
                   <div className={`${styles.codeVerifyBox} ${styles.codeVerifySuccess}`}>
                     <span>✓</span>
                     <span>
-                      Verified: <strong>Tier {verifiedInfo.tier}</strong> — {verifiedInfo.seatCount} Seats • {verifiedInfo.durationYears} Year(s) License (${verifiedInfo.priceUsd} Value)
+                      Verified ({verifiedInfo.source || 'Partner'}): <strong>Tier {verifiedInfo.tier}</strong> — {verifiedInfo.seatCount} Seats • {verifiedInfo.isLifetime ? 'Lifetime Access' : `${verifiedInfo.durationYears} Year(s) License`} (${verifiedInfo.priceUsd} Value)
                     </span>
                   </div>
                 )}

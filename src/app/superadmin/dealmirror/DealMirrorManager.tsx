@@ -20,7 +20,15 @@ interface CodeItem {
   companyStatus?: string | null;
 }
 
-export default function DealMirrorManager({ initialCodes }: { initialCodes: CodeItem[] }) {
+export default function DealMirrorManager({
+  initialCodes,
+  partner = 'DealMirror',
+}: {
+  initialCodes: CodeItem[];
+  partner?: 'DealMirror' | 'AppSumo';
+}) {
+  const isAppSumo = partner === 'AppSumo';
+  const filePrefix = isAppSumo ? 'appsumo' : 'dealmirror';
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -103,21 +111,21 @@ export default function DealMirrorManager({ initialCodes }: { initialCodes: Code
 
   const downloadCsv = (tier?: number) => {
     let exportItems = initialCodes;
-    let filename = 'dealmirror_all_300_codes.csv';
+    let filename = `${filePrefix}_all_300_codes.csv`;
 
     if (tier) {
       exportItems = initialCodes.filter((c) => c.tier === tier);
-      filename = `dealmirror_tier${tier}_codes.csv`;
+      filename = `${filePrefix}_tier${tier}_codes.csv`;
     }
 
-    const headers = ['Code', 'Tier', 'Plan', 'PriceUSD', 'Seats', 'DurationYears', 'Status', 'RedeemedBy', 'Company', 'RedeemedAt'];
+    const headers = ['Code', 'Tier', 'Plan', 'PriceUSD', 'Seats', 'Duration', 'Status', 'RedeemedBy', 'Company', 'RedeemedAt'];
     const rows = exportItems.map((c) => [
       c.code,
       c.tier,
       `"${c.planName}"`,
       `$${c.priceUsd}`,
       c.seatCount,
-      c.durationDays / 365,
+      c.durationDays >= 36500 ? 'Lifetime' : `${c.durationDays / 365} Year(s)`,
       c.isRedeemed ? 'Redeemed' : 'Available',
       c.redeemedByEmail || '',
       `"${c.companyName || ''}"`,
@@ -140,10 +148,10 @@ export default function DealMirrorManager({ initialCodes }: { initialCodes: Code
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '2rem', flexWrap: 'wrap', gap: '1rem' }}>
         <div>
           <h1 style={{ fontSize: '1.8rem', fontWeight: 900, margin: '0 0 0.5rem', color: '#f8fafc' }}>
-            🎟️ DealMirror License Codes
+            {isAppSumo ? '🌮 AppSumo License Codes' : '🎟️ DealMirror License Codes'}
           </h1>
           <p style={{ margin: 0, color: '#94a3b8', fontSize: '0.95rem' }}>
-            Manage, search, and export the 300 cryptographic purchase codes for DealMirror.
+            Manage, search, and export the 300 cryptographic purchase codes for {partner}.
           </p>
         </div>
 
@@ -184,19 +192,25 @@ export default function DealMirrorManager({ initialCodes }: { initialCodes: Code
         </div>
 
         <div style={{ background: '#0f172a', border: '1px solid #1e293b', borderRadius: '12px', padding: '1.25rem', borderLeft: '4px solid #2563eb' }}>
-          <div style={{ fontSize: '0.75rem', color: '#60a5fa', fontWeight: 800, textTransform: 'uppercase' }}>Tier 1 ($69 • 50 Seats • 1 Yr)</div>
+          <div style={{ fontSize: '0.75rem', color: '#60a5fa', fontWeight: 800, textTransform: 'uppercase' }}>
+            {isAppSumo ? 'Tier 1 ($69 • 25 Seats • Lifetime)' : 'Tier 1 ($69 • 50 Seats • 1 Yr)'}
+          </div>
           <div style={{ fontSize: '1.8rem', fontWeight: 900, color: '#f8fafc', marginTop: '0.25rem' }}>{stats.t1Total} Codes</div>
           <div style={{ fontSize: '0.75rem', color: '#94a3b8', marginTop: '0.25rem' }}>{stats.t1Redeemed} redeemed</div>
         </div>
 
         <div style={{ background: '#0f172a', border: '1px solid #1e293b', borderRadius: '12px', padding: '1.25rem', borderLeft: '4px solid #10b981' }}>
-          <div style={{ fontSize: '0.75rem', color: '#34d399', fontWeight: 800, textTransform: 'uppercase' }}>Tier 2 ($139 • 100 Seats • 2 Yrs)</div>
+          <div style={{ fontSize: '0.75rem', color: '#34d399', fontWeight: 800, textTransform: 'uppercase' }}>
+            {isAppSumo ? 'Tier 2 ($139 • 75 Seats • Lifetime)' : 'Tier 2 ($139 • 100 Seats • 2 Yrs)'}
+          </div>
           <div style={{ fontSize: '1.8rem', fontWeight: 900, color: '#f8fafc', marginTop: '0.25rem' }}>{stats.t2Total} Codes</div>
           <div style={{ fontSize: '0.75rem', color: '#94a3b8', marginTop: '0.25rem' }}>{stats.t2Redeemed} redeemed</div>
         </div>
 
         <div style={{ background: '#0f172a', border: '1px solid #1e293b', borderRadius: '12px', padding: '1.25rem', borderLeft: '4px solid #8b5cf6' }}>
-          <div style={{ fontSize: '0.75rem', color: '#a78bfa', fontWeight: 800, textTransform: 'uppercase' }}>Tier 3 ($199 • 300 Seats • 5 Yrs)</div>
+          <div style={{ fontSize: '0.75rem', color: '#a78bfa', fontWeight: 800, textTransform: 'uppercase' }}>
+            {isAppSumo ? 'Tier 3 ($229 • 200 Seats • Lifetime)' : 'Tier 3 ($199 • 300 Seats • 5 Yrs)'}
+          </div>
           <div style={{ fontSize: '1.8rem', fontWeight: 900, color: '#f8fafc', marginTop: '0.25rem' }}>{stats.t3Total} Codes</div>
           <div style={{ fontSize: '0.75rem', color: '#94a3b8', marginTop: '0.25rem' }}>{stats.t3Redeemed} redeemed</div>
         </div>
@@ -291,7 +305,9 @@ export default function DealMirrorManager({ initialCodes }: { initialCodes: Code
                     Tier {item.tier} (${item.priceUsd})
                   </td>
                   <td style={{ padding: '0.85rem 1rem', fontWeight: 600 }}>{item.seatCount} Seats</td>
-                  <td style={{ padding: '0.85rem 1rem', color: '#94a3b8' }}>{item.durationDays / 365} Year(s)</td>
+                  <td style={{ padding: '0.85rem 1rem', color: '#94a3b8' }}>
+                    {item.durationDays >= 36500 ? 'Lifetime' : `${item.durationDays / 365} Year(s)`}
+                  </td>
                   <td style={{ padding: '0.85rem 1rem' }}>
                     {isRefundedItem(item) ? (
                       <span style={{ background: 'rgba(239, 68, 68, 0.15)', color: '#f87171', border: '1px solid rgba(239, 68, 68, 0.35)', padding: '0.2rem 0.6rem', borderRadius: '99px', fontSize: '0.72rem', fontWeight: 800 }}>

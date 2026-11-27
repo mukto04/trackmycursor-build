@@ -160,6 +160,12 @@ export default async function CompanyAdminLayout({
                   ? 'DealMirror Tier 2'
                   : company.plan === 'DEALMIRROR_T3'
                   ? 'DealMirror Tier 3'
+                  : company.plan === 'APPSUMO_T1'
+                  ? 'AppSumo Tier 1'
+                  : company.plan === 'APPSUMO_T2'
+                  ? 'AppSumo Tier 2'
+                  : company.plan === 'APPSUMO_T3'
+                  ? 'AppSumo Tier 3'
                   : `${company.plan} Plan`}
               </div>
               <Link
