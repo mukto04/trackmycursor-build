@@ -72,7 +72,7 @@ export function Faq() {
                 aria-hidden={depth !== 0 || undefined}
                 inert={depth !== 0}
                 className={cn(
-                  '[grid-area:1/1] flex min-h-[20rem] flex-col border-[10px] bg-card p-7 text-start text-ink transition-[translate,scale,opacity] duration-500 ease-[cubic-bezier(0.2,0.8,0.2,1)] sm:min-h-[24rem] sm:border-[16px] sm:p-12 motion-reduce:transition-none',
+                  '[grid-area:1/1] flex min-h-[20rem] flex-col border-[10px] bg-card p-7 text-start text-ink transition-[translate,scale,opacity] duration-500 ease-[cubic-bezier(0.2,0.8,0.2,1)] max-sm:min-h-[18rem] max-sm:border-[6px] max-sm:p-5 sm:min-h-[24rem] sm:border-[16px] sm:p-12 motion-reduce:transition-none',
                   tone.frame,
                 )}
                 style={{
@@ -149,7 +149,7 @@ export function Faq() {
         target="_blank"
         rel="noreferrer"
         aria-label={faqContent.supportLabel}
-        className="group/badge absolute end-[clamp(1rem,4vw,4rem)] bottom-[clamp(1.5rem,6vw,5rem)] hidden size-36 place-items-center rounded-full bg-primary text-ink focus-visible:outline-2 focus-visible:outline-offset-4 lg:grid"
+        className="group/badge absolute end-[clamp(1rem,4vw,4rem)] bottom-[clamp(1.5rem,6vw,5rem)] hidden size-36 place-items-center rounded-full bg-primary text-ink focus-visible:outline-2 focus-visible:outline-offset-4 min-[1440px]:grid"
       >
         <svg
           aria-hidden

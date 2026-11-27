@@ -28,7 +28,8 @@
       "menu": "Menu",
       "siteNavigation": "Site navigation",
       "login": "Log in",
-      "signup": "Start free"
+      "signup": "Start free",
+      "demo": "Demo"
     },
     "hero": {
       "eyebrow": "Desktop time tracker",
@@ -339,7 +340,29 @@
       "errorNetwork": "Network error. Please try again."
     },
     "testimonials": {
-      "title": "What teams say"
+      "title": "What teams say",
+      "items": [
+        {
+          "headline": "We stopped asking “so what did you work on?”",
+          "quote": "Our Monday stand-ups used to be half status report. Now timesheets fill themselves and we talk about real problems. The team came round on screenshots once they saw they can be blurred.",
+          "role": "Operations Lead, Brightfold Agency"
+        },
+        {
+          "headline": "Client billing finally matches reality",
+          "quote": "We bill by the hour and used to rebuild the week from memory every Friday. Per-app totals now line up with what we invoice, and disputes have all but disappeared.",
+          "role": "Founder, Harbor Nine"
+        },
+        {
+          "headline": "A dollar a seat made it an easy yes",
+          "quote": "We tried two bigger tools and paid for features nobody opened. This does the part we need, runs on our Linux machines too, and the cost is a rounding error.",
+          "role": "CTO, Kestrel Labs"
+        },
+        {
+          "headline": "Tracking, without the creepy part",
+          "quote": "No keylogging was the deal-breaker for our developers. Once they saw it counts activity, not what they type, nobody pushed back.",
+          "role": "Engineering Manager, Lumen & Lane"
+        }
+      ]
     },
     "faq": {
       "prev": "Previous question",
@@ -479,6 +502,55 @@
           "docs": "Docs",
           "browsing": "Browsing"
         }
+      }
+    },
+    "pages": {
+      "download": {
+        "eyebrow": "Desktop app",
+        "title": "Track time right from your desktop",
+        "description": "Install the lightweight app on Windows, macOS or Linux. Sign in once and it tracks quietly in the background."
+      },
+      "pricing": {
+        "eyebrow": "Pricing",
+        "title": "Fair pricing for every team size",
+        "description": "{price} per seat, per month. Start with a free trial and add or remove seats anytime."
+      },
+      "demo": {
+        "eyebrow": "Demo",
+        "title": "See TrackMyCursor in action",
+        "description": "Log in to the demo workspace right now, or book a guided walkthrough with our team."
+      }
+    },
+    "demo": {
+      "credentials": {
+        "title": "Try the live demo",
+        "description": "Use these sign-in details to explore a sample workspace filled with demo data.",
+        "emailLabel": "Email",
+        "passwordLabel": "Password",
+        "copy": "Copy {label}",
+        "copied": "{label} copied to clipboard",
+        "show": "Show password",
+        "hide": "Hide password",
+        "cta": "Open demo console",
+        "note": "Opens the sign-in page. Paste the details above."
+      },
+      "request": {
+        "title": "Book a guided demo",
+        "description": "Tell us about your team and we’ll walk you through it on WhatsApp.",
+        "nameLabel": "Full name",
+        "namePlaceholder": "Jane Cooper",
+        "emailLabel": "Work email",
+        "companyLabel": "Company",
+        "companyPlaceholder": "Acme Inc.",
+        "seatsLabel": "Team size",
+        "whatsappLabel": "WhatsApp number",
+        "whatsappHint": "Include your country code, e.g. +44.",
+        "timeLabel": "Preferred time (optional)",
+        "timePlaceholder": "Weekdays after 2pm GMT",
+        "messageLabel": "What would you like to see? (optional)",
+        "submit": "Request demo on WhatsApp",
+        "sent": "WhatsApp opened with your request. Press send there to confirm.",
+        "intro": "Hi TrackMyCursor, I’d like to book a demo."
       }
     }
   },

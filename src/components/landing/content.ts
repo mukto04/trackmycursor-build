@@ -150,7 +150,7 @@ export const testimonials: Testimonial[] = [
       'We bill by the hour and used to rebuild the week from memory every Friday. Per-app totals now line up with what we invoice, and disputes have all but disappeared.',
     name: 'Daniel Reyes',
     role: 'Founder, Harbor Nine',
-    avatar: '/images/testimonials/daniel.webp',
+    avatar: '/images/testimonials/daniel.jpg',
   },
   {
     headline: 'A dollar a seat made it an easy yes',
@@ -166,7 +166,7 @@ export const testimonials: Testimonial[] = [
       'No keylogging was the deal-breaker for our developers. Once they saw it counts activity, not what they type, nobody pushed back.',
     name: 'Arjun Mehta',
     role: 'Engineering Manager, Lumen & Lane',
-    avatar: '/images/testimonials/arjun.webp',
+    avatar: '/images/testimonials/arjun.jpg',
   },
 ];
 
@@ -177,17 +177,32 @@ export const supportLinks = {
 const hrefs = {
   login: '/login',
   signup: '/signup',
-  desktopApp: '#desktop-app',
-  pricing: '#pricing',
+  desktopApp: '/download',
+  pricing: '/pricing',
+  demo: '/demo',
 } as const;
 
+/**
+ * Header/footer nav. `#hash` items are home-page sections (prefixed with `/`
+ * on other pages, see `useNavLinks`); `/path` items are their own pages.
+ */
 const navOrder = [
   { key: 'features', href: '#features' },
   { key: 'howItWorks', href: '#how-it-works' },
-  { key: 'desktopApp', href: '#desktop-app' },
-  { key: 'pricing', href: '#pricing' },
-  { key: 'faq', href: '#faq' },
+  { key: 'desktopApp', href: hrefs.desktopApp },
+  { key: 'pricing', href: hrefs.pricing },
+  { key: 'demo', href: hrefs.demo },
 ] as const satisfies { key: keyof LandingMessages['nav']; href: string }[];
+
+/**
+ * Shared sign-in for the public demo workspace, shown on /demo.
+ * PLACEHOLDER: create this account (company admin with sample data) and
+ * update these values before launch; they must match a real login.
+ */
+const demoAccount = {
+  email: 'demo@trackmycursor.com',
+  password: 'TrackDemo2026',
+} as const;
 
 const previewTabIds: PreviewTabId[] = ['overview', 'activity', 'timesheets', 'screenshots', 'apps'];
 
@@ -546,6 +561,17 @@ export function buildLandingContent(m: LandingMessages, locale: Locale, seatPric
     landingNav,
     authLinks,
     heroContent,
+    pageHeroes: {
+      download: m.pages.download,
+      pricing: { ...m.pages.pricing, description: withPrice(m.pages.pricing.description) },
+      demo: m.pages.demo,
+    },
+    demoContent: {
+      ...m.demo,
+      account: demoAccount,
+      loginHref: hrefs.login,
+      whatsapp: supportLinks.whatsapp,
+    },
     preview: { label: m.preview.label, statement: m.preview.statement, scrollCue: m.preview.scrollCue, tabs: previewTabs },
     manifesto: m.manifesto,
     ribbon: m.ribbon,
@@ -553,7 +579,13 @@ export function buildLandingContent(m: LandingMessages, locale: Locale, seatPric
     features,
     appCloud: m.appCloud,
     activityTrail: m.activityTrail,
-    testimonialsContent: m.testimonials,
+    testimonialsContent: {
+      title: m.testimonials.title,
+      items: testimonials.map((item, i) => ({
+        ...item,
+        ...(m.testimonials.items[i] ?? {}),
+      })),
+    },
     comparisonContent: {
       title: m.comparison.title,
       description: m.comparison.description,

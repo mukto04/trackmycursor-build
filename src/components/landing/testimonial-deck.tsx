@@ -1,8 +1,9 @@
 'use client';
 
 import Image from 'next/image';
-import { useEffect, useRef, useState } from 'react';
-import { testimonials, testimonialsArePlaceholders } from './content';
+import { ArrowLeft, ArrowRight } from 'lucide-react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { testimonialsArePlaceholders } from './content';
 import { useLandingContent } from './landing-content';
 import { scrollToY } from './smooth-scroll';
 
@@ -36,83 +37,100 @@ const initials = (name: string) =>
  */
 export function TestimonialDeck() {
   const { testimonialsContent } = useLandingContent();
-  const items = testimonials;
+  const items = testimonialsContent.items;
   const count = items.length;
 
   const trackRef = useRef<HTMLDivElement>(null);
   const stickyRef = useRef<HTMLDivElement>(null);
   const cardRefs = useRef<(HTMLElement | null)[]>([]);
+  const touchStartX = useRef<number | null>(null);
   const [active, setActive] = useState(0);
+  const [slide, setSlide] = useState(0);
+  const goSlide = (delta: number) => setSlide((s) => (s + delta + count) % count);
 
   useEffect(() => {
+    const desktopMq = window.matchMedia('(min-width: 1440px)');
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
-    const geo = { top: 0, trackY: 0, range: 1 };
-    let frame = 0;
+    let cleanup: (() => void) | undefined;
 
-    const measure = () => {
-      const track = trackRef.current;
-      const sticky = stickyRef.current;
-      if (!track || !sticky) return;
-      geo.top = parseFloat(getComputedStyle(sticky).top) || 0;
-      geo.trackY = track.getBoundingClientRect().top + window.scrollY;
-      geo.range = Math.max(1, track.offsetHeight - sticky.offsetHeight - (TAIL_SVH / 100) * window.innerHeight);
+    const sync = () => {
+      cleanup?.();
+      cleanup = undefined;
+      if (!desktopMq.matches) return;
+
+      const geo = { top: 0, trackY: 0, range: 1 };
+      let frame = 0;
+
+      const measure = () => {
+        const track = trackRef.current;
+        const sticky = stickyRef.current;
+        if (!track || !sticky) return;
+        geo.top = parseFloat(getComputedStyle(sticky).top) || 0;
+        geo.trackY = track.getBoundingClientRect().top + window.scrollY;
+        geo.range = Math.max(1, track.offsetHeight - sticky.offsetHeight - (TAIL_SVH / 100) * window.innerHeight);
+      };
+
+      const render = () => {
+        frame = 0;
+        const t = clamp01((window.scrollY + geo.top - geo.trackY) / geo.range) * (count - 1);
+        const step = Math.min(count - 2, Math.floor(t));
+        const hold = (1 - MOVE_SHARE) / 2;
+        const move = clamp01((t - step - hold) / MOVE_SHARE);
+        const pos = reduce.matches ? Math.round(t) : step + smoothstep(move);
+
+        cardRefs.current.forEach((el, i) => {
+          if (!el) return;
+          const d = i - pos;
+          let y = 0;
+          let rotate = 0;
+          let scale = 1;
+          let opacity = 1;
+          if (d < 0) {
+            const p = Math.min(1, -d);
+            y = -p * 130;
+            rotate = -p * 10;
+            opacity = 1 - clamp01((p - 0.6) / 0.4);
+          } else {
+            const depth = Math.min(d, 3);
+            rotate = TILTS[i % TILTS.length] * Math.min(depth, 1);
+            scale = 1 - depth * 0.025;
+            y = depth * 1.5;
+            opacity = clamp01(3.5 - d);
+          }
+          el.style.zIndex = String(d < 0 ? 200 : 100 - Math.round(d * 10));
+          el.style.transform = `translate3d(-50%, calc(-50% + ${y.toFixed(3)}%), 0) rotate(${rotate.toFixed(3)}deg) scale(${scale.toFixed(4)})`;
+          el.style.opacity = opacity.toFixed(3);
+        });
+        const index = Math.round(pos);
+        setActive((prev) => (prev === index ? prev : index));
+      };
+
+      const kick = () => {
+        if (!frame) frame = requestAnimationFrame(render);
+      };
+      const onResize = () => {
+        measure();
+        render();
+      };
+
+      onResize();
+      const ro = new ResizeObserver(onResize);
+      ro.observe(document.body);
+      window.addEventListener('scroll', kick, { passive: true });
+      reduce.addEventListener('change', onResize);
+      cleanup = () => {
+        cancelAnimationFrame(frame);
+        ro.disconnect();
+        window.removeEventListener('scroll', kick);
+        reduce.removeEventListener('change', onResize);
+      };
     };
 
-    const render = () => {
-      frame = 0;
-      const t = clamp01((window.scrollY + geo.top - geo.trackY) / geo.range) * (count - 1);
-      const step = Math.min(count - 2, Math.floor(t));
-      const hold = (1 - MOVE_SHARE) / 2;
-      const move = clamp01((t - step - hold) / MOVE_SHARE);
-      const pos = reduce.matches ? Math.round(t) : step + smoothstep(move);
-
-      cardRefs.current.forEach((el, i) => {
-        if (!el) return;
-        const d = i - pos;
-        let y = 0;
-        let rotate = 0;
-        let scale = 1;
-        let opacity = 1;
-        if (d < 0) {
-          // Flung: up and away with a twist, fading at the end.
-          const p = Math.min(1, -d);
-          y = -p * 130;
-          rotate = -p * 10;
-          opacity = 1 - clamp01((p - 0.6) / 0.4);
-        } else {
-          // In the pile: straightens as it reaches the front.
-          const depth = Math.min(d, 3);
-          rotate = TILTS[i % TILTS.length] * Math.min(depth, 1);
-          scale = 1 - depth * 0.025;
-          y = depth * 1.5;
-          opacity = clamp01(3.5 - d);
-        }
-        el.style.zIndex = String(d < 0 ? 200 : 100 - Math.round(d * 10));
-        el.style.transform = `translate3d(-50%, calc(-50% + ${y.toFixed(3)}%), 0) rotate(${rotate.toFixed(3)}deg) scale(${scale.toFixed(4)})`;
-        el.style.opacity = opacity.toFixed(3);
-      });
-      const index = Math.round(pos);
-      setActive((prev) => (prev === index ? prev : index));
-    };
-
-    const kick = () => {
-      if (!frame) frame = requestAnimationFrame(render);
-    };
-    const onResize = () => {
-      measure();
-      render();
-    };
-
-    onResize();
-    const ro = new ResizeObserver(onResize);
-    ro.observe(document.body);
-    window.addEventListener('scroll', kick, { passive: true });
-    reduce.addEventListener('change', onResize);
+    sync();
+    desktopMq.addEventListener('change', sync);
     return () => {
-      cancelAnimationFrame(frame);
-      ro.disconnect();
-      window.removeEventListener('scroll', kick);
-      reduce.removeEventListener('change', onResize);
+      cleanup?.();
+      desktopMq.removeEventListener('change', sync);
     };
   }, [count]);
 
@@ -130,9 +148,135 @@ export function TestimonialDeck() {
 
   return (
     <section aria-labelledby="testimonial-deck-title" className="px-2 py-section sm:px-gutter">
-      {/* Track is transparent; the mint panel itself is the pinned, viewport-sized frame
+      {/* Mobile to <1440px: horizontal scroll cards on phones & >1200px, 1-card slider on 640-1200px. */}
+      <div className="on-accent rounded-box bg-primary py-10 text-ink sm:py-14 min-[1440px]:hidden">
+        <div className="px-gutter sm:max-[1201px]:flex sm:max-[1201px]:items-center sm:max-[1201px]:justify-between sm:max-[1201px]:gap-4">
+          <h2 className="font-display text-fluid-section leading-[1.08] font-extrabold tracking-[-0.025em] text-ink">
+            {testimonialsContent.title}
+          </h2>
+
+          {/* Slider controls (640-1200px) */}
+          <div className="hidden items-center sm:max-[1201px]:flex">
+            <button
+              type="button"
+              onClick={() => goSlide(-1)}
+              aria-label={`Previous testimonial (${slide + 1} / ${count})`}
+              className="surface-ink grid size-11 place-items-center rounded-s-box border border-ink/15 bg-card text-ink transition-colors duration-150 hover:bg-ink hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2"
+            >
+              <ArrowLeft aria-hidden className="size-4 rtl:-scale-x-100" strokeWidth={2.25} />
+            </button>
+            <span
+              aria-live="polite"
+              className="grid h-11 min-w-16 place-items-center border-y border-ink/15 bg-card/85 px-3 font-display text-caption font-bold text-ink tabular-nums"
+            >
+              {String(slide + 1).padStart(2, '0')} / {String(count).padStart(2, '0')}
+            </span>
+            <button
+              type="button"
+              onClick={() => goSlide(1)}
+              aria-label={`Next testimonial (${slide + 1} / ${count})`}
+              className="surface-ink grid size-11 place-items-center rounded-e-box border border-ink/15 bg-card text-ink transition-colors duration-150 hover:bg-ink hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2"
+            >
+              <ArrowRight aria-hidden className="size-4 rtl:-scale-x-100" strokeWidth={2.25} />
+            </button>
+          </div>
+        </div>
+
+        <div
+          className="mt-8 sm:max-[1201px]:px-gutter"
+          onTouchStart={(e) => {
+            touchStartX.current = e.touches[0]?.clientX ?? null;
+          }}
+          onTouchEnd={(e) => {
+            if (touchStartX.current === null) return;
+            const endX = e.changedTouches[0]?.clientX ?? touchStartX.current;
+            const dx = endX - touchStartX.current;
+            touchStartX.current = null;
+            if (Math.abs(dx) > 40) goSlide(dx < 0 ? 1 : -1);
+          }}
+        >
+          <div className="sm:max-[1201px]:overflow-hidden sm:max-[1201px]:rounded-box">
+            <div
+              className="flex snap-x snap-mandatory items-stretch gap-4 overflow-x-auto px-gutter pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:max-[1201px]:translate-x-[calc(var(--slide)*-100%)] sm:max-[1201px]:gap-0 sm:max-[1201px]:overflow-visible sm:max-[1201px]:px-0 sm:max-[1201px]:pb-0 sm:max-[1201px]:transition-transform sm:max-[1201px]:duration-400 sm:max-[1201px]:ease-[cubic-bezier(0.22,1,0.36,1)] rtl:sm:max-[1201px]:translate-x-[calc(var(--slide)*100%)] motion-reduce:transition-none"
+              style={{ '--slide': slide } as CSSProperties}
+            >
+              {items.map((t, i) => (
+                <figure
+                  key={i}
+                  className="m-0 flex shrink-0 snap-start flex-col justify-between rounded-box border border-ink/10 bg-card p-6 text-foreground max-sm:w-[85vw] max-sm:max-w-[24rem] sm:max-[1201px]:w-full sm:max-[1201px]:max-w-none sm:max-[1201px]:p-9 min-[1201px]:w-[23rem] min-[1201px]:p-7"
+                >
+                  <div>
+                    <span aria-hidden className="mb-4 block h-1 w-8 rounded-box bg-primary" />
+                    <p className="font-display text-fluid-card leading-[1.18] font-extrabold tracking-[-0.02em] text-balance text-foreground sm:max-[1201px]:text-fluid-xl">
+                      {t.headline}
+                    </p>
+                    <blockquote className="m-0 mt-3.5">
+                      <p className="text-body leading-relaxed text-pretty text-foreground/80 sm:max-[1201px]:max-w-[60ch] sm:max-[1201px]:text-subtitle">
+                        {t.quote}
+                      </p>
+                    </blockquote>
+                  </div>
+                  <figcaption className="mt-6 flex items-center gap-3 border-t border-line pt-4">
+                    {t.avatar ? (
+                      <Image
+                        src={t.avatar}
+                        alt=""
+                        width={96}
+                        height={96}
+                        unoptimized
+                        className="size-11 shrink-0 rounded-box object-cover object-top sm:max-[1201px]:size-12"
+                      />
+                    ) : (
+                      <span
+                        aria-hidden
+                        className="grid size-11 shrink-0 place-items-center rounded-box bg-mint-wash font-display text-small font-bold text-mint-deep sm:max-[1201px]:size-12"
+                      >
+                        {initials(t.name)}
+                      </span>
+                    )}
+                    <span className="min-w-0">
+                      <span className="block truncate font-display text-small font-bold text-foreground">
+                        {t.name}
+                      </span>
+                      <span className="block truncate text-caption text-muted-foreground">{t.role}</span>
+                    </span>
+                  </figcaption>
+                </figure>
+              ))}
+            </div>
+          </div>
+
+          {/* Slider dots (640-1200px) */}
+          <div className="mt-4 hidden items-center justify-center gap-1.5 sm:max-[1201px]:flex">
+            {items.map((t, i) => (
+              <button
+                key={i}
+                type="button"
+                onClick={() => setSlide(i)}
+                aria-label={`${i + 1} / ${count}: ${t.name}`}
+                aria-current={i === slide ? 'true' : undefined}
+                className="grid h-8 place-items-center px-1 focus-visible:outline-2 focus-visible:outline-offset-2"
+              >
+                <span
+                  className={
+                    i === slide
+                      ? 'block h-1.5 w-8 rounded-box bg-ink transition-[width,background-color] duration-200'
+                      : 'block h-1.5 w-3 rounded-box bg-ink/30 transition-[width,background-color] duration-200 hover:bg-ink/55'
+                  }
+                />
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* >=1440px: Track is transparent; the mint panel itself is the pinned, viewport-sized frame
           (below the floating header, inset at the bottom), so it reads as one block on screen. */}
-      <div ref={trackRef} style={{ height: `calc(${count - 1} * ${SEGMENT_SVH}svh + ${TAIL_SVH}svh + 100svh)` }}>
+      <div
+        ref={trackRef}
+        className="hidden min-[1440px]:block"
+        style={{ height: `calc(${count - 1} * ${SEGMENT_SVH}svh + ${TAIL_SVH}svh + 100svh)` }}
+      >
         <div
           ref={stickyRef}
           className="on-accent sticky top-[5rem] h-[calc(100svh-6rem)] min-h-[30rem] overflow-hidden rounded-box bg-primary text-ink sm:top-[5.25rem] sm:h-[calc(100svh-6.5rem)]"
@@ -184,7 +328,7 @@ export function TestimonialDeck() {
                     width={128}
                     height={128}
                     unoptimized
-                    className="size-14 shrink-0 rounded-box object-cover lg:size-[min(8rem,16vh)]"
+                    className="size-14 shrink-0 rounded-box object-cover object-top lg:size-[min(8rem,16vh)]"
                   />
                 ) : (
                   <span

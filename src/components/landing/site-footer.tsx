@@ -5,9 +5,10 @@ import { ScrollProgress } from '@/components/blocks/scroll-motion';
 import { ThemeToggle } from '@/components/blocks/theme-toggle';
 import { supportLinks, type FooterLink } from './content';
 import { useLandingContent } from './landing-content';
+import { NavAnchor, useNavLinks } from './primary-nav';
 
 /** Sections promoted to the big top row; the rest of the nav drops to the small row. */
-const BIG_HREFS = ['#features', '#pricing', '#faq'];
+const BIG_HREFS = ['#features', '/pricing', '/demo'];
 
 /**
  * Poster footer on one flat ink slab (navbar colour):
@@ -19,11 +20,14 @@ const BIG_HREFS = ['#features', '#pricing', '#faq'];
  */
 export function SiteFooter() {
   const { landingNav, footerColumns, footerTagline, footerCta, whatsappButton } = useLandingContent();
+  // Off the home page, `#section` links point back to `/#section`.
+  const { links: nav } = useNavLinks(landingNav);
   const year = new Date().getFullYear();
 
-  const big = BIG_HREFS.flatMap((href) => landingNav.filter((l) => l.href === href));
+  const isBig = (href: string) => BIG_HREFS.includes(href.replace(/^\/#/, '#'));
+  const big = BIG_HREFS.flatMap((href) => nav.filter((l) => l.href.replace(/^\/#/, '#') === href));
   const small: FooterLink[] = [
-    ...landingNav.filter((l) => !BIG_HREFS.includes(l.href)),
+    ...nav.filter((l) => !isBig(l.href)),
     ...footerColumns
       .slice(1)
       .flatMap((c) => c.links.filter((l) => l.href !== footerCta.href && l.href !== supportLinks.whatsapp)),
@@ -38,20 +42,20 @@ export function SiteFooter() {
             <ul className="flex flex-wrap items-baseline justify-between gap-x-8 gap-y-3">
               {big.map((link) => (
                 <li key={link.href}>
-                  <a
+                  <NavAnchor
                     href={link.href}
                     className="font-display text-[clamp(1.75rem,1rem+2.6vw,3.25rem)] leading-none font-bold tracking-[-0.02em] transition-colors duration-150 hover:text-primary"
                   >
                     {link.label}
-                  </a>
+                  </NavAnchor>
                 </li>
               ))}
             </ul>
 
-            {/* Secondary links: one framed strip of boxy cells split by 1px rules. */}
-            <ul className="mt-8 inline-flex max-w-full flex-wrap overflow-hidden rounded-box border border-white/15">
+            {/* Secondary links: separate glass link chips. */}
+            <ul className="mt-8 flex flex-wrap gap-2.5">
               {small.map((link) => (
-                <li key={link.href} className="border-white/15 not-first:border-s">
+                <li key={link.href}>
                   <FooterAnchor link={link} />
                 </li>
               ))}
@@ -126,7 +130,7 @@ export function SiteFooter() {
 }
 
 const linkClass =
-  'inline-flex h-11 items-center gap-1 px-4 font-display text-small font-semibold whitespace-nowrap text-white/80 transition-colors duration-150 hover:bg-white/10 hover:text-white';
+  'inline-flex h-10 items-center gap-1.5 rounded-box border border-white/15 bg-white/[0.04] px-4 font-display text-small font-semibold whitespace-nowrap text-white/85 transition-colors duration-150 hover:border-white/25 hover:bg-white/10 hover:text-white';
 
 function FooterAnchor({ link }: { link: FooterLink }) {
   const { common } = useLandingContent();

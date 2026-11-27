@@ -1,6 +1,6 @@
 'use client';
 
-import { Fragment, useEffect, useRef } from 'react';
+import { Fragment, useEffect, useRef, type CSSProperties } from 'react';
 import { cn } from '@/lib/utils';
 import { useLandingContent } from './landing-content';
 
@@ -31,6 +31,7 @@ export function Manifesto({ className }: { className?: string }) {
     const box = boxRef.current;
     if (!box) return;
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+
     const geo = { top: 0, height: 1, vh: 1 };
     let frame = 0;
     let lastLit = -1;
@@ -76,7 +77,7 @@ export function Manifesto({ className }: { className?: string }) {
       window.removeEventListener('scroll', kick);
       reduce.removeEventListener('change', onResize);
     };
-  }, [count]);
+  }, [count, manifesto.text]);
 
   return (
     <section aria-labelledby="manifesto-title" className={cn('px-gutter py-section', className)}>
@@ -88,7 +89,7 @@ export function Manifesto({ className }: { className?: string }) {
           {manifesto.eyebrow}
         </h2>
 
-        <div ref={boxRef} data-done="false" className="group/manifesto relative mt-8 md:mt-12">
+        <div ref={boxRef} className="group/manifesto relative mt-8 md:mt-12">
           <p className="font-display text-fluid-section leading-[1.15] font-semibold tracking-[-0.015em] text-balance">
             {words.map((word, i) => (
               <Fragment key={i}>
@@ -96,7 +97,6 @@ export function Manifesto({ className }: { className?: string }) {
                   ref={(el) => {
                     wordRefs.current[i] = el;
                   }}
-                  data-state="unread"
                   className="text-primary/45 transition-colors duration-200 data-[state=front]:text-mint-deep data-[state=read]:text-ink motion-reduce:transition-none"
                 >
                   {word}
@@ -106,21 +106,18 @@ export function Manifesto({ className }: { className?: string }) {
             ))}
           </p>
 
-          {/* Stickers: a row under the paragraph (never over the words); pop on
+          {/* Stickers: a row under the paragraph (never over the words); softly rise in
               once the paragraph is fully read; decorative. */}
-          <ul aria-hidden className="pointer-events-none mt-8 flex flex-wrap justify-center gap-3 md:mt-10 md:gap-5">
+          <ul aria-hidden className="pointer-events-none mt-8 flex flex-wrap justify-center gap-3.5 md:mt-10 md:gap-5">
             {manifesto.stickers.map((label, i) => {
               const tilt = stickerTilts[i % stickerTilts.length];
               return (
                 <li
                   key={label}
-                  className="scale-0 opacity-0 transition-[scale,opacity] duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] group-data-[done=true]/manifesto:scale-100 group-data-[done=true]/manifesto:opacity-100 motion-reduce:transition-none"
-                  style={{
-                    rotate: `${tilt}deg`,
-                    transitionDelay: `${i * 110}ms`,
-                  }}
+                  className="translate-y-3 scale-95 opacity-0 transition-[translate,scale,opacity] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] [rotate:var(--tilt)] [transition-delay:var(--delay)] group-data-[done=true]/manifesto:translate-y-0 group-data-[done=true]/manifesto:scale-100 group-data-[done=true]/manifesto:opacity-100 motion-reduce:translate-y-0 motion-reduce:scale-100 motion-reduce:opacity-100 motion-reduce:transition-none"
+                  style={{ '--tilt': `${tilt}deg`, '--delay': `${i * 110}ms` } as CSSProperties}
                 >
-                  <span className="inline-block rounded-box bg-primary px-4 py-2 font-display text-small font-semibold whitespace-nowrap text-ink md:px-5 md:text-body">
+                  <span className="on-accent inline-block rounded-box bg-primary px-4 py-2 font-display text-small font-semibold whitespace-nowrap text-ink md:px-5 md:text-body">
                     {label}
                   </span>
                 </li>

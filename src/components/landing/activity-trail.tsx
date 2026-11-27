@@ -1,7 +1,7 @@
 'use client';
 
-import { Activity, AppWindow, Camera, Coffee, FileSpreadsheet, Power, type LucideIcon } from 'lucide-react';
-import { useEffect, useRef } from 'react';
+import { Activity, AppWindow, ArrowLeft, ArrowRight, Camera, Coffee, FileSpreadsheet, Power, type LucideIcon } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
 import { useLandingContent } from './landing-content';
 
 /** Path canvas, in SVG units. Height scales with the number of stops. */
@@ -55,88 +55,126 @@ export function ActivityTrail() {
   const pathRef = useRef<SVGPathElement>(null);
   const penRef = useRef<HTMLSpanElement>(null);
   const stopRefs = useRef<(HTMLLIElement | null)[]>([]);
+  const sliderRef = useRef<HTMLOListElement>(null);
+  const [page, setPage] = useState(0);
 
   const svgRef = useRef<SVGSVGElement>(null);
   const roadRef = useRef<SVGPathElement>(null);
 
+  const totalStops = activityTrail.stops.length;
+  const pageCount = Math.max(1, Math.ceil(totalStops / 2));
+
+  const goToPage = (nextPage: number) => {
+    const el = sliderRef.current;
+    const clamped = ((nextPage % pageCount) + pageCount) % pageCount;
+    setPage(clamped);
+    if (!el) return;
+    const step = el.clientWidth + 16; // 2 cards + 1rem gap
+    el.scrollTo({ left: clamped * step, behavior: 'smooth' });
+  };
+
+  const handleSliderScroll = () => {
+    const el = sliderRef.current;
+    if (!el || el.clientWidth <= 0) return;
+    const step = el.clientWidth + 16;
+    const idx = Math.min(pageCount - 1, Math.max(0, Math.round(el.scrollLeft / step)));
+    setPage((prev) => (prev === idx ? prev : idx));
+  };
+
   useEffect(() => {
-    const area = areaRef.current;
-    const path = pathRef.current;
-    const svg = svgRef.current;
-    if (!area || !path || !svg) return;
+    const desktopMq = window.matchMedia('(min-width: 1440px)');
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+    let cleanup: (() => void) | undefined;
 
-    // The trail is re-drawn in real pixels on every resize (uniform scale), so the
-    // drawn dash, the pen position and the stop thresholds all use the same length.
-    let length = 1;
-    let stopAt: number[] = stops.map(() => 0);
-    const geo = { top: 0, height: 1, vh: 1, w: 1 };
-    let frame = 0;
+    const sync = () => {
+      cleanup?.();
+      cleanup = undefined;
+      if (!desktopMq.matches) return;
 
-    const measure = () => {
-      geo.top = area.getBoundingClientRect().top + window.scrollY;
-      geo.w = area.offsetWidth;
-      geo.height = area.offsetHeight;
-      geo.vh = window.innerHeight;
-      const sx = geo.w / VIEW_W;
-      const sy = geo.height / VIEW_H;
-      const d = scaleTrail(sx, sy);
-      svg.setAttribute('viewBox', `0 0 ${geo.w} ${geo.height}`);
-      path.setAttribute('d', d);
-      roadRef.current?.setAttribute('d', d);
-      length = path.getTotalLength();
-      path.style.strokeDasharray = `${length} ${length}`;
+      const area = areaRef.current;
+      const path = pathRef.current;
+      const svg = svgRef.current;
+      if (!area || !path || !svg) return;
 
-      // Where along the trail each stop sits (nearest sampled point), as a share of its length.
-      const samples = Array.from({ length: 600 }, (_, i) => {
-        const at = (i / 599) * length;
-        const pt = path.getPointAtLength(at);
-        return { at, x: pt.x, y: pt.y };
-      });
-      stopAt = stops.map((st) => {
-        const tx = st.x * sx;
-        const ty = st.y * sy;
-        let best = samples[0];
-        for (const q of samples) if (Math.hypot(q.x - tx, q.y - ty) < Math.hypot(best.x - tx, best.y - ty)) best = q;
-        return best.at / length;
-      });
+      // The trail is re-drawn in real pixels on every resize (uniform scale), so the
+      // drawn dash, the pen position and the stop thresholds all use the same length.
+      let length = 1;
+      let stopAt: number[] = stops.map(() => 0);
+      const geo = { top: 0, height: 1, vh: 1, w: 1 };
+      let frame = 0;
+
+      const measure = () => {
+        geo.top = area.getBoundingClientRect().top + window.scrollY;
+        geo.w = area.offsetWidth;
+        geo.height = area.offsetHeight;
+        geo.vh = window.innerHeight;
+        const sx = geo.w / VIEW_W;
+        const sy = geo.height / VIEW_H;
+        const d = scaleTrail(sx, sy);
+        svg.setAttribute('viewBox', `0 0 ${geo.w} ${geo.height}`);
+        path.setAttribute('d', d);
+        roadRef.current?.setAttribute('d', d);
+        length = path.getTotalLength();
+        path.style.strokeDasharray = `${length} ${length}`;
+
+        // Where along the trail each stop sits (nearest sampled point), as a share of its length.
+        const samples = Array.from({ length: 600 }, (_, i) => {
+          const at = (i / 599) * length;
+          const pt = path.getPointAtLength(at);
+          return { at, x: pt.x, y: pt.y };
+        });
+        stopAt = stops.map((st) => {
+          const tx = st.x * sx;
+          const ty = st.y * sy;
+          let best = samples[0];
+          for (const q of samples) if (Math.hypot(q.x - tx, q.y - ty) < Math.hypot(best.x - tx, best.y - ty)) best = q;
+          return best.at / length;
+        });
+      };
+
+      const render = () => {
+        frame = 0;
+        // The tip tracks a line 65% down the viewport: what you're looking at is what's drawn.
+        const p = reduce.matches ? 1 : clamp01((window.scrollY + geo.vh * 0.65 - geo.top) / geo.height);
+        path.style.strokeDashoffset = `${(length * (1 - p)).toFixed(1)}`;
+        const tip = path.getPointAtLength(length * p);
+        const pen = penRef.current;
+        if (pen) {
+          pen.style.left = `${tip.x.toFixed(1)}px`;
+          pen.style.top = `${tip.y.toFixed(1)}px`;
+          pen.style.opacity = p > 0.002 && p < 0.998 ? '1' : '0';
+        }
+        stopRefs.current.forEach((el, i) => {
+          if (el) el.dataset.on = p >= stopAt[i] - 0.01 ? 'true' : 'false';
+        });
+      };
+
+      const kick = () => {
+        if (!frame) frame = requestAnimationFrame(render);
+      };
+      const onResize = () => {
+        measure();
+        render();
+      };
+
+      onResize();
+      const ro = new ResizeObserver(onResize);
+      ro.observe(document.body);
+      window.addEventListener('scroll', kick, { passive: true });
+      reduce.addEventListener('change', onResize);
+      cleanup = () => {
+        cancelAnimationFrame(frame);
+        ro.disconnect();
+        window.removeEventListener('scroll', kick);
+        reduce.removeEventListener('change', onResize);
+      };
     };
 
-    const render = () => {
-      frame = 0;
-      // The tip tracks a line 65% down the viewport: what you're looking at is what's drawn.
-      const p = reduce.matches ? 1 : clamp01((window.scrollY + geo.vh * 0.65 - geo.top) / geo.height);
-      path.style.strokeDashoffset = `${(length * (1 - p)).toFixed(1)}`;
-      const tip = path.getPointAtLength(length * p);
-      const pen = penRef.current;
-      if (pen) {
-        pen.style.left = `${tip.x.toFixed(1)}px`;
-        pen.style.top = `${tip.y.toFixed(1)}px`;
-        pen.style.opacity = p > 0.002 && p < 0.998 ? '1' : '0';
-      }
-      stopRefs.current.forEach((el, i) => {
-        if (el) el.dataset.on = p >= stopAt[i] - 0.01 ? 'true' : 'false';
-      });
-    };
-
-    const kick = () => {
-      if (!frame) frame = requestAnimationFrame(render);
-    };
-    const onResize = () => {
-      measure();
-      render();
-    };
-
-    onResize();
-    const ro = new ResizeObserver(onResize);
-    ro.observe(document.body);
-    window.addEventListener('scroll', kick, { passive: true });
-    reduce.addEventListener('change', onResize);
+    sync();
+    desktopMq.addEventListener('change', sync);
     return () => {
-      cancelAnimationFrame(frame);
-      ro.disconnect();
-      window.removeEventListener('scroll', kick);
-      reduce.removeEventListener('change', onResize);
+      cleanup?.();
+      desktopMq.removeEventListener('change', sync);
     };
   }, []);
 
@@ -144,7 +182,7 @@ export function ActivityTrail() {
     <section
       id="activity"
       aria-labelledby="activity-title"
-      className="surface-ink scroll-mt-24 overflow-x-clip bg-ink pt-section text-white"
+      className="surface-ink scroll-mt-24 overflow-x-clip bg-ink pt-section text-white max-[1439px]:pb-section"
     >
       <h2
         id="activity-title"
@@ -153,7 +191,93 @@ export function ActivityTrail() {
         {appCloud.title}
       </h2>
 
-      <div ref={areaRef} className="relative mt-10 h-[260svh] min-h-[90rem] md:mt-16">
+      {/* Mobile & >1200px (<1440px): horizontal scroll cards; Tablet (640-1023px): 2-col grid; 1024-1200px: 2-card horizontal slider. */}
+      <div className="lg:max-[1201px]:mx-auto lg:max-[1201px]:max-w-6xl lg:max-[1201px]:px-gutter min-[1440px]:hidden">
+        <ol
+          ref={sliderRef}
+          onScroll={handleSliderScroll}
+          className="mt-10 flex snap-x snap-mandatory items-stretch gap-4 overflow-x-auto px-gutter pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:max-lg:mx-auto sm:max-lg:grid sm:max-lg:max-w-5xl sm:max-lg:grid-cols-2 sm:max-lg:gap-4 sm:max-lg:overflow-visible sm:max-lg:pb-0 lg:max-[1201px]:scroll-smooth lg:max-[1201px]:px-0 lg:max-[1201px]:pb-0"
+        >
+          {activityTrail.stops.map((stop, i) => {
+            const spot = stops[i % stops.length];
+            const Icon = spot.icon;
+            return (
+              <li
+                key={i}
+                className="flex aspect-[4/5] w-[78vw] max-w-[20rem] shrink-0 snap-start flex-col rounded-box border border-primary/25 bg-white/[0.04] p-6 sm:max-lg:aspect-auto sm:max-lg:min-h-[15rem] sm:max-lg:w-auto sm:max-lg:max-w-none lg:max-[1201px]:aspect-auto lg:max-[1201px]:min-h-[17rem] lg:max-[1201px]:w-[calc((100%-1rem)/2)] lg:max-[1201px]:max-w-none"
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <span className="font-display text-fluid-number leading-none font-extrabold tracking-[-0.03em] text-primary tabular-nums">
+                    {String(i + 1).padStart(2, '0')}
+                  </span>
+                  <span className="grid size-14 shrink-0 place-items-center rounded-box bg-primary text-ink sm:size-16">
+                    <Icon aria-hidden className="size-7" strokeWidth={2} />
+                  </span>
+                </div>
+                <div className="mt-auto pt-8">
+                  <h3 className="font-display text-fluid-card leading-tight font-extrabold tracking-[-0.01em] text-white uppercase">
+                    {stop.lead} {stop.tail}
+                  </h3>
+                  <p className="mt-3 text-body leading-relaxed text-pretty text-white/75">
+                    {stop.description}
+                  </p>
+                </div>
+              </li>
+            );
+          })}
+        </ol>
+
+        {/* 1024-1200px slider controls (2 cards per view) */}
+        <div className="mt-5 hidden items-center justify-between gap-4 lg:max-[1201px]:flex">
+          <div className="flex items-center gap-1.5">
+            {Array.from({ length: pageCount }, (_, i) => (
+              <button
+                key={i}
+                type="button"
+                onClick={() => goToPage(i)}
+                aria-label={`Slide ${i + 1} of ${pageCount}`}
+                aria-current={i === page ? 'true' : undefined}
+                className="grid h-8 place-items-center px-1 focus-visible:outline-2 focus-visible:outline-offset-2"
+              >
+                <span
+                  className={
+                    i === page
+                      ? 'block h-1.5 w-8 rounded-box bg-primary transition-[width,background-color] duration-200'
+                      : 'block h-1.5 w-3 rounded-box bg-white/25 transition-[width,background-color] duration-200 hover:bg-white/50'
+                  }
+                />
+              </button>
+            ))}
+          </div>
+
+          <div className="flex items-center">
+            <button
+              type="button"
+              onClick={() => goToPage(page - 1)}
+              aria-label={`Previous activity cards (${page + 1} / ${pageCount})`}
+              className="grid size-11 place-items-center rounded-s-box border border-primary/25 bg-white/[0.04] text-white transition-colors duration-150 hover:bg-primary hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2"
+            >
+              <ArrowLeft aria-hidden className="size-4 rtl:-scale-x-100" strokeWidth={2.25} />
+            </button>
+            <span
+              aria-live="polite"
+              className="grid h-11 min-w-16 place-items-center border-y border-primary/25 bg-white/[0.04] px-3 font-display text-caption font-bold text-white/85 tabular-nums"
+            >
+              {String(page + 1).padStart(2, '0')} / {String(pageCount).padStart(2, '0')}
+            </span>
+            <button
+              type="button"
+              onClick={() => goToPage(page + 1)}
+              aria-label={`Next activity cards (${page + 1} / ${pageCount})`}
+              className="grid size-11 place-items-center rounded-e-box border border-primary/25 bg-white/[0.04] text-white transition-colors duration-150 hover:bg-primary hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2"
+            >
+              <ArrowRight aria-hidden className="size-4 rtl:-scale-x-100" strokeWidth={2.25} />
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div ref={areaRef} className="relative mt-10 hidden h-[260svh] min-h-[90rem] md:mt-16 min-[1440px]:block">
         {/* Trail: faint road ahead, then the drawn line on top. Stretched to the area. */}
         <svg
           ref={svgRef}
@@ -200,7 +324,6 @@ export function ActivityTrail() {
                 ref={(el) => {
                   stopRefs.current[i] = el;
                 }}
-                data-on="false"
                 className="group/stop absolute z-20 w-max max-w-[92vw] -translate-1/2 max-md:!left-1/2"
                 style={{ left: `${(spot.x / VIEW_W) * 100}%`, top: `${(spot.y / VIEW_H) * 100}%` }}
               >

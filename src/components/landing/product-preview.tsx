@@ -2,7 +2,9 @@
 
 import Image from 'next/image';
 import { Activity, AppWindow, CalendarDays, Camera, LayoutDashboard, type LucideIcon } from 'lucide-react';
-import { memo, useCallback, useEffect, useRef, useState, type ComponentType, type ReactNode, type Ref } from 'react';
+import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState, type ComponentType, type ReactNode, type Ref } from 'react';
+
+const useIsomorphicLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
 import { cn } from '@/lib/utils';
 import type { PreviewTab, PreviewTabId } from './content';
 import { useLandingContent } from './landing-content';
@@ -105,6 +107,7 @@ export function ProductPreview({ intro }: { intro?: ReactNode }) {
   const panelRefs = useRef<(HTMLDivElement | null)[]>([]);
   const dimRefs = useRef<(HTMLDivElement | null)[]>([]);
   const barRefs = useRef<(HTMLSpanElement | null)[]>([]);
+  const renderNowRef = useRef<(() => void) | null>(null);
   const [active, setActive] = useState(0);
 
   /** Track geometry: where the pinned range starts (page Y) and how long it is. */
@@ -119,199 +122,188 @@ export function ProductPreview({ intro }: { intro?: ReactNode }) {
   }, []);
 
   useEffect(() => {
+    const desktopMq = window.matchMedia('(min-width: 1440px)');
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
-    let frame = 0;
-    let current = window.scrollY; // smoothed scroll position the scene is drawn at
+    let cleanup: (() => void) | undefined;
 
-    // Geometry is read once per resize, never inside the frame loop, so frames
-    // only write transforms (no forced layout).
-    const geo = { top: 0, trackY: 0, range: 1, vh: 1, stageH: 1 };
-    const measureGeo = () => {
-      const track = trackRef.current;
-      const sticky = stickyRef.current;
-      if (!track || !sticky) return;
-      const cs = getComputedStyle(sticky);
-      geo.top = parseFloat(cs.top) || 0;
-      geo.trackY = track.getBoundingClientRect().top + window.scrollY;
-      geo.range = Math.max(1, track.offsetHeight - sticky.offsetHeight);
-      geo.vh = window.innerHeight;
-      geo.stageH = cardRef.current?.offsetHeight ?? geo.vh;
-    };
+    const sync = () => {
+      cleanup?.();
+      cleanup = undefined;
+      if (!desktopMq.matches) return;
 
-    const render = (y: number) => {
-      const sticky = stickyRef.current;
-      if (!sticky) return;
-      const still = reduce.matches;
-      const scrolled = y + geo.top - geo.trackY;
-      const heroPx = (HERO_SVH / 100) * geo.vh;
-      const holdPx = (HOLD_SVH / 100) * geo.vh;
-      const introPx = (LEAD_SVH / 100) * geo.vh;
-      // Timeline: hero copy fades + tide rises + statement settles (0 → heroPx) →
-      // hold → intro 0 → 1 (statement fades, tide drains, cards rise) → card stack.
-      const intro = clamp01((scrolled - heroPx - holdPx) / ((INTRO_SVH / 100) * geo.vh));
-      const t = clamp01((scrolled - introPx) / Math.max(1, geo.range - introPx)) * (count - 1);
-      const step = Math.min(count - 2, Math.floor(t));
-      const hold = (1 - MOVE_SHARE) / 2;
-      const move = clamp01((t - step - hold) / MOVE_SHARE);
-      // smootherstep: card moves ease in and out gently (no sudden start/stop).
-      const pos = still ? Math.round(t) : step + smootherstep(move);
+      let frame = 0;
+      let current = window.scrollY; // smoothed scroll position the scene is drawn at
 
-      // Perf: frames write only transform/opacity on leaf layers. No CSS custom
-      // properties on ancestors (each write restyles every mock underneath) and no
-      // per-frame filter blur (repaints the whole layer).
+      // Geometry is read once per resize, never inside the frame loop, so frames
+      // only write transforms (no forced layout).
+      const geo = { top: 0, trackY: 0, range: 1, vh: 1, stageH: 1 };
+      const measureGeo = () => {
+        const track = trackRef.current;
+        const sticky = stickyRef.current;
+        if (!track || !sticky) return;
+        const cs = getComputedStyle(sticky);
+        geo.top = parseFloat(cs.top) || 0;
+        geo.trackY = track.getBoundingClientRect().top + window.scrollY;
+        geo.range = Math.max(1, track.offsetHeight - sticky.offsetHeight);
+        geo.vh = window.innerHeight;
+        geo.stageH = cardRef.current?.offsetHeight ?? geo.vh;
+      };
 
-      // Hero copy: lifts and fades over the first half of the hand-off.
-      const leave = still ? (scrolled > heroPx * 0.25 ? 1 : 0) : smoothstep(clamp01(scrolled / (heroPx * 0.5)));
+      const render = (y: number) => {
+        const sticky = stickyRef.current;
+        if (!sticky) return;
+        const still = reduce.matches;
+        const scrolled = y + geo.top - geo.trackY;
+        const heroPx = (HERO_SVH / 100) * geo.vh;
+        const holdPx = (HOLD_SVH / 100) * geo.vh;
+        const introPx = (LEAD_SVH / 100) * geo.vh;
+        const intro = clamp01((scrolled - heroPx - holdPx) / ((INTRO_SVH / 100) * geo.vh));
+        const t = clamp01((scrolled - introPx) / Math.max(1, geo.range - introPx)) * (count - 1);
+        const step = Math.min(count - 2, Math.floor(t));
+        const hold = (1 - MOVE_SHARE) / 2;
+        const move = clamp01((t - step - hold) / MOVE_SHARE);
+        const pos = still ? Math.round(t) : step + smootherstep(move);
 
-      // Statement: settles in (slightly large → 1) over the second half, holds,
-      // then grows a touch and fades as the cards arrive. Uniform scale +
-      // opacity on its own layer: the compositor just scales a texture.
-      const appear = still ? (scrolled > heroPx * 0.5 ? 1 : 0) : smootherstep(clamp01((scrolled - heroPx * 0.4) / (heroPx * 0.6)));
-      const vanish = still ? (intro > 0.4 ? 1 : 0) : smootherstep(clamp01(intro / 0.55));
-      const statement = statementRef.current;
-      if (statement) {
-        const shown = appear * (1 - vanish);
-        const scale = still ? 1 : 1 + (1 - appear) * 0.12 + vanish * 0.18;
-        statement.style.opacity = shown.toFixed(3);
-        statement.style.visibility = shown > 0.001 ? 'visible' : 'hidden';
-        statement.style.transform = `translate3d(0, 0, 0) scale(${scale.toFixed(4)})`;
-      }
+        const leave = still ? (scrolled > heroPx * 0.25 ? 1 : 0) : smoothstep(clamp01(scrolled / (heroPx * 0.5)));
 
-      // Tide: one transform on one layer. Rises with the hand-off, drains with the intro.
-      const backdrop = backdropRef.current;
-      const tide = tideRef.current;
-      if (backdrop && tide) {
-        // Starts a little after the first scroll and spreads over the whole hand-off
-        // plus most of the hold, so it climbs slowly; drains over most of the intro.
-        const rise = still ? 1 : smootherstep(clamp01((scrolled - heroPx * 0.15) / (heroPx * 0.85 + holdPx * 0.6)));
-        const drain = still ? (intro > 0.4 ? 1 : 0) : smootherstep(clamp01(intro / 0.85));
-        const level = rise * (1 - drain);
-        tide.style.transform = `translate3d(0, calc(${(1 - level).toFixed(4)} * (100% + var(--crest))), 0)`;
-        const on = level > 0.001;
-        if ((backdrop.dataset.on === 'true') !== on) {
-          backdrop.dataset.on = String(on); // also runs/pauses the crest roll
-          backdrop.style.visibility = on ? 'visible' : 'hidden';
+        const appear = still ? (scrolled > heroPx * 0.5 ? 1 : 0) : smootherstep(clamp01((scrolled - heroPx * 0.4) / (heroPx * 0.6)));
+        const vanish = still ? (intro > 0.4 ? 1 : 0) : smootherstep(clamp01(intro / 0.55));
+        const statement = statementRef.current;
+        if (statement) {
+          const shown = appear * (1 - vanish);
+          const scale = still ? 1 : 1 + (1 - appear) * 0.12 + vanish * 0.18;
+          statement.style.opacity = shown.toFixed(3);
+          statement.style.visibility = shown > 0.001 ? 'visible' : 'hidden';
+          statement.style.transform = `translate3d(0, 0, 0) scale(${scale.toFixed(4)})`;
         }
-      }
 
-      const introEl = introRef.current;
-      if (introEl) {
-        introEl.style.opacity = (1 - leave).toFixed(3);
-        introEl.style.visibility = leave >= 1 ? 'hidden' : 'visible';
-        introEl.style.pointerEvents = leave > 0.3 ? 'none' : '';
-        // No blur here: this layer is full-viewport (incl. the hero backdrop), and
-        // re-blurring it every scroll frame made the hero lag. Fade + lift only.
-        introEl.style.transform = still ? '' : `translate3d(0, ${(-leave * 0.12 * geo.vh).toFixed(1)}px, 0)`;
-      }
-
-      const caption = captionRef.current;
-      if (caption) {
-        const shown = clamp01((intro - 0.75) / 0.25);
-        caption.style.opacity = shown.toFixed(3);
-        caption.style.visibility = shown > 0 ? 'visible' : 'hidden';
-      }
-
-      // Stack: d = i - pos  →  0 front card, <0 already dealt (pushed back: stepped
-      // up so its top edge peeks over, smaller, darker), 0…1 the next card sliding
-      // up from below onto the top of the stack, >=1 still waiting below.
-      // Keep the pile optically centred: cards behind peek up by STACK_STEP% each,
-      // so shift the whole stack down by half the peek height as it grows. A lone
-      // first card sits dead centre (equal gap above and below).
-      const centre = Math.min(Math.max(pos, 0), STACK_VISIBLE) * STACK_STEP * 0.5;
-      panelRefs.current.forEach((el, i) => {
-        if (!el) return;
-        const d = i - pos;
-        // Cards still waiting below (or buried deep in the stack) are invisible:
-        // hide once and skip their per-frame writes.
-        const offstage = d >= 1 || d <= -(STACK_VISIBLE + 0.5);
-        if (offstage) {
-          if (el.dataset.off !== '1') {
-            el.dataset.off = '1';
-            el.style.opacity = '0';
-            el.style.visibility = 'hidden';
+        const backdrop = backdropRef.current;
+        const tide = tideRef.current;
+        if (backdrop && tide) {
+          const rise = still ? 1 : smootherstep(clamp01((scrolled - heroPx * 0.15) / (heroPx * 0.85 + holdPx * 0.6)));
+          const drain = still ? (intro > 0.4 ? 1 : 0) : smootherstep(clamp01(intro / 0.85));
+          const level = rise * (1 - drain);
+          tide.style.transform = `translate3d(0, calc(${(1 - level).toFixed(4)} * (100% + var(--crest))), 0)`;
+          const on = level > 0.001;
+          if ((backdrop.dataset.on === 'true') !== on) {
+            backdrop.dataset.on = String(on);
+            backdrop.style.visibility = on ? 'visible' : 'hidden';
           }
-          return;
         }
-        if (el.dataset.off === '1') {
-          el.dataset.off = '';
-          el.style.visibility = 'visible';
+
+        const introEl = introRef.current;
+        if (introEl) {
+          introEl.style.opacity = (1 - leave).toFixed(3);
+          introEl.style.visibility = leave >= 1 ? 'hidden' : 'visible';
+          introEl.style.pointerEvents = leave > 0.3 ? 'none' : '';
+          introEl.style.transform = still ? '' : `translate3d(0, ${(-leave * 0.12 * geo.vh).toFixed(1)}px, 0)`;
         }
-        // Wave in: the first card rises from below and settles.
-        const lift = still ? (intro > 0.4 ? 1 : 0) : smoothstep(clamp01((intro - 0.3) / 0.5));
-        const rise = (1 - lift) * geo.stageH * 0.9;
-        let y = 0; // % of the card's own height
-        let scale = 1;
-        let tilt = (1 - lift) * 3;
-        let opacity = clamp01(lift * 1.6);
-        let dim = 0;
-        if (d > 0) {
-          // Arriving from below; fully off stage until its turn.
-          const p = Math.min(1, d);
-          y = p * 130;
-          tilt += p * 4;
-          opacity = d >= 1 ? 0 : opacity;
-        } else {
-          // In the stack: each card dealt before steps up and back. The step back only
-          // happens in the last stretch of the next card's arrival (when it already
-          // covers this one), so a lone front card never shows a "card behind" early.
-          const whole = Math.floor(-d);
-          const part = -d - whole;
-          const depth = Math.min(whole + smoothstep(clamp01((part - 0.55) / 0.45)), STACK_VISIBLE + 1);
-          y = -depth * STACK_STEP;
-          scale = 1 - depth * 0.055;
-          dim = Math.min(depth * 0.18, 0.54);
-          // Settled cards lie slightly askew, alternating, like a real pile.
-          tilt += Math.min(depth, 1) * (i % 2 ? 1.4 : -1.4);
-          opacity *= clamp01(STACK_VISIBLE + 0.5 + d);
+
+        const caption = captionRef.current;
+        if (caption) {
+          const shown = clamp01((intro - 0.75) / 0.25);
+          caption.style.opacity = shown.toFixed(3);
+          caption.style.visibility = shown > 0 ? 'visible' : 'hidden';
         }
-        el.style.zIndex = String(100 + i); // later cards land on top
-        el.style.transform = `translate3d(-50%, calc(-50% + ${(y + centre).toFixed(3)}% + ${rise.toFixed(2)}px), 0) rotate(${tilt.toFixed(3)}deg) scale(${scale.toFixed(4)})`;
-        el.style.opacity = opacity.toFixed(3);
-        const shade = dimRefs.current[i];
-        if (shade) shade.style.opacity = dim.toFixed(3);
-      });
-      barRefs.current.forEach((el, i) => {
-        if (el) el.style.transform = `scaleX(${clamp01(pos - i + 1).toFixed(4)})`;
-      });
 
-      const index = Math.round(pos);
-      setActive((prev) => (prev === index ? prev : index));
+        const centre = Math.min(Math.max(pos, 0), STACK_VISIBLE) * STACK_STEP * 0.5;
+        panelRefs.current.forEach((el, i) => {
+          if (!el) return;
+          const d = i - pos;
+          const offstage = d >= 1 || d <= -(STACK_VISIBLE + 0.5);
+          if (offstage) {
+            if (el.dataset.off !== '1') {
+              el.dataset.off = '1';
+              el.style.opacity = '0';
+              el.style.visibility = 'hidden';
+            }
+            return;
+          }
+          if (el.dataset.off === '1') {
+            el.dataset.off = '';
+            el.style.visibility = 'visible';
+          }
+          const lift = still ? (intro > 0.4 ? 1 : 0) : smoothstep(clamp01((intro - 0.3) / 0.5));
+          const rise = (1 - lift) * geo.stageH * 0.9;
+          let y = 0;
+          let scale = 1;
+          let tilt = (1 - lift) * 3;
+          let opacity = clamp01(lift * 1.6);
+          let dim = 0;
+          if (d > 0) {
+            const p = Math.min(1, d);
+            y = p * 130;
+            tilt += p * 4;
+            opacity = d >= 1 ? 0 : opacity;
+          } else {
+            const whole = Math.floor(-d);
+            const part = -d - whole;
+            const depth = Math.min(whole + smoothstep(clamp01((part - 0.55) / 0.45)), STACK_VISIBLE + 1);
+            y = -depth * STACK_STEP;
+            scale = 1 - depth * 0.055;
+            dim = Math.min(depth * 0.18, 0.54);
+            tilt += Math.min(depth, 1) * (i % 2 ? 1.4 : -1.4);
+            opacity *= clamp01(STACK_VISIBLE + 0.5 + d);
+          }
+          el.style.zIndex = String(100 + i);
+          el.style.transform = `translate3d(-50%, calc(-50% + ${(y + centre).toFixed(3)}% + ${rise.toFixed(2)}px), 0) rotate(${tilt.toFixed(3)}deg) scale(${scale.toFixed(4)})`;
+          el.style.opacity = opacity.toFixed(3);
+          const shade = dimRefs.current[i];
+          if (shade) shade.style.opacity = dim.toFixed(3);
+        });
+        barRefs.current.forEach((el, i) => {
+          if (el) el.style.transform = `scaleX(${clamp01(pos - i + 1).toFixed(4)})`;
+        });
+
+        const index = Math.round(pos);
+        setActive((prev) => (prev === index ? prev : index));
+      };
+
+      const tick = () => {
+        const target = window.scrollY;
+        const diff = target - current;
+        current = reduce.matches || isSmoothScrolling() || Math.abs(diff) < 0.3 ? target : current + diff * SMOOTHING;
+        render(current);
+        frame = current === target ? 0 : requestAnimationFrame(tick);
+      };
+      const kick = () => {
+        if (!frame) frame = requestAnimationFrame(tick);
+      };
+      const onResize = () => {
+        measureGeo();
+        current = window.scrollY;
+        render(current);
+      };
+
+      onResize();
+      renderNowRef.current = onResize;
+      const ro = new ResizeObserver(onResize);
+      if (trackRef.current) ro.observe(trackRef.current);
+      if (cardRef.current) ro.observe(cardRef.current);
+      window.addEventListener('scroll', kick, { passive: true });
+      window.addEventListener('resize', onResize);
+      reduce.addEventListener('change', onResize);
+      cleanup = () => {
+        renderNowRef.current = null;
+        cancelAnimationFrame(frame);
+        ro.disconnect();
+        window.removeEventListener('scroll', kick);
+        window.removeEventListener('resize', onResize);
+        reduce.removeEventListener('change', onResize);
+      };
     };
 
-    // Inertia: the scene eases toward the real scroll position each frame, so
-    // wheel notches and trackpad jitter become one continuous glide.
-    const tick = () => {
-      const target = window.scrollY;
-      const diff = target - current;
-      // Lenis already glides the page; only ease ourselves when it isn't running.
-      current = reduce.matches || isSmoothScrolling() || Math.abs(diff) < 0.3 ? target : current + diff * SMOOTHING;
-      render(current);
-      frame = current === target ? 0 : requestAnimationFrame(tick);
-    };
-    const kick = () => {
-      if (!frame) frame = requestAnimationFrame(tick);
-    };
-    const onResize = () => {
-      measureGeo();
-      current = window.scrollY;
-      render(current);
-    };
-
-    onResize();
-    const ro = new ResizeObserver(onResize);
-    if (trackRef.current) ro.observe(trackRef.current);
-    if (cardRef.current) ro.observe(cardRef.current);
-    window.addEventListener('scroll', kick, { passive: true });
-    window.addEventListener('resize', onResize);
-    reduce.addEventListener('change', onResize);
+    sync();
+    desktopMq.addEventListener('change', sync);
     return () => {
-      cancelAnimationFrame(frame);
-      ro.disconnect();
-      window.removeEventListener('scroll', kick);
-      window.removeEventListener('resize', onResize);
-      reduce.removeEventListener('change', onResize);
+      cleanup?.();
+      desktopMq.removeEventListener('change', sync);
     };
   }, [count]);
+
+  useIsomorphicLayoutEffect(() => {
+    renderNowRef.current?.();
+  }, [preview]);
 
   const goTo = (index: number) => {
     const m = measure();
@@ -431,6 +423,75 @@ export function ProductPreview({ intro }: { intro?: ReactNode }) {
   );
 }
 
+/**
+ * Plain, horizontally scrollable product preview strip for mobile to <1440px.
+ * No scroll-based animations; each card keeps a crisp 16:10 aspect ratio.
+ */
+export function ProductPreviewCompact() {
+  const { preview } = useLandingContent();
+  const tabs = preview.tabs;
+  const [selected, setSelected] = useState(0);
+  const cardRefs = useRef<(HTMLDivElement | null)[]>([]);
+
+  const scrollToCard = (index: number) => {
+    setSelected(index);
+    cardRefs.current[index]?.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+  };
+
+  return (
+    <div aria-label={preview.label} className="bg-background pt-12 pb-6 sm:pt-14 sm:pb-8">
+      <div className="px-gutter text-center">
+        <h2 className="mx-auto max-w-[18ch] font-display text-fluid-section leading-[1.08] font-extrabold tracking-[-0.02em] text-balance text-ink">
+          {preview.statement}
+        </h2>
+        <ol className="mx-auto mt-6 flex flex-wrap items-center justify-center gap-2.5 sm:max-[1201px]:flex-nowrap sm:max-[1201px]:gap-1.5">
+          {tabs.map((tab, i) => (
+            <li key={tab.id} className="sm:max-[1201px]:shrink-0">
+              <button
+                type="button"
+                onClick={() => scrollToCard(i)}
+                aria-pressed={selected === i}
+                className={cn(
+                  'inline-flex h-10 items-center gap-2 rounded-box border px-3.5 font-display text-small font-semibold whitespace-nowrap transition-colors duration-150 sm:h-11 sm:px-4 sm:max-md:h-10 sm:max-md:gap-1.5 sm:max-md:px-2.5 sm:max-md:text-caption md:max-[1201px]:h-10 md:max-[1201px]:px-3.5 md:max-[1201px]:text-small',
+                  selected === i
+                    ? 'on-accent border-primary bg-primary text-ink'
+                    : 'border-line bg-card text-ink/75 hover:border-line-strong hover:text-ink',
+                )}
+              >
+                <Icon id={tab.id} />
+                <span>{tab.label}</span>
+              </button>
+            </li>
+          ))}
+        </ol>
+      </div>
+
+      <div className="mt-6 flex snap-x snap-mandatory gap-4 overflow-x-auto px-gutter pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:max-[1201px]:mx-auto sm:max-[1201px]:block sm:max-[1201px]:max-w-4xl sm:max-[1201px]:overflow-visible">
+        {tabs.map((tab, i) => (
+          <div
+            key={tab.id}
+            ref={(el) => {
+              cardRefs.current[i] = el;
+            }}
+            className={cn(
+              'w-[86vw] shrink-0 snap-center sm:max-[1201px]:w-full md:max-[1201px]:w-full min-[1201px]:w-[44rem]',
+              selected !== i && 'sm:max-[1201px]:hidden',
+            )}
+          >
+            <div className="relative aspect-[16/10] w-full overflow-hidden rounded-box border border-line bg-muted">
+              <PreviewPanel tab={tab} index={i} />
+            </div>
+            <p className="mt-2.5 flex items-center gap-2 font-display text-small font-semibold text-ink sm:max-[1201px]:hidden">
+              <Icon id={tab.id} />
+              <span>{tab.label}</span>
+            </p>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 /** Sine-like crest over 0–2880; an even period count makes both halves identical, so a -50% slide loops seamlessly. */
 const WAVE_PERIODS = 6;
 const WAVE_PATH = (() => {
@@ -457,7 +518,6 @@ function WaterBackdrop({ ref, tideRef }: { ref: Ref<HTMLDivElement>; tideRef: Re
     <div
       ref={ref}
       aria-hidden
-      data-on="false"
       className="group/water pointer-events-none absolute inset-x-0 -top-[5.75rem] bottom-0 z-[5] overflow-hidden text-mint-wash"
       style={{ visibility: 'hidden', ['--crest' as string]: 'clamp(2.5rem, 5.5vw, 5rem)' }}
     >

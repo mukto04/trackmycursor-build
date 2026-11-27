@@ -1,5 +1,5 @@
 import { Reveal } from '@/components/blocks/scroll-motion';
-import { testimonials, testimonialsArePlaceholders } from './content';
+import { testimonialsArePlaceholders } from './content';
 import { useLandingContent } from './landing-content';
 
 const initials = (name: string) =>
@@ -21,7 +21,7 @@ const initials = (name: string) =>
  */
 export function Testimonials() {
   const { testimonialsContent } = useLandingContent();
-  const items = testimonials;
+  const items = testimonialsContent.items;
 
   if (items.length === 0 || (testimonialsArePlaceholders && process.env.NODE_ENV === 'production')) return null;
 

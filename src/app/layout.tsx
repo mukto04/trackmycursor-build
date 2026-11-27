@@ -34,6 +34,11 @@ export default function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `(function(){try{var t=localStorage.getItem('tmc-theme')||(document.cookie.match(/(?:^|; )tmc-theme=([^;]+)/)||[])[1];if(t==='light'||t==='dark'||t==='system'){document.documentElement.dataset.tmcTheme=t;}var c=(document.cookie.match(/(?:^|; )tmc-locale=([^;]+)/)||[])[1];var l=localStorage.getItem('tmc-locale')||c;if(l==='en'||l==='ar'||l==='es'||l==='fr'||l==='hi'){document.documentElement.lang=l;document.documentElement.dir=l==='ar'?'rtl':'ltr';if(l!==c){document.cookie='tmc-locale='+l+'; path=/; max-age=31536000; samesite=lax';document.documentElement.dataset.tmcLocaleLoading='1';setTimeout(function(){delete document.documentElement.dataset.tmcLocaleLoading;},4000);}}}catch(e){}})();`,
+          }}
+        />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link

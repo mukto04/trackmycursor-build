@@ -3,8 +3,10 @@
 import { Fragment, useEffect, useRef, useState, type CSSProperties, type ElementType, type ReactNode } from 'react';
 import { cn } from '@/lib/utils';
 
-const reducedMotion = () =>
-  typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const motionDisabled = () =>
+  typeof window !== 'undefined' &&
+  (window.matchMedia('(prefers-reduced-motion: reduce)').matches ||
+    window.matchMedia('(max-width: 1439px)').matches);
 
 type ProgressRange = {
   /** Viewport fraction where the element's top starts the run (progress 0). */
@@ -23,30 +25,47 @@ function useScrollProgress<T extends HTMLElement>({ start = 0.9, end = 0.3 }: Pr
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    if (reducedMotion()) {
-      el.style.setProperty('--progress', '1');
-      return;
-    }
+    const desktopMq = window.matchMedia('(min-width: 1440px)');
+    const reduceMq = window.matchMedia('(prefers-reduced-motion: reduce)');
+    let cleanup: (() => void) | undefined;
 
-    let frame = 0;
-    const update = () => {
-      frame = 0;
-      const vh = window.innerHeight;
-      const top = el.getBoundingClientRect().top;
-      const p = (vh * start - top) / (vh * (start - end));
-      el.style.setProperty('--progress', Math.min(1, Math.max(0, p)).toFixed(4));
-    };
-    const onScroll = () => {
-      if (!frame) frame = requestAnimationFrame(update);
+    const sync = () => {
+      cleanup?.();
+      cleanup = undefined;
+      if (motionDisabled()) {
+        el.style.setProperty('--progress', '1');
+        return;
+      }
+
+      let frame = 0;
+      const update = () => {
+        frame = 0;
+        const vh = window.innerHeight;
+        const top = el.getBoundingClientRect().top;
+        const p = (vh * start - top) / (vh * (start - end));
+        el.style.setProperty('--progress', Math.min(1, Math.max(0, p)).toFixed(4));
+      };
+      const onScroll = () => {
+        if (!frame) frame = requestAnimationFrame(update);
+      };
+
+      update();
+      window.addEventListener('scroll', onScroll, { passive: true });
+      window.addEventListener('resize', onScroll);
+      cleanup = () => {
+        cancelAnimationFrame(frame);
+        window.removeEventListener('scroll', onScroll);
+        window.removeEventListener('resize', onScroll);
+      };
     };
 
-    update();
-    window.addEventListener('scroll', onScroll, { passive: true });
-    window.addEventListener('resize', onScroll);
+    sync();
+    desktopMq.addEventListener('change', sync);
+    reduceMq.addEventListener('change', sync);
     return () => {
-      cancelAnimationFrame(frame);
-      window.removeEventListener('scroll', onScroll);
-      window.removeEventListener('resize', onScroll);
+      cleanup?.();
+      desktopMq.removeEventListener('change', sync);
+      reduceMq.removeEventListener('change', sync);
     };
   }, [start, end]);
 
@@ -126,7 +145,7 @@ export function Reveal({ as: Tag = 'div', delay = 0, className, style, children 
 
   useEffect(() => {
     const el = ref.current;
-    if (!el || reducedMotion() || !('IntersectionObserver' in window)) return;
+    if (!el || motionDisabled() || !('IntersectionObserver' in window)) return;
 
     // Already on screen at mount (e.g. reload mid-page): show without animating.
     const rect = el.getBoundingClientRect();

@@ -1,8 +1,25 @@
-import type en from './messages/en.json';
-import type { Locale } from './config';
+import en from './messages/en.json';
+import ar from './messages/ar.json';
+import es from './messages/es.json';
+import fr from './messages/fr.json';
+import hi from './messages/hi.json';
+import { defaultLocale, type Locale } from './config';
+import { defaultTheme, type Theme } from './theme';
 
 /** English is the source of truth: every other locale is a partial of it. */
 export type Messages = typeof en;
+
+export type BrandPrefs = {
+  locale: Locale;
+  theme: Theme;
+  messages: Messages;
+};
+
+export const defaultBrandPrefs: BrandPrefs = {
+  locale: defaultLocale,
+  theme: defaultTheme,
+  messages: en,
+};
 
 type DeepPartial<T> = T extends readonly unknown[]
   ? T
@@ -24,12 +41,12 @@ export type MessageVars = Record<string, string | number>;
 /** Plural forms keyed by `Intl.PluralRules` category; `other` is required. */
 export type PluralForms = { other: string } & Partial<Record<Intl.LDMLPluralRule, string>>;
 
-const loaders: Record<Locale, () => Promise<{ default: unknown }>> = {
-  en: () => import('./messages/en.json'),
-  ar: () => import('./messages/ar.json'),
-  es: () => import('./messages/es.json'),
-  fr: () => import('./messages/fr.json'),
-  hi: () => import('./messages/hi.json'),
+const bundledMessages: Record<Locale, DeepPartial<Messages>> = {
+  en,
+  ar,
+  es,
+  fr,
+  hi,
 };
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {
@@ -48,11 +65,15 @@ function merge<T>(base: T, override: DeepPartial<T> | undefined): T {
   return out as T;
 }
 
+/** Synchronous message lookup (bundled for zero-flash client language switching). */
+export function getMessagesSync(locale: Locale): Messages {
+  if (locale === 'en') return en;
+  return merge<Messages>(en, bundledMessages[locale]);
+}
+
 /** Messages for a locale; missing keys fall back to English. */
 export async function getMessages(locale: Locale): Promise<Messages> {
-  const base = (await loaders.en()).default as Messages;
-  if (locale === 'en') return base;
-  return merge<Messages>(base, (await loaders[locale]()).default as DeepPartial<Messages>);
+  return getMessagesSync(locale);
 }
 
 /** Replace `{name}` placeholders. Unknown placeholders are left as is. */

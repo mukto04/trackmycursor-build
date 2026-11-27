@@ -1,7 +1,8 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState, type ComponentProps } from 'react';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { ArrowRight, ArrowUpRight } from 'lucide-react';
 import { useBrandPortalProps, useBrandPrefs } from '@/components/blocks/brand-root';
 import {
@@ -44,6 +45,30 @@ export function useActiveSection(nav: NavItem[]) {
   return active;
 }
 
+const noSections: NavItem[] = [];
+
+/**
+ * Nav resolved for the current page. Home: `#section` links stay in-page and the
+ * section in view is active. Other pages: `#section` links point back home
+ * (`/#section`) and the item matching the current route is active.
+ */
+export function useNavLinks(nav: NavItem[]) {
+  const pathname = usePathname();
+  const onHome = pathname === '/';
+  const links = useMemo(
+    () => (onHome ? nav : nav.map((item) => (item.href.startsWith('#') ? { ...item, href: `/${item.href}` } : item))),
+    [nav, onHome],
+  );
+  const section = useActiveSection(onHome ? nav : noSections);
+  const active = onHome ? section : (links.find((item) => item.href === pathname)?.href ?? null);
+  return { links, active };
+}
+
+/** In-page `#hash` links stay plain anchors (smooth-scrolled by Lenis); routes use client navigation. */
+export function NavAnchor({ href, ...props }: ComponentProps<'a'> & { href: string }) {
+  return href.startsWith('#') ? <a href={href} {...props} /> : <Link href={href} {...props} />;
+}
+
 type PrimaryNavProps = {
   nav: NavItem[];
   active: string | null;
@@ -66,18 +91,18 @@ export function PrimaryNav({ nav, active, className }: PrimaryNavProps) {
           const isActive = active === item.href;
           return (
             <li key={item.href}>
-              <a
+              <NavAnchor
                 href={item.href}
-                aria-current={isActive ? 'true' : undefined}
+                aria-current={isActive ? (item.href.startsWith('/') && !item.href.startsWith('/#') ? 'page' : 'true') : undefined}
                 className={cn(
-                  'relative inline-flex h-10 items-center rounded-box px-4 font-display text-small font-semibold whitespace-nowrap transition-colors duration-150 xl:px-5',
+                  'relative inline-flex h-10 items-center rounded-box px-3 font-display text-small font-semibold whitespace-nowrap transition-colors duration-150 min-[1440px]:px-5',
                   'focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary',
                   // On the ink bar: current section = solid mint cell; others light text, white tint on hover.
                   isActive ? 'on-accent bg-primary text-ink' : 'text-white/70 hover:bg-white/10 hover:text-white',
                 )}
               >
                 {item.label}
-              </a>
+              </NavAnchor>
             </li>
           );
         })}
@@ -109,7 +134,7 @@ export function NavMenu({ nav, active, className }: NavMenuProps) {
       <DropdownMenuTrigger
         aria-label={labels.openMenu}
         className={cn(
-          'group flex h-10 cursor-pointer items-center gap-2.5 rounded-box border border-white/20 ps-3 pe-3.5 font-display text-small font-semibold text-white transition-colors duration-150 outline-none hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-primary data-[state=open]:border-primary data-[state=open]:bg-primary data-[state=open]:text-[var(--tmc-on-accent)]',
+          'group flex h-9 w-9 cursor-pointer items-center justify-center rounded-box border border-white/20 font-display text-small font-semibold text-white transition-colors duration-150 outline-none hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-primary data-[state=open]:border-primary data-[state=open]:bg-primary data-[state=open]:text-[var(--tmc-on-accent)] sm:h-10 sm:w-auto sm:gap-2.5 sm:ps-3 sm:pe-3.5',
           className,
         )}
       >
@@ -120,18 +145,18 @@ export function NavMenu({ nav, active, className }: NavMenuProps) {
           <span className="absolute top-[6px] left-0 h-0.5 w-4 bg-current transition-opacity duration-150 group-data-[state=open]:opacity-0" />
           <span className="absolute top-[12px] left-0 h-0.5 w-4 bg-current transition-transform duration-200 ease-out group-data-[state=open]:-translate-y-[6px] group-data-[state=open]:-rotate-45 motion-reduce:transition-none" />
         </span>
-        <span aria-hidden className="max-[379px]:hidden">{labels.menu}</span>
+        <span aria-hidden className="hidden sm:inline">{labels.menu}</span>
       </DropdownMenuTrigger>
 
       <DropdownMenuContent
         aria-label={labels.siteNavigation}
-        align="center"
+        align="end"
         sideOffset={8}
         lang={portal.lang}
         data-theme={portal['data-theme']}
         className={cn(
           portal.className,
-          'w-[min(16rem,calc(100vw-2rem))] rounded-box border border-line bg-card p-1.5 text-ink shadow-lg shadow-ink/10',
+          'w-[min(17rem,calc(100vw-1rem))] rounded-box border border-line bg-card p-1.5 text-ink shadow-lg shadow-ink/10',
         )}
       >
         {nav.map((item) => {
@@ -145,7 +170,10 @@ export function NavMenu({ nav, active, className }: NavMenuProps) {
                 isActive ? 'font-semibold text-ink' : 'font-medium text-ink/70',
               )}
             >
-              <a href={item.href} aria-current={isActive ? 'true' : undefined}>
+              <NavAnchor
+                href={item.href}
+                aria-current={isActive ? (item.href.startsWith('/') && !item.href.startsWith('/#') ? 'page' : 'true') : undefined}
+              >
                 {/* Label nudges toward the tile on hover/focus. */}
                 <span className="transition-transform duration-200 ease-out group-focus/item:translate-x-1 rtl:group-focus/item:-translate-x-1 motion-reduce:transition-none">
                   {item.label}
@@ -160,7 +188,7 @@ export function NavMenu({ nav, active, className }: NavMenuProps) {
                     <ArrowRight className="size-4 transition-transform duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] group-focus/item:-rotate-45 rtl:-scale-x-100 rtl:group-focus/item:rotate-45 motion-reduce:transition-none" strokeWidth={2.25} />
                   </span>
                 </span>
-              </a>
+              </NavAnchor>
             </DropdownMenuItem>
           );
         })}

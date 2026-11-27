@@ -1,14 +1,9 @@
 import { cookies, headers } from 'next/headers';
 import { defaultLocale, getDirection, isLocale, LOCALE_COOKIE, matchAcceptLanguage, type Locale } from './config';
-import { getMessages, type Messages } from './messages';
+import { getMessages, type BrandPrefs, type Messages } from './messages';
 import { defaultTheme, isTheme, THEME_COOKIE, type Theme } from './theme';
 
-/** Everything a landing/auth root needs to render in the visitor's language and theme. */
-export type BrandPrefs = {
-  locale: Locale;
-  theme: Theme;
-  messages: Messages;
-};
+export type { BrandPrefs };
 
 /**
  * Read language + theme for the current request (server only).

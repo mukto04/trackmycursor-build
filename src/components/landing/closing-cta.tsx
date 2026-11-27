@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { ArrowUpRight, Check, Download } from 'lucide-react';
+import type { CSSProperties } from 'react';
 import { Reveal } from '@/components/blocks/scroll-motion';
 import { useLandingContent } from './landing-content';
 
@@ -29,7 +30,7 @@ export function ClosingCta() {
             className="mx-auto max-w-[18ch] font-display text-fluid-h1 leading-[1.04] font-extrabold tracking-[-0.025em] text-balance"
           >
             {lead}{' '}
-            <span className="surface-ink mt-2 inline-block -rotate-2 rounded-box bg-ink px-[0.25em] pb-[0.08em] text-primary">
+            <span className="surface-ink mt-2 inline-block rounded-box bg-ink px-[0.25em] pb-[0.08em] text-primary min-[1440px]:-rotate-2">
               {tail}
             </span>
           </h2>
@@ -38,8 +39,8 @@ export function ClosingCta() {
             {ctaContent.assurances.map((a, i) => (
               <li
                 key={a}
-                className="inline-flex items-center gap-2 rounded-box bg-white px-4 py-2 text-small font-semibold text-ink"
-                style={{ rotate: `${chipTilts[i % chipTilts.length]}deg` }}
+                className="inline-flex items-center gap-2 rounded-box bg-white px-4 py-2 text-small font-semibold text-ink min-[1440px]:[rotate:var(--tilt)]"
+                style={{ '--tilt': `${chipTilts[i % chipTilts.length]}deg` } as CSSProperties}
               >
                 <Check aria-hidden className="size-4 shrink-0 text-mint-deep" strokeWidth={2.5} />
                 {a}
@@ -47,7 +48,7 @@ export function ClosingCta() {
             ))}
           </ul>
 
-          <div className="mt-12 flex flex-wrap items-center justify-center gap-3">
+          <div className="mx-auto mt-12 flex max-w-md flex-col justify-center gap-3 sm:max-w-none sm:flex-row sm:flex-wrap sm:items-center">
             <Link
               href={ctaContent.primaryCta.href}
               className="surface-ink group inline-flex h-14 items-center justify-center gap-2 rounded-box bg-ink px-8 font-display text-subtitle font-bold text-white transition-colors duration-150 hover:bg-ink/90 active:translate-y-px"
@@ -72,7 +73,7 @@ export function ClosingCta() {
             href={ctaContent.primaryCta.href}
             aria-hidden
             tabIndex={-1}
-            className="group/badge absolute end-[clamp(1.5rem,5vw,6rem)] top-[clamp(1.5rem,5vw,5rem)] hidden size-36 place-items-center rounded-full bg-ink text-primary lg:grid"
+            className="group/badge absolute end-[clamp(1.5rem,5vw,6rem)] top-[clamp(1.5rem,5vw,5rem)] hidden size-36 place-items-center rounded-full bg-ink text-primary min-[1440px]:grid"
           >
             <svg
               viewBox="0 0 100 100"

@@ -1,12 +1,20 @@
 'use client';
 
-import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
-import { useRouter } from 'next/navigation';
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useState, type ReactNode } from 'react';
+
+const useIsomorphicLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
 import { brandFontVars } from '@/components/landing/fonts';
-import { getDirection, LOCALE_COOKIE, type Locale } from '@/i18n/config';
-import { translate, type MessageKey, type Messages, type MessageVars } from '@/i18n/messages';
-import { THEME_COOKIE, type Theme } from '@/i18n/theme';
-import type { BrandPrefs } from '@/i18n/server';
+import { getDirection, isLocale, LOCALE_COOKIE, type Locale } from '@/i18n/config';
+import {
+  defaultBrandPrefs,
+  getMessagesSync,
+  translate,
+  type BrandPrefs,
+  type MessageKey,
+  type Messages,
+  type MessageVars,
+} from '@/i18n/messages';
+import { isTheme, THEME_COOKIE, type Theme } from '@/i18n/theme';
 import { cn } from '@/lib/utils';
 
 type BrandContextValue = {
@@ -22,8 +30,20 @@ const BrandContext = createContext<BrandContextValue | null>(null);
 
 const ONE_YEAR = 60 * 60 * 24 * 365;
 
-function writeCookie(name: string, value: string) {
-  document.cookie = `${name}=${value}; path=/; max-age=${ONE_YEAR}; samesite=lax`;
+function readSavedPref(name: string): string | null {
+  try {
+    const stored = window.localStorage.getItem(name);
+    if (stored) return stored;
+  } catch {}
+  const match = document.cookie.match(new RegExp(`(?:^|; )${name}=([^;]+)`));
+  return match ? decodeURIComponent(match[1]) : null;
+}
+
+function writeSavedPref(name: string, value: string) {
+  try {
+    window.localStorage.setItem(name, value);
+  } catch {}
+  document.cookie = `${name}=${encodeURIComponent(value)}; path=/; max-age=${ONE_YEAR}; samesite=lax`;
 }
 
 function useBrandContext() {
@@ -43,7 +63,7 @@ function rootAttributes({ locale, dir, theme }: Pick<BrandContextValue, 'locale'
 }
 
 type BrandRootProps = {
-  prefs: BrandPrefs;
+  prefs?: BrandPrefs;
   className?: string;
   children: ReactNode;
 };
@@ -52,25 +72,61 @@ type BrandRootProps = {
  * `.tmc` root for landing + auth pages. Applies language (`lang`, `dir`),
  * theme (`.dark` / `data-theme="system"`) and brand fonts, and provides
  * `useT()`, `useBrandPrefs()` and `useBrandPortalProps()` to the tree.
+ * Translates client-side with bundled JSON chunks so it works on static exports / Pages.
  */
-export function BrandRoot({ prefs, className, children }: BrandRootProps) {
-  const router = useRouter();
+export function BrandRoot({ prefs = defaultBrandPrefs, className, children }: BrandRootProps) {
+  const [locale, setLocaleState] = useState<Locale>(prefs.locale);
+  const [messages, setMessagesState] = useState<Messages>(prefs.messages);
   const [theme, setThemeState] = useState<Theme>(prefs.theme);
-  const { locale, messages } = prefs;
   const dir = getDirection(locale);
 
+  const applyLocale = useCallback((next: Locale) => {
+    setLocaleState(next);
+    setMessagesState(getMessagesSync(next));
+    document.documentElement.lang = next;
+    document.documentElement.dir = getDirection(next);
+  }, []);
+
+  useIsomorphicLayoutEffect(() => {
+    const savedLocale = readSavedPref(LOCALE_COOKIE);
+    const savedTheme = readSavedPref(THEME_COOKIE);
+    const hasSavedLocale = isLocale(savedLocale) && savedLocale !== prefs.locale;
+    const hasSavedTheme = isTheme(savedTheme) && savedTheme !== prefs.theme;
+
+    if (hasSavedLocale) {
+      // Saved locale lives in browser storage for static export; sync before paint.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      applyLocale(savedLocale);
+    } else {
+      delete document.documentElement.dataset.tmcLocaleLoading;
+    }
+
+    if (hasSavedTheme) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setThemeState(savedTheme);
+      document.documentElement.dataset.tmcTheme = savedTheme;
+    }
+  }, [applyLocale, prefs.locale, prefs.theme]);
+
+  useIsomorphicLayoutEffect(() => {
+    const savedLocale = readSavedPref(LOCALE_COOKIE);
+    if (!isLocale(savedLocale) || locale === savedLocale) {
+      delete document.documentElement.dataset.tmcLocaleLoading;
+    }
+  }, [locale]);
+
   const setTheme = useCallback((next: Theme) => {
-    writeCookie(THEME_COOKIE, next);
+    writeSavedPref(THEME_COOKIE, next);
+    document.documentElement.dataset.tmcTheme = next;
     setThemeState(next);
   }, []);
 
   const setLocale = useCallback(
     (next: Locale) => {
-      writeCookie(LOCALE_COOKIE, next);
-      // Messages are loaded on the server; re-render with the new locale.
-      router.refresh();
+      writeSavedPref(LOCALE_COOKIE, next);
+      applyLocale(next);
     },
-    [router],
+    [applyLocale],
   );
 
   const value = useMemo(

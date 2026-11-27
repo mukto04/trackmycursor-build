@@ -11,7 +11,7 @@ import {
 } from '@/components/shadcn/dropdown-menu';
 import { isLocale, localeNames, locales } from '@/i18n/config';
 import { cn } from '@/lib/utils';
-import { useBrandPortalProps, useBrandPrefs, useT } from './brand-root';
+import { useBrandPortalProps, useBrandPrefs } from './brand-root';
 
 type LanguageSwitcherProps = {
   className?: string;
@@ -21,11 +21,10 @@ type LanguageSwitcherProps = {
 
 /**
  * Language menu (Radix DropdownMenu, radio semantics). Boxy: square corners,
- * 1px rules between rows, mint-wash fill on the current language. Each option
- * is written in its own language and script, with `lang` set for screen readers.
+ * 1px rules between rows, mint-wash fill on the current language. All labels
+ * stay in English (`English`, `Arabic`, `Spanish`, `French`, `Hindi`).
  */
 export function LanguageSwitcher({ className, side = 'top' }: LanguageSwitcherProps) {
-  const t = useT();
   const { locale, dir, setLocale } = useBrandPrefs();
   // Menu renders in a portal outside the page root: carry theme, language and fonts over.
   const portal = useBrandPortalProps();
@@ -33,14 +32,14 @@ export function LanguageSwitcher({ className, side = 'top' }: LanguageSwitcherPr
   return (
     <DropdownMenu dir={dir} modal={false}>
       <DropdownMenuTrigger
-        aria-label={`${t('preferences.language')}: ${localeNames[locale]}`}
+        aria-label={`Language: ${localeNames[locale]}`}
         className={cn(
           'group inline-flex h-11 cursor-pointer items-center gap-2 rounded-box border border-line bg-card ps-3 pe-2.5 text-small text-foreground transition-colors duration-150 outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring data-[state=open]:bg-muted',
           className,
         )}
       >
         <Languages aria-hidden className="size-4 text-muted-foreground" />
-        <span lang={locale}>{localeNames[locale]}</span>
+        <span lang="en">{localeNames[locale]}</span>
         <ChevronDown
           aria-hidden
           className="size-4 text-muted-foreground transition-transform duration-200 group-data-[state=open]:rotate-180 motion-reduce:transition-none"
@@ -51,39 +50,41 @@ export function LanguageSwitcher({ className, side = 'top' }: LanguageSwitcherPr
         side={side}
         align="start"
         sideOffset={6}
-        lang={portal.lang}
+        lang="en"
         data-theme={portal['data-theme']}
         className={cn(
           portal.className,
           'min-w-(--radix-dropdown-menu-trigger-width) w-56 rounded-box border-line bg-card p-0 text-foreground shadow-lg shadow-ink/10',
         )}
       >
-        <DropdownMenuLabel className="px-3 py-2.5 font-display text-caption font-semibold tracking-wide text-muted-foreground uppercase">
-          {t('preferences.language')}
-        </DropdownMenuLabel>
-        <DropdownMenuRadioGroup value={locale} onValueChange={(value) => isLocale(value) && setLocale(value)}>
-          {locales.map((code) => (
-            <DropdownMenuRadioItem
-              key={code}
-              value={code}
-              lang={code}
-              className={cn(
-                'min-h-11 cursor-pointer gap-3 rounded-none pe-3 text-body text-ink',
-                'transition-colors duration-150 focus:bg-muted focus:text-ink',
-                'data-[state=checked]:bg-mint-wash data-[state=checked]:font-semibold',
-                '[&_svg]:fill-mint-deep [&_svg]:text-mint-deep',
-              )}
-            >
-              <span className="flex-1">{localeNames[code]}</span>
-              <span
-                aria-hidden
-                className="font-display text-caption font-medium text-muted-foreground uppercase tabular-nums"
+        <div dir="ltr">
+          <DropdownMenuLabel className="px-3 py-2.5 font-display text-caption font-semibold tracking-wide text-muted-foreground uppercase">
+            Language
+          </DropdownMenuLabel>
+          <DropdownMenuRadioGroup value={locale} onValueChange={(value) => isLocale(value) && setLocale(value)}>
+            {locales.map((code) => (
+              <DropdownMenuRadioItem
+                key={code}
+                value={code}
+                lang="en"
+                className={cn(
+                  'min-h-11 cursor-pointer gap-3 rounded-none pe-3 text-body text-ink',
+                  'transition-colors duration-150 focus:bg-muted focus:text-ink',
+                  'data-[state=checked]:bg-mint-wash data-[state=checked]:font-semibold',
+                  '[&_svg]:fill-mint-deep [&_svg]:text-mint-deep',
+                )}
               >
-                {code}
-              </span>
-            </DropdownMenuRadioItem>
-          ))}
-        </DropdownMenuRadioGroup>
+                <span className="flex-1">{localeNames[code]}</span>
+                <span
+                  aria-hidden
+                  className="font-display text-caption font-medium text-muted-foreground uppercase tabular-nums"
+                >
+                  {code}
+                </span>
+              </DropdownMenuRadioItem>
+            ))}
+          </DropdownMenuRadioGroup>
+        </div>
       </DropdownMenuContent>
     </DropdownMenu>
   );

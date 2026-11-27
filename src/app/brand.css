@@ -15,11 +15,11 @@
 /* `dark:` matches an explicit `.dark` root, or a `data-theme="system"` root
    while the OS is in dark mode. Only landing/auth roots set either. */
 @custom-variant dark {
-  &:where(.dark, .dark *) {
+  &:where(.dark, .dark *, html[data-tmc-theme="dark"] .tmc, html[data-tmc-theme="dark"] .tmc *) {
     @slot;
   }
   @media (prefers-color-scheme: dark) {
-    &:where([data-theme="system"], [data-theme="system"] *) {
+    &:where([data-theme="system"], [data-theme="system"] *):not(:where(html[data-tmc-theme="light"] *)) {
       @slot;
     }
   }
@@ -31,8 +31,8 @@
   --tmc-on-accent: #17281f;    /* text on accent fills; stays dark in both themes */
   --tmc-ink-surface: #17281f;  /* fill of `surface-ink` blocks; stays dark in both themes */
   --tmc-ink-soft: #3d4d44;
-  --tmc-nav: #17281f;          /* header bar: brand ink; same in both themes */
-  --tmc-nav-hero: #0f1b15;  /* header bar while over the hero: clearly darker than the hero field (no border) so it doesn't blend */
+  --tmc-nav: #0b1510;          /* header bar: deeper than ink sections (#17281f), the hero field and dark-theme blocks, so it never blends; same in both themes */
+  --tmc-nav-hero: #08100c;  /* header bar while over the hero: a step darker than --tmc-nav against the hero field */
   --tmc-mint: #1dd681;       /* logo cursor + "Cursor" */
   --tmc-mint-hover: #19c979;
   --tmc-mint-deep: #0ea362;    /* text-safe green on white */
@@ -63,7 +63,8 @@
    Primary text is a warm off-white (not in the palette) for AA contrast.
    Applied to `.tmc.dark`, and to `.tmc[data-theme="system"]` when the OS
    prefers dark. Keep both blocks in sync. */
-.tmc.dark {
+.tmc.dark,
+html[data-tmc-theme="dark"] .tmc {
   color-scheme: dark;
   --tmc-ink: #f0efec;
   --tmc-on-accent: #131313;
@@ -85,7 +86,7 @@
 }
 
 @media (prefers-color-scheme: dark) {
-  .tmc[data-theme="system"] {
+  html:not([data-tmc-theme="light"]) .tmc[data-theme="system"] {
     color-scheme: dark;
     --tmc-ink: #f0efec;
     --tmc-on-accent: #131313;
@@ -267,6 +268,10 @@
    normally; `clip` hides sideways overflow without creating a scroller.
    Dashboards don't render `.tmc`, so they are untouched. */
 @layer base {
+  html[data-tmc-locale-loading="1"] .tmc > * {
+    opacity: 0;
+  }
+
   html:has(.tmc),
   html:has(.tmc) body {
     height: auto;
@@ -404,6 +409,29 @@
       translate: none;
     }
     .tmc [data-parallax] {
+      translate: none;
+    }
+  }
+
+  /* Plain landing below 1440px: no scroll-driven reveal/fly/parallax/word animations. */
+  @media (max-width: 1439px) {
+    .tmc.tmc-landing [data-fly] {
+      translate: none;
+      scale: none;
+      opacity: 1;
+    }
+    .tmc.tmc-landing [data-reveal] {
+      transition: none;
+    }
+    .tmc.tmc-landing [data-reveal='pending'] {
+      opacity: 1;
+      translate: none;
+    }
+    .tmc.tmc-landing [data-scroll-word] {
+      opacity: 1;
+      translate: none;
+    }
+    .tmc.tmc-landing [data-parallax] {
       translate: none;
     }
   }

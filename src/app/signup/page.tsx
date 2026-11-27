@@ -34,7 +34,7 @@ export default async function SignupPage() {
             {t.signup.login}
           </Link>
         </div>
-        <div style={{ textAlign: 'center', marginTop: '0.65rem' }}>
+        <div style={{ textAlign: 'center', marginTop: '0.65rem', paddingBottom: '2rem' }}>
           <Link
             href="/"
             style={{

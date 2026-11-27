@@ -100,17 +100,17 @@ export function Features() {
 
       <FeatureStack features={features} />
 
-      {/* Phones / tablets: the same panels as a plain list. */}
-      <ul className="grid gap-3 px-gutter pb-section lg:hidden">
+      {/* Mobile & >1200px (<1440px): horizontal scroll cards; Tablet & 1024-1200px: 2x2 grid. */}
+      <ul className="flex snap-x snap-mandatory items-stretch gap-4 overflow-x-auto px-gutter pb-section [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:max-[1201px]:mx-auto sm:max-[1201px]:grid sm:max-[1201px]:max-w-6xl sm:max-[1201px]:grid-cols-2 sm:max-[1201px]:gap-5 sm:max-[1201px]:overflow-visible min-[1440px]:hidden">
         {features.map((feature, i) => (
           <li
             key={feature.id}
             className={cn(
-              "overflow-hidden rounded-box border",
+              "w-[90vw] max-w-[28rem] shrink-0 snap-start overflow-hidden rounded-box border sm:max-[1201px]:w-auto sm:max-[1201px]:max-w-none md:max-[1201px]:w-auto min-[1201px]:w-[30rem] min-[1201px]:max-w-none",
               tones[i % tones.length].panel,
             )}
           >
-            <PanelBody feature={feature} index={i} />
+            <PanelBody feature={feature} index={i} compact />
           </li>
         ))}
       </ul>
@@ -125,63 +125,79 @@ function FeatureStack({ features }: { features: Feature[] }) {
   const panelRefs = useRef<(HTMLDivElement | null)[]>([]);
 
   useEffect(() => {
+    const desktopMq = window.matchMedia("(min-width: 1440px)");
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const geo = { top: 0, trackY: 0, range: 1 };
-    let frame = 0;
+    let cleanup: (() => void) | undefined;
 
-    const measure = () => {
-      const track = trackRef.current;
-      const sticky = stickyRef.current;
-      if (!track || !sticky) return;
-      geo.top = parseFloat(getComputedStyle(sticky).top) || 0;
-      geo.trackY = track.getBoundingClientRect().top + window.scrollY;
-      const tail = (TAIL_SVH / 100) * window.innerHeight;
-      geo.range = Math.max(1, track.offsetHeight - sticky.offsetHeight - tail);
+    const sync = () => {
+      cleanup?.();
+      cleanup = undefined;
+      if (!desktopMq.matches) return;
+
+      const geo = { top: 0, trackY: 0, range: 1 };
+      let frame = 0;
+
+      const measure = () => {
+        const track = trackRef.current;
+        const sticky = stickyRef.current;
+        if (!track || !sticky) return;
+        geo.top = parseFloat(getComputedStyle(sticky).top) || 0;
+        geo.trackY = track.getBoundingClientRect().top + window.scrollY;
+        const tail = (TAIL_SVH / 100) * window.innerHeight;
+        geo.range = Math.max(1, track.offsetHeight - sticky.offsetHeight - tail);
+      };
+
+      const render = () => {
+        frame = 0;
+        const t =
+          clamp01((window.scrollY + geo.top - geo.trackY) / geo.range) *
+          (count - 1);
+        const hold = (1 - MOVE_SHARE) / 2;
+        panelRefs.current.forEach((el, i) => {
+          if (!el || i === 0) return;
+          const local = t - (i - 1);
+          const move = reduce.matches
+            ? local >= 0.5
+              ? 1
+              : 0
+            : smoothstep(clamp01((local - hold) / MOVE_SHARE));
+          el.style.transform = `translate3d(${((1 - move) * 100).toFixed(3)}%, 0, 0)`;
+        });
+      };
+
+      const kick = () => {
+        if (!frame) frame = requestAnimationFrame(render);
+      };
+      const onResize = () => {
+        measure();
+        render();
+      };
+
+      onResize();
+      const ro = new ResizeObserver(onResize);
+      if (trackRef.current) ro.observe(trackRef.current);
+      window.addEventListener("scroll", kick, { passive: true });
+      window.addEventListener("resize", onResize);
+      cleanup = () => {
+        cancelAnimationFrame(frame);
+        ro.disconnect();
+        window.removeEventListener("scroll", kick);
+        window.removeEventListener("resize", onResize);
+      };
     };
 
-    const render = () => {
-      frame = 0;
-      const t =
-        clamp01((window.scrollY + geo.top - geo.trackY) / geo.range) *
-        (count - 1);
-      const hold = (1 - MOVE_SHARE) / 2;
-      panelRefs.current.forEach((el, i) => {
-        if (!el || i === 0) return;
-        const local = t - (i - 1);
-        const move = reduce.matches
-          ? local >= 0.5
-            ? 1
-            : 0
-          : smoothstep(clamp01((local - hold) / MOVE_SHARE));
-        el.style.transform = `translate3d(${((1 - move) * 100).toFixed(3)}%, 0, 0)`;
-      });
-    };
-
-    const kick = () => {
-      if (!frame) frame = requestAnimationFrame(render);
-    };
-    const onResize = () => {
-      measure();
-      render();
-    };
-
-    onResize();
-    const ro = new ResizeObserver(onResize);
-    if (trackRef.current) ro.observe(trackRef.current);
-    window.addEventListener("scroll", kick, { passive: true });
-    window.addEventListener("resize", onResize);
+    sync();
+    desktopMq.addEventListener("change", sync);
     return () => {
-      cancelAnimationFrame(frame);
-      ro.disconnect();
-      window.removeEventListener("scroll", kick);
-      window.removeEventListener("resize", onResize);
+      cleanup?.();
+      desktopMq.removeEventListener("change", sync);
     };
   }, [count]);
 
   return (
     // No padding on the track itself: padding would shrink the sticky's room and
     // release the pin before the last panel lands. Spacing goes on the wrapper.
-    <div className="hidden pb-section lg:block">
+    <div className="hidden pb-section min-[1440px]:block">
       <div
         ref={trackRef}
         style={{
@@ -227,8 +243,55 @@ function FeatureStack({ features }: { features: Feature[] }) {
 }
 
 /** Panel content: product shot + title, description and facts. */
-function PanelBody({ feature, index }: { feature: Feature; index: number }) {
+function PanelBody({ feature, index, compact = false }: { feature: Feature; index: number; compact?: boolean }) {
   const tone = tones[index % tones.length];
+  if (compact) {
+    return (
+      <article className="flex h-full flex-col">
+        <div className="relative aspect-[4/3] w-full shrink-0 overflow-hidden border-b border-ink/10 bg-card">
+          <Image
+            src={shots[feature.id]}
+            alt=""
+            fill
+            unoptimized
+            sizes="(min-width: 1024px) 480px, 90vw"
+            className="object-cover object-[100%_0]"
+          />
+        </div>
+
+        <div className="flex flex-1 flex-col p-5 sm:p-6">
+          <span
+            className={cn(
+              "self-start rounded-box px-3 py-1 font-display text-small font-bold tabular-nums",
+              tone.badge,
+            )}
+          >
+            {pad(index)}
+          </span>
+          <h3 className="mt-4 font-display text-fluid-card leading-[1.08] font-extrabold tracking-[-0.02em]">
+            {feature.title}
+          </h3>
+          <p className={cn("mt-3 text-body leading-relaxed text-pretty", tone.muted)}>
+            {feature.description}
+          </p>
+          <ul className="mt-auto flex flex-wrap gap-2 pt-5">
+            {feature.facts.map((fact) => (
+              <li
+                key={fact}
+                className={cn(
+                  "inline-flex items-center gap-1.5 rounded-box border px-3 py-1 text-caption font-semibold",
+                  tone.chip,
+                )}
+              >
+                <Check aria-hidden className={cn("size-4", tone.check)} strokeWidth={2.5} />
+                {fact}
+              </li>
+            ))}
+          </ul>
+        </div>
+      </article>
+    );
+  }
   return (
     <article className="grid h-full items-center gap-8 p-6 md:p-10 lg:grid-cols-[1.2fr_1fr] lg:gap-14 lg:py-10 lg:pe-14">
       {/* Shot sits inside a soft frame so every panel tone reads the same. */}
@@ -248,35 +311,35 @@ function PanelBody({ feature, index }: { feature: Feature; index: number }) {
       <div>
         <span
           className={cn(
-            "inline-block -rotate-3 rounded-box px-3 py-1 font-display text-small font-bold tabular-nums",
+            "inline-block -rotate-3 rounded-box px-3 py-1 font-display text-small font-bold tabular-nums min-[1440px]:px-3.5 min-[1440px]:py-1.5 min-[1440px]:text-subtitle",
             tone.badge,
           )}
         >
           {pad(index)}
         </span>
-        <h3 className="mt-5 max-w-[14ch] font-display text-fluid-card leading-[1.02] font-extrabold tracking-[-0.02em]">
+        <h3 className="mt-5 max-w-[14ch] font-display text-fluid-card leading-[1.04] font-extrabold tracking-[-0.02em] min-[1440px]:text-fluid-xl">
           {feature.title}
         </h3>
         <p
           className={cn(
-            "mt-4 max-w-[44ch] text-subtitle leading-relaxed text-pretty",
+            "mt-4 max-w-[44ch] text-subtitle leading-relaxed text-pretty min-[1440px]:text-[1.25rem]",
             tone.muted,
           )}
         >
           {feature.description}
         </p>
-        <ul className="mt-6 flex flex-wrap gap-2">
+        <ul className="mt-6 flex flex-wrap gap-2 min-[1440px]:gap-2.5">
           {feature.facts.map((fact) => (
             <li
               key={fact}
               className={cn(
-                "inline-flex items-center gap-1.5 rounded-box border px-3.5 py-1.5 text-small font-semibold",
+                "inline-flex items-center gap-1.5 rounded-box border px-3.5 py-1.5 text-small font-semibold min-[1440px]:gap-2 min-[1440px]:px-4 min-[1440px]:py-2 min-[1440px]:text-subtitle",
                 tone.chip,
               )}
             >
               <Check
                 aria-hidden
-                className={cn("size-4", tone.check)}
+                className={cn("size-4 min-[1440px]:size-4.5", tone.check)}
                 strokeWidth={2.5}
               />
               {fact}

@@ -28,7 +28,8 @@
       "menu": "Menú",
       "siteNavigation": "Navegación del sitio",
       "login": "Iniciar sesión",
-      "signup": "Empieza gratis"
+      "signup": "Empieza gratis",
+      "demo": "Demo"
     },
     "hero": {
       "eyebrow": "Control horario de escritorio",
@@ -339,7 +340,29 @@
       "errorNetwork": "Error de red. Inténtalo de nuevo."
     },
     "testimonials": {
-      "title": "Lo que dicen los equipos"
+      "title": "Lo que dicen los equipos",
+      "items": [
+        {
+          "headline": "Dejamos de preguntar «¿en qué trabajaste?»",
+          "quote": "Nuestras reuniones de los lunes eran mitad reporte de estado. Ahora las hojas de horas se rellenan solas y hablamos de problemas reales. El equipo aceptó las capturas en cuanto vio que se pueden desenfocar.",
+          "role": "Responsable de Operaciones, Brightfold Agency"
+        },
+        {
+          "headline": "La facturación al cliente por fin coincide con la realidad",
+          "quote": "Facturamos por hora y antes reconstruíamos la semana de memoria cada viernes. Los totales por app ahora coinciden con lo que facturamos y las disputas casi han desaparecido.",
+          "role": "Fundador, Harbor Nine"
+        },
+        {
+          "headline": "Un dólar por puesto lo hizo muy fácil",
+          "quote": "Probamos dos herramientas más grandes y pagábamos por funciones que nadie abría. Esta hace justo lo que necesitamos, funciona también en nuestros equipos Linux y el coste es mínimo.",
+          "role": "CTO, Kestrel Labs"
+        },
+        {
+          "headline": "Seguimiento, sin la parte invasiva",
+          "quote": "Que no hubiera keylogger era imprescindible para nuestros desarrolladores. En cuanto vieron que mide la actividad y no lo que escriben, nadie se opuso.",
+          "role": "Gerente de Ingeniería, Lumen & Lane"
+        }
+      ]
     },
     "faq": {
       "prev": "Pregunta anterior",
@@ -479,6 +502,55 @@
           "docs": "Documentos",
           "browsing": "Navegación"
         }
+      }
+    },
+    "pages": {
+      "download": {
+        "eyebrow": "App de escritorio",
+        "title": "Registra el tiempo desde tu escritorio",
+        "description": "Instala la app ligera en Windows, macOS o Linux. Inicia sesión una vez y registra en segundo plano sin molestar."
+      },
+      "pricing": {
+        "eyebrow": "Precios",
+        "title": "Precios justos para cualquier equipo",
+        "description": "{price} por puesto, al mes. Empieza con una prueba gratis y añade o quita puestos cuando quieras."
+      },
+      "demo": {
+        "eyebrow": "Demo",
+        "title": "Mira TrackMyCursor en acción",
+        "description": "Entra ahora al espacio de demostración o reserva un recorrido guiado con nuestro equipo."
+      }
+    },
+    "demo": {
+      "credentials": {
+        "title": "Prueba la demo en vivo",
+        "description": "Usa estos datos de acceso para explorar un espacio de ejemplo con datos de demostración.",
+        "emailLabel": "Correo",
+        "passwordLabel": "Contraseña",
+        "copy": "Copiar {label}",
+        "copied": "{label} copiado al portapapeles",
+        "show": "Mostrar contraseña",
+        "hide": "Ocultar contraseña",
+        "cta": "Abrir consola demo",
+        "note": "Abre la página de acceso. Pega los datos de arriba."
+      },
+      "request": {
+        "title": "Reserva una demo guiada",
+        "description": "Cuéntanos sobre tu equipo y te lo mostramos por WhatsApp.",
+        "nameLabel": "Nombre completo",
+        "namePlaceholder": "Lucía García",
+        "emailLabel": "Correo de trabajo",
+        "companyLabel": "Empresa",
+        "companyPlaceholder": "Acme S.L.",
+        "seatsLabel": "Tamaño del equipo",
+        "whatsappLabel": "Número de WhatsApp",
+        "whatsappHint": "Incluye el prefijo del país, p. ej. +34.",
+        "timeLabel": "Horario preferido (opcional)",
+        "timePlaceholder": "Entre semana después de las 14:00",
+        "messageLabel": "¿Qué te gustaría ver? (opcional)",
+        "submit": "Pedir demo por WhatsApp",
+        "sent": "WhatsApp se abrió con tu solicitud. Pulsa enviar allí para confirmar.",
+        "intro": "Hola TrackMyCursor, me gustaría reservar una demo."
       }
     }
   },

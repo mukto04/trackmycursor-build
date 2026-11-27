@@ -20,17 +20,17 @@ import { SmoothScroll } from '@/components/landing/smooth-scroll';
 import { Section } from '@/components/blocks/section';
 import { BrandRoot } from '@/components/blocks/brand-root';
 import { LandingContentProvider } from '@/components/landing/landing-content';
-import type { BrandPrefs } from '@/i18n/server';
+import type { BrandPrefs } from '@/i18n/messages';
 import './brand.css';
 
 type PremiumLandingProps = {
   seatPrice?: number;
-  prefs: BrandPrefs;
+  prefs?: BrandPrefs;
 };
 
 export default function PremiumLanding({ seatPrice = 1, prefs }: PremiumLandingProps) {
   return (
-    <BrandRoot prefs={prefs} className="min-h-dvh overflow-x-clip bg-background text-foreground">
+    <BrandRoot prefs={prefs} className="tmc-landing min-h-dvh overflow-x-clip bg-background text-foreground">
       <LandingContentProvider seatPrice={seatPrice}>
         <SmoothScroll />
         <SiteHeader />

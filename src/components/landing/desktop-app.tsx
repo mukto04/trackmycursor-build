@@ -58,7 +58,7 @@ export function DesktopApp() {
 
   return (
     <section id="desktop-app" aria-labelledby="desktop-app-title" className="scroll-mt-24 px-2 py-section">
-      <div className="surface-ink grid gap-12 rounded-box bg-ink px-gutter py-section text-white sm:rounded-box lg:grid-cols-[1fr_minmax(0,34rem)] lg:gap-16 xl:px-[clamp(2rem,6vw,7rem)]">
+      <div className="surface-ink grid gap-12 rounded-box bg-ink px-gutter py-section text-white sm:rounded-box lg:grid-cols-[1fr_minmax(0,29rem)] lg:gap-10 xl:grid-cols-[1fr_minmax(0,34rem)] xl:gap-16 xl:px-[clamp(2rem,6vw,7rem)]">
         <div className="lg:self-center">
           <h2
             id="desktop-app-title"
@@ -71,26 +71,20 @@ export function DesktopApp() {
             {c.description}
           </p>
 
-          {/* Points: a framed 2x2 grid split by 1px rules. Each cell = mint icon
-              tile + one line. Even, scannable, same weight for every point. */}
-          <ul className="mt-10 grid max-w-xl overflow-hidden rounded-box border border-white/10 sm:grid-cols-2">
+          {/* Points: separate glass cards in a 2x2 grid (1 column on phones).
+              Each card = mint icon tile + one line. */}
+          <ul className="mt-10 grid max-w-xl gap-3 sm:grid-cols-2">
             {c.points.map((point, i) => {
               const Icon = pointIcons[i % pointIcons.length];
               return (
                 <li
                   key={point}
-                  className={cn(
-                    'flex min-h-16 items-center gap-3 border-white/10 px-4 py-3.5 transition-colors duration-150 hover:bg-white/[0.04]',
-                    // Rules: rows split by border-t; the right column gets border-s on sm+.
-                    i > 0 && 'border-t',
-                    i === 1 && 'sm:border-t-0',
-                    i % 2 === 1 && 'sm:border-s',
-                  )}
+                  className="flex min-h-16 items-center gap-3 rounded-box border border-white/10 bg-white/[0.04] px-4 py-3.5 transition-colors duration-150 hover:border-white/20 hover:bg-white/[0.07] lg:max-xl:gap-2.5 lg:max-xl:px-3.5"
                 >
                   <span className="grid size-9 shrink-0 place-items-center rounded-box bg-primary/15 text-primary">
                     <Icon aria-hidden className="size-4.5" strokeWidth={2} />
                   </span>
-                  <span className="text-small leading-snug font-medium text-white/90">{point}</span>
+                  <span className="text-small leading-snug font-medium text-white/90 lg:max-xl:text-caption">{point}</span>
                 </li>
               );
             })}
@@ -112,7 +106,7 @@ export function DesktopApp() {
                 <li
                   key={platform.id}
                   className={cn(
-                    'relative flex flex-wrap items-center justify-between gap-x-4 gap-y-4 rounded-box p-6',
+                    'relative flex flex-wrap items-center justify-between gap-x-4 gap-y-4 rounded-box p-6 lg:max-xl:p-5 lg:max-[1201px]:flex-nowrap',
                     // The visitor's OS is the solid mint card; the rest are glass on ink.
                     primary ? 'bg-primary text-ink' : 'border border-white/10 bg-white/[0.04] text-white',
                   )}
@@ -125,7 +119,7 @@ export function DesktopApp() {
                       {c.detected}
                     </span>
                   )}
-                  <div>
+                  <div className="min-w-0">
                     <p className="font-display text-fluid-lg leading-tight font-extrabold">
                       {platform.title}
                       {primary && <span className="sr-only"> ({c.detected})</span>}
@@ -133,7 +127,7 @@ export function DesktopApp() {
                     <p className={cn('mt-1 text-caption', primary ? 'text-ink/70' : 'text-white/60')}>{platform.note}</p>
                   </div>
                   {platform.variants.length > 0 ? (
-                    <div className="flex shrink-0 gap-2">
+                    <div className="flex flex-wrap gap-2 lg:max-[1201px]:shrink-0 min-[1440px]:shrink-0">
                       {platform.variants.map((variant, v) => {
                         // Same-origin files download in place; release assets are served by their host.
                         const local = variant.href.startsWith('/');

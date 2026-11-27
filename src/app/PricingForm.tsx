@@ -148,9 +148,9 @@ export function PricingForm() {
         </p>
       </header>
 
-      <div className="mx-auto mt-12 grid max-w-6xl gap-4 px-2 pb-section sm:px-gutter md:mt-16 lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)]">
+      <div className="mx-auto mt-12 grid max-w-6xl gap-4 px-2 pb-section sm:px-gutter md:mt-16 md:grid-cols-[minmax(0,1.2fr)_minmax(0,19rem)] lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)]">
         {/* Configurator + form */}
-        <div className="rounded-box border border-line bg-card p-6 sm:p-10">
+        <div className="rounded-box border border-line bg-card p-6 sm:p-10 md:max-lg:p-7">
           <div
             role="group"
             aria-label={t.planType}
@@ -165,18 +165,18 @@ export function PricingForm() {
                   aria-pressed={active}
                   onClick={() => setCheckoutMode(mode.id)}
                   className={cn(
-                    "flex min-h-16 flex-col items-start justify-center rounded-box px-5 py-3 text-start transition-colors duration-200",
+                    "flex min-h-16 flex-col items-start justify-center rounded-box px-5 py-3 text-start transition-colors duration-200 max-sm:px-3 max-sm:py-2.5 md:max-lg:px-3.5 md:max-lg:py-2.5",
                     active
                       ? "surface-ink bg-ink text-white"
                       : "text-ink hover:bg-white/70",
                   )}
                 >
-                  <span className="font-display text-lg leading-tight font-bold tracking-[-0.01em]">
+                  <span className="font-display text-lg leading-tight font-bold tracking-[-0.01em] max-sm:text-body md:max-lg:text-body">
                     {mode.title}
                   </span>
                   <span
                     className={cn(
-                      "text-base",
+                      "text-base max-sm:text-caption md:max-lg:text-caption",
                       active ? "text-white/70" : "text-muted-foreground",
                     )}
                   >
@@ -238,7 +238,7 @@ export function PricingForm() {
               className="mt-5 h-6 w-full cursor-pointer accent-mint-deep"
             />
 
-            <div className="mt-3 flex flex-wrap gap-2">
+            <div className="mt-3 flex flex-wrap gap-2 md:max-lg:grid md:max-lg:grid-cols-3">
               {[5, 10, 25, 50, 100, 250].map((count) => {
                 const active = employees === count;
                 return (
@@ -248,7 +248,7 @@ export function PricingForm() {
                     aria-pressed={active}
                     onClick={() => setEmployees(count)}
                     className={cn(
-                      "h-11 min-w-16 flex-1 rounded-box border font-display text-small font-semibold tabular-nums transition-colors duration-150",
+                      "h-11 min-w-14 flex-1 rounded-box border font-display text-small font-semibold tabular-nums transition-colors duration-150 sm:min-w-16 md:max-lg:min-w-0",
                       active
                         ? "border-primary bg-primary text-ink"
                         : "border-line bg-card text-muted-foreground hover:border-ink/30 hover:text-ink",
@@ -422,9 +422,9 @@ export function PricingForm() {
         {/* Summary */}
         <aside
           aria-label={t.summaryLabel}
-          className="flex flex-col gap-4 lg:sticky lg:top-24 lg:self-start"
+          className="flex flex-col gap-4 sm:max-md:grid sm:max-md:grid-cols-2 sm:max-md:items-stretch md:sticky md:top-24 md:self-start"
         >
-          <div className="on-accent relative rounded-box bg-primary p-8 text-ink sm:p-10">
+          <div className="on-accent relative rounded-box bg-primary p-8 text-ink sm:p-10 md:max-lg:p-7">
             <p className="relative inline-block -rotate-2 rounded-box bg-ink px-3 py-1 font-display text-small font-bold text-primary tabular-nums">
               {seatsLabel(employees)}
             </p>
@@ -452,7 +452,7 @@ export function PricingForm() {
             </p>
           </div>
 
-          <div className="flex flex-1 flex-col rounded-box bg-mint-wash p-8 sm:p-10">
+          <div className="flex flex-1 flex-col rounded-box bg-mint-wash p-8 sm:p-10 md:max-lg:p-7">
             <h3 className="font-display text-subtitle font-semibold text-ink">
               {t.includedTitle}
             </h3>

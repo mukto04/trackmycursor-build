@@ -28,7 +28,8 @@
       "menu": "Menu",
       "siteNavigation": "Navigation du site",
       "login": "Se connecter",
-      "signup": "Essai gratuit"
+      "signup": "Essai gratuit",
+      "demo": "Démo"
     },
     "hero": {
       "eyebrow": "Suivi du temps sur ordinateur",
@@ -339,7 +340,29 @@
       "errorNetwork": "Erreur réseau. Veuillez réessayer."
     },
     "testimonials": {
-      "title": "Ce qu’en disent les équipes"
+      "title": "Ce qu’en disent les équipes",
+      "items": [
+        {
+          "headline": "Nous avons arrêté de demander « sur quoi as-tu travaillé ? »",
+          "quote": "Nos points du lundi passaient pour moitié en comptes rendus. Désormais les feuilles de temps se remplissent seules et nous parlons des vrais sujets. L’équipe a adopté les captures dès qu’elle a vu qu’on pouvait les flouter.",
+          "role": "Responsable des opérations, Brightfold Agency"
+        },
+        {
+          "headline": "La facturation client reflète enfin la réalité",
+          "quote": "Nous facturons à l’heure et reconstituions la semaine de mémoire chaque vendredi. Les totaux par application correspondent maintenant à nos factures, et les litiges ont quasiment disparu.",
+          "role": "Fondateur, Harbor Nine"
+        },
+        {
+          "headline": "Un dollar par poste a rendu le choix évident",
+          "quote": "Nous avons testé deux outils plus gros et payions pour des fonctions jamais ouvertes. Celui-ci fait exactement ce qu’il nous faut, tourne aussi sur nos postes Linux, pour un coût dérisoire.",
+          "role": "CTO, Kestrel Labs"
+        },
+        {
+          "headline": "Le suivi, sans le côté intrusif",
+          "quote": "L’absence d’enregistreur de frappe était indispensable pour nos développeurs. Dès qu’ils ont vu qu’il mesure l’activité et non ce qu’ils tapent, personne n’a freiné.",
+          "role": "Responsable ingénierie, Lumen & Lane"
+        }
+      ]
     },
     "faq": {
       "prev": "Question précédente",
@@ -479,6 +502,55 @@
           "docs": "Documents",
           "browsing": "Navigation"
         }
+      }
+    },
+    "pages": {
+      "download": {
+        "eyebrow": "Application de bureau",
+        "title": "Suivez le temps depuis votre ordinateur",
+        "description": "Installez l’application légère sur Windows, macOS ou Linux. Connectez-vous une fois, elle suit discrètement en arrière-plan."
+      },
+      "pricing": {
+        "eyebrow": "Tarifs",
+        "title": "Des tarifs justes pour toutes les équipes",
+        "description": "{price} par poste et par mois. Commencez par un essai gratuit et ajoutez ou retirez des postes à tout moment."
+      },
+      "demo": {
+        "eyebrow": "Démo",
+        "title": "Découvrez TrackMyCursor en action",
+        "description": "Connectez-vous dès maintenant à l’espace de démo, ou réservez une visite guidée avec notre équipe."
+      }
+    },
+    "demo": {
+      "credentials": {
+        "title": "Essayez la démo en direct",
+        "description": "Utilisez ces identifiants pour explorer un espace d’exemple rempli de données de démo.",
+        "emailLabel": "E-mail",
+        "passwordLabel": "Mot de passe",
+        "copy": "Copier {label}",
+        "copied": "{label} copié dans le presse-papiers",
+        "show": "Afficher le mot de passe",
+        "hide": "Masquer le mot de passe",
+        "cta": "Ouvrir la console démo",
+        "note": "Ouvre la page de connexion. Collez les identifiants ci-dessus."
+      },
+      "request": {
+        "title": "Réservez une démo guidée",
+        "description": "Parlez-nous de votre équipe et nous vous la présentons sur WhatsApp.",
+        "nameLabel": "Nom complet",
+        "namePlaceholder": "Camille Martin",
+        "emailLabel": "E-mail professionnel",
+        "companyLabel": "Entreprise",
+        "companyPlaceholder": "Acme SAS",
+        "seatsLabel": "Taille de l’équipe",
+        "whatsappLabel": "Numéro WhatsApp",
+        "whatsappHint": "Indiquez l’indicatif du pays, p. ex. +33.",
+        "timeLabel": "Créneau préféré (facultatif)",
+        "timePlaceholder": "En semaine après 14 h",
+        "messageLabel": "Que souhaitez-vous voir ? (facultatif)",
+        "submit": "Demander une démo sur WhatsApp",
+        "sent": "WhatsApp s’est ouvert avec votre demande. Appuyez sur envoyer pour confirmer.",
+        "intro": "Bonjour TrackMyCursor, je souhaite réserver une démo."
       }
     }
   },

@@ -1,13 +1,12 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { ArrowUpRight } from 'lucide-react';
 import { BrandLogo } from '@/components/blocks/brand-logo';
-import { cn } from '@/lib/utils';
 import type { NavItem } from './content';
 import { useLandingContent } from './landing-content';
-import { NavMenu, PrimaryNav, useActiveSection } from './primary-nav';
+import { NavMenu, PrimaryNav, useNavLinks } from './primary-nav';
 
 type SiteHeaderProps = {
   nav?: NavItem[];
@@ -15,6 +14,24 @@ type SiteHeaderProps = {
 
 /** Scroll distance (px) after which the header condenses. */
 const CONDENSE_AT = 80;
+
+/** sessionStorage key prefix (+ pathname) holding "<condensed><onHero>" as two 0/1 digits. */
+const HEADER_STATE_KEY = 'tmc-header:';
+
+/**
+ * Runs while the HTML is parsed, before first paint. On reload / back-forward
+ * (the browser restores the scroll position) it re-applies the saved header
+ * state, so the bar doesn't render expanded and then animate the shrink.
+ * Fresh visits start at the top and keep the server-rendered state.
+ */
+const restoreHeaderScript = `(function(){try{var h=document.currentScript.parentElement;var n=performance.getEntriesByType('navigation')[0];if(!n||(n.type!=='reload'&&n.type!=='back_forward'))return;var v=sessionStorage.getItem('${HEADER_STATE_KEY}'+location.pathname);if(!v)return;if(v[0]==='1'&&matchMedia('(min-width: 1440px)').matches)h.setAttribute('data-condensed','');if(v[1]!=='1')h.removeAttribute('data-on-hero');}catch(e){}})();`;
+
+/**
+ * True once the app has hydrated. The restore script is only needed in the
+ * server HTML; headers mounted later (client navigation, which lands at the
+ * top) skip it, so React never creates a <script> on the client.
+ */
+let appHydrated = false;
 
 /**
  * Landing header, boxy and clean: solid brand-ink bar (`bg-nav`, #17281f), content width
@@ -27,28 +44,57 @@ const CONDENSE_AT = 80;
 export function SiteHeader({ nav: navProp }: SiteHeaderProps) {
   const { landingNav, authLinks } = useLandingContent();
   const nav = navProp ?? landingNav;
-  const active = useActiveSection(nav);
+  const { links, active } = useNavLinks(nav);
+  const headerRef = useRef<HTMLElement>(null);
   const [condensed, setCondensed] = useState(false);
-  const [onHero, setOnHero] = useState(false);
+  // Pages open at the top, over the dark hero; the inline script below corrects it on reload.
+  const [onHero, setOnHero] = useState(true);
+  // Same value on the server and during hydration (false → render the script), so markup matches.
+  const [withRestoreScript] = useState(() => !appHydrated);
+
+  useEffect(() => {
+    appHydrated = true;
+  }, []);
 
   useEffect(() => {
     // Darker bar fill while it overlaps the dark hero (marked `data-hero`).
-    const hero = document.querySelector('[data-hero]');
+    // Below 1440px, keep the header static (no scroll-based condensing animation).
+    const desktopMq = window.matchMedia('(min-width: 1440px)');
+    const storageKey = `${HEADER_STATE_KEY}${window.location.pathname}`;
     let frame = 0;
+    let saved = '';
     const update = () => {
       frame = 0;
-      setCondensed(window.scrollY > CONDENSE_AT);
-      setOnHero(!!hero && hero.getBoundingClientRect().bottom > 72);
+      const hero = desktopMq.matches
+        ? document.querySelector('[data-hero]')
+        : document.querySelector('[data-hero-compact]');
+      const nextCondensed = desktopMq.matches && window.scrollY > CONDENSE_AT;
+      const nextOnHero = !!hero && hero.getBoundingClientRect().bottom > 72;
+      setCondensed(nextCondensed);
+      setOnHero(nextOnHero);
+      // The restore script may have set attributes React doesn't know about: keep the DOM in sync.
+      headerRef.current?.toggleAttribute('data-condensed', nextCondensed);
+      headerRef.current?.toggleAttribute('data-on-hero', nextOnHero);
+      // Remember per page, so a reload restores this state before first paint (no shrink replay).
+      const state = `${nextCondensed ? 1 : 0}${nextOnHero ? 1 : 0}`;
+      if (state !== saved) {
+        saved = state;
+        try {
+          window.sessionStorage.setItem(storageKey, state);
+        } catch {}
+      }
     };
     const onScroll = () => {
       if (!frame) frame = requestAnimationFrame(update);
     };
     // Sync with the restored scroll position (reload mid-page).
-    onScroll();
+    update();
     window.addEventListener('scroll', onScroll, { passive: true });
+    desktopMq.addEventListener('change', update);
     return () => {
       cancelAnimationFrame(frame);
       window.removeEventListener('scroll', onScroll);
+      desktopMq.removeEventListener('change', update);
     };
   }, []);
 
@@ -56,42 +102,49 @@ export function SiteHeader({ nav: navProp }: SiteHeaderProps) {
     // Transparent sticky wrapper; the bar floats 12px from the top (8px on phones),
     // at content width, so it reads as a deliberate card, not a cut-off strip.
     <header
+      ref={headerRef}
+      // The restore script may change these attributes before hydration.
+      suppressHydrationWarning
       data-condensed={condensed || undefined}
       data-on-hero={onHero || undefined}
       // Fixed outer height (= 8/12px top gap + 64px bar, matches the preview stage's
       // sticky top). The bar shrinks inside it, so condensing never changes the
       // header's height and never re-lays out the page below (that made the
       // first scroll from the hero stutter).
-      className="group/header sticky top-0 z-40 h-18 px-2 pt-2 transition-[padding] sm:h-19 duration-500 ease-[cubic-bezier(0.2,0.8,0.2,1)] sm:px-gutter sm:pt-3 sm:data-condensed:pt-2 motion-reduce:transition-none"
+      className="group/header sticky top-0 z-40 h-16 px-2 pt-2 transition-[padding] sm:h-19 duration-500 ease-[cubic-bezier(0.2,0.8,0.2,1)] sm:px-gutter sm:pt-3 sm:data-condensed:pt-2 motion-reduce:transition-none"
     >
-      {/* Spacing rule: every control is 40px tall in a 64px bar, so 12px clear on
-          top, bottom and the CTA's end edge; the logo gets a little more (20px).
-          3 columns: the middle one stays centered whatever the side widths.
-          Phones: logo | CTA | menu, so everything fits at 320px. */}
-      {/* Condensed (scrolled): bar shrinks from content width to a compact 56px
-          strip — max-width + height animate together. */}
-      <div className="surface-ink mx-auto grid h-16 max-w-7xl grid-cols-[1fr_auto_auto] items-center gap-2 rounded-box bg-nav ps-4 pe-3 text-white transition-[max-width,height,background-color] group-data-on-hero/header:bg-nav-hero duration-500 ease-[cubic-bezier(0.2,0.8,0.2,1)] group-data-condensed/header:h-14 group-data-condensed/header:pe-2 sm:grid-cols-[1fr_auto_1fr] sm:gap-4 sm:ps-5 lg:group-data-condensed/header:max-w-3xl motion-reduce:transition-none">
-        <BrandLogo priority variant="light" className="h-5 justify-self-start transition-[height] duration-500 min-[400px]:h-6 min-[400px]:group-data-condensed/header:h-5" />
+      {withRestoreScript && <script dangerouslySetInnerHTML={{ __html: restoreHeaderScript }} />}
+      {/* Spacing rule: every control is 40px tall in a 64px bar (36px in 56px on phones),
+          so 12px clear on top, bottom and the CTA's end edge; the logo gets a little more (20px).
+          <1440px uses flex justify-between so logo/CTA/menu never collide on 320px–1024px;
+          >=1440px uses a 3-column grid so the center nav stays dead-center. */}
+      <div className="surface-ink mx-auto flex h-14 max-w-7xl items-center justify-between gap-2 rounded-box bg-nav ps-3 pe-2.5 text-white transition-[max-width,height,background-color] group-data-on-hero/header:bg-nav-hero duration-500 ease-[cubic-bezier(0.2,0.8,0.2,1)] group-data-condensed/header:h-14 group-data-condensed/header:pe-2 sm:h-16 sm:gap-3 sm:ps-5 sm:pe-3 min-[1440px]:grid min-[1440px]:grid-cols-[1fr_auto_1fr] min-[1440px]:gap-4 min-[1440px]:group-data-condensed/header:max-w-3xl motion-reduce:transition-none">
+        <BrandLogo
+          priority
+          variant="light"
+          className="h-4 justify-self-start transition-[height] duration-500 min-[375px]:h-[1.125rem] sm:h-6 min-[1440px]:group-data-condensed/header:h-5"
+        />
 
-        <div className="flex items-center justify-center max-sm:order-last">
+        <div className="flex items-center justify-center max-lg:order-last max-lg:ms-0">
           {/* Wide + at top: inline list. Condensed or narrow: menu button. */}
           <PrimaryNav
-            nav={nav}
+            nav={links}
             active={active}
-            className={cn('hidden', !condensed && 'lg:block', 'animate-in fade-in-0 duration-300')}
+            // Visibility keys off the header's data-condensed (not state), so the pre-paint restore applies too.
+            className="hidden animate-in fade-in-0 duration-300 lg:block lg:group-data-condensed/header:hidden"
           />
           <NavMenu
-            nav={nav}
+            nav={links}
             active={active}
-            className={cn(!condensed && 'lg:hidden', 'animate-in fade-in-0 zoom-in-95 duration-300')}
+            className="animate-in fade-in-0 zoom-in-95 duration-300 lg:hidden lg:group-data-condensed/header:flex"
           />
         </div>
 
-        {/* 8px between the two actions; both are 40px boxes with the same type. */}
-        <div className="flex items-center justify-self-end gap-2">
+        {/* 8px between the two actions; 36px boxes on phones, 40px on sm+. */}
+        <div className="flex shrink-0 items-center justify-self-end gap-2 max-lg:ms-auto">
           <Link
             href={authLinks.login.href}
-            className="hidden h-10 items-center rounded-box px-4 font-display text-small font-semibold whitespace-nowrap text-white/75 transition-colors duration-150 hover:bg-white/10 hover:text-white sm:inline-flex"
+            className="hidden h-10 items-center rounded-box px-3 font-display text-small font-semibold whitespace-nowrap text-white/75 transition-colors duration-150 hover:bg-white/10 hover:text-white sm:inline-flex min-[1440px]:px-4"
           >
             {authLinks.login.label}
           </Link>
@@ -99,7 +152,7 @@ export function SiteHeader({ nav: navProp }: SiteHeaderProps) {
           {/* CTA: solid mint block on the ink bar. */}
           <Link
             href={authLinks.signup.href}
-            className="on-accent group inline-flex h-10 items-center gap-1.5 rounded-box bg-primary px-3.5 font-display text-small font-semibold whitespace-nowrap text-ink transition-colors duration-150 hover:bg-mint-hover sm:px-5"
+            className="on-accent group inline-flex h-9 items-center gap-1.5 rounded-box bg-primary px-3 font-display text-caption font-semibold whitespace-nowrap text-ink transition-colors duration-150 hover:bg-mint-hover sm:h-10 sm:px-5 sm:text-small"
           >
             {authLinks.signup.label}
             <ArrowUpRight

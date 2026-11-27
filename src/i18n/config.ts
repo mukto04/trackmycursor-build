@@ -18,13 +18,13 @@ export function getDirection(locale: Locale): 'ltr' | 'rtl' {
   return rtlLocales.has(locale) ? 'rtl' : 'ltr';
 }
 
-/** Names shown in the language switcher, written in their own language. */
+/** Names shown in the language switcher, all written in English. */
 export const localeNames: Record<Locale, string> = {
   en: 'English',
-  ar: 'العربية',
-  es: 'Español',
-  fr: 'Français',
-  hi: 'हिन्दी',
+  ar: 'Arabic',
+  es: 'Spanish',
+  fr: 'French',
+  hi: 'Hindi',
 };
 
 export function isLocale(value: unknown): value is Locale {

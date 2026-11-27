@@ -18,35 +18,51 @@ export const isSmoothScrolling = () => active !== null;
  */
 export function SmoothScroll() {
   useEffect(() => {
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    // Runs at every width: it only smooths the wheel (no scroll-driven animation),
+    // and without it wheel notches jump the page in raw steps (choppy below 1440px).
+    const reduceMq = window.matchMedia('(prefers-reduced-motion: reduce)');
+    let cleanup: (() => void) | undefined;
 
-    const isTouch = window.matchMedia('(pointer: coarse)').matches;
-    const lenis = new Lenis({
-      // Short glide + full wheel distance: smooth but responsive (1.5s / 0.85 felt laggy).
-      duration: isTouch ? 0.8 : 0.9,
-      easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)), // expo-out
-      smoothWheel: true,
-      wheelMultiplier: 1,
-      touchMultiplier: 1.2,
-      syncTouch: false,
-      anchors: { offset: -96 }, // in-page #links glide too, clear of the sticky header
-    });
-    active = lenis;
+    const sync = () => {
+      cleanup?.();
+      cleanup = undefined;
+      if (reduceMq.matches) return;
 
-    let frame = requestAnimationFrame(function raf(time) {
-      lenis.raf(time);
-      frame = requestAnimationFrame(raf);
-    });
+      const isTouch = window.matchMedia('(pointer: coarse)').matches;
+      const lenis = new Lenis({
+        // Short glide + full wheel distance: smooth but responsive (1.5s / 0.85 felt laggy).
+        duration: isTouch ? 0.8 : 0.9,
+        easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)), // expo-out
+        smoothWheel: true,
+        wheelMultiplier: 1,
+        touchMultiplier: 1.2,
+        syncTouch: false,
+        anchors: { offset: -96 }, // in-page #links glide too, clear of the sticky header
+      });
+      active = lenis;
 
-    // Pinned sections change page height once images/fonts settle.
-    const onLoad = () => lenis.resize();
-    window.addEventListener('load', onLoad);
+      let frame = requestAnimationFrame(function raf(time) {
+        lenis.raf(time);
+        frame = requestAnimationFrame(raf);
+      });
 
+      // Pinned sections change page height once images/fonts settle.
+      const onLoad = () => lenis.resize();
+      window.addEventListener('load', onLoad);
+
+      cleanup = () => {
+        cancelAnimationFrame(frame);
+        window.removeEventListener('load', onLoad);
+        lenis.destroy();
+        if (active === lenis) active = null;
+      };
+    };
+
+    sync();
+    reduceMq.addEventListener('change', sync);
     return () => {
-      cancelAnimationFrame(frame);
-      window.removeEventListener('load', onLoad);
-      lenis.destroy();
-      if (active === lenis) active = null;
+      cleanup?.();
+      reduceMq.removeEventListener('change', sync);
     };
   }, []);
 

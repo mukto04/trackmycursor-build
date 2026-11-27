@@ -66,7 +66,7 @@ export function HeroTicker({ eyebrow, items, className }: HeroTickerProps) {
             <span
               key={line}
               className={cn(
-                'col-start-1 row-start-1 inline-flex items-center justify-center gap-2 justify-self-center whitespace-nowrap',
+                'col-start-1 row-start-1 inline-flex max-w-full items-center justify-center gap-2 justify-self-center whitespace-nowrap max-sm:text-[0.8125rem] max-sm:tracking-normal',
                 'font-display text-small font-semibold tracking-wide text-ink uppercase',
                 'transition-[translate,opacity] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none',
                 state === 'current' && 'translate-y-0 opacity-100',
