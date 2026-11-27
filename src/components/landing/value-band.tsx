@@ -122,19 +122,20 @@ function PriceCard({ stat, examples, className, delay }: PriceCardProps) {
       <p className="relative font-display text-fluid-number leading-[0.85] font-extrabold tracking-[-0.04em] tabular-nums">
         {stat.value}
       </p>
-      <p className="relative mt-4 font-display text-subtitle font-bold">{stat.label}</p>
+      <p className="relative mt-4 font-display text-fluid-card leading-tight font-bold">{stat.label}</p>
       <p className="relative mt-1 max-w-[34ch] text-body text-ink/75">{stat.detail}</p>
 
-      {/* Seat totals as white badges; on phones they sit at the card bottom (chart hidden there). */}
-      <dl className="mt-8 flex flex-wrap gap-2.5 max-sm:mt-auto max-sm:gap-2 max-sm:pt-6">
+      {/* Seat totals as white badges; on phones they sit at the card bottom (chart hidden there).
+          >=1440px: a 2x2 grid of bigger receipt chips that fills the gap above the chart. */}
+      <dl className="mt-8 flex flex-wrap gap-2.5 max-sm:mt-auto max-sm:gap-2 max-sm:pt-6 min-[1440px]:grid min-[1440px]:max-w-xl min-[1440px]:flex-1 min-[1440px]:grid-cols-2 min-[1440px]:content-center min-[1440px]:gap-3">
         {examples.map((e, i) => (
           <div
             key={e.seats}
-            className="on-surface inline-flex items-baseline gap-2 rounded-box bg-card px-4 py-2 min-[1440px]:[rotate:var(--tilt)] max-sm:px-3 max-sm:py-1.5"
+            className="on-surface inline-flex items-baseline gap-2 rounded-box bg-card px-4 py-2 min-[1440px]:flex min-[1440px]:flex-col min-[1440px]:items-start min-[1440px]:justify-center min-[1440px]:gap-0.5 min-[1440px]:px-5 min-[1440px]:py-3.5 min-[1440px]:[rotate:var(--tilt)] max-sm:px-3 max-sm:py-1.5"
             style={{ '--tilt': `${[-2, 1.5, -1, 2.5][i % 4]}deg` } as CSSProperties}
           >
             <dt className="text-small font-medium text-ink/70">{e.label}</dt>
-            <dd className="font-display text-small font-bold text-ink tabular-nums">{e.total}</dd>
+            <dd className="font-display text-small font-bold text-ink tabular-nums min-[1440px]:text-fluid-card min-[1440px]:leading-tight">{e.total}</dd>
           </div>
         ))}
       </dl>
@@ -208,7 +209,7 @@ function StatCard({ stat, tone, illustration, delay }: StatCardProps) {
         >
           {stat.value}
         </p>
-        <p className="mt-4 font-display text-subtitle font-bold">{stat.label}</p>
+        <p className="mt-4 font-display text-fluid-card leading-tight font-bold">{stat.label}</p>
         <p className={cn('mt-1 max-w-[34ch] text-body', ink ? 'text-white/65' : 'text-ink/70')}>{stat.detail}</p>
       </div>
     </div>
