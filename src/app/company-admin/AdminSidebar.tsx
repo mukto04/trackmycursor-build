@@ -20,7 +20,12 @@ export function AdminSidebar({
   subscriptionStatus?: string | null;
 }) {
   const [isOpen, setIsOpen] = useState(false);
+  const [pendingHref, setPendingHref] = useState<string | null>(null);
   const pathname = usePathname();
+
+  React.useEffect(() => {
+    setPendingHref(null);
+  }, [pathname]);
 
   const navItems = [
     {
@@ -241,14 +246,17 @@ export function AdminSidebar({
         
         <nav className={`admin-nav ${isOpen ? 'open' : ''}`}>
           {navItems.map((item) => {
-            const isActive = pathname === item.href;
+            const isActive = pendingHref ? pendingHref === item.href : pathname === item.href;
             return (
               <Link 
                 key={item.href} 
                 href={item.href} 
                 prefetch={false}
                 className={`nav-link ${isActive ? 'active' : ''}`}
-                onClick={() => setIsOpen(false)}
+                onClick={() => {
+                  setIsOpen(false);
+                  if (pathname !== item.href) setPendingHref(item.href);
+                }}
               >
                 <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', opacity: isActive ? 1 : 0.85 }}>
                   {item.icon}

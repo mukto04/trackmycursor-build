@@ -1,8 +1,7 @@
 import React from 'react';
 import Link from 'next/link';
-import { prisma } from '@/lib/prisma';
 import { AdminSidebar } from './AdminSidebar';
-import { requireAdminCompany } from '@/lib/company-admin';
+import { getAdminShellData, requireAdminCompany } from '@/lib/company-admin';
 import { ImpersonationBanner } from '@/components/ui/ImpersonationBanner';
 import { getSubscriptionStatusMeta } from '@/lib/subscription-status';
 
@@ -14,54 +13,19 @@ export default async function CompanyAdminLayout({
   children: React.ReactNode;
 }) {
   const adminContext = await requireAdminCompany('/company-admin', false);
-  let company: any = null;
-  let adminName = 'Admin';
-  let adminEmail = '';
-  let adminAvatarUrl: string | null = null;
+  const shell = await getAdminShellData();
+  const user = shell?.user;
 
-  try {
-    const user = await prisma.user.findUnique({
-      where: { id: adminContext.userId },
-      select: {
-        name: true,
-        email: true,
-        avatarUrl: true,
-        company: {
-          select: {
-            name: true,
-            plan: true,
-            logoUrl: true,
-            subscriptionStatus: true,
-            subscriptions: {
-              orderBy: { createdAt: 'desc' },
-              take: 1,
-              select: {
-                status: true,
-                plan: true,
-              },
-            },
-          },
-        },
-      },
-    });
-
-    company = user?.company as any || null;
-    adminName = user?.name || user?.email || 'Admin';
-    adminEmail = user?.email || '';
-    adminAvatarUrl = user?.avatarUrl || null;
-  } catch (err) {
-    console.error('Failed to load company in admin layout:', err);
-  }
-
-  if (!company) {
-    company = {
-      name: 'Sigma Workspace',
-      plan: 'Pro',
-      logoUrl: null,
-      subscriptionStatus: 'Active',
-      subscriptions: [],
-    } as any;
-  }
+  const company: any = user?.company || {
+    name: 'Sigma Workspace',
+    plan: 'Pro',
+    logoUrl: null,
+    subscriptionStatus: 'Active',
+    subscriptions: [],
+  };
+  const adminName = user?.name || user?.email || 'Admin';
+  const adminEmail = user?.email || '';
+  const adminAvatarUrl: string | null = user?.avatarUrl || null;
 
   const latestSub = (company as any)?.subscriptions?.[0];
   const subStatus = latestSub?.status || (company as any)?.subscriptionStatus || 'Active';
