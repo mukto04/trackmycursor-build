@@ -6,6 +6,7 @@ import { checkRateLimit, getClientIp } from '@/lib/rate-limit';
 import { shouldUseSecureCookies } from '@/lib/request-security';
 import { isUserDisabled } from '@/lib/tracker-api';
 import { sendVerificationOtpEmail } from '@/lib/email';
+import { ensureDailyDemoReset, isDemoProtectedEmail } from '@/lib/demo-workspace';
 
 export const dynamic = 'force-dynamic';
 
@@ -81,6 +82,15 @@ export async function POST(req: NextRequest | Request) {
         }
       } catch (provisionErr) {
         console.error('[Login] Superadmin auto-provision error:', provisionErr);
+      }
+    }
+
+    // Auto-reset & reseed the public demo workspace once per day when either demo account logs in
+    if (isDemoProtectedEmail(cleanEmail)) {
+      try {
+        await ensureDailyDemoReset();
+      } catch (demoErr) {
+        console.error('[Login] Daily demo workspace reset error:', demoErr);
       }
     }
 

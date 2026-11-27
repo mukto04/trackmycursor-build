@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { sendPasswordResetLinkEmail } from '@/lib/email';
 import { checkRateLimit, getClientIp } from '@/lib/rate-limit';
+import { isDemoProtectedEmail } from '@/lib/demo-workspace';
 
 const GENERIC_RESPONSE = { ok: true, message: 'If an account exists for that email, a reset link has been sent.' };
 
@@ -21,6 +22,7 @@ export async function POST(request: NextRequest) {
     const { email } = await request.json() as { email?: string };
     const normalizedEmail = String(email || '').trim().toLowerCase();
     if (!normalizedEmail || normalizedEmail.length > 254) return NextResponse.json(GENERIC_RESPONSE);
+    if (isDemoProtectedEmail(normalizedEmail)) return NextResponse.json(GENERIC_RESPONSE);
 
     const user = await prisma.user.findUnique({
       where: { email: normalizedEmail },

@@ -51,6 +51,13 @@ const formatPlanName = (plan: string) => {
   return `${plan} Plan`;
 };
 
+const getDealMirrorDurationLabel = (plan: string) => {
+  if (plan === 'DEALMIRROR_T1') return '1 Year';
+  if (plan === 'DEALMIRROR_T2') return '2 Years';
+  if (plan === 'DEALMIRROR_T3') return '5 Years';
+  return 'Prepaid';
+};
+
 const card: React.CSSProperties = {
   background: '#fff',
   border: '1px solid #dbe5f1',
@@ -130,7 +137,12 @@ export default function SubscriptionsClient() {
   const activeEmployees = data.activeEmployeeCount || 0;
   const due = subscription.payments.find((payment) => payment.status === 'Pending');
   const isActive = subscription.status === 'Active';
+  const isDealMirror = subscription.plan.startsWith('DEALMIRROR_');
+  const dealMirrorDuration = getDealMirrorDurationLabel(subscription.plan);
+  const firstPayment = subscription.payments?.[0] || null;
+  const effectivePurchaseDate = data.company.purchaseDate || firstPayment?.paidAt || firstPayment?.createdAt || null;
   const total = subscription.seatCount * subscription.unitAmount;
+  const displayPriceCents = isDealMirror && firstPayment?.amount ? firstPayment.amount : total;
   const unitPriceFormatted = money(subscription.unitAmount, subscription.currency);
 
   const newTotalAmount = targetSeats * subscription.unitAmount;
@@ -360,41 +372,47 @@ export default function SubscriptionsClient() {
               </span>
             </div>
             <p style={{ margin: '0.7rem 0 0', color: '#56709a', fontSize: '0.9rem' }}>
-              Purchased on {formatDate(data.company.purchaseDate)} • Rate: {unitPriceFormatted}/employee/month
+              {isDealMirror
+                ? `Purchased on ${formatDate(effectivePurchaseDate)} • DealMirror One-Time License (${dealMirrorDuration})`
+                : `Purchased on ${formatDate(effectivePurchaseDate)} • Rate: ${unitPriceFormatted}/employee/month`}
             </p>
           </div>
 
           <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'center', flexWrap: 'wrap' }}>
-            <button
-              type="button"
-              onClick={() => {
-                setIsModifyingSeats(!isModifyingSeats);
-                setTargetSeats(subscription.seatCount);
-                setSeatUpdateMessage(null);
-              }}
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '0.5rem',
-                padding: '0.65rem 1.25rem',
-                borderRadius: '8px',
-                border: '1px solid #14b268',
-                background: isModifyingSeats ? '#eff6ff' : '#ffffff',
-                color: '#14b268',
-                fontWeight: 700,
-                fontSize: '0.875rem',
-                cursor: 'pointer',
-                transition: 'all 0.15s ease',
-              }}
-            >
-              👥 {isModifyingSeats ? 'Close Seat Adjuster' : 'Add / Reduce Seats'}
-            </button>
+            {!isDealMirror && (
+              <button
+                type="button"
+                onClick={() => {
+                  setIsModifyingSeats(!isModifyingSeats);
+                  setTargetSeats(subscription.seatCount);
+                  setSeatUpdateMessage(null);
+                }}
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '0.5rem',
+                  padding: '0.65rem 1.25rem',
+                  borderRadius: '8px',
+                  border: '1px solid #14b268',
+                  background: isModifyingSeats ? '#eff6ff' : '#ffffff',
+                  color: '#14b268',
+                  fontWeight: 700,
+                  fontSize: '0.875rem',
+                  cursor: 'pointer',
+                  transition: 'all 0.15s ease',
+                }}
+              >
+                👥 {isModifyingSeats ? 'Close Seat Adjuster' : 'Add / Reduce Seats'}
+              </button>
+            )}
 
-            <BillingActions
-              hasOutstandingPayment={Boolean(due)}
-              hasCustomer={Boolean(subscription.stripeCustomerId)}
-              stripeConfigured={data.billing.stripeConfigured}
-            />
+            {!isDealMirror && (
+              <BillingActions
+                hasOutstandingPayment={Boolean(due)}
+                hasCustomer={Boolean(subscription.stripeCustomerId)}
+                stripeConfigured={data.billing.stripeConfigured}
+              />
+            )}
           </div>
         </div>
 
@@ -422,10 +440,14 @@ export default function SubscriptionsClient() {
               Billing Interval
             </div>
             <strong style={{ fontSize: '1.35rem', color: '#0f172a' }}>
-              {subscription.interval === 'month' ? 'Monthly cycle' : subscription.interval}
+              {isDealMirror
+                ? `${dealMirrorDuration} Prepaid`
+                : subscription.interval === 'month'
+                ? 'Monthly cycle'
+                : subscription.interval}
             </strong>
             <div style={{ fontSize: '0.75rem', color: '#64748b', marginTop: '0.25rem' }}>
-              Automatic renewal
+              {isDealMirror ? 'One-time DealMirror license' : 'Automatic renewal'}
             </div>
           </div>
 
@@ -434,10 +456,14 @@ export default function SubscriptionsClient() {
               Subscription Price
             </div>
             <strong style={{ fontSize: '1.35rem', color: '#14b268' }}>
-              {money(total, subscription.currency)}/mo
+              {isDealMirror
+                ? `${money(displayPriceCents, subscription.currency)} one-time`
+                : `${money(total, subscription.currency)}/mo`}
             </strong>
             <div style={{ fontSize: '0.75rem', color: '#64748b', marginTop: '0.25rem' }}>
-              {unitPriceFormatted} × {subscription.seatCount} seats
+              {isDealMirror
+                ? `${subscription.seatCount} seats included • ${dealMirrorDuration} access`
+                : `${unitPriceFormatted} × ${subscription.seatCount} seats`}
             </div>
           </div>
         </div>
@@ -643,41 +669,47 @@ export default function SubscriptionsClient() {
                 Default payment method
               </div>
               <strong style={{ fontSize: '1.05rem', color: '#0f172a' }}>
-                {subscription.paymentMethodLabel || (subscription.stripeCustomerId ? 'Card on file' : 'No card added')}
+                {isDealMirror
+                  ? subscription.paymentMethodLabel || 'DealMirror Prepaid License'
+                  : subscription.paymentMethodLabel || (subscription.stripeCustomerId ? 'Card on file' : 'No card added')}
               </strong>
             </div>
 
-            <button
-              type="button"
-              onClick={() => {
-                setCardUpdateError('');
-                setCardUpdateSuccess('');
-                setIsUpdateCardModalOpen(true);
-              }}
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '0.4rem',
-                padding: '0.45rem 1rem',
-                backgroundColor: '#ffffff',
-                border: '1.5px solid #14b268',
-                borderRadius: '8px',
-                color: '#14b268',
-                fontSize: '0.85rem',
-                fontWeight: 700,
-                cursor: 'pointer',
-                boxShadow: '0 2px 4px rgba(37, 99, 235, 0.1)',
-                transition: 'all 0.15s ease',
-              }}
-            >
-              💳 Update Card
-            </button>
+            {!isDealMirror && (
+              <button
+                type="button"
+                onClick={() => {
+                  setCardUpdateError('');
+                  setCardUpdateSuccess('');
+                  setIsUpdateCardModalOpen(true);
+                }}
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '0.4rem',
+                  padding: '0.45rem 1rem',
+                  backgroundColor: '#ffffff',
+                  border: '1.5px solid #14b268',
+                  borderRadius: '8px',
+                  color: '#14b268',
+                  fontSize: '0.85rem',
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                  boxShadow: '0 2px 4px rgba(37, 99, 235, 0.1)',
+                  transition: 'all 0.15s ease',
+                }}
+              >
+                💳 Update Card
+              </button>
+            )}
           </div>
           <span style={{ color: due ? '#b45309' : '#56709a', fontWeight: 600 }}>
             {due
               ? `${money(due.amount, due.currency)} payment due`
               : isActive
-              ? `Renews ${formatDate(subscription.currentPeriodEnd)}`
+              ? `${isDealMirror ? 'Valid until' : 'Renews'} ${formatDate(subscription.currentPeriodEnd)}`
+              : isDealMirror
+              ? 'DealMirror license inactive'
               : 'Add a card to activate your subscription'}
           </span>
         </div>
@@ -714,7 +746,11 @@ export default function SubscriptionsClient() {
                   <td>
                     {formatPlanName(subscription.plan)}
                     <div style={{ color: '#56709a', fontSize: '0.8rem', marginTop: '0.25rem' }}>
-                      Monthly billing
+                      {isDealMirror
+                        ? `One-time DealMirror license (${dealMirrorDuration})`
+                        : subscription.interval === 'month'
+                        ? 'Monthly billing'
+                        : `${subscription.interval} billing`}
                     </div>
                   </td>
                   <td>{subscription.seatCount}</td>

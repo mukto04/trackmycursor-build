@@ -15,6 +15,7 @@ import {
 export interface TenantRow {
   id: string;
   name: string;
+  adminEmail?: string | null;
   plan: string;
   paidSeats: number;
   idleTimeoutMinutes: number;
@@ -85,6 +86,7 @@ export default function TenantControllerClient({
     return byStatus.filter(
       (c) =>
         c.name.toLowerCase().includes(q) ||
+        (c.adminEmail || '').toLowerCase().includes(q) ||
         c.id.toLowerCase().includes(q) ||
         c.plan.toLowerCase().includes(q)
     );
@@ -179,7 +181,7 @@ export default function TenantControllerClient({
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="🔍 Filter workspaces by name or ID..."
+              placeholder="🔍 Filter workspaces by name, email or ID..."
               style={styles.searchBox}
             />
             <Link href="/superadmin" style={{ textDecoration: 'none' }}>
@@ -361,6 +363,11 @@ export default function TenantControllerClient({
                               </a>
                             )}
                           </div>
+                          {company.adminEmail && (
+                            <div style={{ fontSize: '0.76rem', color: '#94a3b8', marginBottom: '2px' }}>
+                              {company.adminEmail}
+                            </div>
+                          )}
                           <div style={{ fontSize: '0.73rem', color: '#64748b' }}>
                             <span style={{ color: '#94a3b8' }}>ID:</span> {company.id.slice(0, 12)}… • Idle {company.idleTimeoutMinutes}m
                           </div>

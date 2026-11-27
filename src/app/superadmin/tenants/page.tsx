@@ -20,6 +20,11 @@ export default async function TenantsControllerPage({
       orderBy: { createdAt: 'desc' },
       include: {
         _count: { select: { users: true } },
+        users: {
+          orderBy: [{ role: 'asc' }, { createdAt: 'asc' }],
+          take: 1,
+          select: { email: true },
+        },
         subscriptions: { orderBy: { createdAt: 'desc' }, take: 1, select: { currentPeriodEnd: true } },
       },
     }),
@@ -38,6 +43,7 @@ export default async function TenantsControllerPage({
   const rows: TenantRow[] = companies.map((c) => ({
     id: c.id,
     name: c.name,
+    adminEmail: c.users?.[0]?.email || null,
     plan: c.plan,
     paidSeats: c.paidSeats,
     idleTimeoutMinutes: c.idleTimeoutMinutes,

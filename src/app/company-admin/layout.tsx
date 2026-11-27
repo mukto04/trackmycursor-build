@@ -86,6 +86,7 @@ export default async function CompanyAdminLayout({
         }
         .admin-main-content {
           flex: 1;
+          min-width: 0;
           display: flex;
           flex-direction: column;
           overflow: hidden;
@@ -153,7 +154,13 @@ export default async function CompanyAdminLayout({
             <div style={{ fontSize: '1.25rem', fontWeight: 700, color: '#0f172a' }}>Management Console</div>
             <div style={{ display: 'flex', gap: '0.65rem', alignItems: 'center', flexWrap: 'wrap' }}>
               <div style={{ padding: '0.45rem 0.85rem', backgroundColor: '#ecfdf5', color: '#059669', border: '1px solid #d1fae5', borderRadius: '99px', fontSize: '0.75rem', fontWeight: 700 }}>
-                {company.plan} Plan
+                {company.plan === 'DEALMIRROR_T1'
+                  ? 'DealMirror Tier 1'
+                  : company.plan === 'DEALMIRROR_T2'
+                  ? 'DealMirror Tier 2'
+                  : company.plan === 'DEALMIRROR_T3'
+                  ? 'DealMirror Tier 3'
+                  : `${company.plan} Plan`}
               </div>
               <Link
                 href="/company-admin/subscriptions"

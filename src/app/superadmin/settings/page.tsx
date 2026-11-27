@@ -2,6 +2,7 @@ import React from 'react'; // HMR trigger
 import { getSettings } from './actions';
 import { BrandingForm, SecurityForm, StripeForm, EmailGatewayForm } from './SettingsForms';
 import { GlobalStorageRetentionForm } from './GlobalStorageRetentionForm';
+import { DemoWorkspaceCard } from './DemoWorkspaceCard';
 
 export const dynamic = 'force-dynamic';
 
@@ -180,6 +181,24 @@ export default async function SettingsPage() {
             <div style={{ color: '#fb923c' }}>🛡️ Platform-Wide Limit (Default 45 Days)</div>
             <div style={{ fontSize: '0.875rem', color: '#94a3b8', lineHeight: 1.5 }}>
               Controls how many days of screenshots and activity logs are retained across <strong>all client companies</strong>. Companies cannot override this limit, keeping your server storage predictable.
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* LIVE DEMO WORKSPACE & TEST CLEANUP */}
+      <div style={styles.section}>
+        <div style={styles.sectionHeader}>
+          <span style={{ color: '#10b981' }}>🚀</span> Live Client Demo Workspace (trackmycursor@gmail.com)
+        </div>
+        <div style={styles.cardRow}>
+          <div style={styles.cardMain}>
+            <DemoWorkspaceCard />
+          </div>
+          <div style={styles.cardSide}>
+            <div style={{ color: '#10b981' }}>✨ Always Ready for Clients</div>
+            <div style={{ fontSize: '0.875rem', color: '#94a3b8', lineHeight: 1.5 }}>
+              Any time a client tests the demo account, click <strong>Reset &amp; Seed Demo Data</strong> to refresh 7 days of live team metrics, active presence, app analytics, and crisp screenshots—without touching any other company.
             </div>
           </div>
         </div>
