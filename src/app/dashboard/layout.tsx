@@ -36,6 +36,7 @@ export default async function DashboardLayout({
         }
         .emp-main-content {
           flex: 1;
+          min-width: 0;
           display: flex;
           flex-direction: column;
           overflow: hidden;
