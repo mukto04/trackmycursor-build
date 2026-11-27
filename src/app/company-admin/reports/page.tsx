@@ -1,6 +1,6 @@
 import React from 'react';
 import { prisma } from '@/lib/prisma';
-import { clampDateRange, requireAdminCompany } from '@/lib/company-admin';
+import { clampDateRange, getAdminShellData, requireAdminCompany } from '@/lib/company-admin';
 import { activityMetrics, totalTrackedSeconds } from '@/lib/tracker-metrics';
 import ReportsClient, { ReportRowItem } from './ReportsClient';
 
@@ -31,51 +31,43 @@ export default async function ReportsPage({
   ({ fromDate, toDate } = clampDateRange(fromDate, toDate));
 
   const company = await requireAdminCompany('/company-admin/reports');
-  const [companyRecord, users] = await Promise.all([
-    prisma.company.findUnique({
-      where: { id: company.companyId },
-      select: { dailyTargetHours: true },
-    }),
+  const shell = await getAdminShellData();
+  const dailyTargetHours = shell?.user?.company?.dailyTargetHours ?? 8.0;
+  const userScope = { companyId: company.companyId, role: { in: ['EMPLOYEE', 'ADMIN'] } };
+
+  const [users, timeEntries, activities, screenshotCounts] = await Promise.all([
     prisma.user.findMany({
-      where: { companyId: company.companyId, role: { in: ['EMPLOYEE', 'ADMIN'] } },
+      where: userScope,
       select: { id: true, name: true, email: true },
       orderBy: { name: 'asc' },
       take: 200,
     }),
+    prisma.timeEntry.findMany({
+      where: {
+        user: userScope,
+        startTime: { lte: toDate },
+        OR: [{ endTime: null }, { endTime: { gte: fromDate } }],
+      },
+      select: { userId: true, startTime: true, endTime: true, duration: true },
+      take: 2000,
+    }),
+    prisma.activityLog.findMany({
+      where: {
+        user: userScope,
+        createdAt: { gte: fromDate, lte: toDate },
+      },
+      select: { userId: true, productivityScore: true, createdAt: true, activeApps: true },
+      take: 2500,
+    }),
+    prisma.screenshot.groupBy({
+      by: ['userId'],
+      where: {
+        user: userScope,
+        createdAt: { gte: fromDate, lte: toDate },
+      },
+      _count: { _all: true },
+    }),
   ]);
-  const dailyTargetHours = companyRecord?.dailyTargetHours ?? 8.0;
-  const userIds = users.map((user) => user.id);
-
-  const [timeEntries, activities, screenshots] =
-    userIds.length === 0
-      ? [[], [], []]
-      : await Promise.all([
-          prisma.timeEntry.findMany({
-            where: {
-              userId: { in: userIds },
-              startTime: { lte: toDate },
-              OR: [{ endTime: null }, { endTime: { gte: fromDate } }],
-            },
-            select: { userId: true, startTime: true, endTime: true, duration: true },
-            take: 2000,
-          }),
-          prisma.activityLog.findMany({
-            where: {
-              userId: { in: userIds },
-              createdAt: { gte: fromDate, lte: toDate },
-            },
-            select: { userId: true, productivityScore: true, createdAt: true, activeApps: true },
-            take: 5000,
-          }),
-          prisma.screenshot.findMany({
-            where: {
-              userId: { in: userIds },
-              createdAt: { gte: fromDate, lte: toDate },
-            },
-            select: { userId: true },
-            take: 5000,
-          }),
-        ]);
 
   const entriesByUser = new Map<string, typeof timeEntries>();
   const activitiesByUser = new Map<string, typeof activities>();
@@ -101,8 +93,8 @@ export default async function ReportsPage({
       activitiesByUser.set(activity.userId, list);
     }
   }
-  for (const screenshot of screenshots) {
-    screenshotCountByUser.set(screenshot.userId, (screenshotCountByUser.get(screenshot.userId) || 0) + 1);
+  for (const group of screenshotCounts) {
+    screenshotCountByUser.set(group.userId, group._count._all);
   }
 
   const rows: ReportRowItem[] = users.map((user) => {

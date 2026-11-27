@@ -20,14 +20,6 @@ export default async function CompanyAdminAppsPage({
   const range = query.range || 'today';
   const company = await requireAdminCompany('/company-admin/apps');
 
-  const employees = await prisma.user.findMany({
-    where: { companyId: company.companyId, role: { in: ['EMPLOYEE', 'ADMIN'] } },
-    select: { id: true, name: true, email: true },
-    orderBy: { name: 'asc' },
-    take: 200,
-  });
-  const userIds = employees.map((u) => u.id);
-
   // Compute date range
   const now = new Date();
   let fromDate = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0);
@@ -42,6 +34,9 @@ export default async function CompanyAdminAppsPage({
     fromDate = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 29, 0, 0, 0, 0);
   }
 
+  const userScope = { companyId: company.companyId, role: { in: ['EMPLOYEE', 'ADMIN'] } };
+
+  let employees: { id: string; name: string | null; email: string }[] = [];
   let logs: {
     activeApps: string;
     createdAt: Date;
@@ -50,10 +45,16 @@ export default async function CompanyAdminAppsPage({
   }[] = [];
 
   try {
-    if (userIds.length > 0) {
-      logs = await prisma.activityLog.findMany({
+    [employees, logs] = await Promise.all([
+      prisma.user.findMany({
+        where: userScope,
+        select: { id: true, name: true, email: true },
+        orderBy: { name: 'asc' },
+        take: 200,
+      }),
+      prisma.activityLog.findMany({
         where: {
-          userId: { in: userIds },
+          user: userScope,
           createdAt: { gte: fromDate, lte: toDate },
         },
         select: {
@@ -62,10 +63,10 @@ export default async function CompanyAdminAppsPage({
           productivityScore: true,
           user: { select: { id: true, name: true, email: true } },
         },
-        take: 5000,
+        take: 2500,
         orderBy: { createdAt: 'desc' },
-      });
-    }
+      }),
+    ]);
   } catch (err) {
     console.error('Failed to load activity logs:', err);
   }

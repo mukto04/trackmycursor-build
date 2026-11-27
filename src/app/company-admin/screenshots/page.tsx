@@ -15,17 +15,7 @@ export default async function CompanyAdminScreenshotsPage({
   const range = query.range || 'today';
   const selectedUserId = query.userId || '';
 
-  const [company, retentionDays] = await Promise.all([
-    requireAdminCompany('/company-admin/screenshots'),
-    getGlobalRetentionDays(),
-  ]);
-
-  const employees = await prisma.user.findMany({
-    where: { companyId: company.companyId, role: { in: ['EMPLOYEE', 'ADMIN'] } },
-    select: { id: true, name: true, email: true },
-    orderBy: { name: 'asc' },
-    take: 200,
-  });
+  const company = await requireAdminCompany('/company-admin/screenshots');
 
   // Compute date range
   const now = new Date();
@@ -54,22 +44,32 @@ export default async function CompanyAdminScreenshotsPage({
     if (toDate) whereClause.createdAt.lte = toDate;
   }
 
-  const validSelectedUserId =
-    selectedUserId && employees.some((e) => e.id === selectedUserId) ? selectedUserId : '';
-  if (validSelectedUserId) {
-    whereClause.userId = validSelectedUserId;
+  if (selectedUserId) {
+    whereClause.userId = selectedUserId;
   }
 
-  const rawScreenshots = await prisma.screenshot.findMany({
-    where: whereClause,
-    include: {
-      user: {
-        select: { id: true, name: true, email: true },
+  const [retentionDays, employees, rawScreenshots] = await Promise.all([
+    getGlobalRetentionDays(),
+    prisma.user.findMany({
+      where: { companyId: company.companyId, role: { in: ['EMPLOYEE', 'ADMIN'] } },
+      select: { id: true, name: true, email: true },
+      orderBy: { name: 'asc' },
+      take: 200,
+    }),
+    prisma.screenshot.findMany({
+      where: whereClause,
+      include: {
+        user: {
+          select: { id: true, name: true, email: true },
+        },
       },
-    },
-    orderBy: { createdAt: 'desc' },
-    take: 150,
-  });
+      orderBy: { createdAt: 'desc' },
+      take: 150,
+    }),
+  ]);
+
+  const validSelectedUserId =
+    selectedUserId && employees.some((e) => e.id === selectedUserId) ? selectedUserId : '';
 
   const screenshots: ScreenshotFeedItem[] = rawScreenshots.map((s) => {
     let imageUrl = s.imageUrl;

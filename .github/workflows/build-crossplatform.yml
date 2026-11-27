@@ -5,21 +5,21 @@ on:
     tags:
       - 'v*'
   workflow_dispatch:
+    inputs:
+      macos_only:
+        description: 'Build signed macOS installers as workflow artifacts only'
+        type: boolean
+        default: false
 
 jobs:
   build-tauri:
+    if: github.event_name != 'workflow_dispatch' || !inputs.macos_only
     permissions:
       contents: write
     strategy:
       fail-fast: false
       matrix:
         include:
-          - platform: 'macos-latest'
-            args: '--target aarch64-apple-darwin'
-            artifact-name: 'SigmaTracker-macOS-AppleSilicon.dmg'
-          - platform: 'macos-15-intel'
-            args: '--target x86_64-apple-darwin'
-            artifact-name: 'SigmaTracker-macOS-Intel.dmg'
           - platform: 'ubuntu-22.04'
             args: '--bundles deb,appimage'
             artifact-name: 'TrackMyCursor-Linux'
@@ -40,7 +40,6 @@ jobs:
         uses: dtolnay/rust-toolchain@master
         with:
           toolchain: ${{ matrix.platform == 'ubuntu-22.04' && '1.90.0' || 'stable' }}
-          targets: ${{ matrix.platform == 'macos-latest' && 'aarch64-apple-darwin' || matrix.platform == 'macos-15-intel' && 'x86_64-apple-darwin' || '' }}
 
       - name: Install dependencies (Ubuntu only)
         if: matrix.platform == 'ubuntu-22.04'
@@ -65,3 +64,72 @@ jobs:
           releaseDraft: false
           prerelease: false
           args: ${{ matrix.args }}
+
+  build-macos:
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: macos-latest
+            target: aarch64-apple-darwin
+            dmg: TrackMyCursor.dmg
+          - platform: macos-15-intel
+            target: x86_64-apple-darwin
+            dmg: TrackMyCursor-Intel.dmg
+    runs-on: ${{ matrix.platform }}
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.22.3'
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+
+      - name: Install npm dependencies
+        run: npm ci --ignore-scripts
+
+      - name: Build, notarize and verify the installer
+        env:
+          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
+        run: bash scripts/build-macos-dmg.sh '${{ matrix.target }}' "$RUNNER_TEMP/macos-release"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TrackMyCursor-${{ matrix.target }}
+          path: ${{ runner.temp }}/macos-release/${{ matrix.dmg }}
+          if-no-files-found: error
+          compression-level: 0
+
+  publish-macos:
+    if: always() && needs.build-macos.result == 'success' && startsWith(github.ref, 'refs/tags/v')
+    needs: [build-macos, build-tauri]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: TrackMyCursor-*-apple-darwin
+          merge-multiple: true
+          path: macos-release
+
+      - name: Upload the verified DMGs to the tagged release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" --verify-tag --title "TrackMyCursor $TAG" --notes 'TrackMyCursor Desktop installers'
+          fi
+          gh release upload "$TAG" macos-release/TrackMyCursor.dmg macos-release/TrackMyCursor-Intel.dmg

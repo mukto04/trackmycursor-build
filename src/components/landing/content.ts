@@ -201,7 +201,7 @@ const navOrder = [
  */
 const demoAccounts = [
   { role: 'admin', email: 'trackmycursor@gmail.com', password: 'trackmycursor' },
-  { role: 'employee', email: 'empoylee@trackmycursor.com', password: 'trackmycurs' },
+  { role: 'employee', email: 'empoylee@trackmycursor.com', password: 'trackmycursor' },
 ] as const satisfies { role: keyof LandingMessages['demo']['credentials']['roles']; email: string; password: string }[];
 
 const previewTabIds: PreviewTabId[] = ['overview', 'activity', 'timesheets', 'screenshots', 'apps'];
@@ -279,7 +279,7 @@ const valueExampleSeats = [5, 10, 25, 50];
  * Poster: `ffmpeg -ss 5 -i app-tutorial.mp4 -frames:v 1 -q:v 4 app-tutorial-poster.jpg`.
  */
 const tutorialVideo = {
-  src: '/videos/app-tutorial.mp4',
+  src: 'https://www.youtube.com/embed/mcPOErorMBg',
   poster: '/videos/app-tutorial-poster.jpg',
   /** Intrinsic size; keeps the frame's aspect ratio stable (no CLS). */
   width: 1280,

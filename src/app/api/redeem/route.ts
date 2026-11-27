@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { ensureDealMirrorCodesSeeded } from '@/lib/dealmirror-seed';
+import { ensureAppSumoCodesSeeded } from '@/lib/appsumo-seed';
 import bcrypt from 'bcryptjs';
 import crypto from 'crypto';
 import { checkRateLimit, getClientIp } from '@/lib/rate-limit';
@@ -18,7 +19,7 @@ export async function GET(req: Request) {
     }
 
     const cleanCode = rawCode.trim().toUpperCase();
-    await ensureDealMirrorCodesSeeded();
+    await Promise.all([ensureDealMirrorCodesSeeded(), ensureAppSumoCodesSeeded()]);
     const record = await prisma.redemptionCode.findUnique({
       where: { code: cleanCode },
       select: {
@@ -28,6 +29,7 @@ export async function GET(req: Request) {
         priceUsd: true,
         seatCount: true,
         durationDays: true,
+        source: true,
         isRedeemed: true,
         redeemedAt: true,
       },
@@ -35,7 +37,7 @@ export async function GET(req: Request) {
 
     if (!record) {
       return NextResponse.json(
-        { valid: false, error: 'Invalid purchase code. Please verify the code from your DealMirror receipt.' },
+        { valid: false, error: 'Invalid purchase code. Please verify the code from your DealMirror or AppSumo receipt.' },
         { status: 404 }
       );
     }
@@ -54,6 +56,7 @@ export async function GET(req: Request) {
       );
     }
 
+    const isLifetime = record.source === 'AppSumo' || record.durationDays >= 36500;
     return NextResponse.json({
       valid: true,
       code: record.code,
@@ -63,6 +66,8 @@ export async function GET(req: Request) {
       seatCount: record.seatCount,
       durationDays: record.durationDays,
       durationYears: record.durationDays / 365,
+      source: record.source,
+      isLifetime,
     });
   } catch (error) {
     console.error('Error verifying redemption code:', error);
@@ -99,7 +104,7 @@ export async function POST(req: Request) {
     const cleanWhatsapp = String(body.whatsappNumber || '').trim();
 
     if (!cleanCode) {
-      return NextResponse.json({ error: 'Please enter your DealMirror purchase license code.' }, { status: 400 });
+      return NextResponse.json({ error: 'Please enter your DealMirror or AppSumo purchase license code.' }, { status: 400 });
     }
 
     if (!cleanCompanyName || cleanCompanyName.length < 2 || cleanCompanyName.length > 120) {
@@ -131,14 +136,15 @@ export async function POST(req: Request) {
       );
     }
 
-    // 4. Pre-check code validity
+    // 4. Pre-check code validity (ensure both partner registries are seeded)
+    await Promise.all([ensureDealMirrorCodesSeeded(), ensureAppSumoCodesSeeded()]);
     const codeRecord = await prisma.redemptionCode.findUnique({
       where: { code: cleanCode },
     });
 
     if (!codeRecord) {
       return NextResponse.json(
-        { error: 'Invalid purchase code. Please verify the code from your DealMirror invoice and try again.' },
+        { error: 'Invalid purchase code. Please verify the code from your DealMirror or AppSumo invoice and try again.' },
         { status: 404 }
       );
     }
@@ -155,6 +161,9 @@ export async function POST(req: Request) {
 
     // 5. Execute Atomic Transaction (Row-locking & race condition protection)
     const now = new Date();
+    const isAppSumo = codeRecord.source === 'AppSumo';
+    const isLifetime = isAppSumo || codeRecord.durationDays >= 36500;
+    const planCode = isAppSumo ? `APPSUMO_T${codeRecord.tier}` : `DEALMIRROR_T${codeRecord.tier}`;
     const durationDays = codeRecord.durationDays;
     const endDate = new Date(now.getTime() + durationDays * 24 * 60 * 60 * 1000);
     const passwordHash = await bcrypt.hash(cleanPassword, 12);
@@ -181,7 +190,7 @@ export async function POST(req: Request) {
       const company = await tx.company.create({
         data: {
           name: cleanCompanyName,
-          plan: `DEALMIRROR_T${codeRecord.tier}`,
+          plan: planCode,
           paidSeats: codeRecord.seatCount,
           subscriptionStatus: 'Active',
           whatsappNumber: cleanWhatsapp,
@@ -196,12 +205,13 @@ export async function POST(req: Request) {
         data: {
           id: subscriptionId,
           companyId: company.id,
-          plan: `DEALMIRROR_T${codeRecord.tier}`,
+          plan: planCode,
           seatCount: codeRecord.seatCount,
           unitAmount: Math.round((codeRecord.priceUsd * 100) / codeRecord.seatCount),
           currency: 'usd',
-          interval: codeRecord.tier === 1 ? 'year' : `${codeRecord.durationDays / 365} years`,
+          interval: isLifetime ? 'lifetime' : codeRecord.tier === 1 ? 'year' : `${codeRecord.durationDays / 365} years`,
           status: 'Active',
+          paymentMethodLabel: isAppSumo ? 'AppSumo Lifetime License' : 'DealMirror Prepaid License',
           startedAt: now,
           currentPeriodEnd: endDate,
         },
@@ -216,7 +226,7 @@ export async function POST(req: Request) {
           amount: codeRecord.priceUsd * 100,
           currency: 'usd',
           status: 'Paid',
-          description: `DealMirror License Redemption: ${codeRecord.planName} (Code: ${cleanCode})`,
+          description: `${isAppSumo ? 'AppSumo Lifetime' : 'DealMirror'} License Redemption: ${codeRecord.planName} (Code: ${cleanCode})`,
           paidAt: now,
         },
       });
@@ -266,7 +276,9 @@ export async function POST(req: Request) {
       planName: codeRecord.planName,
       seats: codeRecord.seatCount,
       durationYears: codeRecord.durationDays / 365,
-      endDate: endDate.toLocaleDateString('en-US', { dateStyle: 'long' }),
+      source: codeRecord.source,
+      isLifetime,
+      endDate: isLifetime ? 'Lifetime Access' : endDate.toLocaleDateString('en-US', { dateStyle: 'long' }),
       email: cleanEmail,
       loginUrl,
     });

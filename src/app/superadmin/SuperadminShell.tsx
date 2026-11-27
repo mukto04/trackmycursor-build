@@ -157,6 +157,12 @@ export default function SuperadminShell({ children, name, email }: { children: R
       badgeColor: '#c084fc',
     },
     {
+      href: '/superadmin/appsumo',
+      title: 'AppSumo Licenses',
+      subtitle: 'Manage 300 lifetime codes',
+      isActive: pathname.startsWith('/superadmin/appsumo'),
+    },
+    {
       href: '/superadmin/settings',
       title: 'System Settings',
       subtitle: 'Change admin password',

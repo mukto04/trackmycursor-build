@@ -41,34 +41,79 @@ export default async function CompanyAdminDashboard() {
   const sevenDaysAgo = new Date(todayStart);
   sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 6);
 
-  const loadedCompany = await prisma.company.findUnique({
-    where: { id: companyContext.companyId },
-    select: {
-      name: true,
-      plan: true,
-      paidSeats: true,
-      subscriptionStatus: true,
-      subscriptions: {
-        orderBy: { createdAt: 'desc' },
-        take: 1,
-        select: {
-          status: true,
-          plan: true,
+  const userScope = { companyId: companyContext.companyId, role: { in: ['EMPLOYEE', 'ADMIN'] } };
+
+  const [loadedCompany, weekEntries, activitiesToday, screenshotsToday] = await Promise.all([
+    prisma.company.findUnique({
+      where: { id: companyContext.companyId },
+      select: {
+        name: true,
+        plan: true,
+        paidSeats: true,
+        subscriptionStatus: true,
+        subscriptions: {
+          orderBy: { createdAt: 'desc' },
+          take: 1,
+          select: {
+            status: true,
+            plan: true,
+          },
+        },
+        users: {
+          where: { role: { in: ['EMPLOYEE', 'ADMIN'] } },
+          select: { id: true, name: true, email: true },
+          orderBy: { name: 'asc' },
+          take: 200,
+        },
+        projects: {
+          select: { id: true, name: true },
+          orderBy: { createdAt: 'desc' },
+          take: 100,
         },
       },
-      users: {
-        where: { role: { in: ['EMPLOYEE', 'ADMIN'] } },
-        select: { id: true, name: true, email: true },
-        orderBy: { name: 'asc' },
-        take: 200,
+    }),
+    prisma.timeEntry.findMany({
+      where: {
+        user: userScope,
+        startTime: { gte: sevenDaysAgo },
       },
-      projects: {
-        select: { id: true, name: true },
-        orderBy: { createdAt: 'desc' },
-        take: 100,
+      select: {
+        id: true,
+        userId: true,
+        startTime: true,
+        endTime: true,
+        duration: true,
+        description: true,
+        user: { select: { name: true, email: true } },
+        project: { select: { name: true } },
       },
-    },
-  });
+      orderBy: { startTime: 'desc' },
+      take: 1500,
+    }),
+    prisma.activityLog.findMany({
+      where: {
+        user: userScope,
+        createdAt: { gte: todayStart, lte: todayEnd },
+      },
+      select: { activeApps: true, userId: true, createdAt: true, productivityScore: true },
+      orderBy: { createdAt: 'desc' },
+      take: 2000,
+    }),
+    prisma.screenshot.findMany({
+      where: {
+        user: userScope,
+        createdAt: { gte: todayStart, lte: todayEnd },
+      },
+      select: {
+        id: true,
+        imageUrl: true,
+        createdAt: true,
+        user: { select: { name: true, email: true } },
+      },
+      orderBy: { createdAt: 'desc' },
+      take: 6,
+    }),
+  ]);
 
   const latestSub = loadedCompany?.subscriptions?.[0];
   const subStatus = latestSub?.status || loadedCompany?.subscriptionStatus || 'Active';
@@ -78,54 +123,6 @@ export default async function CompanyAdminDashboard() {
   const paidSeats = loadedCompany?.paidSeats || 0;
   const employees = loadedCompany?.users || [];
   const projects = loadedCompany?.projects || [];
-  const employeeIds = employees.map((u) => u.id);
-
-  const [weekEntries, activitiesToday, screenshotsToday] =
-    employeeIds.length === 0
-      ? [[], [], []]
-      : await Promise.all([
-          prisma.timeEntry.findMany({
-            where: {
-              userId: { in: employeeIds },
-              startTime: { gte: sevenDaysAgo },
-            },
-            select: {
-              id: true,
-              userId: true,
-              startTime: true,
-              endTime: true,
-              duration: true,
-              description: true,
-              user: { select: { name: true, email: true } },
-              project: { select: { name: true } },
-            },
-            orderBy: { startTime: 'desc' },
-            take: 1500,
-          }),
-          prisma.activityLog.findMany({
-            where: {
-              userId: { in: employeeIds },
-              createdAt: { gte: todayStart, lte: todayEnd },
-            },
-            select: { activeApps: true, userId: true, createdAt: true, productivityScore: true },
-            orderBy: { createdAt: 'desc' },
-            take: 2000,
-          }),
-          prisma.screenshot.findMany({
-            where: {
-              userId: { in: employeeIds },
-              createdAt: { gte: todayStart, lte: todayEnd },
-            },
-            select: {
-              id: true,
-              imageUrl: true,
-              createdAt: true,
-              user: { select: { name: true, email: true } },
-            },
-            orderBy: { createdAt: 'desc' },
-            take: 6,
-          }),
-        ]);
 
   // Split today's entries vs 7-day chart buckets
   const timeEntriesToday = weekEntries.filter(

@@ -10,34 +10,92 @@ export type AdminCompanyContext = {
   impersonatedBy: string | null;
 };
 
-export const requireAdminCompany = cache(async (callbackUrl: string, enforceOperationalAccess = true): Promise<AdminCompanyContext> => {
+/**
+ * Request-scoped deduplicated loader for Company Admin layout + pages.
+ * Because React `cache()` keys on arguments, taking 0 arguments guarantees
+ * `layout.tsx` and any child `page.tsx` share ONE single DB query per navigation.
+ */
+export const getAdminShellData = cache(async () => {
   const session = await getCompanyAdminSession();
-  if (!session?.user?.id) redirect(`/login?callbackUrl=${encodeURIComponent(callbackUrl)}`);
+  if (!session?.user?.id) return null;
 
   const user = await prisma.user.findUnique({
     where: { id: session.user.id },
     select: {
       id: true,
+      name: true,
+      email: true,
+      avatarUrl: true,
       role: true,
       companyId: true,
-      company: { select: { name: true } },
+      company: {
+        select: {
+          id: true,
+          name: true,
+          plan: true,
+          paidSeats: true,
+          logoUrl: true,
+          dailyTargetHours: true,
+          idleTimeoutMinutes: true,
+          subscriptionStatus: true,
+          trialEndsAt: true,
+          subscriptions: {
+            orderBy: { createdAt: 'desc' },
+            take: 1,
+            select: {
+              status: true,
+              plan: true,
+              trialEndsAt: true,
+            },
+          },
+        },
+      },
     },
   });
 
-  if (!user?.companyId || (user.role !== 'ADMIN' && user.role !== 'SUPERADMIN')) {
+  if (!user) return null;
+
+  return {
+    user,
+    impersonatedBy: session.user.impersonatedBy || null,
+  };
+});
+
+export async function requireAdminCompany(
+  callbackUrl: string,
+  enforceOperationalAccess = true
+): Promise<AdminCompanyContext> {
+  const shell = await getAdminShellData();
+  if (!shell) redirect(`/login?callbackUrl=${encodeURIComponent(callbackUrl)}`);
+
+  const { user, impersonatedBy } = shell;
+  if (!user.companyId || (user.role !== 'ADMIN' && user.role !== 'SUPERADMIN')) {
     redirect('/dashboard');
   }
 
-  // Allow Superadmin Support Access to inspect even frozen workspaces without redirect loops
-  const isSupportAccess = Boolean(session.user.impersonatedBy);
+  const isSupportAccess = Boolean(impersonatedBy);
+  const isBillingRoute =
+    callbackUrl.startsWith('/company-admin/subscriptions') ||
+    callbackUrl.startsWith('/company-admin/settings');
 
-  // If workspace is frozen and user is attempting to access operational features, redirect to subscriptions
-  const isBillingRoute = callbackUrl.startsWith('/company-admin/subscriptions') || callbackUrl.startsWith('/company-admin/settings');
   if (enforceOperationalAccess && !isBillingRoute && !isSupportAccess) {
-    const { checkCompanyAccess } = await import('@/lib/subscription-status');
-    const access = await checkCompanyAccess(user.companyId);
-    if (access.isFrozen) {
-      redirect(`/company-admin/subscriptions?frozen=true&reason=${encodeURIComponent(access.reason || 'trial_expired')}`);
+    // Fast-path check from already-loaded company & latest subscription (0 extra DB queries!)
+    const rawStatus = (user.company?.subscriptionStatus || 'Active').trim();
+    const latestSub = user.company?.subscriptions?.[0];
+    const subStatus = (latestSub?.status || rawStatus).trim();
+
+    if (['Frozen', 'Cancelled', 'Suspended', 'Payment Pending'].includes(rawStatus) || subStatus === 'Frozen') {
+      const reason = rawStatus === 'Cancelled' ? 'cancelled' : rawStatus === 'Payment Pending' ? 'payment_failed' : 'frozen';
+      redirect(`/company-admin/subscriptions?frozen=true&reason=${encodeURIComponent(reason)}`);
+    }
+
+    const trialEndsAt = user.company?.trialEndsAt || latestSub?.trialEndsAt || null;
+    if (
+      (rawStatus === 'Trial' || rawStatus === 'Trialing' || subStatus === 'Trialing') &&
+      trialEndsAt &&
+      new Date(trialEndsAt).getTime() < Date.now()
+    ) {
+      redirect(`/company-admin/subscriptions?frozen=true&reason=trial_expired`);
     }
   }
 
@@ -45,9 +103,9 @@ export const requireAdminCompany = cache(async (callbackUrl: string, enforceOper
     userId: user.id,
     companyId: user.companyId,
     companyName: user.company?.name || 'Sigma Workspace',
-    impersonatedBy: session.user.impersonatedBy || null,
+    impersonatedBy,
   };
-});
+}
 
 export function clampDateRange(fromDate: Date, toDate: Date, maxDays = 31) {
   const maxMs = maxDays * 24 * 60 * 60 * 1000;
