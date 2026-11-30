@@ -1,29 +1,22 @@
 import { PrismaClient } from '@/generated/prisma/client';
-import { PrismaPg } from '@prisma/adapter-pg';
+import { PrismaD1 } from '@prisma/adapter-d1';
 import { getWorkerRequest } from '@/lib/worker-request';
 
 const globalForPrisma: typeof globalThis & { trackerPrisma?: PrismaClient } = globalThis;
 
 function getPrisma(): PrismaClient {
   const worker = getWorkerRequest();
-  if (worker?.databaseUrl) {
+  if (worker?.d1) {
     if (!worker.prisma) {
       worker.prisma = new (PrismaClient as any)({
-        adapter: new PrismaPg({ connectionString: worker.databaseUrl, max: 4 }),
+        adapter: new PrismaD1(worker.d1),
       });
     }
     return worker.prisma!;
   }
 
-  const connectionString = (globalThis as any).__trackerDatabaseUrl || process.env.DATABASE_URL;
   if (!globalForPrisma.trackerPrisma) {
-    if (connectionString && !connectionString.startsWith('file:')) {
-      globalForPrisma.trackerPrisma = new (PrismaClient as any)({
-        adapter: new PrismaPg({ connectionString, max: 4 }),
-      });
-    } else {
-      globalForPrisma.trackerPrisma = new PrismaClient();
-    }
+    globalForPrisma.trackerPrisma = new PrismaClient();
   }
   return globalForPrisma.trackerPrisma!;
 }

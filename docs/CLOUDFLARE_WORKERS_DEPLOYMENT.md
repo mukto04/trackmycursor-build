@@ -1,22 +1,28 @@
 # Cloudflare Workers deployment
 
-TrackMyCursor runs through vinext. Hyperdrive connects to PostgreSQL, and a private R2 bucket serves screenshots through the existing authenticated API. Next.js can also run directly against PostgreSQL for local development.
+TrackMyCursor runs through vinext on Cloudflare Workers. **Cloudflare D1** (SQLite) stores application data natively inside Cloudflare via `@prisma/adapter-d1`, and a private R2 bucket serves screenshots through the existing authenticated API. Local development uses SQLite (`file:./dev.db`).
 
-## Prepare the database and build
+## Prepare the D1 database and build
 
-Use Node.js 24.22 or newer in the 24.x LTS line. Give each environment its own PostgreSQL database, Hyperdrive config, and private R2 bucket. Disable Hyperdrive query caching so reads immediately reflect tracking and billing updates. Set `DATABASE_URL` to the direct PostgreSQL connection string in an ignored `.env` file before running the migration.
+Use Node.js 24.22 or newer in the 24.x LTS line. Create a Cloudflare D1 database named `trackmycursor-production` and initialize its schema using `migrations/d1_init.sql`:
+
+```sh
+npx cf d1 create trackmycursor-production
+npx cf d1 execute trackmycursor-production --remote --file=./migrations/d1_init.sql
+```
+
+Then set `TRACKMYCURSOR_D1_ID` in Cloudflare Workers Builds environment variables (using the UUID returned by `d1 create`).
+
+To build locally:
 
 ```sh
 npm ci
-npm run db:migrate
 npm run build:vinext
 ```
 
-The migration creates the PostgreSQL schema. For an existing SQLite deployment, take a consistent backup of the database and screenshot directory. Transfer the rows into PostgreSQL while preserving IDs, timestamps, relations, and password hashes. Copy existing screenshot files into R2 using their `screenshots/<user-id>/<filename>` keys. Verify representative records and screenshots before switching traffic. Preserve `NEXTAUTH_SECRET` to keep existing sessions and encrypted settings readable.
-
 ## Deploy a Worker
 
-Cloudflare Workers Builds deploys pushes to `main` in `appdevsx/track-my-cursor` to `trackmycursor.com` and `trackmycursor.appdevsx.workers.dev`. The build command is `npx prisma generate && npx cf build` and the deploy command is `npx cf deploy --prebuilt`. Preview builds are disabled. The Worker uses the `trackmycursor-production` Hyperdrive config and the private `trackmycursor-production-screenshots` bucket. Set `TRACKMYCURSOR_HYPERDRIVE_ID` in the build settings when changing the Hyperdrive config. Apply production migrations before pushing code that requires a new schema.
+Cloudflare Workers Builds deploys pushes to `main` in `appdevsx/track-my-cursor` to `trackmycursor.com` and `trackmycursor.appdevsx.workers.dev`. The build command is `npx prisma generate && npx cf build` and the deploy command is `npx cf deploy --prebuilt`. Preview builds are disabled. The Worker binds the `trackmycursor-production` D1 database as `DB` and the private `trackmycursor-production-screenshots` R2 bucket as `SCREENSHOTS`. Set `TRACKMYCURSOR_D1_ID` in the build settings to target a specific D1 database UUID. Apply D1 SQL migrations before pushing code that requires a new schema.
 
 Use the Cloudflare dashboard or a private secrets file outside the repository to set `NEXTAUTH_SECRET` to a value of at least 32 characters. Set `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, and the `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, and `SMTP_PASS` values for the environment when enabling billing and email.
 

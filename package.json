@@ -26,6 +26,7 @@
     "db:migrate": "prisma migrate deploy"
   },
   "dependencies": {
+    "@prisma/adapter-d1": "^6.19.3",
     "@prisma/adapter-pg": "^6.19.3",
     "@prisma/client": "^6.19.3",
     "@tailwindcss/postcss": "^4.3.5",
