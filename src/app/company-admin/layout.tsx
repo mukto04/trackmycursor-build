@@ -3,6 +3,8 @@ import Link from 'next/link';
 import { AdminSidebar } from './AdminSidebar';
 import { getAdminShellData, requireAdminCompany } from '@/lib/company-admin';
 import { ImpersonationBanner } from '@/components/ui/ImpersonationBanner';
+import { DemoWorkspaceBanner } from '@/components/ui/DemoWorkspaceBanner';
+import { isDemoProtectedEmail } from '@/lib/demo-workspace';
 import { getSubscriptionStatusMeta } from '@/lib/subscription-status';
 
 export const dynamic = 'force-dynamic';
@@ -113,6 +115,9 @@ export default async function CompanyAdminLayout({
               adminEmail={adminEmail}
               impersonatedBy={adminContext.impersonatedBy}
             />
+          )}
+          {(isDemoProtectedEmail(adminEmail) || company.name === 'TrackMyCursor Demo') && (
+            <DemoWorkspaceBanner />
           )}
           <div className="admin-header-row">
             <div style={{ fontSize: '1.25rem', fontWeight: 700, color: '#0f172a' }}>Management Console</div>

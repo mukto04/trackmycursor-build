@@ -1926,6 +1926,39 @@ export default function DesktopTracker() {
         </div>
       </div>
 
+      {/* DEMO ACCOUNT NOTICE BANNER */}
+      {['trackmycursor@gmail.com', 'empoylee@trackmycursor.com'].includes(
+        (userProfile?.email || '').trim().toLowerCase()
+      ) && (
+        <div
+          style={{
+            background: 'linear-gradient(90deg, #064e3b 0%, #065f46 100%)',
+            borderBottom: '1px solid rgba(16, 185, 129, 0.35)',
+            padding: '7px 1.25rem',
+            display: 'flex',
+            alignItems: 'center',
+            gap: '8px',
+            fontSize: '11.5px',
+            color: '#d1fae5',
+            lineHeight: 1.4,
+          }}
+        >
+          <span
+            style={{
+              display: 'inline-block',
+              width: '7px',
+              height: '7px',
+              borderRadius: '50%',
+              backgroundColor: '#34d399',
+              flexShrink: 0,
+            }}
+          />
+          <span>
+            <strong style={{ color: '#ffffff' }}>Demo Account:</strong> Your tracked time &amp; screenshots sync live to the Company &amp; Employee panels and reset automatically every day. Real accounts keep all data permanently.
+          </span>
+        </div>
+      )}
+
       {/* AUTO-PAUSED ALERT BANNER */}
       {trackingState === 'AUTO_PAUSED' && (
         <div style={{

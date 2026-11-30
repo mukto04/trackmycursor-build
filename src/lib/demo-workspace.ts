@@ -1,4 +1,6 @@
 import { prisma } from '@/lib/prisma';
+import { deleteScreenshotFiles } from '@/lib/storage';
+import { getScreenshotKeyFromImageUrl } from '@/lib/tracker-api';
 import bcrypt from 'bcryptjs';
 import crypto from 'crypto';
 
@@ -156,11 +158,29 @@ export async function seedDemoWorkspaceInternal() {
   // 1. Wipe ONLY operational data belonging to trackmycursor@gmail.com's company
   const existingUsers = await prisma.user.findMany({
     where: { companyId },
-    select: { id: true },
+    select: { id: true, email: true },
   });
   const existingUserIds = existingUsers.map((u) => u.id);
+  const existingDemoEmp = existingUsers.find(
+    (u) => u.email.trim().toLowerCase() === DEMO_EMPLOYEE_EMAIL
+  );
+  const preservedUserIds = [demoAdmin.id, ...(existingDemoEmp ? [existingDemoEmp.id] : [])];
 
   if (existingUserIds.length > 0) {
+    // Also remove any real R2 screenshots uploaded by desktop app demo testers
+    const existingShots = await prisma.screenshot.findMany({
+      where: { userId: { in: existingUserIds } },
+      select: { imageUrl: true },
+    });
+    const r2Keys = existingShots
+      .map((s) => getScreenshotKeyFromImageUrl(s.imageUrl))
+      .filter((k): k is string => Boolean(k));
+    if (r2Keys.length > 0) {
+      await deleteScreenshotFiles(r2Keys).catch((err) => {
+        console.error('[DemoReset] Failed to delete demo R2 screenshots:', err);
+      });
+    }
+
     await prisma.screenshot.deleteMany({ where: { userId: { in: existingUserIds } } });
     await prisma.activityLog.deleteMany({ where: { userId: { in: existingUserIds } } });
     await prisma.timeEntry.deleteMany({ where: { userId: { in: existingUserIds } } });
@@ -169,7 +189,7 @@ export async function seedDemoWorkspaceInternal() {
 
   await prisma.project.deleteMany({ where: { companyId } });
   await prisma.user.deleteMany({
-    where: { companyId, id: { not: demoAdmin.id } },
+    where: { companyId, id: { notIn: preservedUserIds } },
   });
   await prisma.payment.deleteMany({ where: { companyId } });
   await prisma.subscription.deleteMany({ where: { companyId } });
@@ -258,9 +278,24 @@ export async function seedDemoWorkspaceInternal() {
     createdProjects.push(p);
   }
 
-  // 4. Create 6 realistic demo employees (including empoylee@trackmycursor.com as active employee #1)
+  // 4. Create/update 6 realistic demo employees (preserving empoylee@trackmycursor.com's ID so desktop sessions stay valid)
   const createdEmployees: Array<{ id: string; spec: (typeof DEMO_EMPLOYEES)[number] }> = [];
   for (const spec of DEMO_EMPLOYEES) {
+    if (spec.email === DEMO_EMPLOYEE_EMAIL && existingDemoEmp) {
+      const emp = await prisma.user.update({
+        where: { id: existingDemoEmp.id },
+        data: {
+          name: spec.name,
+          password: demoPasswordHash,
+          role: 'EMPLOYEE',
+          screenshotsEnabled: true,
+          companyId,
+        },
+      });
+      createdEmployees.push({ id: emp.id, spec });
+      continue;
+    }
+
     // Clean any stray user with this email in another company before recreating
     const stray = await prisma.user.findUnique({ where: { email: spec.email }, select: { id: true } });
     if (stray) {
