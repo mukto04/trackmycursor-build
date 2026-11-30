@@ -8,9 +8,9 @@ export async function ensureAppSumoCodesSeeded() {
     return;
   }
 
-  // Insert in chunks of 100 to stay well within serverless/DB parameter limits
-  for (let i = 0; i < APPSUMO_MASTER_CODES.length; i += 100) {
-    const batch = APPSUMO_MASTER_CODES.slice(i, i + 100).map((c) => ({ ...c }));
+  // Insert in chunks of 8 to stay within Cloudflare D1's 100 bound-parameter limit per query
+  for (let i = 0; i < APPSUMO_MASTER_CODES.length; i += 8) {
+    const batch = APPSUMO_MASTER_CODES.slice(i, i + 8).map((c) => ({ ...c }));
     try {
       await prisma.redemptionCode.createMany({ data: batch });
     } catch {

@@ -475,11 +475,16 @@ export async function seedDemoWorkspaceInternal() {
     createdAt: new Date(adminEnd.getTime() - 5 * 60_000),
   });
 
-  await prisma.timeEntry.createMany({ data: timeEntriesData });
-  for (let i = 0; i < activityLogsData.length; i += 200) {
-    await prisma.activityLog.createMany({ data: activityLogsData.slice(i, i + 200) });
+  // Insert in small chunks to stay within Cloudflare D1's 100 bound-parameter limit per query
+  for (let i = 0; i < timeEntriesData.length; i += 10) {
+    await prisma.timeEntry.createMany({ data: timeEntriesData.slice(i, i + 10) });
   }
-  await prisma.screenshot.createMany({ data: screenshotsData });
+  for (let i = 0; i < activityLogsData.length; i += 15) {
+    await prisma.activityLog.createMany({ data: activityLogsData.slice(i, i + 15) });
+  }
+  for (let i = 0; i < screenshotsData.length; i += 15) {
+    await prisma.screenshot.createMany({ data: screenshotsData.slice(i, i + 15) });
+  }
 
   const todayKey = getTodayDateKey();
   await prisma.setting.upsert({
