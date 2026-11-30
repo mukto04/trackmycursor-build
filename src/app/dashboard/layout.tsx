@@ -1,6 +1,8 @@
 import React from 'react';
 import { requireEmployee } from '@/lib/employee';
 import { DashboardNav } from './DashboardNav';
+import { DemoWorkspaceBanner } from '@/components/ui/DemoWorkspaceBanner';
+import { isDemoProtectedEmail } from '@/lib/demo-workspace';
 
 export const dynamic = 'force-dynamic';
 
@@ -92,6 +94,9 @@ export default async function DashboardLayout({
         />
 
         <div className="emp-main-content">
+          {(isDemoProtectedEmail(employeeEmail) || companyName === 'TrackMyCursor Demo') && (
+            <DemoWorkspaceBanner />
+          )}
           <div className="emp-header-row">
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
               <div style={{ fontSize: '1.25rem', fontWeight: 700, color: '#0f172a' }}>
