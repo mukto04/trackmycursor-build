@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { checkRateLimit, getClientIp } from '@/lib/rate-limit';
+import { activateTrialRequest, isTrialAutoApproveEnabled } from '@/lib/trial-approval';
 
 export async function POST(req: Request) {
   try {
@@ -73,7 +74,7 @@ export async function POST(req: Request) {
       });
     }
 
-    // Create the pending trial request
+    // Create the trial request
     const trialRequest = await prisma.trialRequest.create({
       data: {
         companyName: cleanCompany,
@@ -84,8 +85,25 @@ export async function POST(req: Request) {
       },
     });
 
+    // If Superadmin enabled Auto Approve, activate the 14-day free trial immediately
+    const autoApprove = await isTrialAutoApproveEnabled();
+    if (autoApprove) {
+      const approval = await activateTrialRequest(trialRequest.id);
+      if (approval.success) {
+        return NextResponse.json({
+          success: true,
+          autoApproved: true,
+          requestId: trialRequest.id,
+          companyId: approval.companyId,
+          message:
+            'Your 14-day Free Trial has been automatically approved and activated! Please check your email for your login details to start tracking right away.',
+        });
+      }
+    }
+
     return NextResponse.json({
       success: true,
+      autoApproved: false,
       requestId: trialRequest.id,
       message: 'Your 14-day free trial request has been successfully submitted! Our team will review your application and reach out to you directly on WhatsApp / Email within a few hours to activate your workspace.',
     });

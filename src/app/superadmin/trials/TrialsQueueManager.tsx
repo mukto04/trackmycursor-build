@@ -1,7 +1,14 @@
 'use client';
 
 import React, { useState, useMemo, useTransition } from 'react';
-import { approveTrialRequest, rejectTrialRequest, deleteTrialRequest } from './actions';
+import {
+  approveTrialRequest,
+  rejectTrialRequest,
+  deleteTrialRequest,
+  setTrialAutoApprove,
+} from './actions';
+
+export type TrialLifecycleStatus = 'PENDING' | 'FREE' | 'PURCHASED' | 'REJECTED';
 
 export interface TrialRequestItem {
   id: string;
@@ -10,6 +17,7 @@ export interface TrialRequestItem {
   whatsappNumber: string;
   seatCount: number;
   status: 'PENDING' | 'APPROVED' | 'REJECTED' | string;
+  lifecycleStatus: TrialLifecycleStatus;
   approvedAt: string | null;
   rejectedAt: string | null;
   companyId: string | null;
@@ -19,12 +27,16 @@ export interface TrialRequestItem {
 
 export default function TrialsQueueManager({
   initialRequests,
+  initialAutoApprove,
 }: {
   initialRequests: TrialRequestItem[];
+  initialAutoApprove: boolean;
 }) {
   const [requests, setRequests] = useState<TrialRequestItem[]>(initialRequests);
+  const [autoApprove, setAutoApprove] = useState<boolean>(initialAutoApprove);
+  const [modeFeedback, setModeFeedback] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
-  const [statusFilter, setStatusFilter] = useState<'all' | 'PENDING' | 'APPROVED' | 'REJECTED'>('all');
+  const [statusFilter, setStatusFilter] = useState<'all' | TrialLifecycleStatus>('all');
   const [isPending, startTransition] = useTransition();
   const [actionError, setActionError] = useState<string | null>(null);
 
@@ -38,15 +50,16 @@ export default function TrialsQueueManager({
 
   const stats = useMemo(() => {
     const total = requests.length;
-    const pending = requests.filter((r) => r.status === 'PENDING').length;
-    const approved = requests.filter((r) => r.status === 'APPROVED').length;
-    const rejected = requests.filter((r) => r.status === 'REJECTED').length;
-    return { total, pending, approved, rejected };
+    const pending = requests.filter((r) => r.lifecycleStatus === 'PENDING').length;
+    const free = requests.filter((r) => r.lifecycleStatus === 'FREE').length;
+    const purchased = requests.filter((r) => r.lifecycleStatus === 'PURCHASED').length;
+    const rejected = requests.filter((r) => r.lifecycleStatus === 'REJECTED').length;
+    return { total, pending, free, purchased, rejected };
   }, [requests]);
 
   const filteredRequests = useMemo(() => {
     return requests.filter((item) => {
-      if (statusFilter !== 'all' && item.status !== statusFilter) return false;
+      if (statusFilter !== 'all' && item.lifecycleStatus !== statusFilter) return false;
       if (searchTerm) {
         const q = searchTerm.toLowerCase();
         const matchesComp = item.companyName.toLowerCase().includes(q);
@@ -57,6 +70,27 @@ export default function TrialsQueueManager({
       return true;
     });
   }, [requests, statusFilter, searchTerm]);
+
+  function handleToggleApprovalMode(nextAuto: boolean) {
+    if (nextAuto === autoApprove) return;
+    setActionError(null);
+    setModeFeedback(null);
+    const previous = autoApprove;
+    setAutoApprove(nextAuto);
+    startTransition(async () => {
+      const res = await setTrialAutoApprove(nextAuto);
+      if (res.success) {
+        setModeFeedback(
+          nextAuto
+            ? 'Auto Approve enabled — new landing page trial requests will activate automatically.'
+            : 'Manual Approve enabled — new trial requests will wait in Pending Review.'
+        );
+      } else {
+        setAutoApprove(previous);
+        setActionError(res.error || 'Failed to update approval mode.');
+      }
+    });
+  }
 
   function cleanPhone(phone: string) {
     return phone.replace(/[^0-9]/g, '');
@@ -73,7 +107,13 @@ export default function TrialsQueueManager({
         setRequests((prev) =>
           prev.map((r) =>
             r.id === item.id
-              ? { ...r, status: 'APPROVED', approvedAt: new Date().toISOString(), companyId: res.companyId || null }
+              ? {
+                  ...r,
+                  status: 'APPROVED',
+                  lifecycleStatus: 'FREE',
+                  approvedAt: new Date().toISOString(),
+                  companyId: res.companyId || null,
+                }
               : r
           )
         );
@@ -100,7 +140,13 @@ export default function TrialsQueueManager({
         setRequests((prev) =>
           prev.map((r) =>
             r.id === item.id
-              ? { ...r, status: 'REJECTED', rejectedAt: new Date().toISOString(), notes: reason }
+              ? {
+                  ...r,
+                  status: 'REJECTED',
+                  lifecycleStatus: 'REJECTED',
+                  rejectedAt: new Date().toISOString(),
+                  notes: reason,
+                }
               : r
           )
         );
@@ -126,7 +172,7 @@ export default function TrialsQueueManager({
   return (
     <div style={{ width: '100%', boxSizing: 'border-box' }}>
       {/* Header */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '2rem', flexWrap: 'wrap', gap: '1rem' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '1.75rem', flexWrap: 'wrap', gap: '1rem' }}>
         <div>
           <div style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', background: 'rgba(234, 179, 8, 0.15)', border: '1px solid rgba(234, 179, 8, 0.3)', padding: '4px 12px', borderRadius: '999px', fontSize: '12px', fontWeight: 700, color: '#facc15', marginBottom: '8px' }}>
             ⏳ Lead Verification & Approvals
@@ -135,10 +181,109 @@ export default function TrialsQueueManager({
             Free Trial Request Queue
           </h1>
           <p style={{ color: '#94a3b8', fontSize: '0.925rem', margin: 0 }}>
-            New 14-day free trials submitted from the landing page. Manually inspect leads, chat directly on WhatsApp, and click Approve to activate their workspace.
+            New 14-day free trials submitted from the landing page. Switch between Manual or Auto Approve anytime.
           </p>
         </div>
+
+        {/* Auto / Manual Approve Toggle */}
+        <div
+          style={{
+            background: '#0f172a',
+            border: '1px solid #1e293b',
+            borderRadius: '12px',
+            padding: '0.65rem 0.85rem',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '0.45rem',
+            minWidth: '260px',
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.75rem' }}>
+            <span style={{ fontSize: '0.72rem', fontWeight: 700, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+              Trial Approval Mode
+            </span>
+            <span
+              style={{
+                fontSize: '0.7rem',
+                fontWeight: 700,
+                color: autoApprove ? '#34d399' : '#facc15',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '5px',
+              }}
+            >
+              <span
+                style={{
+                  width: '7px',
+                  height: '7px',
+                  borderRadius: '50%',
+                  background: autoApprove ? '#10b981' : '#eab308',
+                  boxShadow: autoApprove ? '0 0 8px #10b981' : '0 0 8px #eab308',
+                  display: 'inline-block',
+                }}
+              />
+              {autoApprove ? 'Auto Active' : 'Manual Review'}
+            </span>
+          </div>
+          <div
+            role="group"
+            aria-label="Trial approval mode"
+            style={{
+              display: 'grid',
+              gridTemplateColumns: '1fr 1fr',
+              gap: '4px',
+              background: '#0a0f1c',
+              border: '1px solid #1e293b',
+              borderRadius: '8px',
+              padding: '3px',
+            }}
+          >
+            <button
+              type="button"
+              disabled={isPending}
+              onClick={() => handleToggleApprovalMode(false)}
+              style={{
+                background: !autoApprove ? '#eab308' : 'transparent',
+                color: !autoApprove ? '#0a0f1c' : '#94a3b8',
+                border: 'none',
+                borderRadius: '6px',
+                padding: '0.45rem 0.75rem',
+                fontSize: '0.78rem',
+                fontWeight: 700,
+                cursor: isPending ? 'wait' : 'pointer',
+                transition: 'all 0.15s',
+              }}
+            >
+              Manual Approve
+            </button>
+            <button
+              type="button"
+              disabled={isPending}
+              onClick={() => handleToggleApprovalMode(true)}
+              style={{
+                background: autoApprove ? '#10b981' : 'transparent',
+                color: autoApprove ? '#022c22' : '#94a3b8',
+                border: 'none',
+                borderRadius: '6px',
+                padding: '0.45rem 0.75rem',
+                fontSize: '0.78rem',
+                fontWeight: 700,
+                cursor: isPending ? 'wait' : 'pointer',
+                transition: 'all 0.15s',
+              }}
+            >
+              Auto Approve
+            </button>
+          </div>
+        </div>
       </div>
+
+      {modeFeedback && (
+        <div style={{ background: 'rgba(16, 185, 129, 0.12)', border: '1px solid rgba(16, 185, 129, 0.35)', borderRadius: '10px', padding: '10px 16px', color: '#6ee7b7', marginBottom: '1.25rem', fontSize: '13.5px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <span>✓ {modeFeedback}</span>
+          <button onClick={() => setModeFeedback(null)} style={{ background: 'none', border: 'none', color: '#6ee7b7', cursor: 'pointer', fontSize: '15px' }}>✕</button>
+        </div>
+      )}
 
       {actionError && (
         <div style={{ background: 'rgba(239, 68, 68, 0.15)', border: '1px solid #ef4444', borderRadius: '10px', padding: '12px 18px', color: '#fca5a5', marginBottom: '1.5rem', fontSize: '14px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -148,7 +293,7 @@ export default function TrialsQueueManager({
       )}
 
       {/* KPI Cards */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '1rem', marginBottom: '2rem' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))', gap: '1rem', marginBottom: '2rem' }}>
         <div style={{ background: '#0f172a', border: '1px solid #1e293b', borderRadius: '12px', padding: '1.25rem' }}>
           <div style={{ fontSize: '0.8rem', fontWeight: 600, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Total Submissions</div>
           <div style={{ fontSize: '2rem', fontWeight: 800, color: '#f8fafc', marginTop: '0.5rem' }}>{stats.total}</div>
@@ -157,15 +302,22 @@ export default function TrialsQueueManager({
         <div style={{ background: 'linear-gradient(135deg, rgba(234, 179, 8, 0.12) 0%, rgba(202, 138, 4, 0.05) 100%)', border: '1px solid rgba(234, 179, 8, 0.4)', borderRadius: '12px', padding: '1.25rem' }}>
           <div style={{ fontSize: '0.8rem', fontWeight: 700, color: '#facc15', textTransform: 'uppercase', letterSpacing: '0.05em', display: 'flex', alignItems: 'center', gap: '6px' }}>
             <span style={{ width: '8px', height: '8px', borderRadius: '50%', background: '#eab308', display: 'inline-block', boxShadow: '0 0 8px #eab308' }} />
-            Pending Review
+            Pending
           </div>
           <div style={{ fontSize: '2rem', fontWeight: 800, color: '#fef08a', marginTop: '0.5rem' }}>{stats.pending}</div>
-          <div style={{ fontSize: '0.75rem', color: '#ca8a04', marginTop: '0.25rem' }}>Awaiting your approval to activate</div>
+          <div style={{ fontSize: '0.75rem', color: '#ca8a04', marginTop: '0.25rem' }}>Awaiting approval</div>
         </div>
 
         <div style={{ background: '#0f172a', border: '1px solid #1e293b', borderRadius: '12px', padding: '1.25rem' }}>
-          <div style={{ fontSize: '0.8rem', fontWeight: 600, color: '#34d399', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Approved & Active</div>
-          <div style={{ fontSize: '2rem', fontWeight: 800, color: '#10b981', marginTop: '0.5rem' }}>{stats.approved}</div>
+          <div style={{ fontSize: '0.8rem', fontWeight: 600, color: '#38bdf8', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Free Trial</div>
+          <div style={{ fontSize: '2rem', fontWeight: 800, color: '#38bdf8', marginTop: '0.5rem' }}>{stats.free}</div>
+          <div style={{ fontSize: '0.75rem', color: '#64748b', marginTop: '0.25rem' }}>Currently using free trial</div>
+        </div>
+
+        <div style={{ background: '#0f172a', border: '1px solid rgba(16, 185, 129, 0.35)', borderRadius: '12px', padding: '1.25rem' }}>
+          <div style={{ fontSize: '0.8rem', fontWeight: 600, color: '#34d399', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Purchased</div>
+          <div style={{ fontSize: '2rem', fontWeight: 800, color: '#10b981', marginTop: '0.5rem' }}>{stats.purchased}</div>
+          <div style={{ fontSize: '0.75rem', color: '#059669', marginTop: '0.25rem' }}>Converted to paid plan</div>
         </div>
 
         <div style={{ background: '#0f172a', border: '1px solid #1e293b', borderRadius: '12px', padding: '1.25rem' }}>
@@ -177,8 +329,17 @@ export default function TrialsQueueManager({
       {/* Filter / Search Bar */}
       <div style={{ background: '#0f172a', border: '1px solid #1e293b', borderRadius: '12px', padding: '1rem 1.25rem', marginBottom: '1.5rem', display: 'flex', gap: '1rem', alignItems: 'center', flexWrap: 'wrap', justifyContent: 'space-between' }}>
         <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
-          {(['all', 'PENDING', 'APPROVED', 'REJECTED'] as const).map((filter) => {
-            const count = filter === 'all' ? stats.total : filter === 'PENDING' ? stats.pending : filter === 'APPROVED' ? stats.approved : stats.rejected;
+          {(['all', 'PENDING', 'FREE', 'PURCHASED', 'REJECTED'] as const).map((filter) => {
+            const count =
+              filter === 'all'
+                ? stats.total
+                : filter === 'PENDING'
+                ? stats.pending
+                : filter === 'FREE'
+                ? stats.free
+                : filter === 'PURCHASED'
+                ? stats.purchased
+                : stats.rejected;
             const isActive = statusFilter === filter;
             return (
               <button
@@ -204,8 +365,10 @@ export default function TrialsQueueManager({
                     ? 'All Requests'
                     : filter === 'PENDING'
                     ? 'Pending'
-                    : filter === 'APPROVED'
-                    ? 'Approved'
+                    : filter === 'FREE'
+                    ? 'Free'
+                    : filter === 'PURCHASED'
+                    ? 'Purchased'
                     : 'Rejected'}
                 </span>
                 <span
@@ -357,19 +520,24 @@ export default function TrialsQueueManager({
 
                       {/* Status */}
                       <td style={{ padding: '1rem 1.25rem', whiteSpace: 'nowrap' }}>
-                        {item.status === 'PENDING' && (
-                          <span style={{ background: 'rgba(234, 179, 8, 0.15)', color: '#facc15', border: '1px solid rgba(234, 179, 8, 0.3)', padding: '3px 9px', borderRadius: '999px', fontSize: '0.75rem', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
+                        {item.lifecycleStatus === 'PENDING' && (
+                          <span style={{ background: 'rgba(234, 179, 8, 0.15)', color: '#facc15', border: '1px solid rgba(234, 179, 8, 0.3)', padding: '3px 10px', borderRadius: '999px', fontSize: '0.75rem', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
                             <span style={{ width: '6px', height: '6px', borderRadius: '50%', background: '#eab308' }} />
-                            Pending Review
+                            Pending
                           </span>
                         )}
-                        {item.status === 'APPROVED' && (
-                          <span style={{ background: 'rgba(16, 185, 129, 0.15)', color: '#34d399', border: '1px solid rgba(16, 185, 129, 0.3)', padding: '3px 9px', borderRadius: '999px', fontSize: '0.75rem', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
-                            ✓ Active Trial
+                        {item.lifecycleStatus === 'FREE' && (
+                          <span style={{ background: 'rgba(56, 189, 248, 0.15)', color: '#38bdf8', border: '1px solid rgba(56, 189, 248, 0.35)', padding: '3px 10px', borderRadius: '999px', fontSize: '0.75rem', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
+                            ★ Free
                           </span>
                         )}
-                        {item.status === 'REJECTED' && (
-                          <span style={{ background: 'rgba(239, 68, 68, 0.15)', color: '#f87171', border: '1px solid rgba(239, 68, 68, 0.3)', padding: '3px 9px', borderRadius: '999px', fontSize: '0.75rem', fontWeight: 700 }}>
+                        {item.lifecycleStatus === 'PURCHASED' && (
+                          <span style={{ background: 'rgba(16, 185, 129, 0.18)', color: '#34d399', border: '1px solid rgba(16, 185, 129, 0.4)', padding: '3px 10px', borderRadius: '999px', fontSize: '0.75rem', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
+                            ✓ Purchased
+                          </span>
+                        )}
+                        {item.lifecycleStatus === 'REJECTED' && (
+                          <span style={{ background: 'rgba(239, 68, 68, 0.15)', color: '#f87171', border: '1px solid rgba(239, 68, 68, 0.3)', padding: '3px 10px', borderRadius: '999px', fontSize: '0.75rem', fontWeight: 700 }}>
                             ✕ Rejected
                           </span>
                         )}
