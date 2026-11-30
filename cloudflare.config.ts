@@ -1,6 +1,6 @@
 import { bindings, defineConfig, defineWorker } from "cf/config";
 
-const hyperdriveId = process.env.TRACKMYCURSOR_HYPERDRIVE_ID ?? "6e37376c2a714a24904673131f212259";
+const d1DatabaseId = process.env.TRACKMYCURSOR_D1_ID?.trim();
 
 export default defineConfig({
   worker: defineWorker({
@@ -19,7 +19,11 @@ export default defineConfig({
       ASSETS: bindings.assets(),
       NEXTAUTH_SECRET: bindings.secret(),
       NEXTAUTH_URL: bindings.text("https://trackmycursor.com"),
-      DATABASE: bindings.hyperdrive({ id: hyperdriveId }),
+      DB: bindings.d1(
+        d1DatabaseId
+          ? { id: d1DatabaseId, name: "trackmycursor-production" }
+          : { name: "trackmycursor-production" },
+      ),
       SCREENSHOTS: bindings.r2({ name: "trackmycursor-production-screenshots" }),
     },
   }),
