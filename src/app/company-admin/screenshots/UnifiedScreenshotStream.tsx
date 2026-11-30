@@ -11,6 +11,7 @@ interface ScreenshotItem {
     id: string;
     name: string | null;
     email: string;
+    avatarUrl?: string | null;
   };
 }
 
@@ -340,9 +341,18 @@ export function UnifiedScreenshotStream({
                     fontSize: '0.6875rem',
                     fontWeight: 700,
                     flexShrink: 0,
+                    overflow: 'hidden',
                   }}
                 >
-                  {(item.user?.name || item.user?.email || 'User').substring(0, 2).toUpperCase()}
+                  {item.user?.avatarUrl ? (
+                    <img
+                      src={item.user.avatarUrl}
+                      alt={item.user?.name || item.user?.email || 'User'}
+                      style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                    />
+                  ) : (
+                    (item.user?.name || item.user?.email || 'User').substring(0, 2).toUpperCase()
+                  )}
                 </div>
                 <div style={{ fontSize: '0.8125rem', fontWeight: 600, color: '#0f172a', whiteSpace: 'nowrap', textOverflow: 'ellipsis', overflow: 'hidden' }}>
                   {item.user?.name || (item.user?.email ? item.user.email.split('@')[0] : 'User')}
@@ -435,9 +445,18 @@ export function UnifiedScreenshotStream({
                   fontWeight: 700,
                   fontSize: '0.8125rem',
                   boxShadow: '0 2px 6px rgba(37, 99, 235, 0.4)',
+                  overflow: 'hidden',
                 }}
               >
-                {(activeItem.user?.name || activeItem.user?.email || 'User').substring(0, 2).toUpperCase()}
+                {activeItem.user?.avatarUrl ? (
+                  <img
+                    src={activeItem.user.avatarUrl}
+                    alt={activeItem.user?.name || activeItem.user?.email || 'User'}
+                    style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                  />
+                ) : (
+                  (activeItem.user?.name || activeItem.user?.email || 'User').substring(0, 2).toUpperCase()
+                )}
               </div>
               <div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>

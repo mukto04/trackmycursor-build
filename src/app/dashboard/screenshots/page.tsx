@@ -53,7 +53,7 @@ export default async function ScreenshotsPage({
     },
     include: {
       user: {
-        select: { id: true, name: true, email: true },
+        select: { id: true, name: true, email: true, avatarUrl: true },
       },
     },
     orderBy: { createdAt: 'desc' },

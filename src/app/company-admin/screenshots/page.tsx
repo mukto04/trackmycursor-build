@@ -60,7 +60,7 @@ export default async function CompanyAdminScreenshotsPage({
       where: whereClause,
       include: {
         user: {
-          select: { id: true, name: true, email: true },
+          select: { id: true, name: true, email: true, avatarUrl: true },
         },
       },
       orderBy: { createdAt: 'desc' },
