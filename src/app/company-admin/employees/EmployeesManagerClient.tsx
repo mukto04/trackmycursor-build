@@ -11,6 +11,7 @@ export interface EmployeeRowItem {
   id: string;
   name: string | null;
   email: string;
+  avatarUrl?: string | null;
   role: string;
   disabled: boolean;
   screenshotsEnabled: boolean;
@@ -588,9 +589,19 @@ export default function EmployeesManagerClient({
                           fontWeight: 700,
                           fontSize: '0.82rem',
                           flexShrink: 0,
+                          overflow: 'hidden',
+                          border: emp.avatarUrl ? '1px solid #cbd5e1' : 'none',
                         }}
                       >
-                        {(emp.name || emp.email).substring(0, 2).toUpperCase()}
+                        {emp.avatarUrl ? (
+                          <img
+                            src={emp.avatarUrl}
+                            alt={emp.name || emp.email}
+                            style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                          />
+                        ) : (
+                          (emp.name || emp.email).substring(0, 2).toUpperCase()
+                        )}
                       </div>
                       <div>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexWrap: 'wrap' }}>

@@ -61,7 +61,7 @@ export default async function CompanyAdminDashboard() {
         },
         users: {
           where: { role: { in: ['EMPLOYEE', 'ADMIN'] } },
-          select: { id: true, name: true, email: true },
+          select: { id: true, name: true, email: true, avatarUrl: true },
           orderBy: { name: 'asc' },
           take: 200,
         },
@@ -608,9 +608,19 @@ export default async function CompanyAdminDashboard() {
                           justifyContent: 'center',
                           fontWeight: 700,
                           fontSize: '0.76rem',
+                          overflow: 'hidden',
+                          border: emp.avatarUrl ? '1px solid #cbd5e1' : 'none',
                         }}
                       >
-                        {(emp.name || emp.email).substring(0, 2).toUpperCase()}
+                        {emp.avatarUrl ? (
+                          <img
+                            src={emp.avatarUrl}
+                            alt={emp.name || emp.email}
+                            style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                          />
+                        ) : (
+                          (emp.name || emp.email).substring(0, 2).toUpperCase()
+                        )}
                       </div>
                       <span
                         style={{

@@ -14,6 +14,7 @@ export interface ScreenshotFeedItem {
     id: string;
     name: string | null;
     email: string;
+    avatarUrl?: string | null;
   };
 }
 
