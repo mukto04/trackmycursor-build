@@ -167,8 +167,8 @@ export function PricingForm() {
                   className={cn(
                     "flex min-h-16 flex-col items-start justify-center rounded-box px-5 py-3 text-start transition-colors duration-200 max-sm:px-3 max-sm:py-2.5 md:max-lg:px-3.5 md:max-lg:py-2.5",
                     active
-                      ? "surface-ink bg-ink text-white"
-                      : "text-ink hover:bg-white/70",
+                      ? "bg-primary text-ink shadow-sm"
+                      : "text-ink hover:bg-card/60",
                   )}
                 >
                   <span className="font-display text-lg leading-tight font-bold tracking-[-0.01em] max-sm:text-body md:max-lg:text-body">
@@ -177,7 +177,7 @@ export function PricingForm() {
                   <span
                     className={cn(
                       "text-base max-sm:text-caption md:max-lg:text-caption",
-                      active ? "text-white/70" : "text-muted-foreground",
+                      active ? "text-ink/80" : "text-muted-foreground",
                     )}
                   >
                     {mode.subtitle}
