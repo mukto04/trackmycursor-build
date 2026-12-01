@@ -1,9 +1,18 @@
 import React, { Suspense } from 'react';
+import type { Metadata } from 'next';
 import { prisma } from '@/lib/prisma';
 import { LoginForm } from './LoginForm';
 import { AuthShell } from '@/components/auth/auth-shell';
 import { AuthHeader } from '@/components/auth/auth-header';
 import { getAuthI18n, getBrandPrefs } from '@/i18n/server';
+import { buildPageMetadata } from '@/lib/seo';
+
+export const metadata: Metadata = buildPageMetadata({
+  title: 'Log in to TrackMyCursor',
+  description:
+    'Sign in to your TrackMyCursor company admin console or employee time tracking portal.',
+  path: '/login',
+});
 
 export default async function LoginPage() {
   const [i18n, prefs] = await Promise.all([getAuthI18n(), getBrandPrefs()]);

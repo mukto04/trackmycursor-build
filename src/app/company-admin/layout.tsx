@@ -1,4 +1,5 @@
 import React from 'react';
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import { AdminSidebar } from './AdminSidebar';
 import { getAdminShellData, requireAdminCompany } from '@/lib/company-admin';
@@ -8,6 +9,11 @@ import { isDemoProtectedEmail } from '@/lib/demo-workspace';
 import { getSubscriptionStatusMeta } from '@/lib/subscription-status';
 
 export const dynamic = 'force-dynamic';
+
+export const metadata: Metadata = {
+  title: 'Management Console',
+  robots: { index: false, follow: false },
+};
 
 export default async function CompanyAdminLayout({
   children,

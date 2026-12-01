@@ -35,6 +35,7 @@ export function SiteFooter() {
       .flatMap((c) => c.links.filter((l) => l.href !== footerCta.href && l.href !== supportLinks.whatsapp)),
     // Extra chip for the sm+ row (WhatsApp stays out: the Chat button already covers it).
     { label: navLabels.faq, href: onHome ? '#faq' : '/#faq' },
+    { label: 'Laptop Tracker Guide', href: '/best-time-tracker' },
   ];
 
   return (

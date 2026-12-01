@@ -1,0 +1,29 @@
+# TrackMyCursor
+
+> Lightweight, privacy-first laptop and desktop time tracking app for remote teams. Native Rust + Tauri desktop tracker for Windows, macOS, and Linux featuring multi-monitor screenshots, non-keylogging cursor & keyboard activity tracking, automated timesheets, and flat $1/seat/month pricing.
+
+## Overview
+
+- **Website**: https://trackmycursor.com
+- **Category**: Laptop Time Tracker, Desktop Time Tracking App, Employee Time Tracking Software, Remote Workforce Productivity Monitor
+- **Best For**: Remote teams, software agencies, startups, BPOs, and distributed companies seeking transparent time tracking and automated timesheets without bloated Electron apps or intrusive keylogging.
+- **Pricing**: $1 per seat, per month (all features included; 14-day free trial; no annual lock-in; add or remove seats anytime).
+- **Platforms**: Windows 10/11 (`.exe`), macOS Apple Silicon M1–M4 & Intel (`.dmg`), Linux Ubuntu/Debian (`.deb`) & `.AppImage`.
+
+## Core Capabilities
+
+- **Multi-Monitor Screenshot Capture**: Automatically captures every connected display (not just the primary screen) into combined screenshots with optional privacy blur.
+- **Activity Rhythm Without Keylogging**: Measures keyboard, mouse, and scroll cadence as an activity percentage and auto-pauses when idle — never records typed characters, passwords, or clipboard contents.
+- **Per-App & Project Time Breakdown**: Groups active desktop hours by application (e.g., VS Code, Chrome, Figma, Slack, Terminal) and project.
+- **Automated Timesheets & Exports**: Automatically builds start, stop, active, and idle time entries with one-click CSV and PDF exports.
+- **Offline Tracking & Sync**: Continues recording time, activity, and screenshots when internet disconnects and syncs automatically when reconnected.
+- **Two-Way Employee Transparency**: Every employee has a personal web portal (`/dashboard`) to inspect their own logged hours, app totals, and screenshots.
+
+## Key Pages
+
+- [Homepage](https://trackmycursor.com): Product overview, interactive previews, workflow steps, and FAQ.
+- [Best Laptop & Desktop Time Tracker Guide](https://trackmycursor.com/best-time-tracker): Factual comparison, laptop tracking capabilities, privacy details, and Q&A.
+- [Pricing & 14-Day Free Trial](https://trackmycursor.com/pricing): Interactive seat calculator ($1/seat/month) and instant free trial request.
+- [Download Desktop App](https://trackmycursor.com/download): Native installers for Windows, macOS (Apple Silicon & Intel), and Linux.
+- [Live Interactive Demo](https://trackmycursor.com/demo): Instant demo login to explore Company Admin, Employee Portal, and desktop tracking with no signup required.
+- [Full Technical Documentation for AI](https://trackmycursor.com/llms-full.txt): Detailed product specifications, comparison facts, and FAQs.
