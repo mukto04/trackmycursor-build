@@ -193,7 +193,7 @@ export default function DealMirrorManager({
 
         <div style={{ background: '#0f172a', border: '1px solid #1e293b', borderRadius: '12px', padding: '1.25rem', borderLeft: '4px solid #2563eb' }}>
           <div style={{ fontSize: '0.75rem', color: '#60a5fa', fontWeight: 800, textTransform: 'uppercase' }}>
-            {isAppSumo ? 'Tier 1 ($69 • 25 Seats • Lifetime)' : 'Tier 1 ($69 • 50 Seats • 1 Yr)'}
+            Tier 1 ($69 • 10 Seats • Lifetime)
           </div>
           <div style={{ fontSize: '1.8rem', fontWeight: 900, color: '#f8fafc', marginTop: '0.25rem' }}>{stats.t1Total} Codes</div>
           <div style={{ fontSize: '0.75rem', color: '#94a3b8', marginTop: '0.25rem' }}>{stats.t1Redeemed} redeemed</div>
@@ -201,7 +201,7 @@ export default function DealMirrorManager({
 
         <div style={{ background: '#0f172a', border: '1px solid #1e293b', borderRadius: '12px', padding: '1.25rem', borderLeft: '4px solid #10b981' }}>
           <div style={{ fontSize: '0.75rem', color: '#34d399', fontWeight: 800, textTransform: 'uppercase' }}>
-            {isAppSumo ? 'Tier 2 ($139 • 75 Seats • Lifetime)' : 'Tier 2 ($139 • 100 Seats • 2 Yrs)'}
+            Tier 2 ($199 • 30 Seats • Lifetime)
           </div>
           <div style={{ fontSize: '1.8rem', fontWeight: 900, color: '#f8fafc', marginTop: '0.25rem' }}>{stats.t2Total} Codes</div>
           <div style={{ fontSize: '0.75rem', color: '#94a3b8', marginTop: '0.25rem' }}>{stats.t2Redeemed} redeemed</div>
@@ -209,7 +209,7 @@ export default function DealMirrorManager({
 
         <div style={{ background: '#0f172a', border: '1px solid #1e293b', borderRadius: '12px', padding: '1.25rem', borderLeft: '4px solid #8b5cf6' }}>
           <div style={{ fontSize: '0.75rem', color: '#a78bfa', fontWeight: 800, textTransform: 'uppercase' }}>
-            {isAppSumo ? 'Tier 3 ($229 • 200 Seats • Lifetime)' : 'Tier 3 ($199 • 300 Seats • 5 Yrs)'}
+            Tier 3 ($299 • 50 Seats • Lifetime)
           </div>
           <div style={{ fontSize: '1.8rem', fontWeight: 900, color: '#f8fafc', marginTop: '0.25rem' }}>{stats.t3Total} Codes</div>
           <div style={{ fontSize: '0.75rem', color: '#94a3b8', marginTop: '0.25rem' }}>{stats.t3Redeemed} redeemed</div>
