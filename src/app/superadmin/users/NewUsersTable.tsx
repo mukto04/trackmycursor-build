@@ -2,7 +2,11 @@
 
 import React, { useState, useMemo, useTransition } from 'react';
 import Link from 'next/link';
-import { deleteUnverifiedLead, deleteRegisteredUser } from './actions';
+import {
+  deleteUnverifiedLead,
+  deleteRegisteredUser,
+  grantManualSubscription,
+} from './actions';
 
 export interface RegisteredUserItem {
   id: string;
@@ -35,6 +39,67 @@ export default function NewUsersTable({
   const [statusFilter, setStatusFilter] = useState<'all' | 'unverified' | 'free' | 'subscribed' | 'trial'>('all');
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
+  const [actionMessage, setActionMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+
+  // Manual Subscription Modal State
+  const [subTarget, setSubTarget] = useState<RegisteredUserItem | null>(null);
+  const [subMode, setSubMode] = useState<'active' | 'trial'>('active');
+  const [subPlan, setSubPlan] = useState<string>('PRO');
+  const [subSeats, setSubSeats] = useState<number>(10);
+  const [subDays, setSubDays] = useState<number>(30);
+  const [subAmountUsd, setSubAmountUsd] = useState<string>('0');
+  const [subNote, setSubNote] = useState<string>('');
+
+  function openSubscriptionModal(item: RegisteredUserItem) {
+    setActionMessage(null);
+    setSubTarget(item);
+    setSubMode('active');
+    setSubPlan(item.company.plan && item.company.plan !== 'FREE' ? item.company.plan : 'PRO');
+    setSubSeats(item.company.paidSeats > 0 ? item.company.paidSeats : 10);
+    setSubDays(30);
+    setSubAmountUsd('0');
+    setSubNote('');
+  }
+
+  function handleGrantSubscription(e: React.FormEvent) {
+    e.preventDefault();
+    if (!subTarget) return;
+
+    startTransition(async () => {
+      const res = await grantManualSubscription({
+        companyId: subTarget.company.id,
+        mode: subMode,
+        plan: subPlan,
+        seatCount: subSeats,
+        durationDays: subDays,
+        amountUsd: Number(subAmountUsd) || 0,
+        note: subNote,
+      });
+
+      if (res.success) {
+        setUsers((prev) =>
+          prev.map((u) =>
+            u.company.id === res.companyId
+              ? {
+                  ...u,
+                  company: {
+                    ...u.company,
+                    plan: res.plan,
+                    paidSeats: res.paidSeats,
+                    subscriptionStatus: res.subscriptionStatus,
+                    trialEndsAt: res.trialEndsAt,
+                  },
+                }
+              : u
+          )
+        );
+        setActionMessage({ type: 'success', text: res.message });
+        setSubTarget(null);
+      } else {
+        setActionMessage({ type: 'error', text: res.error || 'Failed to update subscription.' });
+      }
+    });
+  }
 
   const getUserStatus = (u: RegisteredUserItem) => {
     if (u.isUnverified || u.company?.isUnverified || u.company?.subscriptionStatus === 'Unverified') {
@@ -344,6 +409,35 @@ export default function NewUsersTable({
         </div>
       </div>
 
+      {/* Feedback Banner */}
+      {actionMessage && (
+        <div
+          role="status"
+          style={{
+            marginBottom: '1.25rem',
+            padding: '0.8rem 1.1rem',
+            borderRadius: '10px',
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            fontSize: '0.85rem',
+            fontWeight: 600,
+            backgroundColor: actionMessage.type === 'success' ? 'rgba(16, 185, 129, 0.14)' : 'rgba(239, 68, 68, 0.14)',
+            border: `1px solid ${actionMessage.type === 'success' ? 'rgba(16, 185, 129, 0.4)' : 'rgba(239, 68, 68, 0.4)'}`,
+            color: actionMessage.type === 'success' ? '#6ee7b7' : '#fca5a5',
+          }}
+        >
+          <span>{actionMessage.type === 'success' ? '✓ ' : '⚠️ '}{actionMessage.text}</span>
+          <button
+            type="button"
+            onClick={() => setActionMessage(null)}
+            style={{ background: 'none', border: 'none', color: 'inherit', cursor: 'pointer', fontSize: '1rem' }}
+          >
+            ✕
+          </button>
+        </div>
+      )}
+
       {/* Users Table */}
       <div style={{ backgroundColor: '#0f172a', border: '1px solid #1e293b', borderRadius: '12px', overflow: 'hidden' }}>
         <div style={{ overflowX: 'auto' }}>
@@ -554,6 +648,30 @@ export default function NewUsersTable({
                       {/* Direct Actions */}
                       <td style={{ padding: '1rem 1.25rem', textAlign: 'right' }}>
                         <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}>
+                          {!isUnv && (
+                            <button
+                              type="button"
+                              onClick={() => openSubscriptionModal(item)}
+                              disabled={isPending}
+                              style={{
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: '0.3rem',
+                                padding: '0.4rem 0.7rem',
+                                borderRadius: '6px',
+                                backgroundColor: 'rgba(14, 165, 233, 0.16)',
+                                border: '1px solid rgba(56, 189, 248, 0.4)',
+                                color: '#38bdf8',
+                                fontSize: '0.78rem',
+                                fontWeight: 700,
+                                cursor: 'pointer',
+                                whiteSpace: 'nowrap',
+                              }}
+                            >
+                              + Subscription
+                            </button>
+                          )}
+
                           {item.whatsappNumber && (
                             <a
                               href={`https://wa.me/${cleanWh}?text=${encodeURIComponent(whatsappMessage)}`}
@@ -639,6 +757,292 @@ export default function NewUsersTable({
           </table>
         </div>
       </div>
+
+      {/* Manual Subscription Grant Modal */}
+      {subTarget && (
+        <div
+          style={{
+            position: 'fixed',
+            inset: 0,
+            backgroundColor: 'rgba(2, 6, 23, 0.75)',
+            backdropFilter: 'blur(4px)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: '1rem',
+            zIndex: 1000,
+          }}
+        >
+          <div
+            style={{
+              width: '100%',
+              maxWidth: '500px',
+              backgroundColor: '#0f172a',
+              border: '1px solid #1e293b',
+              borderRadius: '16px',
+              padding: '1.5rem',
+              color: '#f8fafc',
+              boxShadow: '0 24px 48px rgba(0, 0, 0, 0.45)',
+            }}
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '1rem' }}>
+              <div>
+                <h2 style={{ margin: 0, fontSize: '1.2rem', fontWeight: 800 }}>
+                  Add / Update Subscription
+                </h2>
+                <p style={{ margin: '0.25rem 0 0', fontSize: '0.82rem', color: '#94a3b8' }}>
+                  {subTarget.company.name} ({subTarget.email})
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSubTarget(null)}
+                style={{ background: 'none', border: 'none', color: '#94a3b8', fontSize: '1.1rem', cursor: 'pointer' }}
+              >
+                ✕
+              </button>
+            </div>
+
+            <form onSubmit={handleGrantSubscription} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+              <div>
+                <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 700, color: '#94a3b8', marginBottom: '0.4rem' }}>
+                  Activation Type
+                </label>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.5rem' }}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSubMode('active');
+                      if (subDays === 14) setSubDays(30);
+                    }}
+                    style={{
+                      padding: '0.55rem',
+                      borderRadius: '8px',
+                      border: `1px solid ${subMode === 'active' ? '#10b981' : '#334155'}`,
+                      backgroundColor: subMode === 'active' ? 'rgba(16, 185, 129, 0.16)' : '#0a0f1c',
+                      color: subMode === 'active' ? '#34d399' : '#94a3b8',
+                      fontWeight: 700,
+                      fontSize: '0.82rem',
+                      cursor: 'pointer',
+                    }}
+                  >
+                    Active Subscription
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSubMode('trial');
+                      setSubDays(14);
+                      setSubAmountUsd('0');
+                    }}
+                    style={{
+                      padding: '0.55rem',
+                      borderRadius: '8px',
+                      border: `1px solid ${subMode === 'trial' ? '#38bdf8' : '#334155'}`,
+                      backgroundColor: subMode === 'trial' ? 'rgba(56, 189, 248, 0.16)' : '#0a0f1c',
+                      color: subMode === 'trial' ? '#38bdf8' : '#94a3b8',
+                      fontWeight: 700,
+                      fontSize: '0.82rem',
+                      cursor: 'pointer',
+                    }}
+                  >
+                    Free Trial
+                  </button>
+                </div>
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
+                <div>
+                  <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 700, color: '#94a3b8', marginBottom: '0.4rem' }}>
+                    Plan
+                  </label>
+                  <select
+                    value={subPlan}
+                    onChange={(e) => setSubPlan(e.target.value)}
+                    style={{
+                      width: '100%',
+                      padding: '0.6rem 0.75rem',
+                      borderRadius: '8px',
+                      backgroundColor: '#0a0f1c',
+                      border: '1px solid #334155',
+                      color: '#f8fafc',
+                      fontSize: '0.85rem',
+                    }}
+                  >
+                    <option value="PRO">PRO</option>
+                    <option value="ENTERPRISE">ENTERPRISE</option>
+                    <option value="DEALMIRROR_T1">DealMirror Tier 1</option>
+                    <option value="DEALMIRROR_T2">DealMirror Tier 2</option>
+                    <option value="DEALMIRROR_T3">DealMirror Tier 3</option>
+                    <option value="APPSUMO_T1">AppSumo Tier 1</option>
+                    <option value="APPSUMO_T2">AppSumo Tier 2</option>
+                    <option value="APPSUMO_T3">AppSumo Tier 3</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 700, color: '#94a3b8', marginBottom: '0.4rem' }}>
+                    Seats
+                  </label>
+                  <input
+                    type="number"
+                    min={1}
+                    max={5000}
+                    required
+                    value={subSeats}
+                    onChange={(e) => setSubSeats(Math.max(1, Number(e.target.value) || 1))}
+                    style={{
+                      width: '100%',
+                      padding: '0.6rem 0.75rem',
+                      borderRadius: '8px',
+                      backgroundColor: '#0a0f1c',
+                      border: '1px solid #334155',
+                      color: '#f8fafc',
+                      fontSize: '0.85rem',
+                      boxSizing: 'border-box',
+                    }}
+                  />
+                </div>
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
+                <div>
+                  <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 700, color: '#94a3b8', marginBottom: '0.4rem' }}>
+                    Duration (Days)
+                  </label>
+                  <input
+                    type="number"
+                    min={1}
+                    max={36500}
+                    required
+                    value={subDays}
+                    onChange={(e) => setSubDays(Math.max(1, Number(e.target.value) || 1))}
+                    style={{
+                      width: '100%',
+                      padding: '0.6rem 0.75rem',
+                      borderRadius: '8px',
+                      backgroundColor: '#0a0f1c',
+                      border: '1px solid #334155',
+                      color: '#f8fafc',
+                      fontSize: '0.85rem',
+                      boxSizing: 'border-box',
+                    }}
+                  />
+                  <div style={{ display: 'flex', gap: '0.35rem', marginTop: '0.4rem', flexWrap: 'wrap' }}>
+                    {[
+                      { label: '14d', d: 14 },
+                      { label: '30d', d: 30 },
+                      { label: '1y', d: 365 },
+                      { label: 'Lifetime', d: 36500 },
+                    ].map((preset) => (
+                      <button
+                        key={preset.label}
+                        type="button"
+                        onClick={() => setSubDays(preset.d)}
+                        style={{
+                          padding: '2px 7px',
+                          borderRadius: '5px',
+                          border: '1px solid #334155',
+                          backgroundColor: subDays === preset.d ? '#1e293b' : 'transparent',
+                          color: subDays === preset.d ? '#38bdf8' : '#94a3b8',
+                          fontSize: '0.7rem',
+                          fontWeight: 600,
+                          cursor: 'pointer',
+                        }}
+                      >
+                        {preset.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div>
+                  <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 700, color: '#94a3b8', marginBottom: '0.4rem' }}>
+                    Amount Paid ($ USD)
+                  </label>
+                  <input
+                    type="number"
+                    min={0}
+                    step="0.01"
+                    disabled={subMode === 'trial'}
+                    value={subAmountUsd}
+                    onChange={(e) => setSubAmountUsd(e.target.value)}
+                    placeholder="0"
+                    style={{
+                      width: '100%',
+                      padding: '0.6rem 0.75rem',
+                      borderRadius: '8px',
+                      backgroundColor: '#0a0f1c',
+                      border: '1px solid #334155',
+                      color: '#f8fafc',
+                      fontSize: '0.85rem',
+                      opacity: subMode === 'trial' ? 0.5 : 1,
+                      boxSizing: 'border-box',
+                    }}
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 700, color: '#94a3b8', marginBottom: '0.4rem' }}>
+                  Note / Payment Reference (optional)
+                </label>
+                <input
+                  type="text"
+                  value={subNote}
+                  onChange={(e) => setSubNote(e.target.value)}
+                  placeholder="e.g. Paid via bKash / Bank / Complimentary"
+                  style={{
+                    width: '100%',
+                    padding: '0.6rem 0.75rem',
+                    borderRadius: '8px',
+                    backgroundColor: '#0a0f1c',
+                    border: '1px solid #334155',
+                    color: '#f8fafc',
+                    fontSize: '0.85rem',
+                    boxSizing: 'border-box',
+                  }}
+                />
+              </div>
+
+              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.6rem', marginTop: '0.5rem' }}>
+                <button
+                  type="button"
+                  onClick={() => setSubTarget(null)}
+                  style={{
+                    padding: '0.6rem 1rem',
+                    borderRadius: '8px',
+                    border: '1px solid #334155',
+                    backgroundColor: 'transparent',
+                    color: '#cbd5e1',
+                    fontWeight: 600,
+                    fontSize: '0.85rem',
+                    cursor: 'pointer',
+                  }}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={isPending}
+                  style={{
+                    padding: '0.6rem 1.25rem',
+                    borderRadius: '8px',
+                    border: 'none',
+                    backgroundColor: subMode === 'trial' ? '#0ea5e9' : '#10b981',
+                    color: subMode === 'trial' ? '#ffffff' : '#022c22',
+                    fontWeight: 800,
+                    fontSize: '0.85rem',
+                    cursor: isPending ? 'wait' : 'pointer',
+                  }}
+                >
+                  {isPending ? 'Saving...' : subMode === 'trial' ? 'Activate Trial' : 'Activate Subscription'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
