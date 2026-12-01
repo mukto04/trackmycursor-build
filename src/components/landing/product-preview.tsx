@@ -1,19 +1,16 @@
 'use client';
 
-import Image from 'next/image';
+import { DeferredImage, usePageSettled } from '@/components/blocks/deferred-image';
 import { Activity, AppWindow, CalendarDays, Camera, LayoutDashboard, type LucideIcon } from 'lucide-react';
 import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState, type ComponentType, type ReactNode, type Ref } from 'react';
 
 const useIsomorphicLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
 import { cn } from '@/lib/utils';
+import { staticVariantLoader } from './static-variant-loader';
 import type { PreviewTab, PreviewTabId } from './content';
 import { useLandingContent } from './landing-content';
 import { isSmoothScrolling, scrollToY } from './smooth-scroll';
-import { ActivityMock } from './activity-mock';
-import { AppUsageMock } from './app-usage-mock';
-import { OverviewMock } from './overview-mock';
-import { ScreenshotsMock } from './screenshots-mock';
-import { TimesheetsMock } from './timesheets-mock';
+import dynamic from 'next/dynamic';
 
 const tabIcons: Record<PreviewTabId, LucideIcon> = {
   overview: LayoutDashboard,
@@ -23,13 +20,16 @@ const tabIcons: Record<PreviewTabId, LucideIcon> = {
   apps: AppWindow,
 };
 
-/** Coded mocks for tabs that have no screenshot in `previewTabs`. */
+/**
+ * Coded mocks for tabs that have no screenshot in `previewTabs`. Lazy: every
+ * tab ships an image today, so these chunks only load if an image is removed.
+ */
 const tabMocks: Partial<Record<PreviewTabId, ComponentType>> = {
-  overview: OverviewMock,
-  activity: ActivityMock,
-  timesheets: TimesheetsMock,
-  screenshots: ScreenshotsMock,
-  apps: AppUsageMock,
+  overview: dynamic(() => import('./overview-mock').then((m) => m.OverviewMock)),
+  activity: dynamic(() => import('./activity-mock').then((m) => m.ActivityMock)),
+  timesheets: dynamic(() => import('./timesheets-mock').then((m) => m.TimesheetsMock)),
+  screenshots: dynamic(() => import('./screenshots-mock').then((m) => m.ScreenshotsMock)),
+  apps: dynamic(() => import('./app-usage-mock').then((m) => m.AppUsageMock)),
 };
 
 /**
@@ -52,8 +52,8 @@ const LEAD_SVH = HERO_SVH + HOLD_SVH + INTRO_SVH;
 const SEGMENT_SVH = 45;
 
 /** Dealt cards visible behind the front one, and how far each steps up (% of card height). */
-const STACK_VISIBLE = 3;
-const STACK_STEP = 5;
+const STACK_VISIBLE = 2;
+const STACK_STEP = 4.5;
 
 /** Per-frame easing toward the real scroll position (lower = silkier, more lag). */
 const SMOOTHING = 0.2;
@@ -109,6 +109,7 @@ export function ProductPreview({ intro }: { intro?: ReactNode }) {
   const barRefs = useRef<(HTMLSpanElement | null)[]>([]);
   const renderNowRef = useRef<(() => void) | null>(null);
   const [active, setActive] = useState(0);
+  const settled = usePageSettled();
 
   /** Track geometry: where the pinned range starts (page Y) and how long it is. */
   const measure = useCallback(() => {
@@ -242,7 +243,7 @@ export function ProductPreview({ intro }: { intro?: ReactNode }) {
             y = -depth * STACK_STEP;
             scale = 1 - depth * 0.055;
             dim = Math.min(depth * 0.18, 0.54);
-            tilt += Math.min(depth, 1) * (i % 2 ? 1.4 : -1.4);
+            // Cards behind sit straight and centred: a neat deck of devices, no alternating tilt.
             opacity *= clamp01(STACK_VISIBLE + 0.5 + d);
           }
           el.style.zIndex = String(100 + i);
@@ -353,22 +354,32 @@ export function ProductPreview({ intro }: { intro?: ReactNode }) {
               }}
               inert={i !== active}
               aria-hidden={i !== active || undefined}
-              className="absolute top-1/2 left-1/2 aspect-[16/10] max-h-[calc(100%-7rem)] w-[min(92vw,68rem)] origin-top overflow-hidden rounded-box border border-line bg-muted will-change-transform sm:rounded-box md:w-[min(64vw,68rem)]"
+              className="absolute top-1/2 left-1/2 aspect-[1800/1381] max-h-[calc(100%-8rem)] w-[min(96vw,76rem)] origin-top will-change-transform md:w-[min(74vw,76rem)]"
               style={{
                 zIndex: count - i,
                 transform: i === 0 ? 'translate(-50%, -50%)' : `translate(calc(-50% + ${i * 100}vw), -50%)`,
                 opacity: 0, // revealed by the intro wave
               }}
             >
-              <PreviewPanel tab={tab} index={i} />
-              {/* Dims side cards; fades out as a card reaches the centre. */}
+              <PreviewPanel tab={tab} bare />
+              {/* Dims side cards; fades out as a card reaches the centre. Masked to the
+                  device image so only the tablet dims, not an empty rectangle. */}
               <div
                 ref={(el) => {
                   dimRefs.current[i] = el;
                 }}
                 aria-hidden
                 className="pointer-events-none absolute inset-0 bg-background"
-                style={{ opacity: 0 }}
+                style={{
+                  opacity: 0,
+                  // Mask only needs the silhouette: smallest variant, once the page settles.
+                  ...(tab.image && settled && {
+                    maskImage: `url(${staticVariantLoader({ src: tab.image.src, width: 640 })})`,
+                    maskSize: 'contain',
+                    maskPosition: 'center',
+                    maskRepeat: 'no-repeat',
+                  }),
+                }}
               />
             </div>
           ))}
@@ -432,11 +443,47 @@ export function ProductPreviewCompact() {
   const tabs = preview.tabs;
   const [selected, setSelected] = useState(0);
   const cardRefs = useRef<(HTMLDivElement | null)[]>([]);
+  const stripRef = useRef<HTMLDivElement>(null);
 
   const scrollToCard = (index: number) => {
     setSelected(index);
-    cardRefs.current[index]?.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+    const strip = stripRef.current;
+    const card = cardRefs.current[index];
+    if (!strip || !card) return;
+    // Scroll the strip only (scrollIntoView would also scroll the page vertically).
+    // Rect delta works in both LTR and RTL (scrollLeft is negative in RTL).
+    const s = strip.getBoundingClientRect();
+    const c = card.getBoundingClientRect();
+    strip.scrollBy({
+      left: c.left + c.width / 2 - (s.left + s.width / 2),
+      behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+    });
   };
+
+  // Swipe → tab: whichever card is most visible inside the strip is the active tab.
+  useEffect(() => {
+    const strip = stripRef.current;
+    if (!strip) return;
+    const ratios = new Map<Element, number>();
+    const io = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((e) => ratios.set(e.target, e.intersectionRatio));
+        let best = -1;
+        let bestRatio = 0;
+        cardRefs.current.forEach((card, i) => {
+          const r = card ? (ratios.get(card) ?? 0) : 0;
+          if (r > bestRatio) {
+            bestRatio = r;
+            best = i;
+          }
+        });
+        if (best >= 0) setSelected((prev) => (prev === best ? prev : best));
+      },
+      { root: strip, threshold: [0, 0.25, 0.5, 0.75, 1] },
+    );
+    cardRefs.current.forEach((card) => card && io.observe(card));
+    return () => io.disconnect();
+  }, [tabs.length]);
 
   return (
     <div aria-label={preview.label} className="bg-background pt-12 pb-6 sm:pt-14 sm:pb-8">
@@ -466,25 +513,30 @@ export function ProductPreviewCompact() {
         </ol>
       </div>
 
-      <div className="mt-6 flex snap-x snap-mandatory gap-4 overflow-x-auto px-gutter pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:max-[1201px]:mx-auto sm:max-[1201px]:block sm:max-[1201px]:max-w-4xl sm:max-[1201px]:overflow-visible">
+      {/* Swipe strip at every width below 1440px: one card per swipe on tablet,
+          a peek of the next card on phones and small desktops. */}
+      <div
+        ref={stripRef}
+        className="relative mt-6 flex snap-x snap-mandatory gap-4 overflow-x-auto overscroll-x-contain px-gutter pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:max-[1201px]:mx-auto sm:max-[1201px]:max-w-4xl"
+      >
         {tabs.map((tab, i) => (
           <div
             key={tab.id}
             ref={(el) => {
               cardRefs.current[i] = el;
             }}
-            className={cn(
-              'w-[86vw] shrink-0 snap-center sm:max-[1201px]:w-full md:max-[1201px]:w-full min-[1201px]:w-[44rem]',
-              selected !== i && 'sm:max-[1201px]:hidden',
-            )}
+            className="w-[94vw] shrink-0 snap-center snap-always sm:max-[1201px]:w-full min-[1201px]:w-[44rem]"
           >
-            <div className="relative aspect-[16/10] w-full overflow-hidden rounded-box border border-line bg-muted">
-              <PreviewPanel tab={tab} index={i} />
+            {/* Device image straight on the page: no frame, no backdrop, no padding. */}
+            <div
+              className={cn(
+                'relative w-full',
+                !tab.image && 'aspect-[16/10] overflow-hidden rounded-box border border-line bg-muted',
+              )}
+              style={tab.image ? { aspectRatio: `${tab.image.width} / ${tab.image.height}` } : undefined}
+            >
+              <PreviewPanel tab={tab} bare={Boolean(tab.image)} />
             </div>
-            <p className="mt-2.5 flex items-center gap-2 font-display text-small font-semibold text-ink sm:max-[1201px]:hidden">
-              <Icon id={tab.id} />
-              <span>{tab.label}</span>
-            </p>
           </div>
         ))}
       </div>
@@ -554,18 +606,24 @@ function Icon({ id }: { id: PreviewTabId }) {
  * One module, shown whole: screenshot letterboxed on its backdrop, or a coded mock scaled to fit.
  * Memoized: the stage re-renders when the active module changes, the mocks don't need to.
  */
-const PreviewPanel = memo(function PreviewPanel({ tab, index }: { tab: PreviewTab; index: number }) {
+const PreviewPanel = memo(function PreviewPanel({ tab, bare = false }: { tab: PreviewTab; bare?: boolean }) {
   if (tab.image) {
     return (
-      <div className="relative size-full" style={{ backgroundColor: tab.image.backdrop ?? 'var(--tmc-muted)' }}>
-        <Image
+      <div
+        className="relative size-full"
+        // Bare (desktop stage): just the device image, no panel behind it.
+        style={bare ? undefined : { backgroundColor: tab.image.backdrop ?? 'var(--tmc-muted)' }}
+      >
+        <DeferredImage
           src={tab.image.src}
           alt={tab.image.alt}
           fill
-          priority={index === 0}
-          unoptimized
+          // Never the LCP: below the hero on phones, hidden (opacity 0) until scroll on
+          // desktop. Deferred + low priority so it never competes with the hero.
+          fetchPriority="low"
+          loader={staticVariantLoader}
           sizes="(min-width: 1280px) 80rem, 100vw"
-          className="object-contain p-3 sm:p-6"
+          className={cn('object-contain', !bare && 'p-3 sm:p-6')}
         />
       </div>
     );
