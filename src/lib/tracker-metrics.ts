@@ -42,8 +42,9 @@ export function activityMetrics(logs: ActivityMetric[], trackedSeconds: number) 
   chronological.forEach((log, index) => {
     const seconds = activityIntervalSeconds(log, chronological[index + 1]);
     const rawScore = Math.max(0, Math.min(100, Number(log.productivityScore) || 0));
-    const binaryActiveScore = rawScore > 0 ? 100 : 0;
-    const score = applyUnproductiveAppPenalty(binaryActiveScore, log.activeApps);
+    // Keep true idle time separate from work intensity:
+    // rawScore === 0 means 0 user input (idle); rawScore 1..100 scales active work time by input intensity.
+    const score = rawScore > 0 ? applyUnproductiveAppPenalty(rawScore, log.activeApps) : 0;
     sampledSeconds += seconds;
     activeSeconds += seconds * (score / 100);
     weightedScore += seconds * score;

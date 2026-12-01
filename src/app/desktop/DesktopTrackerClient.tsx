@@ -884,10 +884,21 @@ export default function DesktopTracker() {
         // or used keyboard on ANY monitor during this interval (not just clicks).
         const hadSystemInput = systemIdleTimeSecs < diffSecs;
 
-        // Any keyboard, mouse click, or OS-level input (mouse move/scroll across monitors)
-        // counts as active time; only intervals with zero input are counted as idle.
+        // Separate Idle Time from Work Activity %:
+        // - Zero input (no keys, no clicks, no OS movement) => 0% (Idle)
+        // - Only occasional mouse nudge/scroll => low activity (15%), NOT 100%
+        // - Steady keyboard/mouse work => scales proportionally up to 100%
         const hasAnyInput = hadKeyboard || hadMouse || hadSystemInput;
-        const intervalScore = hasAnyInput ? 100 : 0;
+        let intervalScore = 0;
+        if (hasAnyInput) {
+          const normScale = 30 / Math.max(10, diffSecs);
+          const normKeys = keyCount * normScale;
+          const normClicks = mouseCount * normScale;
+          const keyScore = Math.min(75, normKeys * 2.5);
+          const clickScore = Math.min(55, normClicks * 4.5);
+          const movementBase = hadSystemInput ? 15 : 10;
+          intervalScore = Math.min(100, Math.max(15, Math.round(keyScore + clickScore + movementBase)));
+        }
 
         if (intervalScore > 0) {
           latestActivityScoreRef.current = intervalScore;
@@ -897,7 +908,7 @@ export default function DesktopTracker() {
           recentIntervalScoresRef.current.shift();
         }
 
-        const activeInputSeconds = hasAnyInput ? diffSecs : 0;
+        const activeInputSeconds = hasAnyInput ? Math.round(diffSecs * (intervalScore / 100)) : 0;
 
         setRecentInputs({
           keys: keyCount,
@@ -2208,9 +2219,10 @@ export default function DesktopTracker() {
                   <div style={{ color: '#a3a3a3', fontSize: '13px', marginBottom: '4px' }}>Activity time (h)</div>
                   {(() => {
                     const displayIdle = Math.min(displayTotalSeconds, Math.max(0, displayIdleSeconds));
-                    const displayActive = Math.max(0, displayTotalSeconds - displayIdle);
+                    const maxPossibleActive = Math.max(0, displayTotalSeconds - displayIdle);
+                    const displayActive = Math.min(maxPossibleActive, Math.max(0, displayActivitySeconds));
                     const activePct = displayTotalSeconds > 0 ? Math.min(100, Math.round((displayActive / displayTotalSeconds) * 100)) : 0;
-                    const idlePct = displayTotalSeconds > 0 ? Math.max(0, 100 - activePct) : 0;
+                    const idlePct = displayTotalSeconds > 0 ? Math.min(100, Math.round((displayIdle / displayTotalSeconds) * 100)) : 0;
                     return (
                       <>
                         <div style={{ display: 'flex', alignItems: 'baseline', gap: '8px' }}>
