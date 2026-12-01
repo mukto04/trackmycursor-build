@@ -54,7 +54,13 @@
       },
       "scrollCue": "Scroll to explore",
       "statement": "Your whole team, at a glance.",
-      "overviewImageAlt": "TrackMyCursor management console on a desktop monitor: team seats, hours logged today, average activity, a 7-day team hours chart, team presence and top applications."
+      "imageAlts": {
+        "overview": "TrackMyCursor management console on a tablet: team overview with hours logged, average activity and who is working now.",
+        "activity": "TrackMyCursor productivity report on a tablet: time logged, activity score and screenshot count for each employee.",
+        "timesheets": "TrackMyCursor timesheets on a tablet: daily start, end and active time for each team member.",
+        "screenshots": "TrackMyCursor screenshot feed on a tablet: a grid of captured screens with activity levels.",
+        "apps": "TrackMyCursor app usage report on a tablet: time per application, marked productive or not."
+      }
     },
     "manifesto": {
       "eyebrow": "Why we built it",

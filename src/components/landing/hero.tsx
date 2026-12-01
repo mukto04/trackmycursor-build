@@ -5,7 +5,12 @@ import { ringText } from '@/components/blocks/ring-text';
 import { useLandingContent } from './landing-content';
 import { HeroTicker } from './hero-ticker';
 import { HeroVideoButton } from './hero-video-button';
-import { ProductPreview, ProductPreviewCompact } from './product-preview';
+import dynamic from 'next/dynamic';
+
+// Server-rendered as usual; split out so the preview (desktop stage or phone
+// strip, only one is ever visible) hydrates after the hero copy, not with it.
+const ProductPreview = dynamic(() => import('./product-preview').then((m) => m.ProductPreview));
+const ProductPreviewCompact = dynamic(() => import('./product-preview').then((m) => m.ProductPreviewCompact));
 import { scrollToY } from './smooth-scroll';
 
 /** Floating stickers, two per side, mirrored for balance (desktop): position, tilt, look, bob timing. */

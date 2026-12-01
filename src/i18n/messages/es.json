@@ -54,7 +54,13 @@
       },
       "scrollCue": "Desplázate para explorar",
       "statement": "Todo tu equipo, de un vistazo.",
-      "overviewImageAlt": "Consola de gestión de TrackMyCursor en un monitor: puestos del equipo, horas registradas hoy, actividad media, gráfico de horas de los últimos 7 días, presencia del equipo y apps más usadas."
+      "imageAlts": {
+        "overview": "Consola de gestión de TrackMyCursor en una tableta: resumen del equipo con horas registradas, actividad media y quién trabaja ahora.",
+        "activity": "Informe de productividad de TrackMyCursor en una tableta: tiempo registrado, nivel de actividad y capturas por empleado.",
+        "timesheets": "Hojas de horas de TrackMyCursor en una tableta: hora de inicio, fin y tiempo activo diario de cada miembro.",
+        "screenshots": "Capturas de TrackMyCursor en una tableta: cuadrícula de pantallas capturadas con su nivel de actividad.",
+        "apps": "Uso de aplicaciones en TrackMyCursor en una tableta: tiempo por aplicación, marcado como productivo o no."
+      }
     },
     "manifesto": {
       "eyebrow": "Por qué lo creamos",
