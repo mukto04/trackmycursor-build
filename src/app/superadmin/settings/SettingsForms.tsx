@@ -1,7 +1,12 @@
 'use client'; // HMR trigger
 
 import React, { useState, useTransition } from 'react';
-import { updateSetting, updateMasterSecret, testStripeConfiguration } from './actions';
+import {
+  updateSetting,
+  updateMasterSecret,
+  testStripeConfiguration,
+  testEmailConfiguration,
+} from './actions';
 
 // Custom reusable inputs to match the sleek dark theme
 const DarkInput = ({ label, type = 'text', value, onChange, placeholder }: any) => (
@@ -216,17 +221,44 @@ export function StripeForm({ initialSettings }: { initialSettings: any }) {
 
 export function EmailGatewayForm({ initialSettings }: { initialSettings: any }) {
   const [isPending, startTransition] = useTransition();
+  const [provider, setProvider] = useState<'reachead' | 'smtp'>(
+    initialSettings.email_provider === 'smtp' ? 'smtp' : 'reachead'
+  );
+  const [reacheadApiKey, setReacheadApiKey] = useState('');
+  const [reacheadKeyConfigured, setReacheadKeyConfigured] = useState(
+    Boolean(initialSettings.reachead_api_key_configured)
+  );
+  const [reacheadFromEmail, setReacheadFromEmail] = useState(
+    initialSettings.reachead_from_email || 'noreply@trackmycursor.com'
+  );
+  const [reacheadFromName, setReacheadFromName] = useState(
+    initialSettings.reachead_from_name || initialSettings.smtp_from_name || 'TrackMyCursor'
+  );
+
   const [host, setHost] = useState(initialSettings.smtp_host || '');
   const [port, setPort] = useState(initialSettings.smtp_port || '587');
   const [user, setUser] = useState(initialSettings.smtp_user || '');
   const [pass, setPass] = useState('');
+  const [smtpPassConfigured, setSmtpPassConfigured] = useState(
+    Boolean(initialSettings.smtp_pass_configured)
+  );
   const [fromName, setFromName] = useState(initialSettings.smtp_from_name || '');
+  const [testToEmail, setTestToEmail] = useState('');
   const [message, setMessage] = useState('');
+  const [isError, setIsError] = useState(false);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     startTransition(async () => {
+      setMessage('');
+      setIsError(false);
       const results = await Promise.all([
+        updateSetting('email_provider', provider),
+        updateSetting('reachead_from_email', reacheadFromEmail.trim()),
+        updateSetting('reachead_from_name', reacheadFromName.trim()),
+        reacheadApiKey.trim()
+          ? updateSetting('reachead_api_key', reacheadApiKey.trim())
+          : Promise.resolve({ success: true }),
         updateSetting('smtp_host', host.trim()),
         updateSetting('smtp_port', String(port).trim()),
         updateSetting('smtp_user', user.trim()),
@@ -234,25 +266,177 @@ export function EmailGatewayForm({ initialSettings }: { initialSettings: any }) 
         pass.trim() ? updateSetting('smtp_pass', pass) : Promise.resolve({ success: true }),
       ]);
       if (results.every((result) => result.success)) {
+        if (reacheadApiKey.trim()) setReacheadKeyConfigured(true);
+        if (pass.trim()) setSmtpPassConfigured(true);
+        setReacheadApiKey('');
         setPass('');
-        setMessage('SMTP settings saved.');
+        setIsError(false);
+        setMessage(
+          `Email settings saved. Default provider: ${provider === 'reachead' ? 'ReacheAD API' : 'SMTP'}.`
+        );
       } else {
+        setIsError(true);
         setMessage('Unable to save email gateway settings.');
+      }
+    });
+  };
+
+  const handleSendTest = () => {
+    startTransition(async () => {
+      setMessage('');
+      setIsError(false);
+      const res = await testEmailConfiguration(testToEmail);
+      if (res.success) {
+        setIsError(false);
+        setMessage(res.message || 'Test email sent!');
+      } else {
+        setIsError(true);
+        setMessage(res.error || 'Failed to send test email.');
       }
     });
   };
 
   return (
     <form onSubmit={handleSubmit} style={{ marginTop: '1.5rem', display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
-      <div style={{ display: 'flex', gap: '1rem' }}>
-        <DarkInput label="SMTP Host" value={host} onChange={(e:any) => setHost(e.target.value)} placeholder="smtp.yourdomain.com" />
-        <DarkInput label="SMTP Port" value={port} onChange={(e:any) => setPort(e.target.value)} placeholder="587" />
+      {/* Default Email Provider Selector */}
+      <div>
+        <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 700, color: '#94a3b8', marginBottom: '0.5rem', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+          Default Email Provider
+        </label>
+        <div
+          role="group"
+          aria-label="Default email provider"
+          style={{
+            display: 'grid',
+            gridTemplateColumns: '1fr 1fr',
+            gap: '6px',
+            backgroundColor: '#0f172a',
+            border: '1px solid #1e293b',
+            borderRadius: '10px',
+            padding: '4px',
+          }}
+        >
+          <button
+            type="button"
+            onClick={() => setProvider('reachead')}
+            style={{
+              padding: '0.65rem 0.9rem',
+              borderRadius: '7px',
+              border: 'none',
+              fontSize: '0.85rem',
+              fontWeight: 700,
+              cursor: 'pointer',
+              backgroundColor: provider === 'reachead' ? '#0ea5e9' : 'transparent',
+              color: provider === 'reachead' ? '#ffffff' : '#94a3b8',
+            }}
+          >
+            ReacheAD API (Default)
+          </button>
+          <button
+            type="button"
+            onClick={() => setProvider('smtp')}
+            style={{
+              padding: '0.65rem 0.9rem',
+              borderRadius: '7px',
+              border: 'none',
+              fontSize: '0.85rem',
+              fontWeight: 700,
+              cursor: 'pointer',
+              backgroundColor: provider === 'smtp' ? '#0ea5e9' : 'transparent',
+              color: provider === 'smtp' ? '#ffffff' : '#94a3b8',
+            }}
+          >
+            SMTP Server
+          </button>
+        </div>
       </div>
-      <div style={{ display: 'flex', gap: '1rem' }}>
-        <DarkInput label="SMTP User / Email" value={user} onChange={(e:any) => setUser(e.target.value)} placeholder="hello@sigma.com" />
-        <DarkInput label="SMTP Password" type="password" value={pass} onChange={(e:any) => setPass(e.target.value)} placeholder="••••••••" />
+
+      {/* ReacheAD API Section */}
+      <div
+        style={{
+          backgroundColor: '#0a0f1c',
+          border: provider === 'reachead' ? '1px solid rgba(14, 165, 233, 0.45)' : '1px solid #1e293b',
+          borderRadius: '12px',
+          padding: '1.25rem',
+          display: 'flex',
+          flexDirection: 'column',
+          gap: '1rem',
+        }}
+      >
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem' }}>
+          <div style={{ fontSize: '0.9rem', fontWeight: 700, color: '#f8fafc' }}>
+            ReacheAD Developer API
+          </div>
+          <span
+            style={{
+              fontSize: '0.72rem',
+              fontWeight: 700,
+              padding: '2px 9px',
+              borderRadius: '999px',
+              backgroundColor: reacheadKeyConfigured ? 'rgba(16, 185, 129, 0.16)' : 'rgba(234, 179, 8, 0.16)',
+              color: reacheadKeyConfigured ? '#34d399' : '#facc15',
+            }}
+          >
+            {reacheadKeyConfigured ? 'API Key Saved' : 'API Key Required'}
+          </span>
+        </div>
+        <DarkInput
+          label={reacheadKeyConfigured ? 'ReacheAD API Key (leave blank to keep saved key)' : 'ReacheAD API Key (rhk_...)'}
+          type="password"
+          value={reacheadApiKey}
+          onChange={(e: any) => setReacheadApiKey(e.target.value)}
+          placeholder={reacheadKeyConfigured ? 'rhk_•••••••••••• (saved)' : 'rhk_xxxxxxxxxxxxxxxxx'}
+        />
+        <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap' }}>
+          <DarkInput
+            label="Verified Sending Email (from)"
+            type="email"
+            value={reacheadFromEmail}
+            onChange={(e: any) => setReacheadFromEmail(e.target.value)}
+            placeholder="noreply@trackmycursor.com"
+          />
+          <DarkInput
+            label="Sender Display Name (from_name)"
+            value={reacheadFromName}
+            onChange={(e: any) => setReacheadFromName(e.target.value)}
+            placeholder="TrackMyCursor"
+          />
+        </div>
       </div>
-      <DarkInput label="From Name (e.g. TrackMyCursor Support)" value={fromName} onChange={(e:any) => setFromName(e.target.value)} placeholder="TrackMyCursor Support" />
+
+      {/* SMTP Fallback / Secondary Section */}
+      <div
+        style={{
+          backgroundColor: '#0a0f1c',
+          border: provider === 'smtp' ? '1px solid rgba(14, 165, 233, 0.45)' : '1px solid #1e293b',
+          borderRadius: '12px',
+          padding: '1.25rem',
+          display: 'flex',
+          flexDirection: 'column',
+          gap: '1rem',
+        }}
+      >
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem' }}>
+          <div style={{ fontSize: '0.9rem', fontWeight: 700, color: '#f8fafc' }}>
+            SMTP Configuration {provider === 'reachead' ? '(Automatic Fallback)' : '(Primary)'}
+          </div>
+          {smtpPassConfigured && (
+            <span style={{ fontSize: '0.72rem', fontWeight: 700, color: '#34d399' }}>
+              Password Saved
+            </span>
+          )}
+        </div>
+        <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap' }}>
+          <DarkInput label="SMTP Host" value={host} onChange={(e: any) => setHost(e.target.value)} placeholder="smtp.yourdomain.com" />
+          <DarkInput label="SMTP Port" value={port} onChange={(e: any) => setPort(e.target.value)} placeholder="587" />
+        </div>
+        <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap' }}>
+          <DarkInput label="SMTP User / Email" value={user} onChange={(e: any) => setUser(e.target.value)} placeholder="hello@sigma.com" />
+          <DarkInput label="SMTP Password" type="password" value={pass} onChange={(e: any) => setPass(e.target.value)} placeholder="••••••••" />
+        </div>
+        <DarkInput label="SMTP From Name (e.g. TrackMyCursor Support)" value={fromName} onChange={(e: any) => setFromName(e.target.value)} placeholder="TrackMyCursor Support" />
+      </div>
+
       {message && (
         <p
           role="status"
@@ -262,15 +446,46 @@ export function EmailGatewayForm({ initialSettings }: { initialSettings: any }) 
             borderRadius: '8px',
             fontSize: '0.875rem',
             fontWeight: 600,
-            color: message === 'SMTP settings saved.' ? '#bbf7d0' : '#fecaca',
-            background: message === 'SMTP settings saved.' ? '#052e16' : '#450a0a',
-            border: `1px solid ${message === 'SMTP settings saved.' ? '#166534' : '#b91c1c'}`,
+            color: isError ? '#fecaca' : '#bbf7d0',
+            background: isError ? '#450a0a' : '#052e16',
+            border: `1px solid ${isError ? '#b91c1c' : '#166534'}`,
           }}
         >
           {message}
         </p>
       )}
+
       <SaveButton label="📧 Save Email Settings" isPending={isPending} />
+
+      {/* Test Active Email Provider */}
+      <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'flex-end', flexWrap: 'wrap', paddingTop: '0.5rem', borderTop: '1px solid #1e293b' }}>
+        <DarkInput
+          label="Send Test Email To"
+          type="email"
+          value={testToEmail}
+          onChange={(e: any) => setTestToEmail(e.target.value)}
+          placeholder="you@gmail.com"
+        />
+        <button
+          type="button"
+          onClick={handleSendTest}
+          disabled={isPending}
+          style={{
+            height: '44px',
+            padding: '0 1.25rem',
+            borderRadius: '8px',
+            border: '1px solid #334155',
+            backgroundColor: '#0f172a',
+            color: '#e2e8f0',
+            fontWeight: 700,
+            fontSize: '0.85rem',
+            cursor: isPending ? 'not-allowed' : 'pointer',
+            whiteSpace: 'nowrap',
+          }}
+        >
+          {isPending ? 'Sending...' : 'Send Test Email'}
+        </button>
+      </div>
     </form>
   );
 }

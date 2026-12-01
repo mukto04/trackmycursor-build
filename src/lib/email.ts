@@ -122,6 +122,66 @@ async function sendSmtpViaCloudflareSockets({
   }
 }
 
+const REACHEAD_API_URL = 'https://api.reachead.com/v1/email/send';
+
+function htmlToPlainText(html: string): string {
+  return html
+    .replace(/<style[\s\S]*?<\/style>/gi, ' ')
+    .replace(/<script[\s\S]*?<\/script>/gi, ' ')
+    .replace(/<br\s*\/?>/gi, '\n')
+    .replace(/<\/(p|div|h1|h2|h3|li|tr)>/gi, '\n')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/&nbsp;/gi, ' ')
+    .replace(/&amp;/gi, '&')
+    .replace(/&lt;/gi, '<')
+    .replace(/&gt;/gi, '>')
+    .replace(/[ \t]+\n/g, '\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+}
+
+async function sendViaReacheAD({
+  apiKey,
+  from,
+  fromName,
+  to,
+  subject,
+  html,
+}: {
+  apiKey: string;
+  from: string;
+  fromName: string;
+  to: string;
+  subject: string;
+  html: string;
+}): Promise<{ ok: boolean; error?: string }> {
+  const response = await fetch(REACHEAD_API_URL, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${apiKey}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      from,
+      from_name: fromName,
+      to,
+      subject,
+      html,
+      text: htmlToPlainText(html),
+    }),
+  });
+
+  if (!response.ok) {
+    const bodyText = await response.text().catch(() => '');
+    return {
+      ok: false,
+      error: `ReacheAD API error (${response.status}): ${bodyText || response.statusText}`,
+    };
+  }
+
+  return { ok: true };
+}
+
 async function sendEmailViaApi({
   to,
   from,
@@ -136,10 +196,40 @@ async function sendEmailViaApi({
   html: string;
 }) {
   try {
-    const { smtpHost, smtpPort, smtpUser, smtpPassword } = await getEmailConfig();
+    const config = await getEmailConfig();
+
+    const useReacheADFirst =
+      config.provider === 'reachead' &&
+      Boolean(config.reacheadApiKey) &&
+      Boolean(config.reacheadFromEmail);
+
+    if (useReacheADFirst) {
+      try {
+        const senderEmail = config.reacheadFromEmail || from;
+        const senderName = config.reacheadFromName || fromName;
+        console.log(`[sendEmailViaApi] Delivering email to ${to} via ReacheAD API...`);
+        const res = await sendViaReacheAD({
+          apiKey: config.reacheadApiKey,
+          from: senderEmail,
+          fromName: senderName,
+          to,
+          subject,
+          html,
+        });
+        if (res.ok) {
+          console.log(`[sendEmailViaApi] Successfully delivered email to ${to} via ReacheAD API`);
+          return true;
+        }
+        console.warn('[sendEmailViaApi] ReacheAD delivery failed, falling back to SMTP:', res.error);
+      } catch (reacheadErr) {
+        console.warn('[sendEmailViaApi] ReacheAD request threw, falling back to SMTP:', reacheadErr);
+      }
+    }
+
+    const { smtpHost, smtpPort, smtpUser, smtpPassword } = config;
 
     if (!smtpHost || !smtpUser || !smtpPassword) {
-      console.warn('SMTP is not configured. Skipping email send.');
+      console.warn('Neither ReacheAD nor SMTP is configured. Skipping email send.');
       return false;
     }
 
@@ -189,28 +279,64 @@ async function sendEmailViaApi({
   }
 }
 
-async function getEmailConfig() {
+export async function getEmailConfig() {
   const settings = await prisma.setting.findMany({
-    where: { key: { in: ['smtp_host', 'smtp_port', 'smtp_user', 'smtp_pass', 'smtp_from_name'] } }
+    where: {
+      key: {
+        in: [
+          'email_provider',
+          'reachead_api_key',
+          'reachead_from_email',
+          'reachead_from_name',
+          'smtp_host',
+          'smtp_port',
+          'smtp_user',
+          'smtp_pass',
+          'smtp_from_name',
+        ],
+      },
+    },
   });
   const map: Record<string, string> = {};
-  settings.forEach((s: { key: string; value: string }) => { map[s.key] = s.value; });
-  const storedSmtpPassword = map.smtp_pass ? await decryptSetting(map.smtp_pass) : '';
+  settings.forEach((s: { key: string; value: string }) => {
+    map[s.key] = s.value;
+  });
 
-  // Default fallback credentials if not explicitly configured in database
+  const [storedSmtpPassword, storedReacheADKey] = await Promise.all([
+    map.smtp_pass ? decryptSetting(map.smtp_pass) : Promise.resolve(''),
+    map.reachead_api_key ? decryptSetting(map.reachead_api_key) : Promise.resolve(''),
+  ]);
+
+  // Default fallback SMTP credentials if not explicitly configured in database
   const defaultHost = 'appdevs.team';
   const defaultPort = 465;
   const defaultUser = 'noreply@appdevs.team';
   const defaultPass = 'QP2fsLk?80Ac';
 
+  const reacheadApiKey = (storedReacheADKey || process.env.REACHEAD_API_KEY || '').trim();
+  const reacheadFromEmail = (map.reachead_from_email || process.env.REACHEAD_FROM_EMAIL || '').trim();
+  const reacheadFromName = (map.reachead_from_name || map.smtp_from_name || 'TrackMyCursor').trim();
+
+  // Default to ReacheAD when selected (or default), with automatic SMTP fallback if key/from not yet set
+  const rawProvider = (map.email_provider || 'reachead').trim().toLowerCase();
+  const provider: 'reachead' | 'smtp' = rawProvider === 'smtp' ? 'smtp' : 'reachead';
+
   const smtpHost = map.smtp_host || process.env.SMTP_HOST || defaultHost;
   const smtpPort = Math.max(1, Math.min(65535, Number(map.smtp_port || process.env.SMTP_PORT || defaultPort)));
   const smtpUser = map.smtp_user || process.env.SMTP_USER || defaultUser;
   const smtpPassword = storedSmtpPassword || process.env.SMTP_PASS || defaultPass;
-  const from = map['smtp_user'] || process.env.SMTP_USER || defaultUser;
-  const fromName = map['smtp_from_name'] || 'TrackMyCursor';
+  const from =
+    provider === 'reachead' && reacheadFromEmail
+      ? reacheadFromEmail
+      : map['smtp_user'] || process.env.SMTP_USER || defaultUser;
+  const fromName =
+    provider === 'reachead' ? reacheadFromName : map['smtp_from_name'] || 'TrackMyCursor';
 
   return {
+    provider,
+    reacheadApiKey,
+    reacheadFromEmail,
+    reacheadFromName,
     from,
     fromName,
     smtpHost,
@@ -218,6 +344,49 @@ async function getEmailConfig() {
     smtpUser,
     smtpPassword,
   };
+}
+
+export async function sendTestEmail(to: string): Promise<{ ok: boolean; provider: string; error?: string }> {
+  const config = await getEmailConfig();
+  const subject = 'TrackMyCursor Email Gateway Test';
+  const html = `
+    <div style="font-family: 'Inter', Arial, sans-serif; max-width: 520px; margin: 0 auto; background: #f8fafc; padding: 24px 16px;">
+      <div style="background: #ffffff; border-radius: 12px; padding: 28px; border: 1px solid #e2e8f0;">
+        <h2 style="margin: 0 0 8px; color: #0f172a;">TrackMyCursor Email Test Successful</h2>
+        <p style="margin: 0 0 12px; color: #475569; font-size: 14px;">
+          This test email confirms your active email gateway (<strong>${config.provider === 'reachead' ? 'ReacheAD API' : 'SMTP'}</strong>) is working properly.
+        </p>
+        <p style="margin: 0; color: #94a3b8; font-size: 12px;">Sent at ${new Date().toISOString()}</p>
+      </div>
+    </div>
+  `;
+
+  if (config.provider === 'reachead') {
+    if (!config.reacheadApiKey) {
+      return { ok: false, provider: 'reachead', error: 'Add and save your ReacheAD API Key (rhk_...) first.' };
+    }
+    if (!config.reacheadFromEmail) {
+      return { ok: false, provider: 'reachead', error: 'Add and save your verified ReacheAD From Email first.' };
+    }
+    const res = await sendViaReacheAD({
+      apiKey: config.reacheadApiKey,
+      from: config.reacheadFromEmail,
+      fromName: config.reacheadFromName,
+      to,
+      subject,
+      html,
+    });
+    return { ok: res.ok, provider: 'reachead', error: res.error };
+  }
+
+  const ok = await sendEmailViaApi({
+    to,
+    from: config.from,
+    fromName: config.fromName,
+    subject,
+    html,
+  });
+  return { ok, provider: 'smtp', error: ok ? undefined : 'SMTP delivery failed. Check host, port, and credentials.' };
 }
 
 export async function sendWelcomeEmail({

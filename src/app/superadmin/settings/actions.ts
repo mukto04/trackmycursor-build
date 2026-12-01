@@ -6,6 +6,7 @@ import bcrypt from 'bcryptjs';
 import { getSuperadminUser } from '@/lib/superadmin';
 import { encryptSetting } from '@/lib/secure-settings';
 import { getStripeSecretKey, isStripeConfigured } from '@/lib/stripe-settings';
+import { sendTestEmail } from '@/lib/email';
 
 export async function getSettings() {
   const admin = await getSuperadminUser();
@@ -14,7 +15,7 @@ export async function getSettings() {
   const settingsArray = await prisma.setting.findMany();
   const settings: Record<string, string | boolean> = {};
   for (const s of settingsArray) {
-    if (['smtp_pass', 'stripe_secret_key', 'stripe_webhook_secret'].includes(s.key)) {
+    if (['smtp_pass', 'reachead_api_key', 'stripe_secret_key', 'stripe_webhook_secret'].includes(s.key)) {
       settings[`${s.key}_configured`] = Boolean(s.value);
       continue;
     }
@@ -34,6 +35,10 @@ export async function updateSetting(key: string, value: string) {
       'stripe_public_key',
       'stripe_secret_key',
       'stripe_webhook_secret',
+      'email_provider',
+      'reachead_api_key',
+      'reachead_from_email',
+      'reachead_from_name',
       'smtp_host',
       'smtp_port',
       'smtp_user',
@@ -42,7 +47,7 @@ export async function updateSetting(key: string, value: string) {
     ];
     if (!allowedKeys.includes(key)) return { success: false, error: 'Invalid setting' };
 
-    const sensitiveKeys = ['smtp_pass', 'stripe_secret_key', 'stripe_webhook_secret'];
+    const sensitiveKeys = ['smtp_pass', 'reachead_api_key', 'stripe_secret_key', 'stripe_webhook_secret'];
     if (sensitiveKeys.includes(key) && !value.trim()) return { success: true };
     const storedValue = sensitiveKeys.includes(key) ? await encryptSetting(value.trim()) : value;
     await prisma.setting.upsert({
@@ -120,5 +125,35 @@ export async function testStripeConfiguration() {
   } catch (error) {
     console.error('Stripe configuration test failed:', error);
     return { success: false, error: 'Unable to reach Stripe. Check the server network connection and try again.' };
+  }
+}
+
+export async function testEmailConfiguration(toEmail: string) {
+  try {
+    const admin = await getSuperadminUser();
+    if (!admin) return { success: false, error: 'Unauthorized' };
+
+    const cleanTo = (toEmail || '').trim();
+    if (!cleanTo || !cleanTo.includes('@')) {
+      return { success: false, error: 'Enter a valid recipient email address for the test.' };
+    }
+
+    const result = await sendTestEmail(cleanTo);
+    if (!result.ok) {
+      return {
+        success: false,
+        provider: result.provider,
+        error: result.error || 'Failed to send test email.',
+      };
+    }
+
+    return {
+      success: true,
+      provider: result.provider,
+      message: `Test email sent to ${cleanTo} via ${result.provider === 'reachead' ? 'ReacheAD API' : 'SMTP'}!`,
+    };
+  } catch (error) {
+    console.error('Email gateway test failed:', error);
+    return { success: false, error: 'Unexpected error testing email gateway.' };
   }
 }
