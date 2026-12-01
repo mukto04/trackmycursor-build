@@ -51,7 +51,7 @@ interface RedemptionSuccessData {
 
 export function RedeemClient() {
   const [code, setCode] = useState('');
-  const [partnerHint, setPartnerHint] = useState<'appsumo' | 'dealmirror' | null>(null);
+  const [partnerHint, setPartnerHint] = useState<'appsumo' | 'dealmirror' | 'dealfuel' | null>(null);
   const [companyName, setCompanyName] = useState('');
   const [email, setEmail] = useState('');
   const [whatsappNumber, setWhatsappNumber] = useState('');
@@ -73,6 +73,7 @@ export function RedeemClient() {
       const partner = (params.get('partner') || '').toLowerCase();
       if (partner === 'appsumo') setPartnerHint('appsumo');
       else if (partner === 'dealmirror') setPartnerHint('dealmirror');
+      else if (partner === 'dealfuel') setPartnerHint('dealfuel');
       if (urlCode) {
         setCode(urlCode.toUpperCase().trim());
       }
@@ -85,11 +86,19 @@ export function RedeemClient() {
     code.trim().toUpperCase().startsWith('AS') ||
     partnerHint === 'appsumo';
 
+  const isDealFuelMode =
+    verifiedInfo?.source === 'DealFuel' ||
+    successData?.source === 'DealFuel' ||
+    code.trim().toUpperCase().startsWith('DF') ||
+    partnerHint === 'dealfuel';
+
   const partnerLabel = isAppSumoMode
     ? 'AppSumo'
+    : isDealFuelMode
+    ? 'DealFuel'
     : partnerHint === 'dealmirror'
     ? 'DealMirror'
-    : 'DealMirror & AppSumo';
+    : 'DealMirror, AppSumo & DealFuel';
 
   useEffect(() => {
     const clean = code.trim().toUpperCase();

@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { ensureDealMirrorCodesSeeded } from '@/lib/dealmirror-seed';
 import { ensureAppSumoCodesSeeded } from '@/lib/appsumo-seed';
+import { ensureDealFuelCodesSeeded } from '@/lib/dealfuel-seed';
 import bcrypt from 'bcryptjs';
 import crypto from 'crypto';
 import { checkRateLimit, getClientIp } from '@/lib/rate-limit';
@@ -19,7 +20,7 @@ export async function GET(req: Request) {
     }
 
     const cleanCode = rawCode.trim().toUpperCase();
-    await Promise.all([ensureDealMirrorCodesSeeded(), ensureAppSumoCodesSeeded()]);
+    await Promise.all([ensureDealMirrorCodesSeeded(), ensureAppSumoCodesSeeded(), ensureDealFuelCodesSeeded()]);
     const record = await prisma.redemptionCode.findUnique({
       where: { code: cleanCode },
       select: {
@@ -37,7 +38,7 @@ export async function GET(req: Request) {
 
     if (!record) {
       return NextResponse.json(
-        { valid: false, error: 'Invalid purchase code. Please verify the code from your DealMirror or AppSumo receipt.' },
+        { valid: false, error: 'Invalid purchase code. Please verify the code from your DealMirror, AppSumo, or DealFuel receipt.' },
         { status: 404 }
       );
     }
@@ -136,15 +137,15 @@ export async function POST(req: Request) {
       );
     }
 
-    // 4. Pre-check code validity (ensure both partner registries are seeded)
-    await Promise.all([ensureDealMirrorCodesSeeded(), ensureAppSumoCodesSeeded()]);
+    // 4. Pre-check code validity (ensure partner registries are seeded)
+    await Promise.all([ensureDealMirrorCodesSeeded(), ensureAppSumoCodesSeeded(), ensureDealFuelCodesSeeded()]);
     const codeRecord = await prisma.redemptionCode.findUnique({
       where: { code: cleanCode },
     });
 
     if (!codeRecord) {
       return NextResponse.json(
-        { error: 'Invalid purchase code. Please verify the code from your DealMirror or AppSumo invoice and try again.' },
+        { error: 'Invalid purchase code. Please verify the code from your DealMirror, AppSumo, or DealFuel invoice and try again.' },
         { status: 404 }
       );
     }
@@ -162,8 +163,13 @@ export async function POST(req: Request) {
     // 5. Execute Atomic Transaction (Row-locking & race condition protection)
     const now = new Date();
     const isAppSumo = codeRecord.source === 'AppSumo';
-    const isLifetime = isAppSumo || codeRecord.durationDays >= 36500;
-    const planCode = isAppSumo ? `APPSUMO_T${codeRecord.tier}` : `DEALMIRROR_T${codeRecord.tier}`;
+    const isDealFuel = codeRecord.source === 'DealFuel';
+    const isLifetime = isAppSumo || isDealFuel || codeRecord.durationDays >= 36500;
+    const planCode = isAppSumo
+      ? `APPSUMO_T${codeRecord.tier}`
+      : isDealFuel
+        ? `DEALFUEL_T${codeRecord.tier}`
+        : `DEALMIRROR_T${codeRecord.tier}`;
     const durationDays = codeRecord.durationDays;
     const endDate = new Date(now.getTime() + durationDays * 24 * 60 * 60 * 1000);
     const passwordHash = await bcrypt.hash(cleanPassword, 12);
@@ -211,7 +217,7 @@ export async function POST(req: Request) {
           currency: 'usd',
           interval: isLifetime ? 'lifetime' : codeRecord.tier === 1 ? 'year' : `${codeRecord.durationDays / 365} years`,
           status: 'Active',
-          paymentMethodLabel: isAppSumo ? 'AppSumo Lifetime License' : 'DealMirror Prepaid License',
+          paymentMethodLabel: isAppSumo ? 'AppSumo Lifetime License' : isDealFuel ? 'DealFuel Lifetime License' : 'DealMirror Prepaid License',
           startedAt: now,
           currentPeriodEnd: endDate,
         },
@@ -226,7 +232,7 @@ export async function POST(req: Request) {
           amount: codeRecord.priceUsd * 100,
           currency: 'usd',
           status: 'Paid',
-          description: `${isAppSumo ? 'AppSumo Lifetime' : 'DealMirror'} License Redemption: ${codeRecord.planName} (Code: ${cleanCode})`,
+          description: `${isAppSumo ? 'AppSumo Lifetime' : isDealFuel ? 'DealFuel Lifetime' : 'DealMirror'} License Redemption: ${codeRecord.planName} (Code: ${cleanCode})`,
           paidAt: now,
         },
       });
