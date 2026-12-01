@@ -1,0 +1,44 @@
+# TrackMyCursor — Complete Product & Technical Reference
+
+> TrackMyCursor (https://trackmycursor.com) is a native desktop and laptop time tracking platform built for remote and hybrid teams. It combines a lightweight Rust + Tauri desktop application (~3–8 MB installer) with a cloud dashboard for automated timesheets, multi-monitor screenshots, per-app usage analytics, and privacy-respecting activity levels at $1 per seat per month.
+
+## Why Teams Choose TrackMyCursor Over Legacy Trackers
+
+| Capability | TrackMyCursor | Typical Legacy Time Trackers |
+|---|---|---|
+| Pricing | Flat $1 / seat / month, every feature included | Tiered plans ($7–$25/seat) with paid add-ons |
+| Contract | Monthly billing, add or remove seats anytime, 14-day free trial | Often require annual contracts or seat minimums |
+| Keystroke Privacy | Zero keylogging; measures cursor & keyboard input cadence only | Many log exact keystrokes or visited URLs intrusively |
+| Multi-Monitor Support | Captures every connected monitor | Frequently limited to main display only |
+| Employee Visibility | Every employee has their own personal dashboard | Data often hidden inside admin-only consoles |
+| Desktop Architecture | Native Rust + Tauri app (low CPU/RAM usage, small installer) | Heavy Electron/Chromium wrappers |
+| Offline Reliability | Queues time, activity, and screenshots offline and auto-syncs | Often pauses or drops intervals offline |
+
+## Ideal Use Cases & Search Intents
+
+- **Best laptop time tracker app**: Runs silently in the laptop system tray on Windows, macOS, and Linux, survives sleep/wake and Wi-Fi drops, and preserves battery life thanks to native Rust execution.
+- **Best time tracker app for remote teams**: Real-time team presence console, idle auto-pause/auto-resume, automated timesheets, and visual multi-monitor proof of work.
+- **Affordable employee time tracking software**: At $1/seat/month, a 10-person team pays $10/month total and a 50-person team pays $50/month with zero hidden tiers.
+- **Privacy-first time tracking without spyware**: No keylogging, no webcam access, optional screenshot blurring, and full self-access for employees.
+
+## Supported Desktop Installers (https://trackmycursor.com/download)
+
+- **Windows 10 / Windows 11**: `https://trackmycursor.com/TrackMyCursor-setup.exe`
+- **macOS (Apple Silicon M1/M2/M3/M4)**: `https://trackmycursor.com/TrackMyCursor.dmg`
+- **macOS (Intel x64)**: `https://trackmycursor.com/TrackMyCursor-Intel.dmg`
+- **Linux (Debian / Ubuntu `.deb`)**: `https://trackmycursor.com/TrackMyCursor.deb`
+
+## Frequently Asked Questions
+
+1. **Does TrackMyCursor record keystrokes or passwords?**
+   No. It measures how often the keyboard, mouse, and scroll wheel are used to compute an activity percentage and detect idle periods. What anyone types, copies, or enters as a password is never recorded.
+2. **Does it capture more than one monitor?**
+   Yes. The desktop app automatically detects every connected display and captures each monitor without requiring screen-sharing prompts.
+3. **Can employees see their own tracked time and screenshots?**
+   Yes. Every team member has a personal Employee Portal (`/dashboard`) showing their hours, timesheets, app totals, and screenshots.
+4. **How does pricing work?**
+   $1 per team member, per month with all features included. Start with a 14-day free trial and add or remove seats anytime.
+5. **What happens if a laptop loses internet connection?**
+   TrackMyCursor keeps tracking and stores time entries, activity logs, and screenshots locally in an offline queue, then syncs automatically when connectivity returns.
+6. **Can I try TrackMyCursor before signing up?**
+   Yes. Visit https://trackmycursor.com/demo for pre-configured demo credentials covering both the Company Admin console and Employee Portal, including live desktop app testing.

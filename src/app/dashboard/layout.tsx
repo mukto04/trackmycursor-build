@@ -1,10 +1,16 @@
 import React from 'react';
+import type { Metadata } from 'next';
 import { requireEmployee } from '@/lib/employee';
 import { DashboardNav } from './DashboardNav';
 import { DemoWorkspaceBanner } from '@/components/ui/DemoWorkspaceBanner';
 import { isDemoProtectedEmail } from '@/lib/demo-workspace';
 
 export const dynamic = 'force-dynamic';
+
+export const metadata: Metadata = {
+  title: 'Employee Portal',
+  robots: { index: false, follow: false },
+};
 
 export default async function DashboardLayout({
   children,

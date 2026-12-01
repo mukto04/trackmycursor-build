@@ -1,10 +1,19 @@
 import React from 'react';
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import { SignupForm } from './SignupForm';
 import { AuthShell } from '@/components/auth/auth-shell';
 import { AuthHeader } from '@/components/auth/auth-header';
 import { authLink } from '@/components/auth/field-styles';
 import { getAuthI18n, getBrandPrefs } from '@/i18n/server';
+import { buildPageMetadata } from '@/lib/seo';
+
+export const metadata: Metadata = buildPageMetadata({
+  title: 'Create Your Free Company Account',
+  description:
+    'Create a free TrackMyCursor workspace to track remote team hours, multi-monitor screenshots, and automated timesheets on Windows, macOS, and Linux.',
+  path: '/signup',
+});
 
 export default async function SignupPage() {
   const [i18n, prefs] = await Promise.all([getAuthI18n(), getBrandPrefs()]);
