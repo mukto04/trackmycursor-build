@@ -60,6 +60,24 @@ export function usePageSettled() {
  */
 export function DeferredImage(props: ImageProps) {
   const ready = usePageSettled();
+  if (!ready) return null;
+
+  const isContain =
+    props.fill &&
+    typeof props.className === 'string' &&
+    props.className.split(/\s+/).includes('object-contain');
+
+  const mergedStyle = isContain
+    ? { objectFit: 'contain' as const, ...props.style }
+    : props.style;
+
+  // vinext's Image shim passes width=0 when fill+loader are combined and omits srcSet;
+  // provide the static WebP srcSet directly so desktop screens get crisp 1080w/1800w assets.
+  const srcSet =
+    props.loader && typeof props.src === 'string' && props.src.endsWith('.webp')
+      ? `${props.loader({ src: props.src, width: 640 })} 640w, ${props.loader({ src: props.src, width: 1080 })} 1080w, ${props.loader({ src: props.src, width: 1800 })} 1800w`
+      : undefined;
+
   // eslint-disable-next-line jsx-a11y/alt-text -- alt is passed through in props
-  return ready ? <Image {...props} /> : null;
+  return <Image {...props} style={mergedStyle} {...(srcSet ? { srcSet } : {})} />;
 }
