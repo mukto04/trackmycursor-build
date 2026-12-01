@@ -160,9 +160,9 @@ export default async function SettingsPage() {
             <EmailGatewayForm initialSettings={settings} />
           </div>
           <div style={styles.cardSide}>
-            <div style={{ color: '#0ea5e9' }}>📘 SMTP Setup</div>
+            <div style={{ color: '#0ea5e9' }}>📘 ReacheAD API &amp; SMTP</div>
             <div style={{ fontSize: '0.875rem', color: '#94a3b8', lineHeight: 1.5 }}>
-              Configure your SMTP provider (e.g. Amazon SES, SendGrid, Mailgun, or standard Gmail/Hostinger SMTP) to enable system-generated emails like invites and password resets.
+              <strong>ReacheAD API</strong> is set as the default email provider for reliable transactional delivery on Cloudflare Workers, with automatic fallback to SMTP if needed. You can switch between providers or send a test email anytime.
             </div>
           </div>
         </div>
