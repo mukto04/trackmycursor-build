@@ -45,20 +45,17 @@ type Data = {
 };
 
 const formatPlanName = (plan: string) => {
-  if (plan === 'DEALMIRROR_T1') return 'DealMirror Tier 1 (50 Seats · 1 Yr)';
-  if (plan === 'DEALMIRROR_T2') return 'DealMirror Tier 2 (100 Seats · 2 Yrs)';
-  if (plan === 'DEALMIRROR_T3') return 'DealMirror Tier 3 (300 Seats · 5 Yrs)';
-  if (plan === 'APPSUMO_T1') return 'AppSumo Tier 1 (25 Seats · Lifetime)';
-  if (plan === 'APPSUMO_T2') return 'AppSumo Tier 2 (75 Seats · Lifetime)';
-  if (plan === 'APPSUMO_T3') return 'AppSumo Tier 3 (200 Seats · Lifetime)';
+  if (plan === 'DEALMIRROR_T1') return 'DealMirror Tier 1 (10 Seats · Lifetime)';
+  if (plan === 'DEALMIRROR_T2') return 'DealMirror Tier 2 (30 Seats · Lifetime)';
+  if (plan === 'DEALMIRROR_T3') return 'DealMirror Tier 3 (50 Seats · Lifetime)';
+  if (plan === 'APPSUMO_T1') return 'AppSumo Tier 1 (10 Seats · Lifetime)';
+  if (plan === 'APPSUMO_T2') return 'AppSumo Tier 2 (30 Seats · Lifetime)';
+  if (plan === 'APPSUMO_T3') return 'AppSumo Tier 3 (50 Seats · Lifetime)';
   return `${plan} Plan`;
 };
 
 const getPartnerDurationLabel = (plan: string) => {
-  if (plan === 'DEALMIRROR_T1') return '1 Year';
-  if (plan === 'DEALMIRROR_T2') return '2 Years';
-  if (plan === 'DEALMIRROR_T3') return '5 Years';
-  if (plan.startsWith('APPSUMO_')) return 'Lifetime';
+  if (plan.startsWith('DEALMIRROR_') || plan.startsWith('APPSUMO_')) return 'Lifetime';
   return 'Prepaid';
 };
 
