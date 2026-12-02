@@ -255,23 +255,28 @@ export async function pruneOldScreenshots(userId: string) {
   await deleteScreenshotRecords(oldScreenshots);
 }
 
-export async function cleanupStaleUserSessions(userId: string) {
-  const openEntries = await prisma.timeEntry.findMany({
-    where: { userId, endTime: null },
-  });
+export async function cleanupStaleEntries(openEntries: { id: string; userId: string; startTime: Date }[]) {
   if (openEntries.length === 0) return;
 
   const staleCutoff = new Date(Date.now() - 10 * 60 * 1000); // 10 minutes
 
   for (const entry of openEntries) {
+    if (entry.startTime >= staleCutoff) continue;
+
     const latestLog = await prisma.activityLog.findFirst({
-      where: { userId, createdAt: { gte: entry.startTime } },
+      where: { userId: entry.userId, createdAt: { gte: entry.startTime } },
       orderBy: { createdAt: 'desc' },
     });
-    const lastActivityTime = latestLog?.createdAt ?? entry.startTime;
-    if (lastActivityTime < staleCutoff) {
+
+    if (!latestLog) {
+      // No activity logs were ever recorded for this open session >10m old — delete orphan ghost entry
+      await prisma.timeEntry.delete({ where: { id: entry.id } });
+      continue;
+    }
+
+    if (latestLog.createdAt < staleCutoff) {
       // Session is stale — close it at lastActivityTime + 30s
-      const realEndTime = new Date(lastActivityTime.getTime() + 30_000);
+      const realEndTime = new Date(latestLog.createdAt.getTime() + 30_000);
       const rawDuration = Math.floor((realEndTime.getTime() - entry.startTime.getTime()) / 1000);
       const duration = Math.max(0, Math.min(rawDuration, 16 * 60 * 60)); // cap at 16h
       if (duration <= 0) {
@@ -284,4 +289,23 @@ export async function cleanupStaleUserSessions(userId: string) {
       }
     }
   }
+}
+
+export async function cleanupStaleUserSessions(userId: string) {
+  const openEntries = await prisma.timeEntry.findMany({
+    where: { userId, endTime: null },
+    select: { id: true, userId: true, startTime: true },
+  });
+  await cleanupStaleEntries(openEntries);
+}
+
+export async function cleanupStaleCompanySessions(companyId: string) {
+  const openEntries = await prisma.timeEntry.findMany({
+    where: {
+      endTime: null,
+      user: { companyId },
+    },
+    select: { id: true, userId: true, startTime: true },
+  });
+  await cleanupStaleEntries(openEntries);
 }

@@ -2,6 +2,7 @@ import React from 'react';
 import Link from 'next/link';
 import { prisma } from '@/lib/prisma';
 import { clampDateRange, requireAdminCompany } from '@/lib/company-admin';
+import { cleanupStaleUserSessions } from '@/lib/tracker-api';
 import { activityMetrics, aggregateAppUsage, totalTrackedSeconds } from '@/lib/tracker-metrics';
 import { RangeQuickNav } from '../RangeQuickNav';
 import { EmployeeReportPdfButton } from './EmployeeReportPdfButton';
@@ -55,6 +56,7 @@ export default async function EmployeeReportPage({
   const toStr = query.to || todayStr;
   const { fromDate, toDate } = parseRange(fromStr, toStr);
   const company = await requireAdminCompany(`/company-admin/reports/${userId}`);
+  await cleanupStaleUserSessions(userId);
 
   const [user, companyRecord] = await Promise.all([
     prisma.user.findFirst({

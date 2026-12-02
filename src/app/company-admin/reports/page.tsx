@@ -1,6 +1,7 @@
 import React from 'react';
 import { prisma } from '@/lib/prisma';
 import { clampDateRange, getAdminShellData, requireAdminCompany } from '@/lib/company-admin';
+import { cleanupStaleCompanySessions } from '@/lib/tracker-api';
 import { activityMetrics, totalTrackedSeconds } from '@/lib/tracker-metrics';
 import ReportsClient, { ReportRowItem } from './ReportsClient';
 
@@ -31,6 +32,7 @@ export default async function ReportsPage({
   ({ fromDate, toDate } = clampDateRange(fromDate, toDate));
 
   const company = await requireAdminCompany('/company-admin/reports');
+  await cleanupStaleCompanySessions(company.companyId);
   const shell = await getAdminShellData();
   const dailyTargetHours = shell?.user?.company?.dailyTargetHours ?? 8.0;
   const userScope = { companyId: company.companyId, role: { in: ['EMPLOYEE', 'ADMIN'] } };
@@ -57,7 +59,8 @@ export default async function ReportsPage({
         createdAt: { gte: fromDate, lte: toDate },
       },
       select: { userId: true, productivityScore: true, createdAt: true, activeApps: true },
-      take: 2500,
+      orderBy: { createdAt: 'desc' },
+      take: 10000,
     }),
     prisma.screenshot.groupBy({
       by: ['userId'],

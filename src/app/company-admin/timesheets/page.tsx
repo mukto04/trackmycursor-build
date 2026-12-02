@@ -1,6 +1,7 @@
 import React from 'react';
 import { prisma } from '@/lib/prisma';
 import { requireAdminCompany } from '@/lib/company-admin';
+import { cleanupStaleCompanySessions } from '@/lib/tracker-api';
 import TimesheetsClient, {
   TimesheetDayColumn,
   TimesheetExportItem,
@@ -62,6 +63,7 @@ export default async function CompanyAdminTimesheetsPage({
   const offset = Number.isFinite(rawOffset) ? rawOffset : 0;
 
   const company = await requireAdminCompany('/company-admin/timesheets');
+  await cleanupStaleCompanySessions(company.companyId);
   const [companyRecord, employees] = await Promise.all([
     prisma.company.findUnique({
       where: { id: company.companyId },
