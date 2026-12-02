@@ -209,6 +209,11 @@ export default function SuperadminShell({ children, name, email }: { children: R
                 border-bottom: none;
                 border-right: 1px solid #1e293b;
                 overflow-y: auto;
+                scrollbar-width: none;
+                -ms-overflow-style: none;
+              }
+              .sa-sidebar::-webkit-scrollbar {
+                display: none;
               }
             }
             .sa-mobile-bar {
