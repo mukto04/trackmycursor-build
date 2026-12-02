@@ -25,10 +25,9 @@ export default function DealMirrorManager({
   partner = 'DealMirror',
 }: {
   initialCodes: CodeItem[];
-  partner?: 'DealMirror' | 'AppSumo';
+  partner?: 'DealMirror' | 'AppSumo' | 'DealFuel';
 }) {
-  const isAppSumo = partner === 'AppSumo';
-  const filePrefix = isAppSumo ? 'appsumo' : 'dealmirror';
+  const filePrefix = partner.toLowerCase();
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -148,7 +147,7 @@ export default function DealMirrorManager({
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '2rem', flexWrap: 'wrap', gap: '1rem' }}>
         <div>
           <h1 style={{ fontSize: '1.8rem', fontWeight: 900, margin: '0 0 0.5rem', color: '#f8fafc' }}>
-            {isAppSumo ? '🌮 AppSumo License Codes' : '🎟️ DealMirror License Codes'}
+            {partner === 'AppSumo' ? '🌮 AppSumo License Codes' : partner === 'DealFuel' ? '🔥 DealFuel License Codes' : '🎟️ DealMirror License Codes'}
           </h1>
           <p style={{ margin: 0, color: '#94a3b8', fontSize: '0.95rem' }}>
             Manage, search, and export the 300 cryptographic purchase codes for {partner}.
