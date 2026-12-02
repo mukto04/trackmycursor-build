@@ -110,119 +110,12 @@ export async function POST(req: Request) {
     const spec = resolveTierSpec(payload);
     const planCode = `APPSUMO_T${spec.tier}`;
 
-    await prisma.$transaction(async (tx) => {
-      const existing = await tx.redemptionCode.findUnique({ where: { code: licenseKey } });
+    const existing = await prisma.redemptionCode.findUnique({ where: { code: licenseKey } });
 
-      if (event === 'purchase' || event === 'activate') {
-        if (!existing) {
-          await tx.redemptionCode.create({
-            data: {
-              code: licenseKey,
-              tier: spec.tier,
-              planName: spec.planName,
-              priceUsd: spec.priceUsd,
-              seatCount: spec.seatCount,
-              durationDays: 36500,
-              source: 'AppSumo',
-              isRedeemed: false,
-            },
-          });
-        } else {
-          await tx.redemptionCode.update({
-            where: { id: existing.id },
-            data: {
-              tier: spec.tier,
-              planName: spec.planName,
-              priceUsd: spec.priceUsd,
-              seatCount: spec.seatCount,
-              durationDays: 36500,
-            },
-          });
-          if (event === 'activate' && existing.companyId) {
-            await tx.company.update({
-              where: { id: existing.companyId },
-              data: { plan: planCode, paidSeats: spec.seatCount, subscriptionStatus: 'Active' },
-            });
-            await tx.subscription.updateMany({
-              where: { companyId: existing.companyId },
-              data: { plan: planCode, seatCount: spec.seatCount, status: 'Active' },
-            });
-          }
-        }
-      } else if (event === 'upgrade' || event === 'downgrade') {
-        if (existing) {
-          await tx.redemptionCode.update({
-            where: { id: existing.id },
-            data: {
-              tier: spec.tier,
-              planName: spec.planName,
-              priceUsd: spec.priceUsd,
-              seatCount: spec.seatCount,
-              durationDays: 36500,
-            },
-          });
-          if (existing.companyId) {
-            await tx.company.update({
-              where: { id: existing.companyId },
-              data: { plan: planCode, paidSeats: spec.seatCount, subscriptionStatus: 'Active' },
-            });
-            await tx.subscription.updateMany({
-              where: { companyId: existing.companyId },
-              data: { plan: planCode, seatCount: spec.seatCount, status: 'Active' },
-            });
-          }
-        } else {
-          await tx.redemptionCode.create({
-            data: {
-              code: licenseKey,
-              tier: spec.tier,
-              planName: spec.planName,
-              priceUsd: spec.priceUsd,
-              seatCount: spec.seatCount,
-              durationDays: 36500,
-              source: 'AppSumo',
-              isRedeemed: false,
-            },
-          });
-        }
-      } else if (event === 'deactivate') {
-        if (existing) {
-          await tx.redemptionCode.update({
-            where: { id: existing.id },
-            data: { isRedeemed: true },
-          });
-          if (existing.companyId) {
-            await tx.company.update({
-              where: { id: existing.companyId },
-              data: { subscriptionStatus: 'Frozen' },
-            });
-            await tx.subscription.updateMany({
-              where: { companyId: existing.companyId },
-              data: { status: 'Frozen' },
-            });
-          }
-        } else {
-          await tx.redemptionCode.create({
-            data: {
-              code: licenseKey,
-              tier: spec.tier,
-              planName: spec.planName,
-              priceUsd: spec.priceUsd,
-              seatCount: spec.seatCount,
-              durationDays: 36500,
-              source: 'AppSumo',
-              isRedeemed: true,
-            },
-          });
-        }
-      } else if (event === 'migrate') {
-        const prevCode = prevLicenseKey
-          ? await tx.redemptionCode.findUnique({ where: { code: prevLicenseKey } })
-          : null;
-
-        await tx.redemptionCode.upsert({
-          where: { code: licenseKey },
-          create: {
+    if (event === 'purchase' || event === 'activate') {
+      if (!existing) {
+        await prisma.redemptionCode.create({
+          data: {
             code: licenseKey,
             tier: spec.tier,
             planName: spec.planName,
@@ -230,41 +123,146 @@ export async function POST(req: Request) {
             seatCount: spec.seatCount,
             durationDays: 36500,
             source: 'AppSumo',
-            isRedeemed: prevCode?.isRedeemed ?? false,
-            redeemedAt: prevCode?.redeemedAt ?? null,
-            redeemedByEmail: prevCode?.redeemedByEmail ?? null,
-            redeemedByWhatsapp: prevCode?.redeemedByWhatsapp ?? null,
-            companyId: prevCode?.companyId ?? null,
-            companyName: prevCode?.companyName ?? null,
+            isRedeemed: false,
           },
-          update: {
+        });
+      } else {
+        await prisma.redemptionCode.update({
+          where: { id: existing.id },
+          data: {
             tier: spec.tier,
             planName: spec.planName,
             priceUsd: spec.priceUsd,
             seatCount: spec.seatCount,
             durationDays: 36500,
-            companyId: prevCode?.companyId ?? existing?.companyId ?? null,
           },
         });
-
-        const linkedCompanyId = prevCode?.companyId ?? existing?.companyId;
-        if (linkedCompanyId) {
-          await tx.company.update({
-            where: { id: linkedCompanyId },
+        if (event === 'activate' && existing.companyId) {
+          await prisma.company.update({
+            where: { id: existing.companyId },
             data: { plan: planCode, paidSeats: spec.seatCount, subscriptionStatus: 'Active' },
           });
-          await tx.subscription.updateMany({
-            where: { companyId: linkedCompanyId },
+          await prisma.subscription.updateMany({
+            where: { companyId: existing.companyId },
             data: { plan: planCode, seatCount: spec.seatCount, status: 'Active' },
           });
         }
       }
+    } else if (event === 'upgrade' || event === 'downgrade') {
+      if (existing) {
+        await prisma.redemptionCode.update({
+          where: { id: existing.id },
+          data: {
+            tier: spec.tier,
+            planName: spec.planName,
+            priceUsd: spec.priceUsd,
+            seatCount: spec.seatCount,
+            durationDays: 36500,
+          },
+        });
+        if (existing.companyId) {
+          await prisma.company.update({
+            where: { id: existing.companyId },
+            data: { plan: planCode, paidSeats: spec.seatCount, subscriptionStatus: 'Active' },
+          });
+          await prisma.subscription.updateMany({
+            where: { companyId: existing.companyId },
+            data: { plan: planCode, seatCount: spec.seatCount, status: 'Active' },
+          });
+        }
+      } else {
+        await prisma.redemptionCode.create({
+          data: {
+            code: licenseKey,
+            tier: spec.tier,
+            planName: spec.planName,
+            priceUsd: spec.priceUsd,
+            seatCount: spec.seatCount,
+            durationDays: 36500,
+            source: 'AppSumo',
+            isRedeemed: false,
+          },
+        });
+      }
+    } else if (event === 'deactivate') {
+      if (existing) {
+        await prisma.redemptionCode.update({
+          where: { id: existing.id },
+          data: { isRedeemed: true },
+        });
+        if (existing.companyId) {
+          await prisma.company.update({
+            where: { id: existing.companyId },
+            data: { subscriptionStatus: 'Frozen' },
+          });
+          await prisma.subscription.updateMany({
+            where: { companyId: existing.companyId },
+            data: { status: 'Frozen' },
+          });
+        }
+      } else {
+        await prisma.redemptionCode.create({
+          data: {
+            code: licenseKey,
+            tier: spec.tier,
+            planName: spec.planName,
+            priceUsd: spec.priceUsd,
+            seatCount: spec.seatCount,
+            durationDays: 36500,
+            source: 'AppSumo',
+            isRedeemed: true,
+          },
+        });
+      }
+    } else if (event === 'migrate') {
+      const prevCode = prevLicenseKey
+        ? await prisma.redemptionCode.findUnique({ where: { code: prevLicenseKey } })
+        : null;
 
-      await tx.setting.upsert({
-        where: { key: evtStateKey },
-        create: { key: evtStateKey, value: JSON.stringify({ ts: eventTs, rank: eventRank }) },
-        update: { value: JSON.stringify({ ts: eventTs, rank: eventRank }) },
+      await prisma.redemptionCode.upsert({
+        where: { code: licenseKey },
+        create: {
+          code: licenseKey,
+          tier: spec.tier,
+          planName: spec.planName,
+          priceUsd: spec.priceUsd,
+          seatCount: spec.seatCount,
+          durationDays: 36500,
+          source: 'AppSumo',
+          isRedeemed: prevCode?.isRedeemed ?? false,
+          redeemedAt: prevCode?.redeemedAt ?? null,
+          redeemedByEmail: prevCode?.redeemedByEmail ?? null,
+          redeemedByWhatsapp: prevCode?.redeemedByWhatsapp ?? null,
+          companyId: prevCode?.companyId ?? null,
+          companyName: prevCode?.companyName ?? null,
+        },
+        update: {
+          tier: spec.tier,
+          planName: spec.planName,
+          priceUsd: spec.priceUsd,
+          seatCount: spec.seatCount,
+          durationDays: 36500,
+          companyId: prevCode?.companyId ?? existing?.companyId ?? null,
+        },
       });
+
+      const linkedCompanyId = prevCode?.companyId ?? existing?.companyId;
+      if (linkedCompanyId) {
+        await prisma.company.update({
+          where: { id: linkedCompanyId },
+          data: { plan: planCode, paidSeats: spec.seatCount, subscriptionStatus: 'Active' },
+        });
+        await prisma.subscription.updateMany({
+          where: { companyId: linkedCompanyId },
+          data: { plan: planCode, seatCount: spec.seatCount, status: 'Active' },
+        });
+      }
+    }
+
+    await prisma.setting.upsert({
+      where: { key: evtStateKey },
+      create: { key: evtStateKey, value: JSON.stringify({ ts: eventTs, rank: eventRank }) },
+      update: { value: JSON.stringify({ ts: eventTs, rank: eventRank }) },
     });
 
     return NextResponse.json({ success: true, event });
