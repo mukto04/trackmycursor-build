@@ -267,7 +267,8 @@ export async function POST(req: Request) {
 
     return NextResponse.json({ success: true, event });
   } catch (err) {
-    console.error('AppSumo webhook error:', err);
-    return NextResponse.json({ error: 'Webhook processing failed' }, { status: 500 });
+    const detail = err instanceof Error ? err.message : String(err);
+    console.error('AppSumo webhook error:', detail);
+    return NextResponse.json({ error: 'Webhook processing failed', detail }, { status: 500 });
   }
 }
