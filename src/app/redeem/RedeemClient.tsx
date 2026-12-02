@@ -307,10 +307,10 @@ export function RedeemClient() {
                   <div className={authField}>
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <label htmlFor="redeem-code" className={authLabel}>
-                        {isAppSumoMode ? 'AppSumo License Code' : 'Partner Purchase Code'}
+                        {isAppSumoMode ? 'AppSumo License Code' : isDealFuelMode ? 'DealFuel License Code' : 'Partner Purchase Code'}
                       </label>
                       <span className="font-mono text-caption text-muted-foreground">
-                        {isAppSumoMode ? 'AS1-XXXX-XXXX-XXXX' : 'DM1-XXXX or AS1-XXXX'}
+                        {isAppSumoMode ? 'AS1-XXXX-XXXX-XXXX' : isDealFuelMode ? 'DF1-XXXX-XXXX-XXXX' : 'DM1 / AS1 / DF1'}
                       </span>
                     </div>
                     <div className="relative">
@@ -325,7 +325,9 @@ export function RedeemClient() {
                         placeholder={
                           isAppSumoMode
                             ? 'Enter your AppSumo license code'
-                            : 'Enter your DealMirror or AppSumo code'
+                            : isDealFuelMode
+                            ? 'Enter your DealFuel license code'
+                            : 'Enter your DealMirror, AppSumo, or DealFuel code'
                         }
                         value={code}
                         onChange={(e) => setCode(e.target.value.toUpperCase())}

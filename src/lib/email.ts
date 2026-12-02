@@ -625,6 +625,7 @@ export async function sendDealMirrorRedemptionEmail({
   durationYears,
   code,
   loginUrl,
+  source = 'DealMirror',
 }: {
   to: string;
   companyName: string;
@@ -634,27 +635,34 @@ export async function sendDealMirrorRedemptionEmail({
   durationYears: number;
   code: string;
   loginUrl: string;
+  source?: string;
 }) {
   try {
+    const partnerName =
+      source === 'AppSumo' ? 'AppSumo' : source === 'DealFuel' ? 'DealFuel' : 'DealMirror';
+    const durationLabel =
+      durationYears >= 50
+        ? 'Lifetime Full Access'
+        : `${durationYears} Year${durationYears > 1 ? 's' : ''} Full Access`;
     const { from, fromName } = await getEmailConfig();
     const delivered = await sendEmailViaApi({
       to,
       from,
       fromName,
-      subject: `🎉 Your DealMirror Workspace is Active — ${companyName}`,
+      subject: `🎉 Your ${partnerName} Workspace is Active — ${companyName}`,
       html: `
         <div style="font-family: 'Inter', Arial, sans-serif; max-width: 580px; margin: 0 auto; background: #f8fafc; padding: 32px 16px; color: #0f172a;">
           <div style="background: #ffffff; border-radius: 16px; padding: 40px; box-shadow: 0 4px 20px rgba(0,0,0,0.06); border: 1px solid #e2e8f0;">
             <div style="text-align: center; margin-bottom: 24px;">
               <div style="display: inline-block; background: #eff6ff; border-radius: 99px; padding: 10px 20px; font-size: 13px; font-weight: 800; color: #14b268; letter-spacing: 0.05em; text-transform: uppercase;">
-                ✨ DealMirror Official Activation
+                ✨ ${partnerName} Official Activation
               </div>
             </div>
             <h1 style="margin: 0 0 8px; font-size: 24px; font-weight: 900; color: #0f172a; text-align: center;">
               Welcome to TrackMyCursor!
             </h1>
             <p style="margin: 0 0 28px; font-size: 15px; color: #64748b; text-align: center; line-height: 1.6;">
-              Your DealMirror purchase license has been verified. <strong>${companyName}</strong> workspace is now fully activated and ready.
+              Your ${partnerName} purchase license has been verified. <strong>${companyName}</strong> workspace is now fully activated and ready.
             </p>
 
             <div style="background: #f1f5f9; border-radius: 12px; padding: 22px; margin-bottom: 28px; border: 1px solid #e2e8f0;">
@@ -669,7 +677,7 @@ export async function sendDealMirrorRedemptionEmail({
                 </tr>
                 <tr>
                   <td style="padding: 8px 0; color: #64748b;">License Duration:</td>
-                  <td style="padding: 8px 0; text-align: right; font-weight: 800; color: #059669;">${durationYears} Year${durationYears > 1 ? 's' : ''} Full Access</td>
+                  <td style="padding: 8px 0; text-align: right; font-weight: 800; color: #059669;">${durationLabel}</td>
                 </tr>
                 <tr>
                   <td style="padding: 8px 0; color: #64748b; border-top: 1px solid #e2e8f0;">Redemption Code:</td>
