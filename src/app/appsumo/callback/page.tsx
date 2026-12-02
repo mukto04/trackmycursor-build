@@ -22,14 +22,13 @@ export default async function AppSumoCallbackPage({ searchParams }: Props) {
     const clientSecret = (map.get('appsumo_client_secret') || process.env.APPSUMO_CLIENT_SECRET || '').trim();
 
     if (clientId && clientSecret) {
-      const origin = process.env.NEXTAUTH_URL || 'https://trackmycursor.com';
-      const redirectUri = `${origin.replace(/\/$/, '')}/appsumo/callback`;
+      const redirectUri = 'https://trackmycursor.com/appsumo/callback';
 
       try {
-        const tokenRes = await fetch('https://appsumo.com/openid/token/', {
+        let tokenRes = await fetch('https://appsumo.com/openid/token/', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-          body: new URLSearchParams({
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
             client_id: clientId,
             client_secret: clientSecret,
             code: oauthCode,
@@ -37,6 +36,20 @@ export default async function AppSumoCallbackPage({ searchParams }: Props) {
             grant_type: 'authorization_code',
           }),
         });
+
+        if (!tokenRes.ok) {
+          tokenRes = await fetch('https://appsumo.com/openid/token/', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: new URLSearchParams({
+              client_id: clientId,
+              client_secret: clientSecret,
+              code: oauthCode,
+              redirect_uri: redirectUri,
+              grant_type: 'authorization_code',
+            }),
+          });
+        }
 
         if (tokenRes.ok) {
           const tokenData = (await tokenRes.json()) as { access_token?: string };
@@ -46,9 +59,28 @@ export default async function AppSumoCallbackPage({ searchParams }: Props) {
               { headers: { Authorization: `Bearer ${tokenData.access_token}` } }
             );
             if (licRes.ok) {
-              const licData = (await licRes.json()) as { license_key?: string };
-              if (licData.license_key) {
-                redirect(`/redeem?partner=appsumo&code=${encodeURIComponent(licData.license_key)}`);
+              const licData = (await licRes.json()) as { license_key?: string; status?: string };
+              const licenseKey = licData.license_key?.trim().toUpperCase();
+              if (licenseKey) {
+                const existing = await prisma.redemptionCode.findUnique({
+                  where: { code: licenseKey },
+                  select: { id: true },
+                });
+                if (!existing) {
+                  await prisma.redemptionCode.create({
+                    data: {
+                      code: licenseKey,
+                      tier: 1,
+                      planName: 'AppSumo Tier 1 (Lifetime - 10 Seats)',
+                      priceUsd: 69,
+                      seatCount: 10,
+                      durationDays: 36500,
+                      source: 'AppSumo',
+                      isRedeemed: false,
+                    },
+                  });
+                }
+                redirect(`/redeem?partner=appsumo&code=${encodeURIComponent(licenseKey)}`);
               }
             }
           }

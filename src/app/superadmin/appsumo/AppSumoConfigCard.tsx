@@ -58,7 +58,7 @@ export default function AppSumoConfigCard({ hasPrivateKey, hasClientId, hasClien
       <form onSubmit={handleSave} style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '0.75rem', alignItems: 'end' }}>
         <div>
           <label style={{ display: 'block', fontSize: '0.75rem', color: '#cbd5e1', marginBottom: '4px' }}>
-            Private Key {hasPrivateKey ? '(Saved)' : '(Required)'}
+            Private Key {hasPrivateKey ? <span style={{ color: '#34d399' }}>(Saved ✓)</span> : <span style={{ color: '#f87171' }}>(Missing)</span>}
           </label>
           <input
             type="password"
@@ -70,7 +70,7 @@ export default function AppSumoConfigCard({ hasPrivateKey, hasClientId, hasClien
         </div>
         <div>
           <label style={{ display: 'block', fontSize: '0.75rem', color: '#cbd5e1', marginBottom: '4px' }}>
-            OAuth Client ID {hasClientId ? '(Saved)' : '(Optional)'}
+            OAuth Client ID {hasClientId ? <span style={{ color: '#34d399' }}>(Saved ✓)</span> : <span style={{ color: '#f87171' }}>(Missing — Required for OAuth)</span>}
           </label>
           <input
             type="text"
@@ -82,7 +82,7 @@ export default function AppSumoConfigCard({ hasPrivateKey, hasClientId, hasClien
         </div>
         <div>
           <label style={{ display: 'block', fontSize: '0.75rem', color: '#cbd5e1', marginBottom: '4px' }}>
-            OAuth Client Secret {hasClientSecret ? '(Saved)' : '(Optional)'}
+            OAuth Client Secret {hasClientSecret ? <span style={{ color: '#34d399' }}>(Saved ✓)</span> : <span style={{ color: '#f87171' }}>(Missing — Required for OAuth)</span>}
           </label>
           <input
             type="password"
