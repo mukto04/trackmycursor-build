@@ -57,7 +57,7 @@ export function activityMetrics(logs: ActivityMetric[], trackedSeconds: number) 
   const cappedSampleSeconds = Math.min(trackedSeconds, sampledSeconds);
   const ratio = sampledSeconds > 0 ? cappedSampleSeconds / sampledSeconds : 0;
   const cappedActiveSeconds = Math.round(Math.min(trackedSeconds, activeSeconds * ratio));
-  const cappedIdleSeconds = Math.round(Math.min(trackedSeconds, idleSampledSeconds * ratio));
+  const cappedIdleSeconds = Math.max(0, trackedSeconds - cappedActiveSeconds);
 
   // Industry Formula (Trackabi / Hubstaff Standard):
   // Activity % = (Actual Active Seconds / Total Logged Seconds) * 100
