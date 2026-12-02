@@ -39,6 +39,7 @@ export async function refundDealMirrorCode(codeId: string) {
 
     revalidatePath('/superadmin/dealmirror');
     revalidatePath('/superadmin/appsumo');
+    revalidatePath('/superadmin/dealfuel');
     revalidatePath('/superadmin');
     revalidatePath('/superadmin/tenants');
     revalidatePath('/superadmin/purchases');
@@ -76,6 +77,7 @@ export async function restoreDealMirrorCode(codeId: string) {
 
     revalidatePath('/superadmin/dealmirror');
     revalidatePath('/superadmin/appsumo');
+    revalidatePath('/superadmin/dealfuel');
     revalidatePath('/superadmin');
     revalidatePath('/superadmin/tenants');
     revalidatePath('/superadmin/purchases');

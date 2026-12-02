@@ -163,6 +163,12 @@ export default function SuperadminShell({ children, name, email }: { children: R
       isActive: pathname.startsWith('/superadmin/appsumo'),
     },
     {
+      href: '/superadmin/dealfuel',
+      title: 'DealFuel Licenses',
+      subtitle: 'Manage 300 lifetime codes',
+      isActive: pathname.startsWith('/superadmin/dealfuel'),
+    },
+    {
       href: '/superadmin/settings',
       title: 'System Settings',
       subtitle: 'Change admin password',
