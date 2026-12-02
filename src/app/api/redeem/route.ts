@@ -281,6 +281,7 @@ export async function POST(req: Request) {
       durationYears: codeRecord.durationDays / 365,
       code: cleanCode,
       loginUrl,
+      source: codeRecord.source,
     }).catch((err) => console.error('Failed to send redemption email:', err)));
 
     return NextResponse.json({
