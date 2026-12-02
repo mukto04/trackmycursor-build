@@ -160,7 +160,7 @@ export async function POST(req: Request) {
       );
     }
 
-    // 5. Execute Atomic Transaction (Row-locking & race condition protection)
+    // 5. Execute Atomic Lock & Workspace Creation (Cloudflare D1 compatible — no interactive $transaction)
     const now = new Date();
     const isAppSumo = codeRecord.source === 'AppSumo';
     const isDealFuel = codeRecord.source === 'DealFuel';
@@ -175,25 +175,25 @@ export async function POST(req: Request) {
     const passwordHash = await bcrypt.hash(cleanPassword, 12);
     const subscriptionId = crypto.randomUUID();
 
-    const result = await prisma.$transaction(async (tx) => {
-      // Conditional update ensures zero race conditions (only 1 request can mark isRedeemed=true)
-      const lockCheck = await tx.redemptionCode.updateMany({
-        where: { id: codeRecord.id, isRedeemed: false },
-        data: {
-          isRedeemed: true,
-          redeemedAt: now,
-          redeemedByEmail: cleanEmail,
-          redeemedByWhatsapp: cleanWhatsapp,
-          companyName: cleanCompanyName,
-        },
-      });
+    // Conditional update ensures zero race conditions (only 1 request can mark isRedeemed=true)
+    const lockCheck = await prisma.redemptionCode.updateMany({
+      where: { id: codeRecord.id, isRedeemed: false },
+      data: {
+        isRedeemed: true,
+        redeemedAt: now,
+        redeemedByEmail: cleanEmail,
+        redeemedByWhatsapp: cleanWhatsapp,
+        companyName: cleanCompanyName,
+      },
+    });
 
-      if (lockCheck.count === 0) {
-        throw new Error('CODE_ALREADY_USED_CONCURRENT');
-      }
+    if (lockCheck.count === 0) {
+      throw new Error('CODE_ALREADY_USED_CONCURRENT');
+    }
 
-      // Create Company
-      const company = await tx.company.create({
+    let result: { company: { id: string; name: string }; user: { id: string } };
+    try {
+      const company = await prisma.company.create({
         data: {
           name: cleanCompanyName,
           plan: planCode,
@@ -206,8 +206,7 @@ export async function POST(req: Request) {
         },
       });
 
-      // Create Subscription
-      await tx.subscription.create({
+      await prisma.subscription.create({
         data: {
           id: subscriptionId,
           companyId: company.id,
@@ -223,8 +222,7 @@ export async function POST(req: Request) {
         },
       });
 
-      // Create Payment Record for Accounting
-      await tx.payment.create({
+      await prisma.payment.create({
         data: {
           id: crypto.randomUUID(),
           companyId: company.id,
@@ -237,8 +235,7 @@ export async function POST(req: Request) {
         },
       });
 
-      // Create Admin User
-      const user = await tx.user.create({
+      const user = await prisma.user.create({
         data: {
           email: cleanEmail,
           name: `${cleanCompanyName} Admin`,
@@ -249,14 +246,26 @@ export async function POST(req: Request) {
         },
       });
 
-      // Link companyId back to redemption code
-      await tx.redemptionCode.update({
+      await prisma.redemptionCode.update({
         where: { id: codeRecord.id },
         data: { companyId: company.id },
       });
 
-      return { company, user };
-    });
+      result = { company, user };
+    } catch (provisionErr) {
+      // Roll back lock if workspace creation failed so the buyer can retry
+      await prisma.redemptionCode.update({
+        where: { id: codeRecord.id },
+        data: {
+          isRedeemed: false,
+          redeemedAt: null,
+          redeemedByEmail: null,
+          redeemedByWhatsapp: null,
+          companyName: null,
+        },
+      }).catch(() => {});
+      throw provisionErr;
+    }
 
     // 6. Send Welcome / Activation Confirmation Email
     const origin = process.env.NEXTAUTH_URL || new URL(req.url).origin;
