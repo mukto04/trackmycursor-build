@@ -648,7 +648,7 @@ export default function NewUsersTable({
                       {/* Direct Actions */}
                       <td style={{ padding: '1rem 1.25rem', textAlign: 'right' }}>
                         <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}>
-                          {!isUnv && (
+                          {!isUnv && status.key !== 'subscribed' && (
                             <button
                               type="button"
                               onClick={() => openSubscriptionModal(item)}
