@@ -2,6 +2,7 @@ import React from 'react';
 import { prisma } from '@/lib/prisma';
 import Link from 'next/link';
 import { requireAdminCompany } from '@/lib/company-admin';
+import { cleanupStaleCompanySessions } from '@/lib/tracker-api';
 import { getSubscriptionStatusMeta } from '@/lib/subscription-status';
 import {
   activityMetrics,
@@ -34,6 +35,7 @@ function getLocalDateStr(date: Date) {
 
 export default async function CompanyAdminDashboard() {
   const companyContext = await requireAdminCompany('/company-admin');
+  await cleanupStaleCompanySessions(companyContext.companyId);
 
   const now = new Date();
   const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0);
