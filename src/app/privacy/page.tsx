@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { getBrandPrefs } from '@/i18n/server';
 import { LandingShell } from '@/components/landing/landing-shell';
+import { PageHero } from '@/components/landing/page-hero';
 import { getSeatPrice } from '../seat-price';
 import { JsonLd } from '@/components/seo/JsonLd';
 import { buildBreadcrumbNode, buildOrganizationAndWebsiteNodes, buildPageMetadata, SITE_URL } from '@/lib/seo';
@@ -37,75 +38,73 @@ export default async function PrivacyPolicyPage() {
     <>
       <JsonLd data={jsonLd} />
       <LandingShell seatPrice={seatPrice} prefs={prefs}>
-        <main className="mx-auto max-w-4xl px-gutter py-16 md:py-24">
-          <p className="font-display text-caption font-semibold tracking-[0.14em] text-primary uppercase">
-            Legal &amp; Privacy
-          </p>
-          <h1 className="mt-3 font-display text-fluid-section leading-tight font-extrabold tracking-[-0.02em]">
-            Privacy Policy
-          </h1>
-          <p className="mt-3 text-small text-muted-foreground">
-            Effective Date: December 1, 2026 &middot; Operated by <strong className="text-foreground">APPDEVS LLC</strong>
-          </p>
+        <PageHero
+          eyebrow="Legal & Privacy"
+          title="TrackMyCursor Privacy Policy"
+          description="Effective Date: December 1, 2026 — Operated by APPDEVS LLC. Transparent, privacy-first data practices for remote teams."
+        />
 
-          <div className="mt-10 space-y-8 text-body leading-relaxed text-foreground/90">
-            <section className="space-y-3">
-              <h2 className="font-display text-subtitle font-bold text-foreground">1. Who We Are</h2>
-              <p>
+        <main className="mx-auto max-w-4xl px-gutter py-section">
+          <div className="space-y-6">
+            <section className="rounded-box border border-line bg-surface p-6 md:p-8">
+              <h2 className="font-display text-subtitle font-bold text-ink">1. Who We Are</h2>
+              <p className="mt-3 text-body leading-relaxed text-ink/80">
                 TrackMyCursor (&ldquo;we,&rdquo; &ldquo;our,&rdquo; or &ldquo;us&rdquo;) is a workforce time-tracking and productivity platform operated by{' '}
-                <strong>APPDEVS LLC</strong>, registered at 30 N Gould St, Ste R, Sheridan, WY 82801, United States. This Privacy Policy explains what data we collect when you visit{' '}
-                <Link href="/" className="text-primary underline underline-offset-4">trackmycursor.com</Link>, create a workspace, or use our desktop and web applications.
+                <strong className="text-ink">APPDEVS LLC</strong>, registered at 30 N Gould St, Ste R, Sheridan, WY 82801, United States. This Privacy Policy explains how we collect, use, and protect data when you visit{' '}
+                <Link href="/" className="font-semibold text-primary underline underline-offset-4">trackmycursor.com</Link>, create a company workspace, or use our web and desktop applications.
               </p>
             </section>
 
-            <section className="space-y-3">
-              <h2 className="font-display text-subtitle font-bold text-foreground">2. Information We Collect</h2>
-              <ul className="list-disc space-y-2 ps-6">
+            <section className="rounded-box border border-line bg-surface p-6 md:p-8">
+              <h2 className="font-display text-subtitle font-bold text-ink">2. Information We Collect</h2>
+              <ul className="mt-3 list-disc space-y-2.5 ps-6 text-body leading-relaxed text-ink/80">
                 <li>
-                  <strong>Account &amp; Form Data:</strong> When you sign up, request a free trial, or redeem a partner license, we collect your name, work email address, company name, optional WhatsApp/phone number, and hashed password.
+                  <strong className="text-ink">Account &amp; Form Data:</strong> When you sign up, request a free trial, or redeem a partner license, we collect your name, work email address, company name, optional phone/WhatsApp number, and securely hashed password.
                 </li>
                 <li>
-                  <strong>Workforce Tracking Data (Configured by Your Organization):</strong> While an employee actively runs the TrackMyCursor desktop tracker, the app records work session timestamps, active vs. idle durations, high-level keyboard and mouse activity rhythm percentages, active application/window titles, and periodic screen captures (if enabled by the workspace administrator).
+                  <strong className="text-ink">Workforce Tracking Data (Configured by Your Organization):</strong> While an employee actively runs the TrackMyCursor desktop tracker, the app records session timestamps, active vs. idle durations, high-level keyboard and mouse activity rhythm percentages, active application titles, and periodic screen captures (if enabled by your workspace admin).
                 </li>
                 <li>
-                  <strong>No Keystroke Logging:</strong> TrackMyCursor <strong>never</strong> records keystroke characters, passwords, or clipboard contents.
+                  <strong className="text-ink">Zero Keystroke Logging:</strong> TrackMyCursor <strong className="text-ink">never</strong> records typed keystrokes, passwords, or clipboard contents.
                 </li>
                 <li>
-                  <strong>Billing Information:</strong> Payments are processed securely through <strong>Stripe</strong> (or authorized deal partners such as AppSumo, DealFuel, and DealMirror). We never store full credit card numbers on our servers.
+                  <strong className="text-ink">Billing Information:</strong> Payments are processed securely through <strong className="text-ink">Stripe</strong> or authorized deal partners (such as AppSumo, DealFuel, and DealMirror). We never store full payment card numbers on our servers.
                 </li>
               </ul>
             </section>
 
-            <section className="space-y-3">
-              <h2 className="font-display text-subtitle font-bold text-foreground">3. Cookies &amp; Analytics</h2>
-              <p>
-                We use <strong>strictly necessary cookies</strong> to maintain authenticated login sessions, security protections, theme preferences (<code>tmc-theme</code>), and language selection (<code>tmc-locale</code>).
+            <section className="rounded-box border border-line bg-surface p-6 md:p-8">
+              <h2 className="font-display text-subtitle font-bold text-ink">3. Cookies &amp; Optional Analytics</h2>
+              <p className="mt-3 text-body leading-relaxed text-ink/80">
+                We use <strong className="text-ink">strictly necessary cookies</strong> for authenticated login sessions, security protections, theme preferences (<code>tmc-theme</code>), and language selection (<code>tmc-locale</code>).
               </p>
-              <p>
-                Optional <strong>analytics cookies</strong> (such as Google Analytics 4) are <strong>disabled by default</strong> and only load after you explicitly click &ldquo;Accept&rdquo; in our Cookie Consent banner. You can change or revoke your cookie preference at any time by clearing site storage or using the cookie preference controls.
-              </p>
-            </section>
-
-            <section className="space-y-3">
-              <h2 className="font-display text-subtitle font-bold text-foreground">4. Data Retention &amp; Security</h2>
-              <p>
-                Automated desktop screenshots are stored in encrypted WebP format and automatically purged on a rolling <strong>45-day retention policy</strong>. Account and timesheet records are retained while your workspace remains active and deleted within 30 days of a verified workspace deletion request. All traffic between desktop apps, browsers, and our infrastructure is encrypted in transit via TLS/HTTPS.
+              <p className="mt-3 text-body leading-relaxed text-ink/80">
+                Optional <strong className="text-ink">analytics cookies</strong> (such as Google Analytics 4) remain disabled by default and only load after you explicitly accept them in our Cookie Consent banner. You may reject or update your preference at any time.
               </p>
             </section>
 
-            <section className="space-y-3">
-              <h2 className="font-display text-subtitle font-bold text-foreground">5. Your Privacy Rights</h2>
-              <p>
-                Depending on your jurisdiction (including GDPR in the EEA/UK and CCPA in California), you have the right to access, correct, export, or request deletion of your personal data, and to withdraw consent for non-essential analytics at any time. Employees can also inspect their own tracked hours and screenshots directly inside their TrackMyCursor Employee Dashboard.
+            <section className="rounded-box border border-line bg-surface p-6 md:p-8">
+              <h2 className="font-display text-subtitle font-bold text-ink">4. Data Retention &amp; Security</h2>
+              <p className="mt-3 text-body leading-relaxed text-ink/80">
+                Desktop screenshots are stored in encrypted WebP format and automatically purged on a rolling <strong className="text-ink">45-day auto-backup policy</strong>. Account and timesheet records are retained while your workspace remains active and permanently deleted within 30 days of a verified workspace deletion request. All data in transit is encrypted over TLS/HTTPS.
               </p>
             </section>
 
-            <section className="space-y-3">
-              <h2 className="font-display text-subtitle font-bold text-foreground">6. Contact Us</h2>
-              <p>
-                For privacy requests, data deletion, or questions about this policy, contact our team at{' '}
-                <a href="mailto:contact@appdevs.net" className="text-primary underline underline-offset-4">contact@appdevs.net</a>{' '}
-                or write to APPDEVS LLC, 30 N Gould St, Ste R, Sheridan, WY 82801, United States.
+            <section className="rounded-box border border-line bg-surface p-6 md:p-8">
+              <h2 className="font-display text-subtitle font-bold text-ink">5. Your Privacy Rights</h2>
+              <p className="mt-3 text-body leading-relaxed text-ink/80">
+                Under applicable privacy laws (including GDPR in the EEA/UK and CCPA in California), you have the right to access, correct, export, or request deletion of your personal data, and to withdraw consent for non-essential analytics. Employees can also view their own tracked hours and screenshots directly inside their personal TrackMyCursor dashboard.
+              </p>
+            </section>
+
+            <section className="rounded-box border border-line bg-surface p-6 md:p-8">
+              <h2 className="font-display text-subtitle font-bold text-ink">6. Contact Us</h2>
+              <p className="mt-3 text-body leading-relaxed text-ink/80">
+                For privacy inquiries or data deletion requests, contact us at{' '}
+                <a href="mailto:trackmycursor@gmail.com" className="font-semibold text-primary underline underline-offset-4">trackmycursor@gmail.com</a>{' '}
+                (or <a href="mailto:contact@appdevs.net" className="font-semibold text-primary underline underline-offset-4">contact@appdevs.net</a>), WhatsApp{' '}
+                <a href="https://wa.me/447882760266" target="_blank" rel="noreferrer" className="font-semibold text-primary underline underline-offset-4">+44 7882 760266</a>,
+                or visit our <Link href="/support" className="font-semibold text-primary underline underline-offset-4">Support Page</Link>.
               </p>
             </section>
           </div>
