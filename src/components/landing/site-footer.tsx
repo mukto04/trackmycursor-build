@@ -36,6 +36,12 @@ export function SiteFooter() {
     // Extra chip for the sm+ row (WhatsApp stays out: the Chat button already covers it).
     { label: navLabels.faq, href: onHome ? '#faq' : '/#faq' },
     { label: 'Laptop Tracker Guide', href: '/best-time-tracker' },
+    { label: 'Employee Time Tracker', href: '/employee-time-tracking-software' },
+    { label: 'Employee Monitoring', href: '/employee-monitoring-software' },
+    { label: 'Hubstaff Alternative', href: '/hubstaff-alternative' },
+    { label: 'Time Doctor Alternative', href: '/time-doctor-alternative' },
+    { label: 'Remote Team Tracker', href: '/remote-team-time-tracker' },
+    { label: 'Desktop Time Tracker', href: '/desktop-time-tracker' },
     { label: 'Support', href: '/support' },
     { label: 'Privacy Policy', href: '/privacy' },
     { label: 'Terms & Conditions', href: '/terms' },

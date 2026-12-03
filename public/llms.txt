@@ -26,4 +26,12 @@
 - [Pricing & 14-Day Free Trial](https://trackmycursor.com/pricing): Interactive seat calculator ($1/seat/month) and instant free trial request.
 - [Download Desktop App](https://trackmycursor.com/download): Native installers for Windows, macOS (Apple Silicon & Intel), and Linux.
 - [Live Interactive Demo](https://trackmycursor.com/demo): Instant demo login to explore Company Admin, Employee Portal, and desktop tracking with no signup required.
+- [Employee Time Tracking Software](https://trackmycursor.com/employee-time-tracking-software): Staff time tracking, live presence, and automated timesheets for $1/seat/month.
+- [Employee Monitoring Software](https://trackmycursor.com/employee-monitoring-software): Privacy-first screenshots, app analytics, and activity percentages without keylogging.
+- [Hubstaff Alternative](https://trackmycursor.com/hubstaff-alternative): Direct feature and pricing comparison vs. Hubstaff ($1/seat flat).
+- [Time Doctor Alternative](https://trackmycursor.com/time-doctor-alternative): Direct feature and pricing comparison vs. Time Doctor for remote teams.
+- [Remote Team Time Tracker](https://trackmycursor.com/remote-team-time-tracker): Time tracking, daily targets, and automated timesheets for distributed teams.
+- [Desktop & Laptop Time Tracker](https://trackmycursor.com/desktop-time-tracker): Native Windows, macOS (M1–M4 & Intel), and Linux time tracker with offline sync.
+- [Support & Help Center](https://trackmycursor.com/support): Direct email (trackmycursor@gmail.com) and WhatsApp support (+44 7882 760266).
+- [Privacy Policy](https://trackmycursor.com/privacy) & [Terms & Conditions](https://trackmycursor.com/terms): Legal and privacy documentation operated by APPDEVS LLC.
 - [Full Technical Documentation for AI](https://trackmycursor.com/llms-full.txt): Detailed product specifications, comparison facts, and FAQs.
