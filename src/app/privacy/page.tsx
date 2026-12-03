@@ -68,7 +68,7 @@ export default async function PrivacyPolicyPage() {
                   <strong className="text-ink">Zero Keystroke Logging:</strong> TrackMyCursor <strong className="text-ink">never</strong> records typed keystrokes, passwords, or clipboard contents.
                 </li>
                 <li>
-                  <strong className="text-ink">Billing Information:</strong> Payments are processed securely through <strong className="text-ink">Stripe</strong> or authorized deal partners (such as AppSumo, DealFuel, and DealMirror). We never store full payment card numbers on our servers.
+                  <strong className="text-ink">Billing Information:</strong> Payments are processed securely through <strong className="text-ink">Stripe</strong> or authorized partner marketplaces. We never store full payment card numbers on our servers.
                 </li>
               </ul>
             </section>

@@ -23,7 +23,7 @@ export const metadata: Metadata = buildPageMetadata({
 
 const SUPPORT_FAQS = [
   {
-    q: 'How do I activate my DealFuel, AppSumo, or DealMirror lifetime license?',
+    q: 'How do I activate my partner lifetime license code?',
     a: 'Visit trackmycursor.com/redeem, enter your unique license code along with your company name and email, and your Lifetime Pro workspace activates immediately.',
   },
   {
@@ -182,7 +182,7 @@ export default async function SupportPage() {
                 <div>
                   <KeyRound aria-hidden className="size-5 text-primary" />
                   <h3 className="mt-3 font-display text-body font-bold text-ink">Redeem License Code</h3>
-                  <p className="mt-1 text-small text-ink/70">Activate AppSumo, DealFuel, or DealMirror lifetime keys.</p>
+                  <p className="mt-1 text-small text-ink/70">Activate lifetime license keys from authorized partner marketplaces.</p>
                 </div>
                 <span className="mt-4 inline-flex items-center gap-1 text-small font-semibold text-primary">
                   Redeem Now <ArrowUpRight aria-hidden className="size-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />

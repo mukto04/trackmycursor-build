@@ -72,7 +72,7 @@ export default async function TermsAndConditionsPage() {
                   <strong className="text-ink">14-Day Free Trial:</strong> Eligible new workspaces may test TrackMyCursor free for 14 days with full Pro features before paid billing begins.
                 </li>
                 <li>
-                  <strong className="text-ink">Partner Lifetime Deals:</strong> Licenses purchased through authorized partners (including AppSumo, DealFuel, and DealMirror) grant lifetime access to the purchased seat tier, including free lifetime Pro updates and support, subject to the partner marketplace&rsquo;s refund policy during the initial refund period.
+                  <strong className="text-ink">Partner Lifetime Deals:</strong> Licenses purchased through authorized partner marketplaces grant lifetime access to the purchased seat tier, including free lifetime Pro updates and support, subject to the partner marketplace&rsquo;s refund policy during the initial refund period.
                 </li>
               </ul>
             </section>
