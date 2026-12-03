@@ -112,7 +112,7 @@ export default function RootLayout({
           <TauriUpdateNotification />
           {children}
           <BrowserAlertBridge />
-          <ConsentAndAnalytics gaId={process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID} />
+          <ConsentAndAnalytics gaId={process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID || 'G-2NRSGRWCY6'} />
         </div>
       </body>
     </html>
