@@ -7,6 +7,7 @@ const DISALLOWED_PATHS = [
   '/dashboard/',
   '/superadmin/',
   '/desktop/',
+  '/appsumo/',
   '/reset-password',
   '/forgot-password',
 ];

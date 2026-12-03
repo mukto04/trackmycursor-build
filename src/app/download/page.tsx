@@ -24,7 +24,7 @@ export default async function DownloadRoute() {
   const [seatPrice, prefs] = await Promise.all([getSeatPrice(), getBrandPrefs()]);
   return (
     <>
-      <JsonLd data={buildDownloadJsonLd()} />
+      <JsonLd data={buildDownloadJsonLd(seatPrice)} />
       <LandingShell seatPrice={seatPrice} prefs={prefs}>
         <DownloadPage />
       </LandingShell>

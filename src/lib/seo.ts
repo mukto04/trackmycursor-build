@@ -104,6 +104,7 @@ export function buildOrganizationAndWebsiteNodes() {
       '@type': 'Organization',
       '@id': `${SITE_URL}/#organization`,
       name: SITE_NAME,
+      legalName: 'APPDEVS LLC',
       url: SITE_URL,
       logo: {
         '@type': 'ImageObject',
@@ -119,7 +120,8 @@ export function buildOrganizationAndWebsiteNodes() {
         {
           '@type': 'ContactPoint',
           contactType: 'customer support',
-          url: 'https://wa.me/15551234567',
+          email: 'contact@appdevs.net',
+          url: 'https://wa.me/447882760266',
           availableLanguage: ['English', 'Spanish', 'French', 'Arabic', 'Hindi'],
         },
       ],
@@ -292,12 +294,12 @@ export function buildPricingJsonLd(seatPrice = 1) {
   };
 }
 
-export function buildDownloadJsonLd() {
+export function buildDownloadJsonLd(seatPrice = 1) {
   return {
     '@context': 'https://schema.org',
     '@graph': [
       ...buildOrganizationAndWebsiteNodes(),
-      buildSoftwareApplicationNode(1),
+      buildSoftwareApplicationNode(seatPrice),
       buildBreadcrumbNode([
         { name: 'Home', url: SITE_URL },
         { name: 'Download Desktop App', url: `${SITE_URL}/download` },
@@ -366,7 +368,10 @@ export function buildBestTrackerGuideJsonLd(seatPrice = 1) {
         publisher: { '@id': `${SITE_URL}/#organization` },
         datePublished: '2026-11-25T00:00:00Z',
         dateModified: '2026-12-01T00:00:00Z',
-        mainEntityOfPage: `${SITE_URL}/best-time-tracker`,
+        mainEntityOfPage: {
+          '@type': 'WebPage',
+          '@id': `${SITE_URL}/best-time-tracker`,
+        },
       },
       {
         '@type': 'FAQPage',

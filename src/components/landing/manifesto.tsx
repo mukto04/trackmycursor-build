@@ -97,7 +97,7 @@ export function Manifesto({ className }: { className?: string }) {
                   ref={(el) => {
                     wordRefs.current[i] = el;
                   }}
-                  className="text-primary/45 transition-colors duration-200 data-[state=front]:text-mint-deep data-[state=read]:text-ink motion-reduce:transition-none"
+                  className="text-primary/65 transition-colors duration-200 data-[state=front]:text-mint-deep data-[state=read]:text-ink motion-reduce:transition-none"
                 >
                   {word}
                 </span>

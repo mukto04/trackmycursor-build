@@ -1,9 +1,15 @@
+import type { Metadata } from 'next';
 import React from 'react';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { prisma } from '@/lib/prisma';
 
 export const dynamic = 'force-dynamic';
+
+export const metadata: Metadata = {
+  title: 'AppSumo License Activation',
+  robots: { index: false, follow: false },
+};
 
 interface Props {
   searchParams: Promise<{ code?: string; error?: string }>;
