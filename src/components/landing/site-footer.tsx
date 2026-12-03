@@ -36,6 +36,8 @@ export function SiteFooter() {
     // Extra chip for the sm+ row (WhatsApp stays out: the Chat button already covers it).
     { label: navLabels.faq, href: onHome ? '#faq' : '/#faq' },
     { label: 'Laptop Tracker Guide', href: '/best-time-tracker' },
+    { label: 'Privacy Policy', href: '/privacy' },
+    { label: 'Terms & Conditions', href: '/terms' },
   ];
 
   return (
@@ -149,7 +151,9 @@ export function SiteFooter() {
             <LanguageSwitcher className="max-[374px]:[&>span]:sr-only" />
             <ThemeToggle />
             <p className="w-full pt-2 text-center text-caption text-white/55 sm:hidden">
-              © {year} <span translate="no">TrackMyCursor</span>
+              © {year} <span translate="no">TrackMyCursor</span> &middot;{' '}
+              <Link href="/privacy" className="underline underline-offset-2 hover:text-white">Privacy</Link> &middot;{' '}
+              <Link href="/terms" className="underline underline-offset-2 hover:text-white">Terms</Link>
             </p>
           </div>
         </div>

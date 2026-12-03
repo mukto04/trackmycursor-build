@@ -145,7 +145,7 @@ export function DesktopApp() {
                             href={variant.href}
                             download={local || undefined}
                             rel={local ? undefined : 'noreferrer'}
-                            aria-label={name}
+                            aria-label={variant.label ? undefined : name}
                             title={name}
                             className={cn(
                               'inline-flex h-12 items-center justify-center gap-2 rounded-box font-display text-small font-semibold whitespace-nowrap transition-colors duration-200 active:translate-y-px',
@@ -155,7 +155,12 @@ export function DesktopApp() {
                             )}
                           >
                             <Download aria-hidden className="size-5" />
-                            {variant.label && <span aria-hidden>{variant.label}</span>}
+                            {variant.label && (
+                              <>
+                                <span className="sr-only">{platform.cta} </span>
+                                <span>{variant.label}</span>
+                              </>
+                            )}
                           </a>
                         );
                       })}
