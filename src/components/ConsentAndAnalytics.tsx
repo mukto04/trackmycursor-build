@@ -17,7 +17,7 @@ declare global {
 
 const PRIVATE_PREFIXES = ['/desktop', '/company-admin', '/dashboard', '/superadmin'];
 
-export function ConsentAndAnalytics({ gaId }: { gaId?: string }) {
+export function ConsentAndAnalytics({ gaId, clarityId }: { gaId?: string; clarityId?: string }) {
   const pathname = usePathname() || '/';
   const [consent, setConsent] = useState<ConsentValue | null>(null);
   const [mounted, setMounted] = useState(false);
@@ -28,6 +28,7 @@ export function ConsentAndAnalytics({ gaId }: { gaId?: string }) {
 
   const isPrivateArea = PRIVATE_PREFIXES.some((prefix) => pathname.startsWith(prefix));
   const validGaId = gaId && /^G-[A-Z0-9]+$/i.test(gaId.trim()) ? gaId.trim() : '';
+  const validClarityId = clarityId && /^[a-z0-9]+$/i.test(clarityId.trim()) ? clarityId.trim() : '';
 
   useEffect(() => {
     try {
@@ -84,6 +85,12 @@ export function ConsentAndAnalytics({ gaId }: { gaId?: string }) {
         </>
       )}
 
+      {validClarityId && consent === 'accepted' && !isPrivateArea && (
+        <Script id="ms-clarity" strategy="afterInteractive">
+          {`(function(c,l,a,r,i,t,y){c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);})(window, document, "clarity", "script", "${validClarityId}");`}
+        </Script>
+      )}
+
       {mounted && consent === null && !isPrivateArea && (
         <aside
           role="dialog"
@@ -115,7 +122,7 @@ export function ConsentAndAnalytics({ gaId }: { gaId?: string }) {
                 </div>
                 <label className="flex cursor-pointer items-center justify-between pt-1">
                   <div>
-                    <p className="font-semibold text-white">Analytics Cookies (GA4)</p>
+                    <p className="font-semibold text-white">Analytics Cookies (GA4 &amp; Clarity)</p>
                     <p className="text-white/65">Helps us understand page visits and improve TrackMyCursor.</p>
                   </div>
                   <input
