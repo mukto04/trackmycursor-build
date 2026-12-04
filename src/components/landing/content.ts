@@ -258,11 +258,7 @@ const desktopDownloads: { id: DesktopPlatformId; variants: DesktopVariant[] }[] 
     id: 'linux',
     variants: [
       { id: 'deb', label: '.deb', href: '/TrackMyCursor.deb' },
-      {
-        id: 'appimage',
-        label: 'AppImage',
-        href: 'https://github.com/mukto04/trackmycursor-build/releases/download/v1.0.0/TrackMyCursor_1.0.0_amd64.AppImage',
-      },
+      { id: 'rpm', label: '.rpm', href: '/TrackMyCursor.rpm' },
     ],
   },
 ];

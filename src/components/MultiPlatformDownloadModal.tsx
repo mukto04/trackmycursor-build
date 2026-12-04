@@ -363,31 +363,6 @@ export function MultiPlatformDownload({
 
                   <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
                     <a
-                      href="https://github.com/mukto04/trackmycursor-build/releases/download/v1.0.0/TrackMyCursor_1.0.0_amd64.AppImage"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      style={{
-                        padding: '0.75rem 0.5rem',
-                        backgroundColor: '#1e293b',
-                        border: '1px solid #334155',
-                        borderRadius: '10px',
-                        color: '#f8fafc',
-                        textAlign: 'center',
-                        fontSize: '0.82rem',
-                        fontWeight: 600,
-                        display: 'flex',
-                        flexDirection: 'column',
-                        alignItems: 'center',
-                        gap: '0.25rem',
-                        textDecoration: 'none',
-                      }}
-                    >
-                      <span style={{ fontSize: '1.2rem' }}>📦</span>
-                      <span style={{ color: '#e2e8f0' }}>Universal AppImage</span>
-                      <span style={{ fontSize: '0.7rem', color: '#34d399' }}>.AppImage • Ready</span>
-                    </a>
-
-                    <a
                       href="/TrackMyCursor.deb"
                       download="TrackMyCursor.deb"
                       style={{
@@ -410,6 +385,30 @@ export function MultiPlatformDownload({
                       <span style={{ color: '#e2e8f0' }}>Debian / Ubuntu</span>
                       <span style={{ fontSize: '0.7rem', color: '#34d399' }}>.deb • Ready</span>
                     </a>
+
+                    <a
+                      href="/TrackMyCursor.rpm"
+                      download="TrackMyCursor.rpm"
+                      style={{
+                        padding: '0.75rem 0.5rem',
+                        backgroundColor: 'rgba(16, 185, 129, 0.14)',
+                        border: '1px solid rgba(16, 185, 129, 0.35)',
+                        borderRadius: '10px',
+                        color: '#ffffff',
+                        textAlign: 'center',
+                        fontSize: '0.82rem',
+                        fontWeight: 600,
+                        display: 'flex',
+                        flexDirection: 'column',
+                        alignItems: 'center',
+                        gap: '0.25rem',
+                        textDecoration: 'none',
+                      }}
+                    >
+                      <span style={{ fontSize: '1.2rem' }}>📦</span>
+                      <span style={{ color: '#e2e8f0' }}>Fedora / RHEL</span>
+                      <span style={{ fontSize: '0.7rem', color: '#34d399' }}>.rpm • Ready</span>
+                    </a>
                   </div>
 
                   <div
@@ -419,11 +418,12 @@ export function MultiPlatformDownload({
                       backgroundColor: 'rgba(51, 65, 85, 0.3)',
                       fontSize: '0.75rem',
                       color: '#94a3b8',
-                      lineHeight: 1.5,
+                      lineHeight: 1.6,
                       fontFamily: 'monospace',
                     }}
                   >
-                    sudo apt install ./TrackMyCursor.deb
+                    <div>sudo apt install ./TrackMyCursor.deb</div>
+                    <div>sudo dnf install ./TrackMyCursor.rpm</div>
                   </div>
                 </div>
               )}
