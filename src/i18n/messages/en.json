@@ -242,7 +242,7 @@
       "macosTitle": "macOS",
       "macosNote": "Apple Silicon or Intel (.dmg)",
       "linuxTitle": "Linux",
-      "linuxNote": "Ubuntu / Debian (.deb) or any distro (AppImage)",
+      "linuxNote": "Ubuntu / Debian (.deb) & Fedora / RHEL (.rpm)",
       "downloadMac": "Download for macOS",
       "downloadLinux": "Download for Linux",
       "requestBuild": "Request on WhatsApp",
