@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import { AppBrandIcon } from '@/components/AppBrandIcon';
 import { Button } from '@/components/ui/Button';
 import { PremiumSelect } from '@/components/ui/PremiumSelect';
 import styles from './desktop.module.css';
@@ -2601,7 +2602,12 @@ export default function DesktopTracker() {
                             if (tip) tip.style.display = 'none';
                           }}
                         >
-                          <div style={{ width: '36px', height: '36px', background: app.color, borderRadius: '8px', marginBottom: '4px', display: 'flex', alignItems: 'center', justifyContent: 'center', color: app.textColor, fontWeight: 'bold', fontSize: '11px', cursor: 'default' }}>{app.name}</div>
+                          <AppBrandIcon
+                            appName={app.fullName || app.name}
+                            fallbackText={app.name}
+                            fallbackBg={app.color}
+                            fallbackColor={app.textColor}
+                          />
                           <div style={{ color: '#a3a3a3', fontSize: '10px' }}>{app.percent}%</div>
                           <div className="app-tooltip" style={{
                             display: 'none', position: 'absolute', bottom: '110%', left: '50%', transform: 'translateX(-50%)',
