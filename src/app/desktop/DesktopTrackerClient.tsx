@@ -783,6 +783,7 @@ export default function DesktopTracker() {
   const lastTickTime = React.useRef<number>(0);
   const trackingDayRef = React.useRef<number>(new Date().getDate());
   const rolloverInProgressRef = React.useRef(false);
+  const isCurrentlyIdleRef = React.useRef(false);
 
   // Timer interval — runs during TRACKING (active) and AUTO_PAUSED (idle keep-alive).
   // Keeping the timer alive during AUTO_PAUSED ensures the local clock matches the
@@ -793,6 +794,7 @@ export default function DesktopTracker() {
       // Always reset the tick clock when the effect re-runs (state changed),
       // so diffSecs never spikes after a TRACKING ↔ AUTO_PAUSED transition.
       lastTickTime.current = Date.now();
+      isCurrentlyIdleRef.current = false;
       if (trackingState === 'TRACKING') {
         trackingDayRef.current = new Date().getDate();
       }
@@ -823,10 +825,32 @@ export default function DesktopTracker() {
         }
         // ------------------------------------
 
+        // Refresh live OS idle state each tick so active seconds increment green
+        // Activity time immediately, and yellow Idle time only increments when truly idle (>=15s).
+        if (trackingState === 'TRACKING') {
+          if (typeof window !== 'undefined' && (window as any).electronAPI?.getSystemIdleTime) {
+            (window as any).electronAPI.getSystemIdleTime()
+              .then((secs: number) => {
+                if (Number.isFinite(secs)) {
+                  isCurrentlyIdleRef.current = secs >= 15;
+                }
+              })
+              .catch(() => {});
+          } else {
+            const browserIdleSecs = Math.floor((now - lastBrowserActivityRef.current) / 1000);
+            isCurrentlyIdleRef.current = browserIdleSecs >= 15;
+          }
+        }
+
         const diffSecs = Math.floor((now - lastTickTime.current) / 1000);
         if (diffSecs >= 1) {
           if (trackingState === 'TRACKING') {
             setSecondsElapsed((prev) => prev + diffSecs);
+            if (isCurrentlyIdleRef.current) {
+              setIdleSeconds((prev) => prev + diffSecs);
+            } else {
+              setActivitySeconds((prev) => prev + diffSecs);
+            }
             const projKey = selectedProjectIdRef.current || '__none__';
             setProjectSecondsMap((prev) => ({
               ...prev,
@@ -884,21 +908,22 @@ export default function DesktopTracker() {
         // or used keyboard on ANY monitor during this interval (not just clicks).
         const hadSystemInput = systemIdleTimeSecs < diffSecs;
 
-        // Separate Idle Time from Work Activity % (matching Trackabi-style realistic scoring):
-        // - Zero input (no keys, no clicks, no OS movement) => 0% (100% Idle)
-        // - Only occasional mouse nudge/scroll => 10% active, 90% idle
-        // - Normal mixed work (~25-30 keys + ~10 clicks / 30s) => ~65-72%
-        // - Heavy continuous typing/clicking (45+ keys + 15+ clicks / 30s) => up to 100%
+        // Realistic activity % scoring for backend ActivityLog:
+        // - Zero input (no keys, no clicks, no OS movement) => 0%
+        // - Mouse movement/scroll only => 20%
+        // - Active clicking/browsing/typing => 40% to 100% smoothly
         const hasAnyInput = hadKeyboard || hadMouse || hadSystemInput;
         let intervalScore = 0;
         if (hasAnyInput) {
           const normScale = 30 / Math.max(10, diffSecs);
           const normKeys = keyCount * normScale;
           const normClicks = mouseCount * normScale;
-          const keyScore = Math.min(60, normKeys * 1.4);
-          const clickScore = Math.min(35, normClicks * 2.0);
-          const movementBase = hadSystemInput ? 10 : 5;
-          intervalScore = Math.min(100, Math.max(10, Math.round(keyScore + clickScore + movementBase)));
+          const totalActions = normKeys + normClicks * 1.5;
+          if (totalActions <= 0) {
+            intervalScore = 20;
+          } else {
+            intervalScore = Math.min(100, Math.max(40, Math.round(35 + Math.min(65, totalActions * 1.3))));
+          }
         }
 
         if (intervalScore > 0) {
@@ -908,8 +933,6 @@ export default function DesktopTracker() {
         if (recentIntervalScoresRef.current.length > 30) {
           recentIntervalScoresRef.current.shift();
         }
-
-        const activeInputSeconds = hasAnyInput ? Math.round(diffSecs * (intervalScore / 100)) : 0;
 
         setRecentInputs({
           keys: keyCount,
@@ -926,11 +949,6 @@ export default function DesktopTracker() {
             return next;
           });
         }
-        
-        const activeForInterval = activeInputSeconds;
-        const idleForInterval = Math.max(0, diffSecs - activeForInterval);
-        setActivitySeconds((prev) => prev + activeForInterval);
-        setIdleSeconds((prev) => prev + idleForInterval);
         
         // Send to DB every 10s for higher accuracy (less data lost on crash)
         if (realUserId) {
