@@ -38,7 +38,7 @@ export async function GET(req: Request) {
 
     if (!record) {
       return NextResponse.json(
-        { valid: false, error: 'Invalid purchase code. Please verify the code from your DealMirror, AppSumo, or DealFuel receipt.' },
+        { valid: false, error: 'Invalid purchase code. Please verify the code from your partner purchase receipt.' },
         { status: 404 }
       );
     }
@@ -105,7 +105,7 @@ export async function POST(req: Request) {
     const cleanWhatsapp = String(body.whatsappNumber || '').trim();
 
     if (!cleanCode) {
-      return NextResponse.json({ error: 'Please enter your DealMirror or AppSumo purchase license code.' }, { status: 400 });
+      return NextResponse.json({ error: 'Please enter your partner purchase license code.' }, { status: 400 });
     }
 
     if (!cleanCompanyName || cleanCompanyName.length < 2 || cleanCompanyName.length > 120) {
@@ -145,7 +145,7 @@ export async function POST(req: Request) {
 
     if (!codeRecord) {
       return NextResponse.json(
-        { error: 'Invalid purchase code. Please verify the code from your DealMirror, AppSumo, or DealFuel invoice and try again.' },
+        { error: 'Invalid purchase code. Please verify the code from your partner invoice and try again.' },
         { status: 404 }
       );
     }
