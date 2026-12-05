@@ -21,7 +21,7 @@ jobs:
       matrix:
         include:
           - platform: 'ubuntu-22.04'
-            args: '--bundles deb,rpm,appimage'
+            args: '--bundles deb,appimage'
             artifact-name: 'TrackMyCursor-Linux'
           - platform: 'windows-latest'
             args: ''
@@ -45,7 +45,7 @@ jobs:
         if: matrix.platform == 'ubuntu-22.04'
         run: |
           sudo apt-get update
-          sudo apt-get install -y libwebkit2gtk-4.1-dev build-essential curl wget file libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev patchelf libxcb1-dev libxcb-shm0-dev libxcb-randr0-dev libdbus-1-dev xprintidle xdotool rpm
+          sudo apt-get install -y libwebkit2gtk-4.1-dev build-essential curl wget file libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev patchelf libxcb1-dev libxcb-shm0-dev libxcb-randr0-dev libdbus-1-dev xprintidle xdotool
 
       - name: Install npm dependencies
         run: npm install --ignore-scripts
@@ -64,6 +64,60 @@ jobs:
           releaseDraft: false
           prerelease: false
           args: ${{ matrix.args }}
+
+  build-linux-rpm:
+    if: github.event_name != 'workflow_dispatch' || !inputs.macos_only
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    container:
+      image: fedora:41
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Fedora Tauri & RPM dependencies
+        run: |
+          dnf install -y gcc gcc-c++ make pkg-config webkit2gtk4.1-devel gtk3-devel libappindicator-gtk3-devel librsvg2-devel openssl-devel libX11-devel libxcb-devel libXrandr-devel libxdo-devel dbus-devel rpm-build nodejs npm curl wget file git
+
+      - name: Install Rust 1.90.0
+        run: |
+          curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --default-toolchain 1.90.0
+          echo "$HOME/.cargo/bin" >> $GITHUB_PATH
+
+      - name: Install npm dependencies
+        run: npm install --ignore-scripts
+
+      - name: Build native Fedora RPM
+        env:
+          NO_STRIP: 'true'
+          RUSTFLAGS: '--cap-lints warn'
+        run: npx tauri build --bundles rpm
+
+      - name: Upload native RPM to GitHub Release
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          RPM_FILE=$(ls src-tauri/target/release/bundle/rpm/*.rpm | head -n 1)
+          echo "Built RPM: $RPM_FILE"
+          TAG="v$(node -p "require('./package.json').version")"
+          curl -fsSL -X POST \
+            -H "Authorization: Bearer $GITHUB_TOKEN" \
+            -H "Content-Type: application/json" \
+            -d "{\"tag_name\":\"$TAG\",\"name\":\"TrackMyCursor $TAG\"}" \
+            "https://api.github.com/repos/${{ github.repository }}/releases" >/dev/null 2>&1 || true
+          RELEASE_ID=$(curl -fsSL -H "Authorization: Bearer $GITHUB_TOKEN" "https://api.github.com/repos/${{ github.repository }}/releases/tags/$TAG" | node -e "const d=JSON.parse(require('fs').readFileSync(0,'utf8')); console.log(d.id || '')")
+          if [ -n "$RELEASE_ID" ]; then
+            EXISTING_ID=$(curl -fsSL -H "Authorization: Bearer $GITHUB_TOKEN" "https://api.github.com/repos/${{ github.repository }}/releases/tags/$TAG" | node -e "const d=JSON.parse(require('fs').readFileSync(0,'utf8')); const a=(d.assets||[]).find(x=>x.name.endsWith('.rpm')); console.log(a?a.id:'')")
+            if [ -n "$EXISTING_ID" ]; then
+              curl -fsSL -X DELETE -H "Authorization: Bearer $GITHUB_TOKEN" "https://api.github.com/repos/${{ github.repository }}/releases/assets/$EXISTING_ID" || true
+            fi
+            RPM_NAME=$(basename "$RPM_FILE")
+            curl -fsSL -X POST \
+              -H "Authorization: Bearer $GITHUB_TOKEN" \
+              -H "Content-Type: application/octet-stream" \
+              --data-binary @"$RPM_FILE" \
+              "https://uploads.github.com/repos/${{ github.repository }}/releases/$RELEASE_ID/assets?name=$RPM_NAME"
+          fi
 
   build-macos:
     permissions:

@@ -57,6 +57,14 @@
           "xprintidle",
           "xdotool"
         ]
+      },
+      "rpm": {
+        "depends": [
+          "webkit2gtk4.1",
+          "gtk3",
+          "openssl-libs",
+          "librsvg2"
+        ]
       }
     }
   },
