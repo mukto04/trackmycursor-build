@@ -6,11 +6,11 @@ import { RedeemClient } from './RedeemClient';
 import { buildPageMetadata } from '@/lib/seo';
 
 export const metadata: Metadata = buildPageMetadata({
-  title: 'Redeem DealMirror or AppSumo Partner License',
+  title: 'Redeem Partner License',
   description:
-    'Activate your DealMirror or AppSumo license code and launch your TrackMyCursor remote team time tracking workspace instantly.',
+    'Activate your partner license code and launch your TrackMyCursor remote team time tracking workspace instantly.',
   path: '/redeem',
-  keywords: ['AppSumo time tracker', 'DealMirror lifetime deal time tracker', 'redeem TrackMyCursor code'],
+  keywords: ['redeem TrackMyCursor code', 'partner lifetime license', 'activate TrackMyCursor workspace'],
 });
 
 export default async function RedeemRoute() {

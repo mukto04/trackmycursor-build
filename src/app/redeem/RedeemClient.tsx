@@ -96,9 +96,12 @@ export function RedeemClient() {
     ? 'AppSumo'
     : isDealFuelMode
     ? 'DealFuel'
-    : partnerHint === 'dealmirror'
+    : partnerHint === 'dealmirror' || code.trim().toUpperCase().startsWith('DM')
     ? 'DealMirror'
-    : 'DealMirror, AppSumo & DealFuel';
+    : 'Partner';
+
+  const badgeLabel =
+    partnerLabel === 'Partner' ? 'Official Partner Redemption' : `Official ${partnerLabel} Partner`;
 
   useEffect(() => {
     const clean = code.trim().toUpperCase();
@@ -173,7 +176,7 @@ export function RedeemClient() {
             <div>
               <div className="inline-flex items-center gap-2 rounded-box border border-primary/30 bg-primary/15 px-3 py-1.5 font-display text-caption font-bold tracking-wide text-primary uppercase">
                 <Sparkles className="size-3.5" aria-hidden />
-                <span>Official {partnerLabel} Partner</span>
+                <span>{badgeLabel}</span>
               </div>
 
               <h1 className="mt-5 font-display text-fluid-section leading-[1.08] font-extrabold tracking-[-0.02em] text-balance text-white">
@@ -307,10 +310,10 @@ export function RedeemClient() {
                   <div className={authField}>
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <label htmlFor="redeem-code" className={authLabel}>
-                        {isAppSumoMode ? 'AppSumo License Code' : isDealFuelMode ? 'DealFuel License Code' : 'Partner Purchase Code'}
+                        {isAppSumoMode ? 'AppSumo License Code' : isDealFuelMode ? 'DealFuel License Code' : 'Partner License Code'}
                       </label>
                       <span className="font-mono text-caption text-muted-foreground">
-                        {isAppSumoMode ? 'AS1-XXXX-XXXX-XXXX' : isDealFuelMode ? 'DF1-XXXX-XXXX-XXXX' : 'DM1 / AS1 / DF1'}
+                        {isAppSumoMode ? 'AS1-XXXX-XXXX-XXXX' : isDealFuelMode ? 'DF1-XXXX-XXXX-XXXX' : 'XXXX-XXXX-XXXX'}
                       </span>
                     </div>
                     <div className="relative">
@@ -327,7 +330,7 @@ export function RedeemClient() {
                             ? 'Enter your AppSumo license code'
                             : isDealFuelMode
                             ? 'Enter your DealFuel license code'
-                            : 'Enter your DealMirror, AppSumo, or DealFuel code'
+                            : 'Enter your partner license code'
                         }
                         value={code}
                         onChange={(e) => setCode(e.target.value.toUpperCase())}
