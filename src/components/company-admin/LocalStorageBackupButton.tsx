@@ -15,6 +15,7 @@ const DB_VERSION = 1;
 const HANDLE_STORE = 'handles';
 const SYNCED_STORE = 'synced';
 const ROOT_FOLDER_NAME = 'TrackMyCursor Screenshots';
+const AUTO_SYNC_INTERVAL_MS = 12 * 60 * 60 * 1000; // 12 hours
 
 type DirectoryPickerWindow = Window & {
   showDirectoryPicker?: (options?: { id?: string; mode?: 'read' | 'readwrite' }) => Promise<FileSystemDirectoryHandle>;
@@ -213,7 +214,13 @@ export function LocalStorageBackupButton({ companyId }: { companyId: string }) {
         }
       }
 
-      setLastSyncAt(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
+      const now = Date.now();
+      try {
+        localStorage.setItem(`tmc-last-backup-sync:${companyId}`, String(now));
+      } catch {
+        // ignore storage quota errors
+      }
+      setLastSyncAt(new Date(now).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
     } catch (err) {
       console.error('Local screenshot backup error:', err);
       setErrorMsg('Sync paused — will retry automatically.');
@@ -222,7 +229,19 @@ export function LocalStorageBackupButton({ companyId }: { companyId: string }) {
       setSyncing(false);
       syncingRef.current = false;
     }
-  }, [markDisconnected, syncedKey, verifyHandleAccess]);
+  }, [companyId, markDisconnected, syncedKey, verifyHandleAccess]);
+
+  const isAutoSyncDue = useCallback(() => {
+    try {
+      const raw = localStorage.getItem(`tmc-last-backup-sync:${companyId}`);
+      if (!raw) return true;
+      const lastTs = Number(raw);
+      if (!Number.isFinite(lastTs)) return true;
+      return Date.now() - lastTs >= AUTO_SYNC_INTERVAL_MS;
+    } catch {
+      return true;
+    }
+  }, [companyId]);
 
   // Restore saved folder handle on mount + check permission state
   useEffect(() => {
@@ -231,6 +250,18 @@ export function LocalStorageBackupButton({ companyId }: { companyId: string }) {
       try {
         const savedSynced = (await idbGet<string[]>(SYNCED_STORE, syncedKey)) || [];
         if (active) setSyncedCount(savedSynced.length);
+
+        try {
+          const rawLast = localStorage.getItem(`tmc-last-backup-sync:${companyId}`);
+          if (rawLast && active) {
+            const ts = Number(rawLast);
+            if (Number.isFinite(ts)) {
+              setLastSyncAt(new Date(ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
+            }
+          }
+        } catch {
+          // ignore
+        }
 
         const savedHandle = await idbGet<PermissionCapableHandle>(HANDLE_STORE, handleKey);
         if (!savedHandle) return;
@@ -242,7 +273,9 @@ export function LocalStorageBackupButton({ companyId }: { companyId: string }) {
           dirHandleRef.current = savedHandle;
           setFolderName(savedHandle.name || 'Selected Folder');
           setIsConnected(true);
-          void syncScreenshots();
+          if (isAutoSyncDue()) {
+            void syncScreenshots();
+          }
         } else {
           // Folder disconnected or browser requires fresh permission -> show OFF
           setIsConnected(false);
@@ -255,17 +288,19 @@ export function LocalStorageBackupButton({ companyId }: { companyId: string }) {
     return () => {
       active = false;
     };
-  }, [handleKey, syncedKey, syncScreenshots, verifyHandleAccess]);
+  }, [companyId, handleKey, isAutoSyncDue, syncedKey, syncScreenshots, verifyHandleAccess]);
 
-  // Background auto-sync every 60s & when tab regains focus while connected
+  // Background auto-sync every 12 hours (and on tab focus only if 12h elapsed)
   useEffect(() => {
     if (!isConnected) return;
     const interval = setInterval(() => {
-      void syncScreenshots();
-    }, 60_000);
+      if (isAutoSyncDue()) {
+        void syncScreenshots();
+      }
+    }, AUTO_SYNC_INTERVAL_MS);
 
     const onVisibilityOrFocus = () => {
-      if (document.visibilityState === 'visible') {
+      if (document.visibilityState === 'visible' && isAutoSyncDue()) {
         void syncScreenshots();
       }
     };
@@ -276,7 +311,7 @@ export function LocalStorageBackupButton({ companyId }: { companyId: string }) {
       window.removeEventListener('focus', onVisibilityOrFocus);
       document.removeEventListener('visibilitychange', onVisibilityOrFocus);
     };
-  }, [isConnected, syncScreenshots]);
+  }, [isAutoSyncDue, isConnected, syncScreenshots]);
 
   // Close popover on outside click
   useEffect(() => {
@@ -420,6 +455,9 @@ export function LocalStorageBackupButton({ companyId }: { companyId: string }) {
                 <div><strong>Folder:</strong> {folderName}/{ROOT_FOLDER_NAME}</div>
                 <div style={{ color: '#64748b', marginTop: '2px' }}>
                   Structure: Employee Name / YYYY-MM-DD / Time
+                </div>
+                <div style={{ color: '#64748b', marginTop: '2px' }}>
+                  Schedule: Auto-syncs every 12 hours
                 </div>
                 {lastSyncAt && (
                   <div style={{ color: '#64748b', marginTop: '2px' }}>Last checked: {lastSyncAt}</div>
