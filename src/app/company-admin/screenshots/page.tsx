@@ -89,6 +89,7 @@ export default async function CompanyAdminScreenshotsPage({
 
   return (
     <ScreenshotsFeedClient
+      companyId={company.companyId}
       companyName={company.companyName}
       range={range}
       selectedUserId={validSelectedUserId}
