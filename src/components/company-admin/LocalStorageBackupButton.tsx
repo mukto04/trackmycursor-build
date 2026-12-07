@@ -17,6 +17,100 @@ const SYNCED_STORE = 'synced';
 const ROOT_FOLDER_NAME = 'TrackMyCursor Screenshots';
 const AUTO_SYNC_INTERVAL_MS = 12 * 60 * 60 * 1000; // 12 hours
 
+// Zero-dependency ZIP (STORE method) builder for browsers without File System Access API (Brave/Firefox/Safari)
+const CRC_TABLE = (() => {
+  const table = new Uint32Array(256);
+  for (let n = 0; n < 256; n++) {
+    let c = n;
+    for (let k = 0; k < 8; k++) {
+      c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+    }
+    table[n] = c >>> 0;
+  }
+  return table;
+})();
+
+function crc32(bytes: Uint8Array): number {
+  let c = 0xffffffff;
+  for (let i = 0; i < bytes.length; i++) {
+    c = CRC_TABLE[(c ^ bytes[i]) & 0xff] ^ (c >>> 8);
+  }
+  return (c ^ 0xffffffff) >>> 0;
+}
+
+function buildZipBlob(files: Array<{ path: string; data: Uint8Array }>): Blob {
+  const encoder = new TextEncoder();
+  const localParts: Uint8Array[] = [];
+  const centralParts: Uint8Array[] = [];
+  let offset = 0;
+
+  for (const file of files) {
+    const nameBytes = encoder.encode(file.path);
+    const data = file.data;
+    const crc = crc32(data);
+
+    const localHeader = new Uint8Array(30 + nameBytes.length);
+    const lv = new DataView(localHeader.buffer);
+    lv.setUint32(0, 0x04034b50, true);
+    lv.setUint16(4, 20, true);
+    lv.setUint16(6, 0, true);
+    lv.setUint16(8, 0, true); // STORE
+    lv.setUint16(10, 0, true);
+    lv.setUint16(12, 0, true);
+    lv.setUint32(14, crc, true);
+    lv.setUint32(18, data.length, true);
+    lv.setUint32(22, data.length, true);
+    lv.setUint16(26, nameBytes.length, true);
+    lv.setUint16(28, 0, true);
+    localHeader.set(nameBytes, 30);
+
+    localParts.push(localHeader, data);
+
+    const centralHeader = new Uint8Array(46 + nameBytes.length);
+    const cv = new DataView(centralHeader.buffer);
+    cv.setUint32(0, 0x02014b50, true);
+    cv.setUint16(4, 20, true);
+    cv.setUint16(6, 20, true);
+    cv.setUint16(8, 0, true);
+    cv.setUint16(10, 0, true); // STORE
+    cv.setUint16(12, 0, true);
+    cv.setUint16(14, 0, true);
+    cv.setUint32(16, crc, true);
+    cv.setUint32(20, data.length, true);
+    cv.setUint32(24, data.length, true);
+    cv.setUint16(28, nameBytes.length, true);
+    cv.setUint16(30, 0, true);
+    cv.setUint16(32, 0, true);
+    cv.setUint16(34, 0, true);
+    cv.setUint16(36, 0, true);
+    cv.setUint32(38, 0, true);
+    cv.setUint32(42, offset, true);
+    centralHeader.set(nameBytes, 46);
+
+    centralParts.push(centralHeader);
+    offset += localHeader.length + data.length;
+  }
+
+  const centralSize = centralParts.reduce((acc, p) => acc + p.length, 0);
+  const endRecord = new Uint8Array(22);
+  const ev = new DataView(endRecord.buffer);
+  ev.setUint32(0, 0x06054b50, true);
+  ev.setUint16(4, 0, true);
+  ev.setUint16(6, 0, true);
+  ev.setUint16(8, files.length, true);
+  ev.setUint16(10, files.length, true);
+  ev.setUint32(12, centralSize, true);
+  ev.setUint32(16, offset, true);
+  ev.setUint16(20, 0, true);
+
+  const parts: BlobPart[] = [
+    ...localParts.map((p) => p as BlobPart),
+    ...centralParts.map((p) => p as BlobPart),
+    endRecord as BlobPart,
+  ];
+  return new Blob(parts, { type: 'application/zip' });
+}
+
 type DirectoryPickerWindow = Window & {
   showDirectoryPicker?: (options?: { id?: string; mode?: 'read' | 'readwrite' }) => Promise<FileSystemDirectoryHandle>;
 };
@@ -329,7 +423,9 @@ export function LocalStorageBackupButton({ companyId }: { companyId: string }) {
     setErrorMsg(null);
     const picker = (window as DirectoryPickerWindow).showDirectoryPicker;
     if (!picker) {
-      setErrorMsg('Please use Chrome, Edge, or Brave to connect a local/cloud-synced folder.');
+      setErrorMsg(
+        'Direct folder auto-sync requires Chrome or Edge (in Brave, enable brave://flags/#file-system-access-api). Or download a structured ZIP backup below:'
+      );
       setMenuOpen(true);
       return;
     }
@@ -361,6 +457,66 @@ export function LocalStorageBackupButton({ companyId }: { companyId: string }) {
   const handleDisconnect = async () => {
     setMenuOpen(false);
     await markDisconnected();
+  };
+
+  const handleDownloadZip = async () => {
+    if (syncingRef.current) return;
+    syncingRef.current = true;
+    setSyncing(true);
+    setErrorMsg(null);
+    try {
+      const res = await fetch('/api/company-admin/screenshots/backup-list', { cache: 'no-store' });
+      if (!res.ok) throw new Error('Failed to load screenshots');
+      const data = (await res.json()) as { screenshots?: BackupItem[] };
+      const items = data.screenshots || [];
+      if (items.length === 0) {
+        setErrorMsg('No screenshots available to back up yet.');
+        return;
+      }
+
+      const files: Array<{ path: string; data: Uint8Array }> = [];
+      for (let i = 0; i < items.length; i++) {
+        const item = items[i];
+        setProgressLabel(`Packing ${i + 1}/${items.length}...`);
+        const imgRes = await fetch(item.imageUrl);
+        if (!imgRes.ok) continue;
+        const buf = new Uint8Array(await imgRes.arrayBuffer());
+        const empFolder = sanitizeSegment(item.userName || item.userEmail, 'Employee');
+        const dt = new Date(item.createdAt);
+        const pad = (n: number) => String(n).padStart(2, '0');
+        const dateFolder = `${dt.getFullYear()}-${pad(dt.getMonth() + 1)}-${pad(dt.getDate())}`;
+        const timePrefix = `${pad(dt.getHours())}-${pad(dt.getMinutes())}-${pad(dt.getSeconds())}`;
+        const ext = guessExtension(item.imageUrl, imgRes.headers.get('content-type'));
+        const fileName = `${timePrefix}_${item.id.slice(-6)}.${ext}`;
+        files.push({
+          path: `${ROOT_FOLDER_NAME}/${empFolder}/${dateFolder}/${fileName}`,
+          data: buf,
+        });
+      }
+
+      if (files.length === 0) {
+        setErrorMsg('Could not download screenshot files.');
+        return;
+      }
+
+      const zipBlob = buildZipBlob(files);
+      const url = URL.createObjectURL(zipBlob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `TrackMyCursor-Screenshots-${new Date().toISOString().slice(0, 10)}.zip`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      setMenuOpen(false);
+    } catch (err) {
+      console.error('ZIP backup error:', err);
+      setErrorMsg('Could not build ZIP backup. Please try again.');
+    } finally {
+      setProgressLabel('');
+      setSyncing(false);
+      syncingRef.current = false;
+    }
   };
 
   return (
@@ -522,8 +678,28 @@ export function LocalStorageBackupButton({ companyId }: { companyId: string }) {
               </button>
             </>
           ) : (
-            <div style={{ fontSize: '0.78rem', color: '#dc2626' }}>
-              {errorMsg || 'Storage Auto-Backup is OFF.'}
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
+              <div style={{ fontSize: '0.76rem', color: '#475569', lineHeight: 1.45 }}>
+                {errorMsg || 'Storage Auto-Backup is OFF.'}
+              </div>
+              <button
+                type="button"
+                disabled={syncing}
+                onClick={() => void handleDownloadZip()}
+                style={{
+                  width: '100%',
+                  padding: '0.5rem 0.7rem',
+                  borderRadius: '8px',
+                  border: '1px solid #86efac',
+                  backgroundColor: '#ecfdf5',
+                  color: '#047857',
+                  fontSize: '0.78rem',
+                  fontWeight: 700,
+                  cursor: syncing ? 'wait' : 'pointer',
+                }}
+              >
+                {syncing ? progressLabel || 'Preparing ZIP...' : 'Download Backup (.zip)'}
+              </button>
             </div>
           )}
         </div>
