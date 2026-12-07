@@ -207,6 +207,8 @@ export function LocalStorageBackupButton({ companyId }: { companyId: string }) {
   const [syncedCount, setSyncedCount] = useState<number>(0);
   const [lastSyncAt, setLastSyncAt] = useState<string>('');
   const [menuOpen, setMenuOpen] = useState(false);
+  const [browserKind, setBrowserKind] = useState<'brave' | 'firefox' | 'safari' | 'other'>('other');
+  const [copiedFlag, setCopiedFlag] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const dirHandleRef = useRef<PermissionCapableHandle | null>(null);
@@ -423,9 +425,17 @@ export function LocalStorageBackupButton({ companyId }: { companyId: string }) {
     setErrorMsg(null);
     const picker = (window as DirectoryPickerWindow).showDirectoryPicker;
     if (!picker) {
-      setErrorMsg(
-        'Direct folder auto-sync requires Chrome or Edge (in Brave, enable brave://flags/#file-system-access-api). Or download a structured ZIP backup below:'
-      );
+      const nav = navigator as Navigator & { brave?: { isBrave?: () => Promise<boolean> } };
+      const ua = navigator.userAgent || '';
+      if (nav.brave?.isBrave && (await nav.brave.isBrave().catch(() => false))) {
+        setBrowserKind('brave');
+      } else if (/Firefox\//i.test(ua)) {
+        setBrowserKind('firefox');
+      } else if (/Safari\//i.test(ua) && !/Chrome|Chromium|Edg\//i.test(ua)) {
+        setBrowserKind('safari');
+      } else {
+        setBrowserKind('other');
+      }
       setMenuOpen(true);
       return;
     }
@@ -679,9 +689,94 @@ export function LocalStorageBackupButton({ companyId }: { companyId: string }) {
             </>
           ) : (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
-              <div style={{ fontSize: '0.76rem', color: '#475569', lineHeight: 1.45 }}>
-                {errorMsg || 'Storage Auto-Backup is OFF.'}
-              </div>
+              {errorMsg ? (
+                <div style={{ fontSize: '0.76rem', color: '#dc2626', lineHeight: 1.45 }}>{errorMsg}</div>
+              ) : browserKind === 'brave' ? (
+                <div
+                  style={{
+                    fontSize: '0.75rem',
+                    color: '#334155',
+                    backgroundColor: '#fffbeb',
+                    border: '1px solid #fde68a',
+                    borderRadius: '8px',
+                    padding: '0.6rem 0.65rem',
+                    lineHeight: 1.5,
+                  }}
+                >
+                  <div style={{ fontWeight: 700, color: '#92400e', marginBottom: '4px' }}>
+                    Brave Browser Note
+                  </div>
+                  Brave disables direct folder access by default. To enable Auto-Backup:
+                  <ol style={{ margin: '4px 0 6px 16px', padding: 0 }}>
+                    <li>Open a new tab and paste:</li>
+                  </ol>
+                  <div
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '4px',
+                      backgroundColor: '#ffffff',
+                      border: '1px solid #e2e8f0',
+                      borderRadius: '6px',
+                      padding: '4px 6px',
+                      marginBottom: '6px',
+                    }}
+                  >
+                    <code style={{ fontSize: '0.68rem', color: '#0f172a', wordBreak: 'break-all', flex: 1 }}>
+                      brave://flags/#file-system-access-api
+                    </code>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        void navigator.clipboard?.writeText('brave://flags/#file-system-access-api');
+                        setCopiedFlag(true);
+                        setTimeout(() => setCopiedFlag(false), 2000);
+                      }}
+                      style={{
+                        padding: '2px 6px',
+                        borderRadius: '4px',
+                        border: '1px solid #cbd5e1',
+                        backgroundColor: '#f8fafc',
+                        color: '#0f172a',
+                        fontSize: '0.68rem',
+                        fontWeight: 600,
+                        cursor: 'pointer',
+                        flexShrink: 0,
+                      }}
+                    >
+                      {copiedFlag ? 'Copied' : 'Copy'}
+                    </button>
+                  </div>
+                  <div>2. Set it to <strong>Enabled</strong> and relaunch Brave.</div>
+                  <div style={{ color: '#64748b', marginTop: '4px' }}>
+                    Or use <strong>Chrome / Edge</strong>, or download a ZIP backup below:
+                  </div>
+                </div>
+              ) : browserKind === 'firefox' || browserKind === 'safari' ? (
+                <div
+                  style={{
+                    fontSize: '0.75rem',
+                    color: '#334155',
+                    backgroundColor: '#f8fafc',
+                    border: '1px solid #e2e8f0',
+                    borderRadius: '8px',
+                    padding: '0.6rem 0.65rem',
+                    lineHeight: 1.5,
+                  }}
+                >
+                  <div style={{ fontWeight: 700, color: '#0f172a', marginBottom: '4px' }}>
+                    {browserKind === 'firefox' ? 'Firefox' : 'Safari'} Browser Note
+                  </div>
+                  {browserKind === 'firefox' ? 'Firefox' : 'Safari'} does not support direct local folder auto-sync.
+                  Use <strong>Google Chrome</strong> or <strong>Microsoft Edge</strong> for automatic 12-hour folder
+                  backup, or download a structured ZIP backup below:
+                </div>
+              ) : (
+                <div style={{ fontSize: '0.76rem', color: '#475569', lineHeight: 1.45 }}>
+                  Direct folder auto-sync requires <strong>Google Chrome</strong> or <strong>Microsoft Edge</strong>.
+                  You can download a structured ZIP backup below:
+                </div>
+              )}
               <button
                 type="button"
                 disabled={syncing}
