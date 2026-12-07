@@ -3,6 +3,7 @@
 import React, { useMemo, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { PremiumSelect } from '@/components/ui/PremiumSelect';
+import { LocalStorageBackupButton } from '@/components/company-admin/LocalStorageBackupButton';
 import { UnifiedScreenshotStream } from './UnifiedScreenshotStream';
 
 export interface ScreenshotFeedItem {
@@ -19,6 +20,7 @@ export interface ScreenshotFeedItem {
 }
 
 interface ScreenshotsFeedClientProps {
+  companyId: string;
   companyName: string;
   range: string;
   selectedUserId: string;
@@ -35,6 +37,7 @@ const RANGE_LABELS: Record<string, string> = {
 };
 
 export default function ScreenshotsFeedClient({
+  companyId,
   companyName,
   range,
   selectedUserId,
@@ -111,6 +114,8 @@ export default function ScreenshotsFeedClient({
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', flexWrap: 'wrap' }}>
+          <LocalStorageBackupButton companyId={companyId} />
+
           <div
             title={`Screenshots are automatically retained for up to ${retentionDays} days and pruned afterwards.`}
             style={{
