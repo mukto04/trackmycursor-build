@@ -501,6 +501,24 @@ mod commands {
     pub fn restart_app(app: AppHandle) {
         app.restart();
     }
+
+    #[tauri::command]
+    pub fn get_autostart(app: AppHandle) -> bool {
+        use tauri_plugin_autostart::ManagerExt;
+        app.autolaunch().is_enabled().unwrap_or(false)
+    }
+
+    #[tauri::command]
+    pub fn set_autostart(app: AppHandle, enabled: bool) -> Result<bool, String> {
+        use tauri_plugin_autostart::ManagerExt;
+        let manager = app.autolaunch();
+        if enabled {
+            manager.enable().map_err(|e| e.to_string())?;
+        } else {
+            manager.disable().map_err(|e| e.to_string())?;
+        }
+        Ok(manager.is_enabled().unwrap_or(enabled))
+    }
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -508,9 +526,21 @@ pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
+        .plugin(tauri_plugin_autostart::init(
+            tauri_plugin_autostart::MacosLauncher::LaunchAgent,
+            None,
+        ))
         .manage(TrackerState::default())
         .setup(|app| {
             use tauri::Manager;
+            use tauri_plugin_autostart::ManagerExt;
+            // Enable auto-launch on OS startup by default in release builds
+            if !cfg!(debug_assertions) {
+                let autolaunch = app.autolaunch();
+                if !autolaunch.is_enabled().unwrap_or(false) {
+                    let _ = autolaunch.enable();
+                }
+            }
             if let Some(window) = app.get_webview_window("main") {
                 let _ = window.set_size(tauri::Size::Logical(tauri::LogicalSize { width: 740.0, height: 480.0 }));
                 let _ = window.center();
@@ -534,6 +564,8 @@ pub fn run() {
             commands::show_notification,
             commands::open_browser,
             commands::restart_app,
+            commands::get_autostart,
+            commands::set_autostart,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
