@@ -9,6 +9,7 @@ import { authField, authInput, authLabel, authOtpInput, authSubmit, authTextButt
 import { FormMessage } from '@/components/auth/form-message';
 import { PasswordInput } from '@/components/auth/password-input';
 import { VerifyNotice } from '@/components/auth/verify-notice';
+import { WhatsAppPhoneInput } from '@/components/auth/whatsapp-phone-input';
 import { cn } from '@/lib/utils';
 import { format } from '@/i18n/messages';
 import { interpolate } from '@/i18n/interpolate';
@@ -269,15 +270,12 @@ export function SignupForm() {
 
       <div className={authField}>
         <label className={authLabel} htmlFor="signup-whatsapp">{t.whatsapp}</label>
-        <input
+        <WhatsAppPhoneInput
           id="signup-whatsapp"
-          type="tel"
-          placeholder={t.whatsappPlaceholder}
           value={form.whatsappNumber}
-          onChange={(e) => setForm({ ...form, whatsappNumber: e.target.value })}
-          dir="ltr"
-          aria-describedby={describedBy}
-          className={authInput}
+          onChange={(full) => setForm({ ...form, whatsappNumber: full })}
+          ariaDescribedBy={describedBy}
+          placeholder="234 567 8900"
           required
         />
       </div>
