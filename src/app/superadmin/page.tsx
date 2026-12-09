@@ -400,6 +400,10 @@ export default async function SuperadminPage({ searchParams }: { searchParams: P
                 statusStyle = styles.pillActive;
               }
 
+              const isLifetime =
+                (remainingDays !== null && remainingDays > 3650) ||
+                /APPSUMO|DEALMIRROR|DEALFUEL|LIFETIME/i.test(company.plan || '');
+
               return (
                 <tr key={company.id}>
                   <td style={styles.td}>{(index + 1).toString().padStart(2, '0')}</td>
@@ -446,31 +450,96 @@ export default async function SuperadminPage({ searchParams }: { searchParams: P
 
                   <td style={styles.td}>
                     <span style={styles.pillEnterprise}>{company.plan}</span>
-                    <div style={{ fontSize: '0.75rem', color: '#64748b' }}>{company.paidSeats} Seats - Monthly</div>
-                  </td>
-
-                  <td style={styles.td}>
-                    <div style={{ fontWeight: 600, color: 'white' }}>{pDate}</div>
-                    <div style={{ fontSize: '0.75rem', color: '#64748b' }}>📅 Purchase</div>
-                  </td>
-
-                  <td style={styles.td}>
-                    <div style={{ fontWeight: 600, color: 'white' }}>{rDate}</div>
-                    <div style={{ fontSize: '0.75rem', color: '#64748b' }}>🔄 Renewed</div>
-                  </td>
-
-                  <td style={styles.td}>
-                    <div style={{ fontWeight: 600, color: isExpired ? '#ef4444' : '#f87171' }}>{eDate}</div>
-                    <div style={{ fontSize: '0.75rem', color: '#64748b' }}>⏱️ {effectiveEndDate ? 'Expires' : 'Validity'}</div>
-                  </td>
-
-                  <td style={styles.td}>
-                    <div style={{ fontWeight: 700, fontSize: '1.25rem', color: isExpired ? '#ef4444' : 'white' }}>
-                      {remainingDays !== null ? remainingDays : '—'}
+                    <div style={{ fontSize: '0.72rem', color: '#64748b', marginTop: '3px', whiteSpace: 'nowrap' }}>
+                      {company.paidSeats} Seats · {isLifetime ? 'Lifetime' : 'Monthly'}
                     </div>
-                    <div style={{ fontSize: '0.75rem', color: isExpired ? '#ef4444' : '#64748b' }}>
-                      {isExpired ? 'Expired' : remainingDays !== null ? 'Days' : 'Lifetime'}
-                    </div>
+                  </td>
+
+                  <td style={{ ...styles.td, whiteSpace: 'nowrap' }}>
+                    <span style={{ fontSize: '0.8rem', fontWeight: 500, color: '#e2e8f0', fontVariantNumeric: 'tabular-nums' }}>
+                      {pDate}
+                    </span>
+                  </td>
+
+                  <td style={{ ...styles.td, whiteSpace: 'nowrap' }}>
+                    <span style={{ fontSize: '0.8rem', fontWeight: 500, color: rDate === '—' ? '#475569' : '#cbd5e1', fontVariantNumeric: 'tabular-nums' }}>
+                      {isLifetime ? '—' : rDate}
+                    </span>
+                  </td>
+
+                  <td style={{ ...styles.td, whiteSpace: 'nowrap' }}>
+                    {isLifetime ? (
+                      <span style={{ fontSize: '0.78rem', fontWeight: 600, color: '#34d399' }}>
+                        Never
+                      </span>
+                    ) : (
+                      <span
+                        style={{
+                          fontSize: '0.8rem',
+                          fontWeight: 500,
+                          color: isExpired ? '#f87171' : remainingDays !== null && remainingDays <= 7 ? '#fbbf24' : '#cbd5e1',
+                          fontVariantNumeric: 'tabular-nums',
+                        }}
+                      >
+                        {eDate}
+                      </span>
+                    )}
+                  </td>
+
+                  <td style={{ ...styles.td, whiteSpace: 'nowrap' }}>
+                    {isLifetime ? (
+                      <span
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '4px',
+                          padding: '3px 9px',
+                          borderRadius: '999px',
+                          fontSize: '0.72rem',
+                          fontWeight: 700,
+                          backgroundColor: 'rgba(16, 185, 129, 0.12)',
+                          color: '#34d399',
+                          border: '1px solid rgba(16, 185, 129, 0.25)',
+                        }}
+                      >
+                        ∞ Lifetime
+                      </span>
+                    ) : isExpired ? (
+                      <span
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          padding: '3px 9px',
+                          borderRadius: '999px',
+                          fontSize: '0.72rem',
+                          fontWeight: 700,
+                          backgroundColor: 'rgba(239, 68, 68, 0.12)',
+                          color: '#f87171',
+                          border: '1px solid rgba(239, 68, 68, 0.25)',
+                        }}
+                      >
+                        Expired
+                      </span>
+                    ) : remainingDays !== null ? (
+                      <span
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          padding: '3px 9px',
+                          borderRadius: '999px',
+                          fontSize: '0.72rem',
+                          fontWeight: 700,
+                          fontVariantNumeric: 'tabular-nums',
+                          backgroundColor: remainingDays <= 7 ? 'rgba(245, 158, 11, 0.12)' : 'rgba(59, 130, 246, 0.12)',
+                          color: remainingDays <= 7 ? '#fbbf24' : '#93c5fd',
+                          border: remainingDays <= 7 ? '1px solid rgba(245, 158, 11, 0.28)' : '1px solid rgba(59, 130, 246, 0.25)',
+                        }}
+                      >
+                        {remainingDays}d left
+                      </span>
+                    ) : (
+                      <span style={{ fontSize: '0.78rem', color: '#64748b' }}>—</span>
+                    )}
                   </td>
 
                   <td style={styles.td}>
