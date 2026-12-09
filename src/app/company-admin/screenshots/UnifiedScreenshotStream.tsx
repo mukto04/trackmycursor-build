@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useCallback, useRef } from 'react';
+import { useRouter } from 'next/navigation';
 
 interface ScreenshotItem {
   id: string;
@@ -16,12 +17,17 @@ interface ScreenshotItem {
 }
 
 export function UnifiedScreenshotStream({
-  screenshots,
+  screenshots: initialScreenshots,
   density = 'cozy',
 }: {
   screenshots: ScreenshotItem[];
   density?: 'cozy' | 'compact';
 }) {
+  const router = useRouter();
+  const [deletedIds, setDeletedIds] = useState<Record<string, boolean>>({});
+  const screenshots = initialScreenshots.filter((s) => !deletedIds[s.id]);
+  const [selectedIds, setSelectedIds] = useState<Record<string, boolean>>({});
+  const [deleting, setDeleting] = useState(false);
   const [currentIndex, setCurrentIndex] = useState<number | null>(null);
   const [unavailableImages, setUnavailableImages] = useState<Record<string, boolean>>({});
   const [zoom, setZoom] = useState(1);
@@ -202,6 +208,63 @@ export function UnifiedScreenshotStream({
     setUnavailableImages({});
   }, [screenshots]);
 
+  const selectedList = screenshots.filter((s) => selectedIds[s.id]).map((s) => s.id);
+  const allSelected = screenshots.length > 0 && selectedList.length === screenshots.length;
+
+  const toggleSelect = (id: string, e?: React.MouseEvent) => {
+    e?.stopPropagation();
+    setSelectedIds((prev) => ({ ...prev, [id]: !prev[id] }));
+  };
+
+  const toggleSelectAll = () => {
+    if (allSelected) {
+      setSelectedIds({});
+    } else {
+      const next: Record<string, boolean> = {};
+      for (const s of screenshots) next[s.id] = true;
+      setSelectedIds(next);
+    }
+  };
+
+  const handleDeleteIds = async (idsToDelete: string[]) => {
+    if (idsToDelete.length === 0 || deleting) return;
+    const msg =
+      idsToDelete.length === 1
+        ? 'Delete this screenshot permanently?'
+        : `Delete ${idsToDelete.length} selected screenshots permanently?`;
+    if (!window.confirm(msg)) return;
+
+    setDeleting(true);
+    try {
+      const res = await fetch('/api/tracker/screenshot/delete', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ screenshotIds: idsToDelete }),
+      });
+      if (!res.ok) {
+        const errData = (await res.json().catch(() => ({}))) as { error?: string };
+        alert(errData.error || 'Failed to delete screenshots.');
+        return;
+      }
+      setDeletedIds((prev) => {
+        const next = { ...prev };
+        for (const id of idsToDelete) next[id] = true;
+        return next;
+      });
+      setSelectedIds((prev) => {
+        const next = { ...prev };
+        for (const id of idsToDelete) delete next[id];
+        return next;
+      });
+      setCurrentIndex(null);
+      router.refresh();
+    } catch {
+      alert('Network error while deleting screenshots.');
+    } finally {
+      setDeleting(false);
+    }
+  };
+
   if (screenshots.length === 0) {
     return (
       <div style={{ backgroundColor: 'white', border: '1px solid #e2e8f0', borderRadius: '12px', padding: '4rem 2rem', textAlign: 'center', color: '#64748b' }}>
@@ -216,6 +279,86 @@ export function UnifiedScreenshotStream({
 
   return (
     <>
+      {/* Selection & Bulk Delete Bar */}
+      <div
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          flexWrap: 'wrap',
+          gap: '0.75rem',
+          marginBottom: '0.85rem',
+          padding: '0.55rem 0.85rem',
+          borderRadius: '10px',
+          backgroundColor: selectedList.length > 0 ? '#fef2f2' : '#f8fafc',
+          border: selectedList.length > 0 ? '1px solid #fecaca' : '1px solid #e2e8f0',
+        }}
+      >
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
+          <button
+            type="button"
+            onClick={toggleSelectAll}
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '0.4rem',
+              padding: '0.35rem 0.7rem',
+              borderRadius: '8px',
+              border: '1px solid #cbd5e1',
+              backgroundColor: '#ffffff',
+              color: '#334155',
+              fontSize: '0.78rem',
+              fontWeight: 600,
+              cursor: 'pointer',
+            }}
+          >
+            <input
+              type="checkbox"
+              checked={allSelected}
+              onChange={() => {}}
+              style={{ pointerEvents: 'none', accentColor: '#059669' }}
+            />
+            <span>{allSelected ? 'Deselect All' : `Select All (${screenshots.length})`}</span>
+          </button>
+
+          {selectedList.length > 0 && (
+            <span style={{ fontSize: '0.8rem', fontWeight: 600, color: '#991b1b' }}>
+              {selectedList.length} selected
+            </span>
+          )}
+        </div>
+
+        {selectedList.length > 0 && (
+          <button
+            type="button"
+            disabled={deleting}
+            onClick={() => void handleDeleteIds(selectedList)}
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '0.4rem',
+              padding: '0.42rem 0.9rem',
+              borderRadius: '8px',
+              border: '1px solid #dc2626',
+              backgroundColor: '#dc2626',
+              color: '#ffffff',
+              fontSize: '0.8rem',
+              fontWeight: 700,
+              cursor: deleting ? 'wait' : 'pointer',
+              opacity: deleting ? 0.7 : 1,
+            }}
+          >
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+              <polyline points="3 6 5 6 21 6" />
+              <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+              <path d="M10 11v6" />
+              <path d="M14 11v6" />
+            </svg>
+            <span>{deleting ? 'Deleting...' : `Delete Selected (${selectedList.length})`}</span>
+          </button>
+        )}
+      </div>
+
       <div
         style={{
           display: 'grid',
@@ -226,19 +369,25 @@ export function UnifiedScreenshotStream({
           gap: density === 'compact' ? '0.9rem' : '1.25rem',
         }}
       >
-        {screenshots.map((item, idx) => (
+        {screenshots.map((item, idx) => {
+          const isSelected = Boolean(selectedIds[item.id]);
+          return (
           <div
             key={item.id}
             style={{
               backgroundColor: 'white',
               borderRadius: '10px',
-              border: '1px solid #e2e8f0',
+              border: isSelected ? '2px solid #dc2626' : '1px solid #e2e8f0',
               overflow: 'hidden',
-              boxShadow: '0 1px 3px rgba(0, 0, 0, 0.04)',
+              boxShadow: isSelected ? '0 0 0 2px rgba(220,38,38,0.12)' : '0 1px 3px rgba(0, 0, 0, 0.04)',
               transition: 'transform 0.15s ease, box-shadow 0.15s ease',
               cursor: unavailableImages[item.id] ? 'not-allowed' : 'pointer',
             }}
             onClick={() => {
+              if (selectedList.length > 0) {
+                toggleSelect(item.id);
+                return;
+              }
               if (!unavailableImages[item.id]) {
                 setZoom(1);
                 setCurrentIndex(idx);
@@ -323,6 +472,36 @@ export function UnifiedScreenshotStream({
               >
                 {new Date(item.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
               </span>
+
+              {/* Select Checkbox Bottom-Left */}
+              <button
+                type="button"
+                aria-label={isSelected ? 'Deselect screenshot' : 'Select screenshot'}
+                onClick={(e) => toggleSelect(item.id, e)}
+                style={{
+                  position: 'absolute',
+                  bottom: '8px',
+                  left: '8px',
+                  width: '24px',
+                  height: '24px',
+                  borderRadius: '6px',
+                  border: isSelected ? '2px solid #dc2626' : '1.5px solid rgba(255,255,255,0.85)',
+                  backgroundColor: isSelected ? '#dc2626' : 'rgba(15, 23, 42, 0.65)',
+                  color: '#ffffff',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  cursor: 'pointer',
+                  zIndex: 3,
+                  backdropFilter: 'blur(4px)',
+                }}
+              >
+                {isSelected && (
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+                    <polyline points="20 6 9 17 4 12" />
+                  </svg>
+                )}
+              </button>
             </div>
 
             {/* Employee Footer */}
@@ -386,9 +565,41 @@ export function UnifiedScreenshotStream({
               <div style={{ fontSize: '0.75rem', color: '#64748b', flexShrink: 0 }}>
                 {new Date(item.createdAt).toLocaleDateString([], { month: 'short', day: 'numeric' })}
               </div>
+
+              <button
+                type="button"
+                title="Delete screenshot"
+                aria-label="Delete screenshot"
+                disabled={deleting}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  void handleDeleteIds([item.id]);
+                }}
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  width: '26px',
+                  height: '26px',
+                  borderRadius: '6px',
+                  border: '1px solid #fecaca',
+                  backgroundColor: '#fef2f2',
+                  color: '#dc2626',
+                  cursor: deleting ? 'wait' : 'pointer',
+                  flexShrink: 0,
+                }}
+              >
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                  <polyline points="3 6 5 6 21 6" />
+                  <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+                  <path d="M10 11v6" />
+                  <path d="M14 11v6" />
+                </svg>
+              </button>
             </div>
           </div>
-        ))}
+          );
+        })}
       </div>
 
       {/* Lightbox Modal */}
