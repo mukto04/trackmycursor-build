@@ -21,6 +21,7 @@ import {
   Ticket,
 } from 'lucide-react';
 import { authField, authInput, authLabel, authSubmit } from '@/components/auth/field-styles';
+import { WhatsAppPhoneInput } from '@/components/auth/whatsapp-phone-input';
 import { supportLinks } from '@/components/landing/content';
 import { cn } from '@/lib/utils';
 
@@ -416,21 +417,13 @@ export function RedeemClient() {
                       <label htmlFor="redeem-whatsapp" className={authLabel}>
                         WhatsApp Number
                       </label>
-                      <div className="relative">
-                        <Phone
-                          aria-hidden
-                          className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted-foreground"
-                        />
-                        <input
-                          id="redeem-whatsapp"
-                          type="tel"
-                          required
-                          placeholder="+1 555 123 4567"
-                          value={whatsappNumber}
-                          onChange={(e) => setWhatsappNumber(e.target.value)}
-                          className={cn(authInput, 'pl-10')}
-                        />
-                      </div>
+                      <WhatsAppPhoneInput
+                        id="redeem-whatsapp"
+                        value={whatsappNumber}
+                        onChange={setWhatsappNumber}
+                        placeholder="555 123 4567"
+                        required
+                      />
                     </div>
                   </div>
 
