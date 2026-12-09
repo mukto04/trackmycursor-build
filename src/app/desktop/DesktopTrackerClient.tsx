@@ -1325,7 +1325,7 @@ export default function DesktopTracker() {
 
     try {
       const data = await fetchWithOfflineQueue('/api/tracker/start', 'POST', {
-        userId: realUserId, 
+        userId: realUserIdRef.current || realUserId, 
         projectId: targetProjectId || null,
         description: currentTaskMemo?.trim() || null,
         timeEntryId: generatedTimeEntryId,
@@ -1352,11 +1352,15 @@ export default function DesktopTracker() {
           (window as any).electronAPI.stopTracking();
         }
         setAuthStatus('logged_out');
-        setLoginError('Please sign in again before starting the tracker.');
+        setLoginError(
+          data?.error
+            ? `${data.error} (${data.status})`
+            : `Please sign in again before starting the tracker. (${data.status})`
+        );
         try {
           localStorage.removeItem('tracker_cached_user');
         } catch {}
-        notify('Tracker Not Started', 'Please sign in again so time can sync to the server.');
+        notify('Tracker Not Started', data?.error || 'Please sign in again so time can sync to the server.');
         return;
       }
 

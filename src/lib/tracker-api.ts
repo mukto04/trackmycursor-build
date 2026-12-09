@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { cookies } from 'next/headers';
 import { SESSION_COOKIE, verifySessionToken } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { deleteScreenshotFiles } from '@/lib/storage';
@@ -22,15 +23,23 @@ function getCookieValue(cookieHeader: string | null, name: string) {
 }
 
 export async function requireTrackerUser(bodyUserId?: string, req?: Request) {
-  const token = getCookieValue(req?.headers.get('cookie') || null, SESSION_COOKIE);
+  let token = getCookieValue(req?.headers.get('cookie') || null, SESSION_COOKIE);
+  if (!token) {
+    try {
+      const cookieStore = await cookies();
+      token = cookieStore.get(SESSION_COOKIE)?.value ?? null;
+    } catch {
+      // ignore if outside request context
+    }
+  }
   const sessionUser = token ? await verifySessionToken(token) : null;
 
   if (!sessionUser?.id) {
-    return { error: NextResponse.json({ error: 'Unauthorized' }, { status: 401 }) };
+    return { error: NextResponse.json({ error: 'Unauthorized (missing or invalid session)' }, { status: 401 }) };
   }
 
   if (bodyUserId && bodyUserId !== sessionUser.id) {
-    return { error: NextResponse.json({ error: 'Forbidden' }, { status: 403 }) };
+    return { error: NextResponse.json({ error: 'Session user mismatch. Please sign in again.' }, { status: 403 }) };
   }
 
   const user = await prisma.user.findUnique({
