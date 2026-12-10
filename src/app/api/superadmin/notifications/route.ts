@@ -6,7 +6,7 @@ export const dynamic = 'force-dynamic';
 
 export interface AdminNotification {
   id: string;
-  type: 'user' | 'trial' | 'purchase' | 'dealmirror';
+  type: 'user' | 'trial' | 'purchase' | 'dealmirror' | 'appsumo' | 'dealfuel';
   title: string;
   message: string;
   timestamp: string;
@@ -145,18 +145,53 @@ export async function GET() {
       });
     }
 
-    // 5. DealMirror Redemptions
+    // 5. Partner LTD Redemptions (DealMirror, AppSumo, DealFuel)
+    let dealmirrorCount = 0;
+    let appsumoCount = 0;
+    let dealfuelCount = 0;
+
     for (const r of recentRedemptions) {
-      notifications.push({
-        id: `dm_${r.id}`,
-        type: 'dealmirror',
-        title: `DealMirror License: ${r.code}`,
-        message: `${r.companyName || r.redeemedByEmail || 'Client'} redeemed ${r.seatCount || 50}-seat LTD code.`,
-        timestamp: r.redeemedAt ? r.redeemedAt.toISOString() : r.createdAt.toISOString(),
-        link: '/superadmin/dealmirror',
-        badgeText: 'DealMirror',
-        badgeColor: '#a855f7',
-      });
+      const upperCode = String(r.code || '').toUpperCase();
+      const isDealFuel = upperCode.startsWith('DF');
+      const isAppSumo = upperCode.startsWith('AS');
+
+      if (isDealFuel) {
+        dealfuelCount++;
+        notifications.push({
+          id: `df_${r.id}`,
+          type: 'dealfuel',
+          title: `DealFuel License: ${r.code}`,
+          message: `${r.companyName || r.redeemedByEmail || 'Client'} redeemed ${r.seatCount || 10}-seat LTD code.`,
+          timestamp: r.redeemedAt ? r.redeemedAt.toISOString() : r.createdAt.toISOString(),
+          link: '/superadmin/dealfuel',
+          badgeText: 'DealFuel',
+          badgeColor: '#f97316',
+        });
+      } else if (isAppSumo) {
+        appsumoCount++;
+        notifications.push({
+          id: `as_${r.id}`,
+          type: 'appsumo',
+          title: `AppSumo License: ${r.code}`,
+          message: `${r.companyName || r.redeemedByEmail || 'Client'} redeemed ${r.seatCount || 10}-seat LTD code.`,
+          timestamp: r.redeemedAt ? r.redeemedAt.toISOString() : r.createdAt.toISOString(),
+          link: '/superadmin/appsumo',
+          badgeText: 'AppSumo',
+          badgeColor: '#eab308',
+        });
+      } else {
+        dealmirrorCount++;
+        notifications.push({
+          id: `dm_${r.id}`,
+          type: 'dealmirror',
+          title: `DealMirror License: ${r.code}`,
+          message: `${r.companyName || r.redeemedByEmail || 'Client'} redeemed ${r.seatCount || 50}-seat LTD code.`,
+          timestamp: r.redeemedAt ? r.redeemedAt.toISOString() : r.createdAt.toISOString(),
+          link: '/superadmin/dealmirror',
+          badgeText: 'DealMirror',
+          badgeColor: '#a855f7',
+        });
+      }
     }
 
     // Sort newest first
@@ -168,7 +203,9 @@ export async function GET() {
       newUsers: unverifiedSettings.length + recentUsers.length,
       trials: pendingTrials.length,
       purchases: recentPayments.length,
-      dealmirror: recentRedemptions.length,
+      dealmirror: dealmirrorCount,
+      appsumo: appsumoCount,
+      dealfuel: dealfuelCount,
       total: notifications.length,
     };
 
