@@ -95,6 +95,8 @@ export default function SuperadminShell({ children, name, email }: { children: R
     trials: 0,
     purchases: 0,
     dealmirror: 0,
+    appsumo: 0,
+    dealfuel: 0,
     total: 0,
   });
   const pathname = usePathname();
@@ -161,12 +163,16 @@ export default function SuperadminShell({ children, name, email }: { children: R
       title: 'AppSumo Licenses',
       subtitle: 'Manage 300 lifetime codes',
       isActive: pathname.startsWith('/superadmin/appsumo'),
+      badge: counts.appsumo,
+      badgeColor: '#eab308',
     },
     {
       href: '/superadmin/dealfuel',
       title: 'DealFuel Licenses',
       subtitle: 'Manage 300 lifetime codes',
       isActive: pathname.startsWith('/superadmin/dealfuel'),
+      badge: counts.dealfuel,
+      badgeColor: '#f97316',
     },
     {
       href: '/superadmin/settings',

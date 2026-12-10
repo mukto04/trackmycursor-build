@@ -11,6 +11,8 @@ export interface NotificationCounts {
   trials: number;
   purchases: number;
   dealmirror: number;
+  appsumo: number;
+  dealfuel: number;
   total: number;
 }
 
@@ -27,6 +29,8 @@ export default function SuperadminNotifications({ onCountsUpdate }: SuperadminNo
     trials: 0,
     purchases: 0,
     dealmirror: 0,
+    appsumo: 0,
+    dealfuel: 0,
     total: 0,
   });
   const [readIds, setReadIds] = useState<Set<string>>(new Set());
@@ -197,6 +201,8 @@ export default function SuperadminNotifications({ onCountsUpdate }: SuperadminNo
       trials: unread.filter((n) => n.type === 'trial').length,
       purchases: unread.filter((n) => n.type === 'purchase').length,
       dealmirror: unread.filter((n) => n.type === 'dealmirror').length,
+      appsumo: unread.filter((n) => n.type === 'appsumo').length,
+      dealfuel: unread.filter((n) => n.type === 'dealfuel').length,
       total: unread.length,
     };
   }, [notifications, readIds]);
