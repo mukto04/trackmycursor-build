@@ -319,10 +319,9 @@ export default function SuperadminShell({ children, name, email }: { children: R
           {/* Navigation Links with Notification Badges */}
           <nav style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
             {navLinks.map((link) => (
-              <Link 
+              <a 
                 key={link.href} 
                 href={link.href} 
-                prefetch={false}
                 onClick={() => setIsMobileOpen(false)}
                 style={{
                   ...styles.navItem,
@@ -352,7 +351,7 @@ export default function SuperadminShell({ children, name, email }: { children: R
                     </span>
                   )}
                 </div>
-              </Link>
+              </a>
             ))}
           </nav>
 

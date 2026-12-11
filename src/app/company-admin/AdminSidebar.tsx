@@ -275,10 +275,9 @@ export function AdminSidebar({
           {navItems.map((item) => {
             const isActive = pendingHref ? pendingHref === item.href : pathname === item.href;
             return (
-              <Link 
+              <a 
                 key={item.href} 
                 href={item.href} 
-                prefetch={false}
                 className={`nav-link ${isActive ? 'active' : ''}`}
                 onClick={() => {
                   setIsOpen(false);
@@ -327,7 +326,7 @@ export function AdminSidebar({
                     {subscriptionStatus}
                   </span>
                 )}
-              </Link>
+              </a>
             );
           })}
         </nav>
