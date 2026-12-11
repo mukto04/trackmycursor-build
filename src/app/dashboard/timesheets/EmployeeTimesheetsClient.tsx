@@ -4,6 +4,7 @@ import React, { useMemo, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { PremiumSelect, SelectOption } from '@/components/ui/PremiumSelect';
+import { EmployeeManualTimeRequest } from '@/components/timesheets/EmployeeManualTimeRequest';
 
 export interface TimesheetEntryItem {
   id: string;
@@ -390,6 +391,11 @@ export default function EmployeeTimesheetsClient({
               ← Back to Dashboard
             </Link>
           </div>
+        </div>
+
+        {/* Manual / Offline Time Requests */}
+        <div style={{ marginTop: '1rem' }}>
+          <EmployeeManualTimeRequest projects={allProjects} />
         </div>
 
         {/* Quick Range Presets */}
