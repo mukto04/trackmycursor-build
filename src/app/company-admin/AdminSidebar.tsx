@@ -21,11 +21,38 @@ export function AdminSidebar({
 }) {
   const [isOpen, setIsOpen] = useState(false);
   const [pendingHref, setPendingHref] = useState<string | null>(null);
+  const [pendingManualCount, setPendingManualCount] = useState(0);
   const pathname = usePathname();
 
   React.useEffect(() => {
     setPendingHref(null);
   }, [pathname]);
+
+  React.useEffect(() => {
+    let active = true;
+    const loadPending = () => {
+      fetch('/api/company-admin/manual-time-requests', { cache: 'no-store' })
+        .then((res) => (res.ok ? res.json() : null))
+        .then((data: { requests?: Array<{ status?: string }> } | null) => {
+          if (!active || !data?.requests) return;
+          setPendingManualCount(data.requests.filter((r) => r.status === 'PENDING').length);
+        })
+        .catch(() => {});
+    };
+
+    loadPending();
+    const timer = setInterval(loadPending, 60_000);
+    const onCountEvent = (e: Event) => {
+      const count = (e as CustomEvent<number>).detail;
+      if (typeof count === 'number') setPendingManualCount(count);
+    };
+    window.addEventListener('tmc-manual-requests-updated', onCountEvent);
+    return () => {
+      active = false;
+      clearInterval(timer);
+      window.removeEventListener('tmc-manual-requests-updated', onCountEvent);
+    };
+  }, []);
 
   const navItems = [
     {
@@ -262,6 +289,28 @@ export function AdminSidebar({
                   {item.icon}
                 </span>
                 <span>{item.label}</span>
+                {item.href === '/company-admin/timesheets' && pendingManualCount > 0 && (
+                  <span
+                    title={`${pendingManualCount} pending manual time request${pendingManualCount === 1 ? '' : 's'}`}
+                    style={{
+                      marginLeft: 'auto',
+                      minWidth: '20px',
+                      height: '20px',
+                      padding: '0 6px',
+                      borderRadius: '999px',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      fontSize: '0.7rem',
+                      fontWeight: 800,
+                      backgroundColor: isActive ? '#ffffff' : '#f59e0b',
+                      color: isActive ? '#047857' : '#0f172a',
+                      boxShadow: isActive ? 'none' : '0 2px 6px rgba(245, 158, 11, 0.4)',
+                    }}
+                  >
+                    {pendingManualCount}
+                  </span>
+                )}
                 {item.href === '/company-admin/subscriptions' && subscriptionStatus && (
                   <span
                     style={{

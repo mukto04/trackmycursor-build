@@ -70,6 +70,13 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: 'Invalid date/time range on request' }, { status: 400 });
     }
 
+    if (parsed.endDate.getTime() > Date.now() + 60_000) {
+      return NextResponse.json(
+        { error: 'Cannot approve a manual time request that extends into the future.' },
+        { status: 400 }
+      );
+    }
+
     // Verify employee still belongs to this company
     const emp = await prisma.user.findFirst({
       where: { id: target.userId, companyId: company.companyId },
@@ -79,10 +86,33 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: 'Employee not found in this workspace' }, { status: 404 });
     }
 
-    // Compute employee's average Activity % for that same day so approving manual time
-    // preserves their existing Activity % consistency instead of skewing it.
+    // Re-check overlap with tracked sessions before approving
     const dayStart = new Date(`${target.date}T00:00:00`);
     const dayEnd = new Date(`${target.date}T23:59:59.999`);
+    const trackedToday = await prisma.timeEntry.findMany({
+      where: {
+        userId: target.userId,
+        startTime: { gte: dayStart, lte: dayEnd },
+      },
+      select: { startTime: true, endTime: true, duration: true },
+    });
+    for (const entry of trackedToday) {
+      const eStart = entry.startTime.getTime();
+      const eEnd = entry.endTime
+        ? entry.endTime.getTime()
+        : entry.duration
+        ? eStart + entry.duration * 1000
+        : Date.now();
+      if (parsed.startDate.getTime() < eEnd && parsed.endDate.getTime() > eStart) {
+        return NextResponse.json(
+          { error: 'Cannot approve: this time range overlaps with an already tracked session.' },
+          { status: 409 }
+        );
+      }
+    }
+
+    // Compute employee's average Activity % for that same day so approving manual time
+    // preserves their existing Activity % consistency instead of skewing it.
     let sameDayLogs = await prisma.activityLog.findMany({
       where: {
         userId: target.userId,
