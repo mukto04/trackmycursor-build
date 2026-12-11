@@ -1,10 +1,11 @@
 'use client';
 
-import React, { useMemo, useRef, useState, useTransition } from 'react';
+import React, { useEffect, useMemo, useRef, useState, useTransition } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { PremiumSelect } from '@/components/ui/PremiumSelect';
 import { downloadTimesheetsReportPDF } from '@/lib/pdfReportGenerator';
+import { CompanyManualTimeRequestsPanel } from '@/components/timesheets/CompanyManualTimeRequestsPanel';
 
 export type TimesheetMode = 'week' | 'month' | 'custom';
 export type WeekStartKey = 'sat' | 'sun' | 'mon';
@@ -91,6 +92,22 @@ export default function TimesheetsClient({
   const totalExpectedSeconds = workdayCount * targetSecondsPerDay;
 
   const [filterTab, setFilterTab] = useState<'all' | 'logged' | 'zero'>('all');
+  const [viewSection, setViewSection] = useState<'timesheets' | 'manual_requests'>('timesheets');
+  const [pendingManualCount, setPendingManualCount] = useState(0);
+
+  useEffect(() => {
+    let active = true;
+    fetch('/api/company-admin/manual-time-requests', { cache: 'no-store' })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { requests?: Array<{ status?: string }> } | null) => {
+        if (!active || !data?.requests) return;
+        setPendingManualCount(data.requests.filter((r) => r.status === 'PENDING').length);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
   const [selectedUserId, setSelectedUserId] = useState('all');
   const [search, setSearch] = useState('');
   const [sortBy, setSortBy] = useState('hours');
@@ -588,6 +605,63 @@ export default function TimesheetsClient({
         </div>
       </div>
 
+      {/* TOP SECTION SWITCHER: Timesheets vs Manual Time Requests */}
+      <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+        <button
+          type="button"
+          onClick={() => setViewSection('timesheets')}
+          style={{
+            padding: '0.5rem 1rem',
+            borderRadius: '10px',
+            border: viewSection === 'timesheets' ? '1px solid #14b268' : '1px solid #e2e8f0',
+            backgroundColor: viewSection === 'timesheets' ? '#14b268' : '#ffffff',
+            color: viewSection === 'timesheets' ? '#ffffff' : '#334155',
+            fontSize: '0.84rem',
+            fontWeight: 700,
+            cursor: 'pointer',
+          }}
+        >
+          Timesheets
+        </button>
+        <button
+          type="button"
+          onClick={() => setViewSection('manual_requests')}
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '0.45rem',
+            padding: '0.5rem 1rem',
+            borderRadius: '10px',
+            border: viewSection === 'manual_requests' ? '1px solid #14b268' : '1px solid #e2e8f0',
+            backgroundColor: viewSection === 'manual_requests' ? '#14b268' : '#ffffff',
+            color: viewSection === 'manual_requests' ? '#ffffff' : '#334155',
+            fontSize: '0.84rem',
+            fontWeight: 700,
+            cursor: 'pointer',
+          }}
+        >
+          <span>Manual Time Requests</span>
+          {pendingManualCount > 0 && (
+            <span
+              style={{
+                padding: '1px 7px',
+                borderRadius: '999px',
+                fontSize: '0.72rem',
+                fontWeight: 800,
+                backgroundColor: viewSection === 'manual_requests' ? '#ffffff' : '#fef3c7',
+                color: viewSection === 'manual_requests' ? '#047857' : '#b45309',
+              }}
+            >
+              {pendingManualCount}
+            </span>
+          )}
+        </button>
+      </div>
+
+      {viewSection === 'manual_requests' ? (
+        <CompanyManualTimeRequestsPanel onPendingCountChange={setPendingManualCount} />
+      ) : (
+        <>
       {/* 4 KPI CARDS */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '1rem' }}>
         <div style={kpiCard}>
@@ -1161,6 +1235,8 @@ export default function TimesheetsClient({
           </table>
         </div>
       </div>
+        </>
+      )}
     </div>
   );
 }
