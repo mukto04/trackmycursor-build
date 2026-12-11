@@ -78,6 +78,65 @@ export async function POST(req: Request) {
       );
     }
 
+    // 1. Block future time requests (endTime cannot be in the future)
+    const now = new Date();
+    if (parsed.endDate.getTime() > now.getTime() + 60_000) {
+      return NextResponse.json(
+        { error: 'You cannot request manual time for future hours. End time must be in the past or current time.' },
+        { status: 400 }
+      );
+    }
+
+    // 2. Gap-only check: block any overlap with already-tracked TimeEntry sessions
+    const dayStart = new Date(`${date}T00:00:00`);
+    const dayEnd = new Date(`${date}T23:59:59.999`);
+    const existingEntries = await prisma.timeEntry.findMany({
+      where: {
+        userId: user.id,
+        startTime: { gte: dayStart, lte: dayEnd },
+      },
+      select: { startTime: true, endTime: true, duration: true },
+    });
+
+    for (const entry of existingEntries) {
+      const eStart = entry.startTime.getTime();
+      const eEnd = entry.endTime
+        ? entry.endTime.getTime()
+        : entry.duration
+        ? eStart + entry.duration * 1000
+        : now.getTime();
+
+      if (parsed.startDate.getTime() < eEnd && parsed.endDate.getTime() > eStart) {
+        const fmt = (ms: number) =>
+          new Date(ms).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        return NextResponse.json(
+          {
+            error: `This time overlaps with your tracked session (${fmt(eStart)} – ${fmt(eEnd)}). You can only request manual time for untracked gaps.`,
+          },
+          { status: 409 }
+        );
+      }
+    }
+
+    // 3. Block overlap with existing PENDING or APPROVED manual time requests on the same date
+    const existing = await getCompanyManualTimeRequests(user.companyId);
+    for (const prev of existing) {
+      if (prev.userId !== user.id || prev.date !== date || prev.status === 'REJECTED') continue;
+      const prevParsed = computeDurationSeconds(prev.date, prev.startTime, prev.endTime);
+      if (!prevParsed) continue;
+      if (
+        parsed.startDate.getTime() < prevParsed.endDate.getTime() &&
+        parsed.endDate.getTime() > prevParsed.startDate.getTime()
+      ) {
+        return NextResponse.json(
+          {
+            error: `This time overlaps with an existing ${prev.status.toLowerCase()} manual request (${prev.startTime} – ${prev.endTime}).`,
+          },
+          { status: 409 }
+        );
+      }
+    }
+
     let projectName: string | null = null;
     let validProjectId: string | null = null;
     if (body.projectId) {
@@ -91,7 +150,6 @@ export async function POST(req: Request) {
       }
     }
 
-    const existing = await getCompanyManualTimeRequests(user.companyId);
     const newRecord: ManualTimeRequestRecord = {
       id: `mtr_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`,
       companyId: user.companyId,

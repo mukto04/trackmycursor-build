@@ -60,7 +60,9 @@ export function CompanyManualTimeRequestsPanel({
       if (data.request) {
         setRequests((prev) => {
           const next = prev.map((r) => (r.id === requestId ? data.request! : r));
-          onPendingCountChange?.(next.filter((r) => r.status === 'PENDING').length);
+          const nextPending = next.filter((r) => r.status === 'PENDING').length;
+          onPendingCountChange?.(nextPending);
+          window.dispatchEvent(new CustomEvent('tmc-manual-requests-updated', { detail: nextPending }));
           return next;
         });
       }

@@ -1907,11 +1907,24 @@ export default function DesktopTracker() {
                 }}
                 onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#262626'}
                 onMouseLeave={(e) => e.currentTarget.style.backgroundColor = 'transparent'}
-                onClick={(event) => {
+                onClick={async (event) => {
                   event.preventDefault();
+                  setIsMenuOpen(false);
                   const dashboardUrl = new URL('/dashboard', window.location.origin).toString();
-                  const openedWindow = window.open(dashboardUrl, '_blank', 'noopener,noreferrer');
-                  if (!openedWindow) window.location.assign(dashboardUrl);
+                  const w = window as unknown as {
+                    __TAURI_INTERNALS__?: { invoke?: (cmd: string, args?: Record<string, unknown>) => Promise<unknown> };
+                    __TAURI__?: { core?: { invoke?: (cmd: string, args?: Record<string, unknown>) => Promise<unknown> } };
+                  };
+                  const tauriInvoke = w.__TAURI_INTERNALS__?.invoke || w.__TAURI__?.core?.invoke;
+                  if (tauriInvoke) {
+                    try {
+                      await tauriInvoke('open_browser', { url: dashboardUrl });
+                      return;
+                    } catch {
+                      // fallback below
+                    }
+                  }
+                  window.open(dashboardUrl, '_blank', 'noopener,noreferrer');
                 }}
                 >
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#14b268" strokeWidth="2"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg>
