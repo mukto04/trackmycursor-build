@@ -211,15 +211,14 @@ export function DashboardNav({
           {navItems.map((item) => {
             const isActive = pathname === item.href;
             return (
-              <Link
+              <a
                 key={item.href}
                 href={item.href}
-                prefetch={false}
                 className={`emp-nav-link ${isActive ? 'active' : ''}`}
                 onClick={() => setIsOpen(false)}
               >
                 <span>{item.icon}</span> {item.label}
-              </Link>
+              </a>
             );
           })}
         </nav>
