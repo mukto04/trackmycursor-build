@@ -2,6 +2,7 @@
 
 import dynamic from 'next/dynamic';
 import { SiteHeader } from '@/components/landing/site-header';
+import { YearEndOfferBar } from '@/components/landing/year-end-offer-bar';
 import { Hero } from '@/components/landing/hero';
 import { SmoothScroll } from '@/components/landing/smooth-scroll';
 import { Section } from '@/components/blocks/section';
@@ -41,6 +42,7 @@ export default function PremiumLanding({ seatPrice = 1, prefs }: PremiumLandingP
       <LandingContentProvider seatPrice={seatPrice}>
         <SmoothScroll />
         <SiteHeader />
+        <YearEndOfferBar />
 
         <main>
           <Hero />
