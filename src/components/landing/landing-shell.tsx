@@ -8,6 +8,7 @@ import { SiteFooter } from './site-footer';
 import { SiteHeader } from './site-header';
 import { SmoothScroll } from './smooth-scroll';
 import { WhatsAppButton } from './whatsapp-button';
+import { YearEndOfferBar } from './year-end-offer-bar';
 import '@/app/brand.css';
 
 type LandingShellProps = {
@@ -27,6 +28,7 @@ export function LandingShell({ seatPrice = 1, prefs, children }: LandingShellPro
       <LandingContentProvider seatPrice={seatPrice}>
         <SmoothScroll />
         <SiteHeader />
+        <YearEndOfferBar />
         <main>{children}</main>
         <SiteFooter />
         <WhatsAppButton />
