@@ -1152,6 +1152,78 @@ export default function DesktopTracker() {
     };
   }, []);
 
+  // On-demand Live View streaming: only captures lightweight frames when a company admin is actively watching
+  useEffect(() => {
+    if (trackingState !== 'TRACKING') return;
+    const uid = realUserIdRef.current || realUserId;
+    if (!uid) return;
+
+    let cancelled = false;
+    let streaming = false;
+    let inFlight = false;
+
+    const getAuthHeaders = (): Record<string, string> => {
+      const token =
+        typeof window !== 'undefined'
+          ? localStorage.getItem('tmc_desktop_auth_token') || ''
+          : '';
+      return token ? { Authorization: `Bearer ${token}` } : {};
+    };
+
+    const tick = async () => {
+      if (cancelled || inFlight || trackingStateRef.current !== 'TRACKING') return;
+      inFlight = true;
+      try {
+        if (!streaming) {
+          const res = await fetch(`/api/tracker/live-frame?userId=${encodeURIComponent(uid)}`, {
+            headers: getAuthHeaders(),
+            credentials: 'include',
+            cache: 'no-store',
+          });
+          if (!res.ok) return;
+          const data = (await res.json()) as { active?: boolean };
+          if (!data.active) return;
+          streaming = true;
+        }
+
+        const tauriCore = (window as any).__TAURI__?.core;
+        if (!tauriCore?.invoke) return;
+
+        const frameBase64 = (await tauriCore.invoke('capture_live_frame')) as string | null;
+        if (!frameBase64 || cancelled) return;
+
+        const uploadRes = await fetch('/api/tracker/live-frame', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            ...getAuthHeaders(),
+          },
+          credentials: 'include',
+          body: JSON.stringify({
+            userId: uid,
+            imageBase64: frameBase64,
+          }),
+        });
+        if (uploadRes.ok) {
+          const uploadJson = (await uploadRes.json()) as { active?: boolean };
+          if (uploadJson.active === false) {
+            streaming = false;
+          }
+        }
+      } catch {
+        // Older desktop binary without capture_live_frame or transient network error
+      } finally {
+        inFlight = false;
+      }
+    };
+
+    const timer = setInterval(tick, 2800);
+    return () => {
+      cancelled = true;
+      clearInterval(timer);
+    };
+  }, [trackingState, realUserId]);
+
   const notify = async (title: string, body: string) => {
     if (typeof window === 'undefined') return;
     const win = window as any;
