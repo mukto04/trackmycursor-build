@@ -82,8 +82,15 @@ export async function GET(req: Request) {
       });
     }
 
-    const dayStart = new Date(`${dateStr}T00:00:00`);
-    const dayEnd = new Date(`${dateStr}T23:59:59.999`);
+    const tzOffsetParam = Number(url.searchParams.get('tzOffset'));
+    const hasTzOffset = Number.isFinite(tzOffsetParam) && Math.abs(tzOffsetParam) <= 840;
+    const utcMidnightMs = Date.parse(`${dateStr}T00:00:00.000Z`);
+    const dayStart = hasTzOffset
+      ? new Date(utcMidnightMs + tzOffsetParam * 60_000)
+      : new Date(`${dateStr}T00:00:00`);
+    const dayEnd = hasTzOffset
+      ? new Date(utcMidnightMs + tzOffsetParam * 60_000 + 86_400_000 - 1)
+      : new Date(`${dateStr}T23:59:59.999`);
 
     const [timeEntries, activityLogs] = await Promise.all([
       prisma.timeEntry.findMany({
@@ -93,7 +100,7 @@ export async function GET(req: Request) {
         },
         include: { project: { select: { id: true, name: true } } },
         orderBy: { startTime: 'asc' },
-        take: 200,
+        take: 250,
       }),
       prisma.activityLog.findMany({
         where: {
@@ -101,7 +108,7 @@ export async function GET(req: Request) {
           createdAt: { gte: dayStart, lte: dayEnd },
         },
         orderBy: { createdAt: 'asc' },
-        take: 500,
+        take: 1000,
       }),
     ]);
 
