@@ -519,6 +519,31 @@ mod commands {
         }
         Ok(manager.is_enabled().unwrap_or(enabled))
     }
+
+    #[tauri::command]
+    pub fn capture_live_frame() -> Result<Option<String>, String> {
+        let screens = screenshots::Screen::all().map_err(|e| e.to_string())?;
+        let Some(screen) = screens.into_iter().min_by_key(|s| s.display_info.x) else {
+            return Ok(None);
+        };
+        let img = screen.capture().map_err(|e| e.to_string())?;
+        let Some(rgba) = image::RgbaImage::from_raw(img.width(), img.height(), img.into_raw()) else {
+            return Ok(None);
+        };
+        let dynamic = image::DynamicImage::ImageRgba8(rgba);
+        let target = if dynamic.width() > 960 {
+            let new_height = (960.0 / dynamic.width() as f32 * dynamic.height() as f32) as u32;
+            dynamic.resize_exact(960, new_height, image::imageops::FilterType::Triangle)
+        } else {
+            dynamic
+        };
+        let mut jpeg_bytes = Vec::new();
+        let mut cursor = std::io::Cursor::new(&mut jpeg_bytes);
+        let encoder = image::codecs::jpeg::JpegEncoder::new_with_quality(&mut cursor, 45);
+        target.write_with_encoder(encoder).map_err(|e| e.to_string())?;
+        let b64 = BASE64_STANDARD.encode(&jpeg_bytes);
+        Ok(Some(format!("data:image/jpeg;base64,{}", b64)))
+    }
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -566,6 +591,7 @@ pub fn run() {
             commands::restart_app,
             commands::get_autostart,
             commands::set_autostart,
+            commands::capture_live_frame,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
