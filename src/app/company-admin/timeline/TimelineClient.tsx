@@ -99,7 +99,8 @@ function hourLabel(h: number, compact = false) {
 function scoreColor(score: number, isManual?: boolean) {
   if (isManual) {
     return {
-      bg: '#3b82f6',
+      bg: '#2563eb',
+      gradTop: '#60a5fa',
       border: '#bfdbfe',
       soft: '#eff6ff',
       text: '#1d4ed8',
@@ -108,7 +109,8 @@ function scoreColor(score: number, isManual?: boolean) {
   }
   if (score >= 70) {
     return {
-      bg: '#10b981',
+      bg: '#059669',
+      gradTop: '#34d399',
       border: '#a7f3d0',
       soft: '#ecfdf5',
       text: '#047857',
@@ -117,7 +119,8 @@ function scoreColor(score: number, isManual?: boolean) {
   }
   if (score >= 40) {
     return {
-      bg: '#f59e0b',
+      bg: '#d97706',
+      gradTop: '#fbbf24',
       border: '#fde68a',
       soft: '#fffbeb',
       text: '#b45309',
@@ -125,7 +128,8 @@ function scoreColor(score: number, isManual?: boolean) {
     };
   }
   return {
-    bg: '#ef4444',
+    bg: '#dc2626',
+    gradTop: '#f87171',
     border: '#fecaca',
     soft: '#fef2f2',
     text: '#dc2626',
@@ -196,6 +200,7 @@ export default function TimelineClient({ companyName }: { companyName: string })
       const qs = new URLSearchParams();
       if (targetUserId) qs.set('userId', targetUserId);
       qs.set('date', targetDate);
+      qs.set('tzOffset', String(new Date().getTimezoneOffset()));
       const res = await fetch(`/api/company-admin/timeline?${qs.toString()}`, { cache: 'no-store' });
       if (!res.ok) return;
       const json = (await res.json()) as TimelineResponse;
@@ -234,7 +239,7 @@ export default function TimelineClient({ companyName }: { companyName: string })
     );
   }, [data?.employees, memberQuery]);
 
-  // Auto-fit visible window to the employee's actual working hours (or full 24h)
+  // Auto-fit visible window tightly to the employee's actual working hours (or full 24h)
   const range = useMemo(() => {
     if (fullDay || !data?.sessions?.length) return { start: 0, end: 24 };
     const dayStartMs = new Date(`${data.date}T00:00:00`).getTime();
@@ -246,12 +251,12 @@ export default function TimelineClient({ companyName }: { companyName: string })
       minH = Math.min(minH, sh);
       maxH = Math.max(maxH, eh);
     }
-    let start = Math.max(0, Math.floor(minH) - 1);
-    let end = Math.min(24, Math.ceil(maxH) + 1);
+    let start = Math.max(0, Math.floor(minH));
+    let end = Math.min(24, Math.max(start + 1, Math.ceil(maxH)));
     if (end - start < 6) {
-      const mid = (start + end) / 2;
-      start = Math.max(0, Math.floor(mid - 3));
-      end = Math.min(24, start + 6);
+      const pad = Math.ceil((6 - (end - start)) / 2);
+      start = Math.max(0, start - pad);
+      end = Math.min(24, Math.max(end, start + 6));
     }
     return { start, end };
   }, [data, fullDay]);
@@ -273,18 +278,75 @@ export default function TimelineClient({ companyName }: { companyName: string })
 
   const axisTicks = useMemo(() => {
     const span = range.end - range.start;
-    const step = span <= 8 ? 1 : span <= 14 ? 2 : 3;
+    const step = span <= 12 ? 1 : span <= 16 ? 2 : 3;
     const ticks: number[] = [];
     for (let h = range.start; h <= range.end; h += step) ticks.push(h);
     if (ticks[ticks.length - 1] !== range.end) ticks.push(range.end);
     return ticks;
   }, [range]);
 
+  // Compute hourly buckets in the viewer's local timezone so both charts match 1:1
+  const localHourly = useMemo(() => {
+    const buckets = Array.from({ length: 24 }, (_, hour) => ({
+      hour,
+      seconds: 0,
+      weightedScore: 0,
+      manualSeconds: 0,
+      eventScores: [] as number[],
+    }));
+    if (!data) return [];
+    const dayStartMs = new Date(`${data.date}T00:00:00`).getTime();
+    const dayEndMs = dayStartMs + 86_400_000;
+
+    for (const s of data.sessions || []) {
+      const start = Math.max(dayStartMs, new Date(s.startTime).getTime());
+      const end = Math.min(dayEndMs, new Date(s.endTime).getTime());
+      let cursor = start;
+      while (cursor < end) {
+        const rel = cursor - dayStartMs;
+        const h = Math.min(23, Math.max(0, Math.floor(rel / 3_600_000)));
+        const hourEnd = dayStartMs + (h + 1) * 3_600_000;
+        const sliceEnd = Math.min(end, hourEnd);
+        const sliceSec = Math.max(0, (sliceEnd - cursor) / 1000);
+        buckets[h].seconds += sliceSec;
+        buckets[h].weightedScore += sliceSec * s.activityScore;
+        if (s.isManual) buckets[h].manualSeconds += sliceSec;
+        cursor = sliceEnd;
+      }
+    }
+
+    for (const ev of data.events || []) {
+      const t = new Date(ev.timestamp).getTime();
+      if (t >= dayStartMs && t < dayEndMs) {
+        const h = Math.min(23, Math.max(0, Math.floor((t - dayStartMs) / 3_600_000)));
+        buckets[h].eventScores.push(ev.activityScore);
+      }
+    }
+
+    return buckets.map((b) => {
+      const minutes = Math.round(b.seconds / 60);
+      const avgActivity =
+        b.seconds > 0
+          ? Math.round(b.weightedScore / b.seconds)
+          : b.eventScores.length > 0
+          ? Math.round(b.eventScores.reduce((a, c) => a + c, 0) / b.eventScores.length)
+          : 0;
+      const isManual = b.seconds > 0 && b.manualSeconds >= b.seconds * 0.5;
+      return {
+        hour: b.hour,
+        label: `${String(b.hour).padStart(2, '0')}:00`,
+        minutes,
+        avgActivity,
+        isManual,
+      };
+    });
+  }, [data]);
+
   const visibleHourly = useMemo(
-    () => (data?.hourly || []).filter((h) => h.hour >= range.start && h.hour < range.end),
-    [data?.hourly, range]
+    () => localHourly.filter((h) => h.hour >= range.start && h.hour < range.end),
+    [localHourly, range]
   );
-  const maxHourMinutes = Math.max(15, ...visibleHourly.map((h) => h.minutes));
+  const maxHourMinutes = Math.max(60, ...visibleHourly.map((h) => h.minutes));
 
   const summary = data?.summary;
   const emp = userId ? data?.selectedUser || null : null;
@@ -298,14 +360,14 @@ export default function TimelineClient({ companyName }: { companyName: string })
       : 'No sessions logged';
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.8rem' }}>
       <style
         dangerouslySetInnerHTML={{
           __html: `
-            .tl-kpi-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.85rem; }
+            .tl-kpi-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.8rem; }
             @media (max-width: 1080px) { .tl-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
             @media (max-width: 580px) { .tl-kpi-grid { grid-template-columns: minmax(0, 1fr); } }
-            .tl-feed-grid { display: grid; grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr); gap: 1rem; }
+            .tl-feed-grid { display: grid; grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr); gap: 0.85rem; }
             @media (max-width: 1080px) { .tl-feed-grid { grid-template-columns: minmax(0, 1fr); } }
             .tl-member-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(235px, 1fr)); gap: 0.75rem; }
             .tl-scroll { overflow-y: auto; scrollbar-width: thin; scrollbar-color: #cbd5e1 transparent; }
@@ -316,8 +378,10 @@ export default function TimelineClient({ companyName }: { companyName: string })
             .tl-row:hover { border-color: #cbd5e1 !important; background-color: #f8fafc !important; }
             .tl-member-card { transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease; }
             .tl-member-card:hover { transform: translateY(-1px); border-color: #10b981 !important; box-shadow: 0 8px 20px -6px rgba(16, 185, 129, 0.18) !important; }
-            .tl-seg { transition: opacity 0.14s ease, transform 0.14s ease; }
-            .tl-seg:hover { opacity: 0.92; transform: scaleY(1.14); z-index: 3; }
+            .tl-seg { transition: filter 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease; }
+            .tl-seg:hover { filter: brightness(1.06); transform: translateY(-1px); box-shadow: 0 6px 14px rgba(15, 23, 42, 0.16) !important; z-index: 4; }
+            .tl-hour-col { transition: background-color 0.15s ease, border-color 0.15s ease; }
+            .tl-hour-col:hover { background-color: #eef2f7 !important; border-color: #cbd5e1 !important; }
             @keyframes tl-pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.35; } }
           `,
         }}
@@ -713,7 +777,7 @@ export default function TimelineClient({ companyName }: { companyName: string })
             </div>
           </div>
 
-          {/* SLIM, COMPACT VISUAL DAY TIMELINE (WHITE CARD, ZERO HORIZONTAL SCROLLBAR) */}
+          {/* CHART 1: VISUAL DAY TIMELINE (MATCHED 116px PLOT HEIGHT, ZERO SCROLLBAR) */}
           <div style={panelCard}>
             <div
               style={{
@@ -722,12 +786,12 @@ export default function TimelineClient({ companyName }: { companyName: string })
                 justifyContent: 'space-between',
                 flexWrap: 'wrap',
                 gap: '0.65rem',
-                marginBottom: '0.75rem',
+                marginBottom: '0.7rem',
               }}
             >
               <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.6rem', flexWrap: 'wrap' }}>
-                <span style={{ fontSize: '0.92rem', fontWeight: 800, color: '#0f172a' }}>Visual Day Timeline</span>
-                <span style={{ fontSize: '0.73rem', color: '#64748b' }}>
+                <span style={{ fontSize: '0.94rem', fontWeight: 800, color: '#0f172a' }}>Visual Day Timeline</span>
+                <span style={{ fontSize: '0.74rem', color: '#64748b', fontWeight: 500 }}>
                   {fullDay
                     ? 'Full 24-hour span'
                     : `${hourLabel(range.start)} – ${hourLabel(range.end)}`}
@@ -741,7 +805,7 @@ export default function TimelineClient({ companyName }: { companyName: string })
                     alignItems: 'center',
                     gap: '0.65rem',
                     flexWrap: 'wrap',
-                    fontSize: '0.69rem',
+                    fontSize: '0.7rem',
                     fontWeight: 700,
                     color: '#475569',
                   }}
@@ -753,7 +817,7 @@ export default function TimelineClient({ companyName }: { companyName: string })
                     ['#3b82f6', 'Manual'],
                   ].map(([c, l]) => (
                     <span key={l} style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-                      <span style={{ width: '7px', height: '7px', borderRadius: '2px', backgroundColor: c }} />
+                      <span style={{ width: '8px', height: '8px', borderRadius: '2.5px', backgroundColor: c }} />
                       {l}
                     </span>
                   ))}
@@ -763,7 +827,7 @@ export default function TimelineClient({ companyName }: { companyName: string })
                   style={{
                     display: 'inline-flex',
                     backgroundColor: '#f1f5f9',
-                    borderRadius: '7px',
+                    borderRadius: '8px',
                     padding: '2px',
                     border: '1px solid #e2e8f0',
                   }}
@@ -772,10 +836,10 @@ export default function TimelineClient({ companyName }: { companyName: string })
                     type="button"
                     onClick={() => setFullDay(false)}
                     style={{
-                      padding: '2px 8px',
-                      borderRadius: '5px',
+                      padding: '3px 9px',
+                      borderRadius: '6px',
                       border: 'none',
-                      fontSize: '0.68rem',
+                      fontSize: '0.69rem',
                       fontWeight: 700,
                       cursor: 'pointer',
                       backgroundColor: !fullDay ? '#ffffff' : 'transparent',
@@ -789,10 +853,10 @@ export default function TimelineClient({ companyName }: { companyName: string })
                     type="button"
                     onClick={() => setFullDay(true)}
                     style={{
-                      padding: '2px 8px',
-                      borderRadius: '5px',
+                      padding: '3px 9px',
+                      borderRadius: '6px',
                       border: 'none',
-                      fontSize: '0.68rem',
+                      fontSize: '0.69rem',
                       fontWeight: 700,
                       cursor: 'pointer',
                       backgroundColor: fullDay ? '#ffffff' : 'transparent',
@@ -806,35 +870,55 @@ export default function TimelineClient({ companyName }: { companyName: string })
               </div>
             </div>
 
-            {/* 100% FLUID SLIM TRACK - NO HORIZONTAL OVERFLOW */}
+            {/* 116px TALL TIMELINE CANVAS (MATCHING HOURLY CHART HEIGHT) */}
             <div style={{ width: '100%' }}>
               <div
                 style={{
                   position: 'relative',
                   width: '100%',
-                  height: '22px',
-                  borderRadius: '6px',
-                  backgroundColor: '#f1f5f9',
+                  height: '116px',
+                  borderRadius: '12px',
+                  background: 'linear-gradient(180deg, #f8fafc 0%, #f1f5f9 100%)',
                   border: '1px solid #e2e8f0',
                   overflow: 'hidden',
                 }}
               >
-                {axisTicks.slice(1, -1).map((h) => (
+                {/* Horizontal guide lines */}
+                {[33, 66].map((pct) => (
                   <div
-                    key={h}
+                    key={pct}
                     style={{
                       position: 'absolute',
-                      top: 0,
-                      bottom: 0,
-                      left: `${((h - range.start) / (range.end - range.start)) * 100}%`,
-                      width: '1px',
-                      backgroundColor: '#e2e8f0',
+                      left: 0,
+                      right: 0,
+                      top: `${pct}%`,
+                      borderTop: '1px dashed #e2e8f0',
+                      pointerEvents: 'none',
                     }}
                   />
                 ))}
 
+                {/* Hourly vertical gridlines */}
+                {Array.from({ length: Math.max(0, range.end - range.start - 1) }, (_, idx) => range.start + idx + 1).map(
+                  (h) => (
+                    <div
+                      key={h}
+                      style={{
+                        position: 'absolute',
+                        top: 0,
+                        bottom: 0,
+                        left: `${((h - range.start) / (range.end - range.start)) * 100}%`,
+                        width: '1px',
+                        backgroundColor: '#e2e8f0',
+                        pointerEvents: 'none',
+                      }}
+                    />
+                  )
+                )}
+
                 {timelineBlocks.map(({ session, leftPct, widthPct }) => {
                   const c = scoreColor(session.activityScore, session.isManual);
+                  const showInnerLabel = widthPct >= 6.8;
                   return (
                     <div
                       key={session.id}
@@ -843,28 +927,65 @@ export default function TimelineClient({ companyName }: { companyName: string })
                       onMouseLeave={() => setHoveredSession(null)}
                       style={{
                         position: 'absolute',
-                        top: '3px',
-                        bottom: '3px',
+                        top: '12px',
+                        bottom: '12px',
                         left: `${leftPct}%`,
                         width: `${widthPct}%`,
-                        minWidth: '2px',
-                        backgroundColor: c.bg,
-                        borderRadius: '3px',
+                        minWidth: '3px',
+                        background: `linear-gradient(180deg, ${c.gradTop} 0%, ${c.bg} 100%)`,
+                        borderRadius: '8px',
                         cursor: 'pointer',
+                        boxShadow: '0 2px 6px rgba(15, 23, 42, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.35)',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        overflow: 'hidden',
+                        padding: '0 4px',
                       }}
-                    />
+                    >
+                      {showInnerLabel && (
+                        <>
+                          <span
+                            style={{
+                              fontSize: '0.7rem',
+                              fontWeight: 800,
+                              color: '#ffffff',
+                              lineHeight: 1.15,
+                              whiteSpace: 'nowrap',
+                              textShadow: '0 1px 2px rgba(0,0,0,0.18)',
+                            }}
+                          >
+                            {session.isManual ? 'Manual' : `${session.activityScore}%`}
+                          </span>
+                          <span
+                            style={{
+                              fontSize: '0.62rem',
+                              fontWeight: 700,
+                              color: 'rgba(255,255,255,0.92)',
+                              lineHeight: 1.15,
+                              whiteSpace: 'nowrap',
+                              marginTop: '2px',
+                            }}
+                          >
+                            {formatDuration(session.durationSeconds)}
+                          </span>
+                        </>
+                      )}
+                    </div>
                   );
                 })}
 
                 {renderLiveMarker(timelineBlocks)}
               </div>
 
-              {/* EDGE-SAFE AXIS TICKS (first aligned left, last aligned right -> zero overflow) */}
-              <div style={{ position: 'relative', width: '100%', height: '16px', marginTop: '5px' }}>
+              {/* EDGE-SAFE AXIS TICKS */}
+              <div style={{ position: 'relative', width: '100%', height: '18px', marginTop: '6px' }}>
                 {axisTicks.map((h, idx) => {
                   const isFirst = idx === 0;
                   const isLast = idx === axisTicks.length - 1;
                   const pct = ((h - range.start) / (range.end - range.start)) * 100;
+                  const compactAxis = axisTicks.length > 13;
                   return (
                     <span
                       key={`${h}-${idx}`}
@@ -873,14 +994,14 @@ export default function TimelineClient({ companyName }: { companyName: string })
                         left: isLast ? 'auto' : `${pct}%`,
                         right: isLast ? 0 : 'auto',
                         transform: isFirst || isLast ? 'none' : 'translateX(-50%)',
-                        fontSize: '0.65rem',
-                        fontWeight: 600,
+                        fontSize: compactAxis ? '0.62rem' : '0.67rem',
+                        fontWeight: 700,
                         color: '#64748b',
                         whiteSpace: 'nowrap',
                         lineHeight: 1,
                       }}
                     >
-                      {hourLabel(h)}
+                      {hourLabel(h, compactAxis)}
                     </span>
                   );
                 })}
@@ -890,8 +1011,8 @@ export default function TimelineClient({ companyName }: { companyName: string })
             {/* COMPACT HOVER INSPECTOR */}
             <div
               style={{
-                marginTop: '0.55rem',
-                padding: '0.42rem 0.7rem',
+                marginTop: '0.45rem',
+                padding: '0.42rem 0.75rem',
                 borderRadius: '8px',
                 backgroundColor: '#f8fafc',
                 border: '1px solid #eef2f6',
@@ -936,93 +1057,201 @@ export default function TimelineClient({ companyName }: { companyName: string })
                   {loading
                     ? 'Loading timeline...'
                     : timelineBlocks.length > 0
-                    ? 'Hover any segment on the bar to inspect exact session times and activity score.'
+                    ? 'Hover any session block above to inspect exact start/end time and activity intensity.'
                     : 'No tracked sessions recorded on this date.'}
                 </span>
               )}
             </div>
           </div>
 
-          {/* COMPACT FLUID HOURLY BREAKDOWN (NO HORIZONTAL SCROLLBAR) */}
+          {/* CHART 2: HOURLY WORK & ACTIVITY (MATCHED 116px PLOT HEIGHT, FULL-SLOT BARS WITH COMPACT GAP) */}
           <div style={panelCard}>
             <div
               style={{
                 display: 'flex',
-                alignItems: 'baseline',
+                alignItems: 'center',
                 justifyContent: 'space-between',
                 flexWrap: 'wrap',
-                gap: '0.4rem',
-                marginBottom: '0.75rem',
+                gap: '0.5rem',
+                marginBottom: '0.7rem',
               }}
             >
               <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.6rem', flexWrap: 'wrap' }}>
-                <span style={{ fontSize: '0.92rem', fontWeight: 800, color: '#0f172a' }}>Hourly Work &amp; Activity</span>
-                <span style={{ fontSize: '0.73rem', color: '#64748b' }}>
-                  Minutes tracked per hour colored by intensity
+                <span style={{ fontSize: '0.94rem', fontWeight: 800, color: '#0f172a' }}>Hourly Work &amp; Activity</span>
+                <span style={{ fontSize: '0.74rem', color: '#64748b', fontWeight: 500 }}>
+                  Minutes tracked per hour ({hourLabel(range.start)} – {hourLabel(range.end)})
                 </span>
               </div>
+              <span style={{ fontSize: '0.71rem', fontWeight: 700, color: '#64748b' }}>
+                Max scale: 60m / hr
+              </span>
             </div>
 
-            <div
-              style={{
-                width: '100%',
-                display: 'grid',
-                gridTemplateColumns: `repeat(${Math.max(1, visibleHourly.length)}, minmax(0, 1fr))`,
-                alignItems: 'end',
-                gap: visibleHourly.length > 16 ? '3px' : '6px',
-                height: '112px',
-                paddingTop: '10px',
-              }}
-            >
-              {visibleHourly.map((h) => {
-                const heightPct = h.minutes > 0 ? Math.max(10, Math.round((h.minutes / maxHourMinutes) * 100)) : 4;
-                const c = scoreColor(h.avgActivity);
-                const compactTick = visibleHourly.length > 14;
-                return (
-                  <div
-                    key={h.hour}
-                    title={`${hourLabel(h.hour)} · ${h.minutes}m logged · ${h.avgActivity}% avg activity`}
-                    style={{
-                      display: 'flex',
-                      flexDirection: 'column',
-                      alignItems: 'center',
-                      height: '100%',
-                      justifyContent: 'flex-end',
-                      gap: '4px',
-                      minWidth: 0,
-                    }}
-                  >
-                    {h.minutes > 0 ? (
-                      <span style={{ fontSize: '0.58rem', fontWeight: 700, color: '#475569', lineHeight: 1 }}>
-                        {h.minutes}m
-                      </span>
-                    ) : (
-                      <span style={{ height: '9px' }} />
-                    )}
+            {/* MATCHED 116px PLOT CANVAS WITH WELL-PROPORTIONED FULL-SLOT BARS */}
+            <div style={{ width: '100%' }}>
+              <div
+                style={{
+                  position: 'relative',
+                  width: '100%',
+                  height: '116px',
+                  borderRadius: '12px',
+                  background: 'linear-gradient(180deg, #f8fafc 0%, #f1f5f9 100%)',
+                  border: '1px solid #e2e8f0',
+                  padding: '8px 8px 0',
+                  boxSizing: 'border-box',
+                  display: 'grid',
+                  gridTemplateColumns: `repeat(${Math.max(1, visibleHourly.length)}, minmax(0, 1fr))`,
+                  gap: visibleHourly.length > 16 ? '5px' : '8px',
+                  alignItems: 'stretch',
+                }}
+              >
+                {/* Reference guide line at 50% (30m) */}
+                <div
+                  style={{
+                    position: 'absolute',
+                    left: 0,
+                    right: 0,
+                    top: '50%',
+                    borderTop: '1px dashed #e2e8f0',
+                    pointerEvents: 'none',
+                  }}
+                />
+
+                {visibleHourly.map((h) => {
+                  const heightPct =
+                    h.minutes > 0 ? Math.min(100, Math.max(14, Math.round((h.minutes / maxHourMinutes) * 100))) : 0;
+                  const c = scoreColor(h.avgActivity, h.isManual);
+                  return (
                     <div
+                      key={h.hour}
+                      className="tl-hour-col"
+                      title={`${hourLabel(h.hour)} · ${h.minutes}m tracked · ${h.avgActivity}% avg activity`}
                       style={{
-                        width: '100%',
-                        maxWidth: '14px',
-                        height: `${heightPct}%`,
-                        borderRadius: '4px 4px 2px 2px',
-                        backgroundColor: h.minutes === 0 ? '#f1f5f9' : c.bg,
-                        transition: 'height 0.22s ease',
+                        position: 'relative',
+                        height: '100%',
+                        borderRadius: '8px 8px 0 0',
+                        backgroundColor: 'rgba(255, 255, 255, 0.55)',
+                        border: '1px solid rgba(226, 232, 240, 0.75)',
+                        borderBottom: 'none',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        justifyContent: 'flex-end',
+                        alignItems: 'stretch',
+                        overflow: 'hidden',
+                        minWidth: 0,
                       }}
-                    />
+                    >
+                      {h.minutes > 0 && heightPct < 68 && (
+                        <div
+                          style={{
+                            textAlign: 'center',
+                            fontSize: visibleHourly.length > 16 ? '0.6rem' : '0.68rem',
+                            fontWeight: 800,
+                            color: '#334155',
+                            marginBottom: '4px',
+                            lineHeight: 1,
+                            zIndex: 2,
+                          }}
+                        >
+                          {h.minutes}m
+                        </div>
+                      )}
+
+                      {h.minutes > 0 ? (
+                        <div
+                          style={{
+                            width: '100%',
+                            height: `${heightPct}%`,
+                            borderRadius: '7px 7px 0 0',
+                            background: `linear-gradient(180deg, ${c.gradTop} 0%, ${c.bg} 100%)`,
+                            boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.35)',
+                            transition: 'height 0.25s ease',
+                            display: 'flex',
+                            flexDirection: 'column',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            padding: '2px',
+                            overflow: 'hidden',
+                          }}
+                        >
+                          {heightPct >= 68 && (
+                            <>
+                              <span
+                                style={{
+                                  fontSize: visibleHourly.length > 16 ? '0.62rem' : '0.72rem',
+                                  fontWeight: 800,
+                                  color: '#ffffff',
+                                  lineHeight: 1.1,
+                                  textShadow: '0 1px 2px rgba(0,0,0,0.18)',
+                                }}
+                              >
+                                {h.minutes}m
+                              </span>
+                              {visibleHourly.length <= 16 && (
+                                <span
+                                  style={{
+                                    fontSize: '0.6rem',
+                                    fontWeight: 700,
+                                    color: 'rgba(255,255,255,0.9)',
+                                    lineHeight: 1.1,
+                                    marginTop: '2px',
+                                  }}
+                                >
+                                  {h.isManual ? 'Manual' : `${h.avgActivity}%`}
+                                </span>
+                              )}
+                            </>
+                          )}
+                        </div>
+                      ) : (
+                        <div
+                          style={{
+                            width: '100%',
+                            height: '4px',
+                            backgroundColor: '#e2e8f0',
+                          }}
+                        />
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+
+              {/* MATCHED 18px HOUR LABELS DIRECTLY UNDER EACH COLUMN */}
+              <div
+                style={{
+                  width: '100%',
+                  display: 'grid',
+                  gridTemplateColumns: `repeat(${Math.max(1, visibleHourly.length)}, minmax(0, 1fr))`,
+                  gap: visibleHourly.length > 16 ? '5px' : '8px',
+                  padding: '0 8px',
+                  boxSizing: 'border-box',
+                  height: '18px',
+                  marginTop: '6px',
+                  alignItems: 'center',
+                }}
+              >
+                {visibleHourly.map((h) => {
+                  const compactTick = visibleHourly.length > 14;
+                  return (
                     <span
+                      key={h.hour}
                       style={{
-                        fontSize: compactTick ? '0.58rem' : '0.63rem',
-                        color: '#64748b',
-                        fontWeight: 600,
+                        textAlign: 'center',
+                        fontSize: compactTick ? '0.6rem' : '0.67rem',
+                        color: h.minutes > 0 ? '#334155' : '#94a3b8',
+                        fontWeight: h.minutes > 0 ? 700 : 600,
                         whiteSpace: 'nowrap',
                         lineHeight: 1,
+                        overflow: 'hidden',
+                        textOverflow: 'ellipsis',
                       }}
                     >
                       {hourLabel(h.hour, compactTick)}
                     </span>
-                  </div>
-                );
-              })}
+                  );
+                })}
+              </div>
             </div>
           </div>
 
