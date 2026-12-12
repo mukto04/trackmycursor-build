@@ -174,32 +174,9 @@ export default function DesktopTracker() {
     setLoginLoading(false);
   };
 
-  const [manualUpdateVersion, setManualUpdateVersion] = useState<string | null>(null);
-  const [manualUpdateDismissed, setManualUpdateDismissed] = useState(false);
-
   useEffect(() => {
     initNativeBridge();
     loadSession();
-
-    const checkDesktopVersion = async () => {
-      try {
-        const win = window as any;
-        const getVer = win.__TAURI__?.app?.getVersion;
-        if (typeof getVer !== 'function') return;
-        const currentVer = String(await getVer()).trim();
-        const parseVer = (v: string) => v.split('.').map((n) => parseInt(n, 10) || 0);
-        const [c1, c2, c3] = parseVer(currentVer);
-        const latestVer = '1.0.2';
-        const [l1, l2, l3] = parseVer(latestVer);
-        const isOlder = c1 < l1 || (c1 === l1 && (c2 < l2 || (c2 === l2 && c3 < l3)));
-        if (isOlder) {
-          setManualUpdateVersion(latestVer);
-        }
-      } catch {
-        // Not running in Tauri or version API unavailable
-      }
-    };
-    void checkDesktopVersion();
   }, []);
 
   // Format seconds to HH:MM:SS
@@ -436,44 +413,7 @@ export default function DesktopTracker() {
     };
   }, [screenshots]);
 
-  useEffect(() => {
-    const checkForUpdate = async () => {
-      const win = window as any;
-      if (!win.__TAURI__) return;
-
-      try {
-        const { check } = await import('@tauri-apps/plugin-updater');
-        const update = await check();
-        if (update) {
-          setAvailableUpdate(update);
-          setUpdateMessage(`Update ${update.version} is ready.`);
-        }
-      } catch (error) {
-        console.warn('Update check unavailable:', error);
-      }
-    };
-
-    checkForUpdate();
-    const interval = window.setInterval(checkForUpdate, 6 * 60 * 60 * 1000);
-    return () => window.clearInterval(interval);
-  }, []);
-
-  const installAvailableUpdate = async () => {
-    if (!availableUpdate || updating) return;
-
-    setUpdating(true);
-    setUpdateMessage('Downloading update...');
-    try {
-      await availableUpdate.downloadAndInstall((event: any) => {
-        if (event.event === 'Started') setUpdateMessage('Downloading update...');
-        if (event.event === 'Finished') setUpdateMessage('Installing update...');
-      }, { restartAfterInstall: true });
-    } catch (error) {
-      console.error('Update install failed:', error);
-      setUpdateMessage('Update failed. Please download the MSI installer.');
-      setUpdating(false);
-    }
-  };
+  // Updater UI is handled globally by TauriUpdateNotification
 
   useEffect(() => {
     if (authStatus === 'logged_in') {
@@ -1918,89 +1858,6 @@ export default function DesktopTracker() {
 
   return (
     <div className={styles.appContainer}>
-      {availableUpdate && (
-        <div style={{ position: 'fixed', top: '42px', left: '50%', transform: 'translateX(-50%)', zIndex: 10000, display: 'flex', alignItems: 'center', gap: '10px', padding: '9px 12px', background: '#172554', color: '#dbeafe', border: '1px solid #2563eb', borderRadius: '8px', boxShadow: '0 12px 28px rgba(0,0,0,0.35)', WebkitAppRegion: 'no-drag' } as any}>
-          <span style={{ fontSize: '12px', fontWeight: 700 }}>{updateMessage || 'A new update is available.'}</span>
-          <button
-            onClick={installAvailableUpdate}
-            disabled={updating}
-            style={{ padding: '6px 10px', border: 'none', borderRadius: '6px', background: '#3b82f6', color: '#fff', fontSize: '12px', fontWeight: 800, cursor: updating ? 'not-allowed' : 'pointer', opacity: updating ? 0.7 : 1 }}
-          >
-            {updating ? 'Updating...' : 'Update now'}
-          </button>
-        </div>
-      )}
-      {manualUpdateVersion && !manualUpdateDismissed && (
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: '10px',
-            padding: '7px 14px',
-            background: 'linear-gradient(90deg, #064e3b 0%, #047857 100%)',
-            borderBottom: '1px solid rgba(52, 211, 153, 0.35)',
-            color: '#ffffff',
-            fontSize: '12px',
-            fontWeight: 600,
-            WebkitAppRegion: 'no-drag',
-          } as any}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0 }}>
-            <span style={{ width: '7px', height: '7px', borderRadius: '50%', backgroundColor: '#34d399', flexShrink: 0 }} />
-            <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-              New update available (v{manualUpdateVersion}) — Live View &amp; Auto-Start included
-            </span>
-          </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexShrink: 0 }}>
-            <button
-              type="button"
-              onClick={async () => {
-                const ua = typeof navigator !== 'undefined' ? navigator.userAgent : '';
-                const downloadUrl = /Windows/i.test(ua)
-                  ? 'https://trackmycursor.com/TrackMyCursor-setup.exe'
-                  : 'https://trackmycursor.com/download';
-                try {
-                  const tauriInvoke = (window as any).__TAURI__?.core?.invoke;
-                  if (typeof tauriInvoke === 'function') {
-                    await tauriInvoke('open_browser', { url: downloadUrl });
-                    return;
-                  }
-                } catch {}
-                window.open(downloadUrl, '_blank', 'noopener,noreferrer');
-              }}
-              style={{
-                padding: '4px 10px',
-                borderRadius: '6px',
-                border: 'none',
-                backgroundColor: '#ffffff',
-                color: '#065f46',
-                fontSize: '11.5px',
-                fontWeight: 800,
-                cursor: 'pointer',
-              }}
-            >
-              Update Now
-            </button>
-            <button
-              type="button"
-              onClick={() => setManualUpdateDismissed(true)}
-              title="Dismiss"
-              style={{
-                background: 'transparent',
-                border: 'none',
-                color: 'rgba(255,255,255,0.75)',
-                fontSize: '13px',
-                cursor: 'pointer',
-                padding: '2px 4px',
-                lineHeight: 1,
-              }}
-            >
-              ✕
-            </button>
-          </div>
-        </div>
-      )}
       {/* TOP HEADER (Drag Region) */}
       <div className={styles.dragRegion}>
         {/* Left: Avatar + Timer + Start/Stop */}
