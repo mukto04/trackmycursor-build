@@ -523,24 +523,67 @@ mod commands {
     #[tauri::command]
     pub fn capture_live_frame() -> Result<Option<String>, String> {
         let screens = screenshots::Screen::all().map_err(|e| e.to_string())?;
-        let Some(screen) = screens.into_iter().min_by_key(|s| s.display_info.x) else {
+        if screens.is_empty() {
             return Ok(None);
-        };
-        let img = screen.capture().map_err(|e| e.to_string())?;
-        let Some(rgba) = image::RgbaImage::from_raw(img.width(), img.height(), img.into_raw()) else {
+        }
+
+        // Sort monitors left-to-right and deduplicate by display ID
+        let mut sorted = screens;
+        sorted.sort_by_key(|s| s.display_info.x);
+        let mut seen = std::collections::HashSet::new();
+        let mut unique = Vec::new();
+        for s in sorted {
+            if seen.insert(s.display_info.id) {
+                unique.push(s);
+            }
+        }
+
+        let per_screen_max_w: u32 = if unique.len() > 1 { 720 } else { 1024 };
+        let mut resized_images: Vec<image::RgbaImage> = Vec::new();
+
+        for screen in unique {
+            if let Ok(img) = screen.capture() {
+                if let Some(rgba) = image::RgbaImage::from_raw(img.width(), img.height(), img.into_raw()) {
+                    let dynamic = image::DynamicImage::ImageRgba8(rgba);
+                    let target = if dynamic.width() > per_screen_max_w {
+                        let new_h = (per_screen_max_w as f32 / dynamic.width() as f32 * dynamic.height() as f32).max(1.0) as u32;
+                        dynamic.resize_exact(per_screen_max_w, new_h, image::imageops::FilterType::Triangle)
+                    } else {
+                        dynamic
+                    };
+                    resized_images.push(target.to_rgba8());
+                }
+            }
+        }
+
+        if resized_images.is_empty() {
             return Ok(None);
-        };
-        let dynamic = image::DynamicImage::ImageRgba8(rgba);
-        let target = if dynamic.width() > 960 {
-            let new_height = (960.0 / dynamic.width() as f32 * dynamic.height() as f32) as u32;
-            dynamic.resize_exact(960, new_height, image::imageops::FilterType::Triangle)
+        }
+
+        let final_dynamic = if resized_images.len() == 1 {
+            image::DynamicImage::ImageRgba8(resized_images.remove(0))
         } else {
-            dynamic
+            let divider: u32 = 3;
+            let total_w: u32 = resized_images.iter().map(|i| i.width()).sum::<u32>()
+                + divider * (resized_images.len() as u32 - 1);
+            let max_h: u32 = resized_images.iter().map(|i| i.height()).max().unwrap_or(1);
+            let mut canvas = image::RgbaImage::from_pixel(total_w, max_h, image::Rgba([15, 23, 42, 255]));
+            let mut x_offset: u32 = 0;
+            for (idx, img) in resized_images.iter().enumerate() {
+                let y_offset = (max_h.saturating_sub(img.height())) / 2;
+                image::imageops::overlay(&mut canvas, img, x_offset as i64, y_offset as i64);
+                x_offset += img.width();
+                if idx + 1 < resized_images.len() {
+                    x_offset += divider;
+                }
+            }
+            image::DynamicImage::ImageRgba8(canvas)
         };
+
         let mut jpeg_bytes = Vec::new();
         let mut cursor = std::io::Cursor::new(&mut jpeg_bytes);
-        let encoder = image::codecs::jpeg::JpegEncoder::new_with_quality(&mut cursor, 45);
-        target.write_with_encoder(encoder).map_err(|e| e.to_string())?;
+        let encoder = image::codecs::jpeg::JpegEncoder::new_with_quality(&mut cursor, 42);
+        final_dynamic.write_with_encoder(encoder).map_err(|e| e.to_string())?;
         let b64 = BASE64_STANDARD.encode(&jpeg_bytes);
         Ok(Some(format!("data:image/jpeg;base64,{}", b64)))
     }
