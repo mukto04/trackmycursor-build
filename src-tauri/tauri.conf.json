@@ -70,7 +70,7 @@
   },
   "plugins": {
     "updater": {
-      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDQwRDAwNUFENzZBMzcwNEUKUldST2NLTjJyUVhRUUZkeW9IaEhQYUNzTUp1QmdDZHRMQ1UybmJkOUN0UGJNQ09aNlkzc2pDYzgK",
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDIzNjE2MUJBNTUzOEJCOTEKUldTUnV6aFZ1bUZoSTVNTCswQjNzOXA0YUR1eGJRbm5BYkFGM09RbzVWbWw4Rk02L0FBTjl3YzAK",
       "endpoints": [
         "https://trackmycursor.com/updater/latest.json"
       ]
