@@ -4,13 +4,92 @@ import React, { useEffect, useState } from 'react';
 import type { ByosProvider, PublicByosConfig } from '@/lib/byos-storage';
 import { PremiumSelect } from '@/components/ui/PremiumSelect';
 
-const PROVIDERS: Array<{ value: ByosProvider; label: string; endpointHint: string; regionHint: string }> = [
-  { value: 'r2', label: 'Cloudflare R2', endpointHint: 'https://<account-id>.r2.cloudflarestorage.com', regionHint: 'auto' },
-  { value: 's3', label: 'Amazon AWS S3', endpointHint: 'https://s3.us-east-1.amazonaws.com', regionHint: 'us-east-1' },
-  { value: 'spaces', label: 'DigitalOcean Spaces', endpointHint: 'https://nyc3.digitaloceanspaces.com', regionHint: 'nyc3' },
-  { value: 'wasabi', label: 'Wasabi Cloud', endpointHint: 'https://s3.us-east-1.wasabisys.com', regionHint: 'us-east-1' },
-  { value: 'b2', label: 'Backblaze B2', endpointHint: 'https://s3.us-west-004.backblazeb2.com', regionHint: 'us-west-004' },
-  { value: 'minio', label: 'MinIO / Self-Hosted Server', endpointHint: 'https://storage.yourcompany.com', regionHint: 'us-east-1' },
+const PROVIDERS: Array<{
+  value: ByosProvider;
+  label: string;
+  endpointHint: string;
+  regionHint: string;
+  badge: string;
+  steps: string[];
+}> = [
+  {
+    value: 'r2',
+    label: 'Cloudflare R2',
+    endpointHint: 'https://<account-id>.r2.cloudflarestorage.com',
+    regionHint: 'auto',
+    badge: '10 GB Free / No Egress Fees',
+    steps: [
+      'Open Cloudflare Dashboard → R2 Object Storage → click Create bucket and name it (e.g. company-tracker-backups).',
+      'Go back to R2 Object Storage → click Manage R2 API Tokens → Create Account API token.',
+      'Set Permissions to "Object Read & Write", select your bucket, and click Create API Token.',
+      'Under "Use the following credentials for S3 clients", copy Access Key ID, Secret Access Key, and the Default S3 Endpoint URL into the fields below (keep Region as "auto").',
+    ],
+  },
+  {
+    value: 's3',
+    label: 'Amazon AWS S3',
+    endpointHint: 'https://s3.us-east-1.amazonaws.com',
+    regionHint: 'us-east-1',
+    badge: 'Enterprise Standard',
+    steps: [
+      'Open AWS Console → S3 → click Create bucket (keep "Block all public access" ON for privacy).',
+      'Go to IAM → Users → Create user (or select existing) → attach S3 Read/Write policy for your bucket.',
+      'Open the user → Security credentials → Create access key → copy Access Key ID and Secret Access Key.',
+      'Enter your Bucket Name, Region (e.g. us-east-1), and Endpoint URL (https://s3.<your-region>.amazonaws.com), then click Test Connection.',
+    ],
+  },
+  {
+    value: 'spaces',
+    label: 'DigitalOcean Spaces',
+    endpointHint: 'https://nyc3.digitaloceanspaces.com',
+    regionHint: 'nyc3',
+    badge: 'Simple S3-Compatible',
+    steps: [
+      'Open DigitalOcean Control Panel → Spaces Object Storage → Create a Space (choose a datacenter region like nyc3 or sgp1).',
+      'Go to API → Spaces Keys → click Generate New Key.',
+      'Copy the Access Key and Secret Key, set Region to your Space region (e.g. nyc3), and Endpoint URL to https://<region>.digitaloceanspaces.com.',
+      'Click Test Connection to verify Read/Write/Delete access, then click Connect & Enable.',
+    ],
+  },
+  {
+    value: 'wasabi',
+    label: 'Wasabi Cloud',
+    endpointHint: 'https://s3.us-east-1.wasabisys.com',
+    regionHint: 'us-east-1',
+    badge: 'Zero Egress Fees',
+    steps: [
+      'Log in to Wasabi Console → Buckets → Create Bucket in your preferred region.',
+      'Go to Access Keys (left menu) → Create New Access Key → copy Access Key and Secret Key.',
+      'Set Region (e.g. us-east-1) and Endpoint URL (https://s3.<region>.wasabisys.com).',
+      'Click Test Connection, then Connect & Enable Unlimited Retention.',
+    ],
+  },
+  {
+    value: 'b2',
+    label: 'Backblaze B2',
+    endpointHint: 'https://s3.us-west-004.backblazeb2.com',
+    regionHint: 'us-west-004',
+    badge: 'Low-Cost Archival',
+    steps: [
+      'Open Backblaze B2 Console → Buckets → Create a Bucket (set Private) and note the Endpoint shown on the bucket card.',
+      'Go to Application Keys → Add a New Application Key → grant Read and Write access to your bucket.',
+      'Paste keyID into Access Key ID, applicationKey into Secret Access Key, and your B2 S3 Endpoint (with https://) below.',
+      'Set Region to the region part of your endpoint (e.g. us-west-004) and click Test Connection.',
+    ],
+  },
+  {
+    value: 'minio',
+    label: 'MinIO / Self-Hosted Server',
+    endpointHint: 'https://storage.yourcompany.com',
+    regionHint: 'us-east-1',
+    badge: '100% On-Premise / Own VPS',
+    steps: [
+      'Open your MinIO Console → Buckets → Create Bucket (keep it private).',
+      'Go to Access Keys → Create access key → copy the generated Access Key and Secret Key.',
+      'Enter your MinIO HTTPS API URL (e.g. https://storage.yourcompany.com) in S3 Endpoint URL and keep Region as us-east-1.',
+      'Click Test Connection to confirm TrackMyCursor can reach your server, then Connect & Enable.',
+    ],
+  },
 ];
 
 export function ByosStorageCard() {
@@ -30,6 +109,7 @@ export function ByosStorageCard() {
   const [keyPrefix, setKeyPrefix] = useState('trackmycursor');
 
   const [statusMsg, setStatusMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
+  const [showGuide, setShowGuide] = useState(true);
 
   useEffect(() => {
     let active = true;
@@ -39,6 +119,7 @@ export function ByosStorageCard() {
         if (!active || !data?.config) return;
         const c = data.config;
         setEnabled(c.enabled);
+        if (c.enabled) setShowGuide(false);
         setProvider(c.provider);
         setEndpoint(c.endpoint);
         setBucket(c.bucket);
@@ -229,6 +310,68 @@ export function ByosStorageCard() {
                 style={inputStyle}
               />
             </div>
+          </div>
+
+          {/* Dynamic Per-Provider Setup Guide */}
+          <div
+            style={{
+              borderRadius: '12px',
+              border: '1px solid #dbeafe',
+              backgroundColor: '#f8fafc',
+              overflow: 'hidden',
+            }}
+          >
+            <button
+              type="button"
+              onClick={() => setShowGuide((prev) => !prev)}
+              style={{
+                width: '100%',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: '0.75rem',
+                padding: '0.7rem 1rem',
+                border: 'none',
+                backgroundColor: '#eff6ff',
+                color: '#1e3a8a',
+                cursor: 'pointer',
+                textAlign: 'left',
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', flexWrap: 'wrap' }}>
+                <span style={{ fontSize: '0.82rem', fontWeight: 800 }}>
+                  How to connect {currentProvider.label}
+                </span>
+                <span
+                  style={{
+                    fontSize: '0.68rem',
+                    fontWeight: 700,
+                    padding: '2px 8px',
+                    borderRadius: '999px',
+                    backgroundColor: '#dbeafe',
+                    color: '#1d4ed8',
+                  }}
+                >
+                  {currentProvider.badge}
+                </span>
+              </div>
+              <span style={{ fontSize: '0.76rem', fontWeight: 700, color: '#2563eb', flexShrink: 0 }}>
+                {showGuide ? 'Hide Guide ▲' : 'Show Guide ▼'}
+              </span>
+            </button>
+
+            {showGuide && (
+              <div style={{ padding: '0.85rem 1.05rem', display: 'flex', flexDirection: 'column', gap: '0.45rem' }}>
+                <ol style={{ margin: 0, paddingLeft: '1.2rem', display: 'flex', flexDirection: 'column', gap: '0.35rem', fontSize: '0.8rem', color: '#334155', lineHeight: 1.5 }}>
+                  {currentProvider.steps.map((step, idx) => (
+                    <li key={idx}>{step}</li>
+                  ))}
+                </ol>
+                <div style={{ marginTop: '0.25rem', fontSize: '0.74rem', color: '#64748b' }}>
+                  🔒 Keep your bucket <strong>Private</strong> — TrackMyCursor encrypts your Secret Access Key with AES-256 and streams screenshots securely to authorized admins only.
+                </div>
+              </div>
+            )}
           </div>
 
           <div>
