@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import type { ByosProvider, PublicByosConfig } from '@/lib/byos-storage';
+import { PremiumSelect } from '@/components/ui/PremiumSelect';
 
 const PROVIDERS: Array<{ value: ByosProvider; label: string; endpointHint: string; regionHint: string }> = [
   { value: 'r2', label: 'Cloudflare R2', endpointHint: 'https://<account-id>.r2.cloudflarestorage.com', regionHint: 'auto' },
@@ -144,7 +145,10 @@ export function ByosStorageCard() {
             </h2>
             <span
               style={{
-                padding: '2px 10px',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '6px',
+                padding: '3px 10px',
                 borderRadius: '999px',
                 fontSize: '0.72rem',
                 fontWeight: 700,
@@ -153,7 +157,15 @@ export function ByosStorageCard() {
                 border: enabled ? '1px solid #86efac' : '1px solid #cbd5e1',
               }}
             >
-              {enabled ? 'Connected · Unlimited Retention' : 'Default 45-Day Cloud'}
+              <span
+                style={{
+                  width: '7px',
+                  height: '7px',
+                  borderRadius: '50%',
+                  backgroundColor: enabled ? '#10b981' : '#94a3b8',
+                }}
+              />
+              {enabled ? 'Connected' : 'Not Connected'}
             </span>
           </div>
           <p style={{ margin: '0.3rem 0 0', fontSize: '0.84rem', color: '#64748b', lineHeight: 1.5 }}>
@@ -170,22 +182,19 @@ export function ByosStorageCard() {
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '0.85rem' }}>
             <div>
               <label style={labelStyle}>Cloud Provider</label>
-              <select
+              <PremiumSelect
                 value={provider}
-                onChange={(e) => {
-                  const next = e.target.value as ByosProvider;
+                onChange={(val) => {
+                  const next = val as ByosProvider;
                   setProvider(next);
                   const found = PROVIDERS.find((p) => p.value === next);
-                  if (found && !region) setRegion(found.regionHint);
+                  if (found) setRegion(found.regionHint);
                 }}
-                style={inputStyle}
-              >
-                {PROVIDERS.map((p) => (
-                  <option key={p.value} value={p.value}>
-                    {p.label}
-                  </option>
-                ))}
-              </select>
+                options={PROVIDERS.map((p) => ({
+                  value: p.value,
+                  label: p.label,
+                }))}
+              />
             </div>
 
             <div>
