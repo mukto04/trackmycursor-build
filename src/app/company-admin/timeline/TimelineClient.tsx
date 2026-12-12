@@ -190,7 +190,13 @@ export default function TimelineClient({ companyName }: { companyName: string })
   const [userId, setUserId] = useState('');
   const [data, setData] = useState<TimelineResponse | null>(null);
   const [loading, setLoading] = useState(true);
-  const [hoveredSession, setHoveredSession] = useState<TimelineSession | null>(null);
+  const [hoveredHour, setHoveredHour] = useState<{
+    hour: number;
+    minutes: number;
+    activeMinutes: number;
+    idleMinutes: number;
+    avgActivity: number;
+  } | null>(null);
   const [fullDay, setFullDay] = useState(false);
   const [memberQuery, setMemberQuery] = useState('');
 
@@ -213,7 +219,7 @@ export default function TimelineClient({ companyName }: { companyName: string })
   }, []);
 
   useEffect(() => {
-    setHoveredSession(null);
+    setHoveredHour(null);
     void loadTimeline(userId, date);
   }, [userId, date, loadTimeline]);
 
@@ -331,11 +337,15 @@ export default function TimelineClient({ companyName }: { companyName: string })
           : b.eventScores.length > 0
           ? Math.round(b.eventScores.reduce((a, c) => a + c, 0) / b.eventScores.length)
           : 0;
+      const activeMinutes = Math.round((minutes * avgActivity) / 100);
+      const idleMinutes = Math.max(0, minutes - activeMinutes);
       const isManual = b.seconds > 0 && b.manualSeconds >= b.seconds * 0.5;
       return {
         hour: b.hour,
         label: `${String(b.hour).padStart(2, '0')}:00`,
         minutes,
+        activeMinutes,
+        idleMinutes,
         avgActivity,
         isManual,
       };
@@ -777,8 +787,9 @@ export default function TimelineClient({ companyName }: { companyName: string })
             </div>
           </div>
 
-          {/* CHART 1: VISUAL DAY TIMELINE (MATCHED 116px PLOT HEIGHT, ZERO SCROLLBAR) */}
-          <div style={panelCard}>
+          {/* DESKTOP-APP STYLE UNIFIED PREMIUM CHARTS CARD (WHITE THEME) */}
+          <div style={{ ...panelCard, padding: '1.15rem 1.35rem' }}>
+            {/* Top Bar: Header + Interactive Hover Summary + Work Hours / 24h Toggle */}
             <div
               style={{
                 display: 'flex',
@@ -786,41 +797,68 @@ export default function TimelineClient({ companyName }: { companyName: string })
                 justifyContent: 'space-between',
                 flexWrap: 'wrap',
                 gap: '0.65rem',
-                marginBottom: '0.7rem',
+                marginBottom: '1rem',
               }}
             >
-              <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.6rem', flexWrap: 'wrap' }}>
-                <span style={{ fontSize: '0.94rem', fontWeight: 800, color: '#0f172a' }}>Visual Day Timeline</span>
-                <span style={{ fontSize: '0.74rem', color: '#64748b', fontWeight: 500 }}>
-                  {fullDay
-                    ? 'Full 24-hour span'
-                    : `${hourLabel(range.start)} – ${hourLabel(range.end)}`}
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
+                <span style={{ fontSize: '0.94rem', fontWeight: 800, color: '#0f172a' }}>
+                  Activity Analytics
                 </span>
+                {hoveredHour ? (
+                  <span
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '0.45rem',
+                      padding: '2px 10px',
+                      borderRadius: '999px',
+                      backgroundColor: '#f8fafc',
+                      border: '1px solid #e2e8f0',
+                      fontSize: '0.72rem',
+                      fontWeight: 700,
+                      color: '#334155',
+                    }}
+                  >
+                    <strong style={{ color: '#0f172a' }}>
+                      {String(hoveredHour.hour).padStart(2, '0')}:00 – {String((hoveredHour.hour + 1) % 24).padStart(2, '0')}:00
+                    </strong>
+                    <span>·</span>
+                    <span>{hoveredHour.minutes}m logged</span>
+                    <span>·</span>
+                    <span style={{ color: '#059669' }}>{hoveredHour.activeMinutes}m active ({hoveredHour.avgActivity}%)</span>
+                    <span>·</span>
+                    <span style={{ color: '#d97706' }}>{hoveredHour.idleMinutes}m idle</span>
+                  </span>
+                ) : (
+                  <span style={{ fontSize: '0.73rem', color: '#64748b' }}>
+                    Hover any hour bar to inspect exact logged, active &amp; idle minutes
+                  </span>
+                )}
               </div>
 
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
                 <div
                   style={{
-                    display: 'flex',
+                    display: 'inline-flex',
                     alignItems: 'center',
-                    gap: '0.65rem',
-                    flexWrap: 'wrap',
-                    fontSize: '0.7rem',
+                    gap: '0.7rem',
+                    fontSize: '0.71rem',
                     fontWeight: 700,
                     color: '#475569',
                   }}
                 >
-                  {[
-                    ['#10b981', 'High (70%+)'],
-                    ['#f59e0b', 'Moderate'],
-                    ['#ef4444', 'Low'],
-                    ['#3b82f6', 'Manual'],
-                  ].map(([c, l]) => (
-                    <span key={l} style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-                      <span style={{ width: '8px', height: '8px', borderRadius: '2.5px', backgroundColor: c }} />
-                      {l}
-                    </span>
-                  ))}
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
+                    <span style={{ width: '9px', height: '9px', borderRadius: '2px', backgroundColor: '#64748b' }} />
+                    Logged
+                  </span>
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
+                    <span style={{ width: '9px', height: '9px', borderRadius: '2px', backgroundColor: '#10b981' }} />
+                    Active
+                  </span>
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
+                    <span style={{ width: '9px', height: '9px', borderRadius: '2px', backgroundColor: '#f59e0b' }} />
+                    Idle
+                  </span>
                 </div>
 
                 <div
@@ -870,385 +908,201 @@ export default function TimelineClient({ companyName }: { companyName: string })
               </div>
             </div>
 
-            {/* 116px TALL TIMELINE CANVAS (MATCHING HOURLY CHART HEIGHT) */}
-            <div style={{ width: '100%' }}>
+            {/* CHART 1: TIME LOGGED BY HOUR (Desktop App Style) */}
+            <div style={{ marginBottom: '1.35rem' }}>
+              <div style={{ fontSize: '0.82rem', fontWeight: 700, color: '#334155', marginBottom: '0.45rem' }}>
+                Time logged by hour
+              </div>
+
+              {/* Top Hour Axis Ruler */}
               <div
                 style={{
-                  position: 'relative',
-                  width: '100%',
-                  height: '116px',
-                  borderRadius: '12px',
-                  background: 'linear-gradient(180deg, #f8fafc 0%, #f1f5f9 100%)',
-                  border: '1px solid #e2e8f0',
-                  overflow: 'hidden',
-                }}
-              >
-                {/* Horizontal guide lines */}
-                {[33, 66].map((pct) => (
-                  <div
-                    key={pct}
-                    style={{
-                      position: 'absolute',
-                      left: 0,
-                      right: 0,
-                      top: `${pct}%`,
-                      borderTop: '1px dashed #e2e8f0',
-                      pointerEvents: 'none',
-                    }}
-                  />
-                ))}
-
-                {/* Hourly vertical gridlines */}
-                {Array.from({ length: Math.max(0, range.end - range.start - 1) }, (_, idx) => range.start + idx + 1).map(
-                  (h) => (
-                    <div
-                      key={h}
-                      style={{
-                        position: 'absolute',
-                        top: 0,
-                        bottom: 0,
-                        left: `${((h - range.start) / (range.end - range.start)) * 100}%`,
-                        width: '1px',
-                        backgroundColor: '#e2e8f0',
-                        pointerEvents: 'none',
-                      }}
-                    />
-                  )
-                )}
-
-                {timelineBlocks.map(({ session, leftPct, widthPct }) => {
-                  const c = scoreColor(session.activityScore, session.isManual);
-                  const showInnerLabel = widthPct >= 6.8;
-                  return (
-                    <div
-                      key={session.id}
-                      className="tl-seg"
-                      onMouseEnter={() => setHoveredSession(session)}
-                      onMouseLeave={() => setHoveredSession(null)}
-                      style={{
-                        position: 'absolute',
-                        top: '12px',
-                        bottom: '12px',
-                        left: `${leftPct}%`,
-                        width: `${widthPct}%`,
-                        minWidth: '3px',
-                        background: `linear-gradient(180deg, ${c.gradTop} 0%, ${c.bg} 100%)`,
-                        borderRadius: '8px',
-                        cursor: 'pointer',
-                        boxShadow: '0 2px 6px rgba(15, 23, 42, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.35)',
-                        display: 'flex',
-                        flexDirection: 'column',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        overflow: 'hidden',
-                        padding: '0 4px',
-                      }}
-                    >
-                      {showInnerLabel && (
-                        <>
-                          <span
-                            style={{
-                              fontSize: '0.7rem',
-                              fontWeight: 800,
-                              color: '#ffffff',
-                              lineHeight: 1.15,
-                              whiteSpace: 'nowrap',
-                              textShadow: '0 1px 2px rgba(0,0,0,0.18)',
-                            }}
-                          >
-                            {session.isManual ? 'Manual' : `${session.activityScore}%`}
-                          </span>
-                          <span
-                            style={{
-                              fontSize: '0.62rem',
-                              fontWeight: 700,
-                              color: 'rgba(255,255,255,0.92)',
-                              lineHeight: 1.15,
-                              whiteSpace: 'nowrap',
-                              marginTop: '2px',
-                            }}
-                          >
-                            {formatDuration(session.durationSeconds)}
-                          </span>
-                        </>
-                      )}
-                    </div>
-                  );
-                })}
-
-                {renderLiveMarker(timelineBlocks)}
-              </div>
-
-              {/* EDGE-SAFE AXIS TICKS */}
-              <div style={{ position: 'relative', width: '100%', height: '18px', marginTop: '6px' }}>
-                {axisTicks.map((h, idx) => {
-                  const isFirst = idx === 0;
-                  const isLast = idx === axisTicks.length - 1;
-                  const pct = ((h - range.start) / (range.end - range.start)) * 100;
-                  const compactAxis = axisTicks.length > 13;
-                  return (
-                    <span
-                      key={`${h}-${idx}`}
-                      style={{
-                        position: 'absolute',
-                        left: isLast ? 'auto' : `${pct}%`,
-                        right: isLast ? 0 : 'auto',
-                        transform: isFirst || isLast ? 'none' : 'translateX(-50%)',
-                        fontSize: compactAxis ? '0.62rem' : '0.67rem',
-                        fontWeight: 700,
-                        color: '#64748b',
-                        whiteSpace: 'nowrap',
-                        lineHeight: 1,
-                      }}
-                    >
-                      {hourLabel(h, compactAxis)}
-                    </span>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* COMPACT HOVER INSPECTOR */}
-            <div
-              style={{
-                marginTop: '0.45rem',
-                padding: '0.42rem 0.75rem',
-                borderRadius: '8px',
-                backgroundColor: '#f8fafc',
-                border: '1px solid #eef2f6',
-                fontSize: '0.75rem',
-                color: '#475569',
-                minHeight: '30px',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                flexWrap: 'wrap',
-                gap: '0.4rem',
-              }}
-            >
-              {hoveredSession ? (
-                <>
-                  <div style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                    <strong style={{ color: '#0f172a' }}>
-                      {formatTime(hoveredSession.startTime)} –{' '}
-                      {hoveredSession.isLive ? 'Live' : formatTime(hoveredSession.endTime)}
-                    </strong>
-                    {' · '}
-                    <span style={{ fontWeight: 700, color: '#059669' }}>
-                      {formatDuration(hoveredSession.durationSeconds)}
-                    </span>
-                    {hoveredSession.description ? ` · ${hoveredSession.description}` : ''}
-                  </div>
-                  <span
-                    style={{
-                      padding: '1px 8px',
-                      borderRadius: '999px',
-                      fontSize: '0.68rem',
-                      fontWeight: 700,
-                      backgroundColor: scoreColor(hoveredSession.activityScore, hoveredSession.isManual).soft,
-                      color: scoreColor(hoveredSession.activityScore, hoveredSession.isManual).text,
-                    }}
-                  >
-                    {hoveredSession.isManual ? 'Manual Entry' : `${hoveredSession.activityScore}% Activity`}
-                  </span>
-                </>
-              ) : (
-                <span style={{ color: '#94a3b8', fontSize: '0.73rem' }}>
-                  {loading
-                    ? 'Loading timeline...'
-                    : timelineBlocks.length > 0
-                    ? 'Hover any session block above to inspect exact start/end time and activity intensity.'
-                    : 'No tracked sessions recorded on this date.'}
-                </span>
-              )}
-            </div>
-          </div>
-
-          {/* CHART 2: HOURLY WORK & ACTIVITY (MATCHED 116px PLOT HEIGHT, FULL-SLOT BARS WITH COMPACT GAP) */}
-          <div style={panelCard}>
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                flexWrap: 'wrap',
-                gap: '0.5rem',
-                marginBottom: '0.7rem',
-              }}
-            >
-              <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.6rem', flexWrap: 'wrap' }}>
-                <span style={{ fontSize: '0.94rem', fontWeight: 800, color: '#0f172a' }}>Hourly Work &amp; Activity</span>
-                <span style={{ fontSize: '0.74rem', color: '#64748b', fontWeight: 500 }}>
-                  Minutes tracked per hour ({hourLabel(range.start)} – {hourLabel(range.end)})
-                </span>
-              </div>
-              <span style={{ fontSize: '0.71rem', fontWeight: 700, color: '#64748b' }}>
-                Max scale: 60m / hr
-              </span>
-            </div>
-
-            {/* MATCHED 116px PLOT CANVAS WITH WELL-PROPORTIONED FULL-SLOT BARS */}
-            <div style={{ width: '100%' }}>
-              <div
-                style={{
-                  position: 'relative',
-                  width: '100%',
-                  height: '116px',
-                  borderRadius: '12px',
-                  background: 'linear-gradient(180deg, #f8fafc 0%, #f1f5f9 100%)',
-                  border: '1px solid #e2e8f0',
-                  padding: '8px 8px 0',
-                  boxSizing: 'border-box',
                   display: 'grid',
                   gridTemplateColumns: `repeat(${Math.max(1, visibleHourly.length)}, minmax(0, 1fr))`,
-                  gap: visibleHourly.length > 16 ? '5px' : '8px',
-                  alignItems: 'stretch',
+                  gap: '5px',
+                  borderBottom: '1px solid #e2e8f0',
+                  paddingBottom: '4px',
+                  marginBottom: '6px',
                 }}
               >
-                {/* Reference guide line at 50% (30m) */}
-                <div
-                  style={{
-                    position: 'absolute',
-                    left: 0,
-                    right: 0,
-                    top: '50%',
-                    borderTop: '1px dashed #e2e8f0',
-                    pointerEvents: 'none',
-                  }}
-                />
-
-                {visibleHourly.map((h) => {
-                  const heightPct =
-                    h.minutes > 0 ? Math.min(100, Math.max(14, Math.round((h.minutes / maxHourMinutes) * 100))) : 0;
-                  const c = scoreColor(h.avgActivity, h.isManual);
+                {visibleHourly.map((h, idx) => {
+                  const showTick = visibleHourly.length <= 14 || idx % 2 === 0;
                   return (
                     <div
                       key={h.hour}
-                      className="tl-hour-col"
-                      title={`${hourLabel(h.hour)} · ${h.minutes}m tracked · ${h.avgActivity}% avg activity`}
                       style={{
-                        position: 'relative',
-                        height: '100%',
-                        borderRadius: '8px 8px 0 0',
-                        backgroundColor: 'rgba(255, 255, 255, 0.55)',
-                        border: '1px solid rgba(226, 232, 240, 0.75)',
-                        borderBottom: 'none',
-                        display: 'flex',
-                        flexDirection: 'column',
-                        justifyContent: 'flex-end',
-                        alignItems: 'stretch',
+                        borderLeft: '1px solid #e2e8f0',
+                        paddingLeft: '4px',
+                        fontSize: '0.65rem',
+                        fontWeight: 600,
+                        color: '#64748b',
+                        lineHeight: 1.1,
+                        whiteSpace: 'nowrap',
                         overflow: 'hidden',
-                        minWidth: 0,
                       }}
                     >
-                      {h.minutes > 0 && heightPct < 68 && (
-                        <div
-                          style={{
-                            textAlign: 'center',
-                            fontSize: visibleHourly.length > 16 ? '0.6rem' : '0.68rem',
-                            fontWeight: 800,
-                            color: '#334155',
-                            marginBottom: '4px',
-                            lineHeight: 1,
-                            zIndex: 2,
-                          }}
-                        >
-                          {h.minutes}m
-                        </div>
-                      )}
+                      {showTick ? `${String(h.hour).padStart(2, '0')}:00` : '\u00A0'}
+                    </div>
+                  );
+                })}
+              </div>
 
+              {/* Crisp Neutral Slate Bars */}
+              <div
+                style={{
+                  height: '92px',
+                  display: 'grid',
+                  gridTemplateColumns: `repeat(${Math.max(1, visibleHourly.length)}, minmax(0, 1fr))`,
+                  gap: '5px',
+                  alignItems: 'end',
+                  borderBottom: '1px solid #cbd5e1',
+                  paddingTop: '4px',
+                }}
+              >
+                {visibleHourly.map((h) => {
+                  const heightPct = h.minutes > 0 ? Math.min(100, Math.max(8, Math.round((h.minutes / maxHourMinutes) * 100))) : 0;
+                  const isHovered = hoveredHour?.hour === h.hour;
+                  return (
+                    <div
+                      key={h.hour}
+                      onMouseEnter={() => setHoveredHour(h)}
+                      onMouseLeave={() => setHoveredHour(null)}
+                      title={`${String(h.hour).padStart(2, '0')}:00 · ${h.minutes}m logged`}
+                      style={{
+                        height: '100%',
+                        display: 'flex',
+                        alignItems: 'flex-end',
+                        justifyContent: 'center',
+                        cursor: h.minutes > 0 ? 'pointer' : 'default',
+                      }}
+                    >
                       {h.minutes > 0 ? (
                         <div
                           style={{
                             width: '100%',
+                            maxWidth: '54px',
                             height: `${heightPct}%`,
-                            borderRadius: '7px 7px 0 0',
-                            background: `linear-gradient(180deg, ${c.gradTop} 0%, ${c.bg} 100%)`,
-                            boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.35)',
-                            transition: 'height 0.25s ease',
-                            display: 'flex',
-                            flexDirection: 'column',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            padding: '2px',
-                            overflow: 'hidden',
-                          }}
-                        >
-                          {heightPct >= 68 && (
-                            <>
-                              <span
-                                style={{
-                                  fontSize: visibleHourly.length > 16 ? '0.62rem' : '0.72rem',
-                                  fontWeight: 800,
-                                  color: '#ffffff',
-                                  lineHeight: 1.1,
-                                  textShadow: '0 1px 2px rgba(0,0,0,0.18)',
-                                }}
-                              >
-                                {h.minutes}m
-                              </span>
-                              {visibleHourly.length <= 16 && (
-                                <span
-                                  style={{
-                                    fontSize: '0.6rem',
-                                    fontWeight: 700,
-                                    color: 'rgba(255,255,255,0.9)',
-                                    lineHeight: 1.1,
-                                    marginTop: '2px',
-                                  }}
-                                >
-                                  {h.isManual ? 'Manual' : `${h.avgActivity}%`}
-                                </span>
-                              )}
-                            </>
-                          )}
-                        </div>
-                      ) : (
-                        <div
-                          style={{
-                            width: '100%',
-                            height: '4px',
-                            backgroundColor: '#e2e8f0',
+                            borderRadius: '4px 4px 0 0',
+                            backgroundColor: isHovered ? '#475569' : '#64748b',
+                            transition: 'background-color 0.14s ease, height 0.25s ease',
                           }}
                         />
+                      ) : (
+                        <div style={{ width: '100%', maxWidth: '54px', height: '2px', backgroundColor: '#f1f5f9' }} />
                       )}
                     </div>
                   );
                 })}
               </div>
+            </div>
 
-              {/* MATCHED 18px HOUR LABELS DIRECTLY UNDER EACH COLUMN */}
+            {/* CHART 2: ACTIVE VS. IDLE INPUT BY HOUR (Desktop App Style Stacked Bars) */}
+            <div>
+              <div style={{ fontSize: '0.82rem', fontWeight: 700, color: '#334155', marginBottom: '0.45rem' }}>
+                Active vs. idle input by hour
+              </div>
+
+              {/* Top Hour Axis Ruler */}
               <div
                 style={{
-                  width: '100%',
                   display: 'grid',
                   gridTemplateColumns: `repeat(${Math.max(1, visibleHourly.length)}, minmax(0, 1fr))`,
-                  gap: visibleHourly.length > 16 ? '5px' : '8px',
-                  padding: '0 8px',
-                  boxSizing: 'border-box',
-                  height: '18px',
-                  marginTop: '6px',
-                  alignItems: 'center',
+                  gap: '5px',
+                  borderBottom: '1px solid #e2e8f0',
+                  paddingBottom: '4px',
+                  marginBottom: '6px',
+                }}
+              >
+                {visibleHourly.map((h, idx) => {
+                  const showTick = visibleHourly.length <= 14 || idx % 2 === 0;
+                  return (
+                    <div
+                      key={h.hour}
+                      style={{
+                        borderLeft: '1px solid #e2e8f0',
+                        paddingLeft: '4px',
+                        fontSize: '0.65rem',
+                        fontWeight: 600,
+                        color: '#64748b',
+                        lineHeight: 1.1,
+                        whiteSpace: 'nowrap',
+                        overflow: 'hidden',
+                      }}
+                    >
+                      {showTick ? `${String(h.hour).padStart(2, '0')}:00` : '\u00A0'}
+                    </div>
+                  );
+                })}
+              </div>
+
+              {/* Crisp Stacked Green (Active) + Amber (Idle) Bars */}
+              <div
+                style={{
+                  height: '92px',
+                  display: 'grid',
+                  gridTemplateColumns: `repeat(${Math.max(1, visibleHourly.length)}, minmax(0, 1fr))`,
+                  gap: '5px',
+                  alignItems: 'end',
+                  borderBottom: '1px solid #cbd5e1',
+                  paddingTop: '4px',
                 }}
               >
                 {visibleHourly.map((h) => {
-                  const compactTick = visibleHourly.length > 14;
+                  const totalPct = h.minutes > 0 ? Math.min(100, Math.max(8, Math.round((h.minutes / maxHourMinutes) * 100))) : 0;
+                  const activeRatio = h.minutes > 0 ? Math.max(0, Math.min(100, Math.round((h.activeMinutes / h.minutes) * 100))) : 0;
+                  const idleRatio = Math.max(0, 100 - activeRatio);
+                  const isHovered = hoveredHour?.hour === h.hour;
                   return (
-                    <span
+                    <div
                       key={h.hour}
+                      onMouseEnter={() => setHoveredHour(h)}
+                      onMouseLeave={() => setHoveredHour(null)}
+                      title={`${String(h.hour).padStart(2, '0')}:00 · ${h.activeMinutes}m active (${h.avgActivity}%) · ${h.idleMinutes}m idle`}
                       style={{
-                        textAlign: 'center',
-                        fontSize: compactTick ? '0.6rem' : '0.67rem',
-                        color: h.minutes > 0 ? '#334155' : '#94a3b8',
-                        fontWeight: h.minutes > 0 ? 700 : 600,
-                        whiteSpace: 'nowrap',
-                        lineHeight: 1,
-                        overflow: 'hidden',
-                        textOverflow: 'ellipsis',
+                        height: '100%',
+                        display: 'flex',
+                        alignItems: 'flex-end',
+                        justifyContent: 'center',
+                        cursor: h.minutes > 0 ? 'pointer' : 'default',
                       }}
                     >
-                      {hourLabel(h.hour, compactTick)}
-                    </span>
+                      {h.minutes > 0 ? (
+                        <div
+                          style={{
+                            width: '100%',
+                            maxWidth: '54px',
+                            height: `${totalPct}%`,
+                            borderRadius: '4px 4px 0 0',
+                            overflow: 'hidden',
+                            display: 'flex',
+                            flexDirection: 'column',
+                            filter: isHovered ? 'brightness(1.06)' : 'none',
+                            transition: 'filter 0.14s ease, height 0.25s ease',
+                          }}
+                        >
+                          {idleRatio > 0 && (
+                            <div
+                              style={{
+                                width: '100%',
+                                height: `${idleRatio}%`,
+                                backgroundColor: '#f59e0b',
+                              }}
+                            />
+                          )}
+                          {activeRatio > 0 && (
+                            <div
+                              style={{
+                                width: '100%',
+                                height: `${activeRatio}%`,
+                                backgroundColor: '#10b981',
+                              }}
+                            />
+                          )}
+                        </div>
+                      ) : (
+                        <div style={{ width: '100%', maxWidth: '54px', height: '2px', backgroundColor: '#f1f5f9' }} />
+                      )}
+                    </div>
                   );
                 })}
               </div>
