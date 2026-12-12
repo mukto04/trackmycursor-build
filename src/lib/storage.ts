@@ -2,6 +2,7 @@ import path from 'path';
 import fs from 'fs/promises';
 import { NextResponse } from 'next/server';
 import { getWorkerRequest } from '@/lib/worker-request';
+import { byosDeleteObject, byosGetObject, byosPutObject, getCompanyByosConfig } from '@/lib/byos-storage';
 
 const PRIVATE_CACHE = 'private, no-store';
 
@@ -37,9 +38,18 @@ function getContentType(filename: string) {
 export async function saveScreenshotFile(
   filename: string,
   bytes: Uint8Array,
-  contentType: string
+  contentType: string,
+  companyId?: string | null
 ): Promise<void> {
   const key = requireScreenshotKey(filename);
+
+  // If company has BYOS (Custom Cloud Storage) enabled, save directly to client's bucket
+  const byos = await getCompanyByosConfig(companyId);
+  if (byos?.enabled) {
+    await byosPutObject(byos, key, bytes, contentType);
+    return;
+  }
+
   const bucket = getWorkerRequest()?.screenshots;
   if (bucket) {
     await bucket.put(key, Buffer.from(bytes), { httpMetadata: { contentType } });
@@ -56,11 +66,27 @@ export async function saveScreenshotFile(
  * Read a screenshot for streaming to the browser.
  */
 export async function getScreenshotResponse(
-  filename: string
+  filename: string,
+  companyId?: string | null
 ): Promise<NextResponse> {
   try {
     const key = requireScreenshotKey(filename);
     const headers = { 'Content-Type': getContentType(key), 'Cache-Control': PRIVATE_CACHE };
+
+    // If company has BYOS enabled, try reading from client's cloud bucket first
+    const byos = await getCompanyByosConfig(companyId);
+    if (byos?.enabled) {
+      try {
+        const byosRes = await byosGetObject(byos, key);
+        if (byosRes.ok && byosRes.body) {
+          headers['Content-Type'] = byosRes.headers.get('content-type') ?? headers['Content-Type'];
+          return new NextResponse(byosRes.body as ReadableStream<Uint8Array>, { headers });
+        }
+      } catch (byosErr) {
+        console.warn('[BYOS] Read fallback to default storage:', byosErr);
+      }
+    }
+
     const bucket = getWorkerRequest()?.screenshots;
     if (bucket) {
       const object = await bucket.get(key);
@@ -80,8 +106,17 @@ export async function getScreenshotResponse(
   }
 }
 
-export async function deleteScreenshotFiles(filenames: string[]): Promise<void> {
+export async function deleteScreenshotFiles(
+  filenames: string[],
+  companyId?: string | null
+): Promise<void> {
   const keys = [...new Set(filenames.map(requireScreenshotKey))];
+
+  const byos = await getCompanyByosConfig(companyId);
+  if (byos?.enabled) {
+    await Promise.allSettled(keys.map((key) => byosDeleteObject(byos, key)));
+  }
+
   const bucket = getWorkerRequest()?.screenshots;
   if (bucket) {
     // R2 accepts at most 1,000 keys per delete. Each batch is safe to retry.
