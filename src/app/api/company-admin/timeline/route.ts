@@ -58,14 +58,15 @@ export async function GET(req: Request) {
       take: 200,
     });
 
-    const selectedUser =
-      employees.find((e) => e.id === requestedUserId) || employees[0] || null;
+    const selectedUser = requestedUserId
+      ? employees.find((e) => e.id === requestedUserId) || null
+      : null;
 
     if (!selectedUser) {
       return NextResponse.json({
         ok: true,
         date: dateStr,
-        employees: [],
+        employees,
         selectedUser: null,
         summary: {
           totalSeconds: 0,
