@@ -174,9 +174,32 @@ export default function DesktopTracker() {
     setLoginLoading(false);
   };
 
+  const [manualUpdateVersion, setManualUpdateVersion] = useState<string | null>(null);
+  const [manualUpdateDismissed, setManualUpdateDismissed] = useState(false);
+
   useEffect(() => {
     initNativeBridge();
     loadSession();
+
+    const checkDesktopVersion = async () => {
+      try {
+        const win = window as any;
+        const getVer = win.__TAURI__?.app?.getVersion;
+        if (typeof getVer !== 'function') return;
+        const currentVer = String(await getVer()).trim();
+        const parseVer = (v: string) => v.split('.').map((n) => parseInt(n, 10) || 0);
+        const [c1, c2, c3] = parseVer(currentVer);
+        const latestVer = '1.0.1';
+        const [l1, l2, l3] = parseVer(latestVer);
+        const isOlder = c1 < l1 || (c1 === l1 && (c2 < l2 || (c2 === l2 && c3 < l3)));
+        if (isOlder) {
+          setManualUpdateVersion(latestVer);
+        }
+      } catch {
+        // Not running in Tauri or version API unavailable
+      }
+    };
+    void checkDesktopVersion();
   }, []);
 
   // Format seconds to HH:MM:SS
@@ -1896,6 +1919,77 @@ export default function DesktopTracker() {
           >
             {updating ? 'Updating...' : 'Update now'}
           </button>
+        </div>
+      )}
+      {manualUpdateVersion && !manualUpdateDismissed && (
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: '10px',
+            padding: '7px 14px',
+            background: 'linear-gradient(90deg, #064e3b 0%, #047857 100%)',
+            borderBottom: '1px solid rgba(52, 211, 153, 0.35)',
+            color: '#ffffff',
+            fontSize: '12px',
+            fontWeight: 600,
+            WebkitAppRegion: 'no-drag',
+          } as any}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0 }}>
+            <span style={{ width: '7px', height: '7px', borderRadius: '50%', backgroundColor: '#34d399', flexShrink: 0 }} />
+            <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+              New update available (v{manualUpdateVersion}) — Live View &amp; Auto-Start included
+            </span>
+          </div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexShrink: 0 }}>
+            <button
+              type="button"
+              onClick={async () => {
+                const ua = typeof navigator !== 'undefined' ? navigator.userAgent : '';
+                const downloadUrl = /Windows/i.test(ua)
+                  ? 'https://trackmycursor.com/TrackMyCursor-setup.exe'
+                  : 'https://trackmycursor.com/download';
+                try {
+                  const tauriInvoke = (window as any).__TAURI__?.core?.invoke;
+                  if (typeof tauriInvoke === 'function') {
+                    await tauriInvoke('open_browser', { url: downloadUrl });
+                    return;
+                  }
+                } catch {}
+                window.open(downloadUrl, '_blank', 'noopener,noreferrer');
+              }}
+              style={{
+                padding: '4px 10px',
+                borderRadius: '6px',
+                border: 'none',
+                backgroundColor: '#ffffff',
+                color: '#065f46',
+                fontSize: '11.5px',
+                fontWeight: 800,
+                cursor: 'pointer',
+              }}
+            >
+              Update Now
+            </button>
+            <button
+              type="button"
+              onClick={() => setManualUpdateDismissed(true)}
+              title="Dismiss"
+              style={{
+                background: 'transparent',
+                border: 'none',
+                color: 'rgba(255,255,255,0.75)',
+                fontSize: '13px',
+                cursor: 'pointer',
+                padding: '2px 4px',
+                lineHeight: 1,
+              }}
+            >
+              ✕
+            </button>
+          </div>
         </div>
       )}
       {/* TOP HEADER (Drag Region) */}
