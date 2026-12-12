@@ -33,18 +33,20 @@ export async function GET(req: Request) {
       return new NextResponse('Unauthorized', { status: 401 });
     }
 
-    if (ownerId !== viewer.id && viewer.role !== 'SUPERADMIN') {
+    let ownerCompanyId = viewer.companyId;
+    if (ownerId !== viewer.id) {
       const owner = await prisma.user.findUnique({
         where: { id: ownerId },
         select: { companyId: true },
       });
 
-      if (!owner || viewer.role !== 'ADMIN' || owner.companyId !== viewer.companyId) {
+      if (viewer.role !== 'SUPERADMIN' && (!owner || viewer.role !== 'ADMIN' || owner.companyId !== viewer.companyId)) {
         return new NextResponse('Forbidden', { status: 403 });
       }
+      ownerCompanyId = owner?.companyId ?? viewer.companyId;
     }
 
-    return await getScreenshotResponse(filename);
+    return await getScreenshotResponse(filename, ownerCompanyId);
   } catch (error) {
     console.error('Error fetching image:', error);
     return new NextResponse('Internal server error', { status: 500 });
