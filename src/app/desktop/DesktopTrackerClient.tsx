@@ -189,7 +189,7 @@ export default function DesktopTracker() {
         const currentVer = String(await getVer()).trim();
         const parseVer = (v: string) => v.split('.').map((n) => parseInt(n, 10) || 0);
         const [c1, c2, c3] = parseVer(currentVer);
-        const latestVer = '1.0.1';
+        const latestVer = '1.0.2';
         const [l1, l2, l3] = parseVer(latestVer);
         const isOlder = c1 < l1 || (c1 === l1 && (c2 < l2 || (c2 === l2 && c3 < l3)));
         if (isOlder) {
@@ -1240,10 +1240,19 @@ export default function DesktopTracker() {
       }
     };
 
-    const timer = setInterval(tick, 2800);
+    let timerId: ReturnType<typeof setTimeout> | null = null;
+    const scheduleNext = () => {
+      if (cancelled) return;
+      timerId = setTimeout(async () => {
+        await tick();
+        scheduleNext();
+      }, streaming ? 750 : 3500);
+    };
+
+    scheduleNext();
     return () => {
       cancelled = true;
-      clearInterval(timer);
+      if (timerId) clearTimeout(timerId);
     };
   }, [trackingState, realUserId]);
 

@@ -99,9 +99,16 @@ export default function LiveViewClient({ companyName }: { companyName: string })
     setLoading(true);
     void fetchLive(selectedId);
 
-    const intervalMs = selectedId ? 2800 : 12_000;
-    const poll = setInterval(() => {
-      void fetchLive(selectedId);
+    const intervalMs = selectedId ? 1000 : 10_000;
+    let pollInFlight = false;
+    const poll = setInterval(async () => {
+      if (pollInFlight) return;
+      pollInFlight = true;
+      try {
+        await fetchLive(selectedId);
+      } finally {
+        pollInFlight = false;
+      }
     }, intervalMs);
 
     return () => {
