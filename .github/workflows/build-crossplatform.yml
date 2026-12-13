@@ -99,7 +99,7 @@ jobs:
         run: |
           RPM_FILE=$(ls src-tauri/target/release/bundle/rpm/*.rpm | head -n 1)
           echo "Built RPM: $RPM_FILE"
-          TAG="v$(node -p "require('./package.json').version")"
+          TAG="v$(node -p "require('./src-tauri/tauri.conf.json').version")"
           curl -fsSL -X POST \
             -H "Authorization: Bearer $GITHUB_TOKEN" \
             -H "Content-Type: application/json" \
