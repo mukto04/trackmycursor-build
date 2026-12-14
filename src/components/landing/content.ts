@@ -15,7 +15,7 @@ export type NavItem = {
   href: string;
 };
 
-export type PreviewTabId = 'overview' | 'activity' | 'timesheets' | 'screenshots' | 'apps';
+export type PreviewTabId = 'overview' | 'activity' | 'timeline' | 'liveView' | 'timesheets' | 'screenshots' | 'apps';
 
 export type PreviewImage = {
   src: string;
@@ -38,7 +38,7 @@ export type PreviewTab = {
   image?: PreviewImage;
 };
 
-export type FeatureId = 'capture' | 'activity' | 'apps' | 'timesheets';
+export type FeatureId = 'capture' | 'liveView' | 'timeline' | 'activity' | 'apps' | 'timesheets';
 
 export type Feature = {
   id: FeatureId;
@@ -204,7 +204,7 @@ const demoAccounts = [
   { role: 'employee', email: 'empoylee@trackmycursor.com', password: 'trackmycursor' },
 ] as const satisfies { role: keyof LandingMessages['demo']['credentials']['roles']; email: string; password: string }[];
 
-const previewTabIds: PreviewTabId[] = ['overview', 'activity', 'timesheets', 'screenshots', 'apps'];
+const previewTabIds: PreviewTabId[] = ['overview', 'activity', 'timeline', 'liveView', 'timesheets', 'screenshots', 'apps'];
 
 /**
  * Screenshot per preview tab, served from `public/images/preview/`. Tabs not
@@ -212,21 +212,23 @@ const previewTabIds: PreviewTabId[] = ['overview', 'activity', 'timesheets', 'sc
  * replace the file, then update width/height (and backdrop) to match.
  */
 /** Tablet mockups (transparent PNG → WebP, trimmed to the device, 1800px wide). */
-const tabletImage = (file: string): Omit<PreviewImage, 'alt'> => ({
+const tabletImage = (file: string, height = 1381): Omit<PreviewImage, 'alt'> => ({
   src: `/images/preview/${file}-tablet.webp`,
   width: 1800,
-  height: 1381,
+  height,
 });
 
 const previewImages: Partial<Record<PreviewTabId, Omit<PreviewImage, 'alt'>>> = {
   overview: tabletImage('overview'),
   activity: tabletImage('activity'),
+  timeline: tabletImage('timeline'),
+  liveView: tabletImage('live-view'),
   timesheets: tabletImage('timesheets'),
   screenshots: tabletImage('screenshots'),
   apps: tabletImage('app-usage'),
 };
 
-const featureIds: FeatureId[] = ['capture', 'activity', 'apps', 'timesheets'];
+const featureIds: FeatureId[] = ['capture', 'liveView', 'timeline', 'activity', 'apps', 'timesheets'];
 
 const warningIds: DesktopWarningId[] = ['browser', 'smartscreen', 'macos', 'linux'];
 

@@ -47,7 +47,9 @@
       "label": "Modules du produit",
       "tabs": {
         "overview": "Aperçu",
-        "activity": "Activité",
+        "activity": "Rapports",
+        "timeline": "Chronologie",
+        "liveView": "Vue en direct",
         "timesheets": "Feuilles de temps",
         "screenshots": "Captures",
         "apps": "Applications"
@@ -57,6 +59,8 @@
       "imageAlts": {
         "overview": "Console de gestion TrackMyCursor sur une tablette : vue d’équipe avec heures enregistrées, activité moyenne et personnes en ligne.",
         "activity": "Rapport de productivité TrackMyCursor sur une tablette : temps enregistré, niveau d’activité et captures par employé.",
+        "timeline": "Chronologie d’activité TrackMyCursor sur tablette : temps suivi heure par heure, activité active/inactive et sessions.",
+        "liveView": "Vue d’écran en direct TrackMyCursor sur tablette : regardez les écrans actifs en temps réel avec double moniteur.",
         "timesheets": "Feuilles de temps TrackMyCursor sur une tablette : début, fin et temps actif quotidiens de chaque membre.",
         "screenshots": "Captures d’écran TrackMyCursor sur une tablette : grille d’écrans capturés avec leur niveau d’activité.",
         "apps": "Utilisation des applications TrackMyCursor sur une tablette : temps par application, productif ou non."
@@ -93,6 +97,22 @@
           "facts": [
             "Multi-écrans",
             "Floutage optionnel"
+          ]
+        },
+        "liveView": {
+          "title": "Écrans en direct en temps réel",
+          "description": "Visualisez les écrans actifs en direct avec actualisation chaque seconde et prise en charge double moniteur.",
+          "facts": [
+            "Flux en direct 1s",
+            "Double moniteur"
+          ]
+        },
+        "timeline": {
+          "title": "Chaque heure, cartographiée",
+          "description": "Analysez la journée heure par heure : temps suivi, graphiques actif/inactif, sessions chronologiques et applications.",
+          "facts": [
+            "Graphiques horaires",
+            "Filtres par département"
           ]
         },
         "activity": {

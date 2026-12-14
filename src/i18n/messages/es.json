@@ -47,7 +47,9 @@
       "label": "Módulos del producto",
       "tabs": {
         "overview": "Resumen",
-        "activity": "Actividad",
+        "activity": "Informes",
+        "timeline": "Línea de actividad",
+        "liveView": "Vista en vivo",
         "timesheets": "Hojas de horas",
         "screenshots": "Capturas",
         "apps": "Uso de apps"
@@ -57,6 +59,8 @@
       "imageAlts": {
         "overview": "Consola de gestión de TrackMyCursor en una tableta: resumen del equipo con horas registradas, actividad media y quién trabaja ahora.",
         "activity": "Informe de productividad de TrackMyCursor en una tableta: tiempo registrado, nivel de actividad y capturas por empleado.",
+        "timeline": "Línea de tiempo de actividad de TrackMyCursor en una tableta: tiempo registrado por hora, actividad frente a inactividad y sesiones.",
+        "liveView": "Vista de pantalla en vivo de TrackMyCursor en una tableta: supervise pantallas en tiempo real con soporte de doble monitor.",
         "timesheets": "Hojas de horas de TrackMyCursor en una tableta: hora de inicio, fin y tiempo activo diario de cada miembro.",
         "screenshots": "Capturas de TrackMyCursor en una tableta: cuadrícula de pantallas capturadas con su nivel de actividad.",
         "apps": "Uso de aplicaciones en TrackMyCursor en una tableta: tiempo por aplicación, marcado como productivo o no."
@@ -93,6 +97,22 @@
           "facts": [
             "Multimonitor",
             "Desenfoque de privacidad opcional"
+          ]
+        },
+        "liveView": {
+          "title": "Pantallas en vivo en tiempo real",
+          "description": "Supervisa las pantallas de empleados activos con actualización cada segundo y soporte de doble monitor sin interrupciones.",
+          "facts": [
+            "Transmisión en vivo 1s",
+            "Soporte doble monitor"
+          ]
+        },
+        "timeline": {
+          "title": "Cada hora, mapeada visualmente",
+          "description": "Revisa la jornada hora por hora: tiempo registrado, gráficos de actividad frente a inactividad, sesiones y aplicaciones.",
+          "facts": [
+            "Gráficos por hora",
+            "Filtros por departamento"
           ]
         },
         "activity": {

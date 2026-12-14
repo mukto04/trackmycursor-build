@@ -18,6 +18,8 @@ import { useLandingContent } from "./landing-content";
  */
 const shots: Record<FeatureId, { src: string; photo?: boolean; cutout?: boolean }> = {
   capture: { src: "/images/features/capture-tablet.webp", photo: true },
+  liveView: { src: "/images/features/live-view-tablet.webp", photo: true },
+  timeline: { src: "/images/features/timeline-tablet.webp", photo: true },
   activity: { src: "/images/features/activity-tablet.webp", photo: true },
   apps: { src: "/images/features/apps-tablet.webp", photo: true },
   timesheets: { src: "/images/features/timesheets-tablet.webp", photo: true },

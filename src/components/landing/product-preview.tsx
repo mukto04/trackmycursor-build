@@ -1,7 +1,7 @@
 'use client';
 
 import { DeferredImage, usePageSettled } from '@/components/blocks/deferred-image';
-import { Activity, AppWindow, CalendarDays, Camera, LayoutDashboard, type LucideIcon } from 'lucide-react';
+import { Activity, AppWindow, CalendarDays, Camera, LayoutDashboard, LineChart, Radio, type LucideIcon } from 'lucide-react';
 import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState, type ComponentType, type ReactNode, type Ref } from 'react';
 
 const useIsomorphicLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
@@ -15,6 +15,8 @@ import dynamic from 'next/dynamic';
 const tabIcons: Record<PreviewTabId, LucideIcon> = {
   overview: LayoutDashboard,
   activity: Activity,
+  timeline: LineChart,
+  liveView: Radio,
   timesheets: CalendarDays,
   screenshots: Camera,
   apps: AppWindow,

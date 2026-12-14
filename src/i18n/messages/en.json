@@ -47,7 +47,9 @@
       "label": "Product modules",
       "tabs": {
         "overview": "Overview",
-        "activity": "Activity",
+        "activity": "Reports",
+        "timeline": "Activity timeline",
+        "liveView": "Live view",
         "timesheets": "Timesheets",
         "screenshots": "Screenshots",
         "apps": "App usage"
@@ -57,6 +59,8 @@
       "imageAlts": {
         "overview": "TrackMyCursor management console on a tablet: team overview with hours logged, average activity and who is working now.",
         "activity": "TrackMyCursor productivity report on a tablet: time logged, activity score and screenshot count for each employee.",
+        "timeline": "TrackMyCursor employee activity timeline on a tablet: hour-by-hour logged time, active vs idle input charts, work sessions, and app activity.",
+        "liveView": "TrackMyCursor real-time live screen view on a tablet: watch active employees dual-monitor screens live with activity score and department filters.",
         "timesheets": "TrackMyCursor timesheets on a tablet: daily start, end and active time for each team member.",
         "screenshots": "TrackMyCursor screenshot feed on a tablet: a grid of captured screens with activity levels.",
         "apps": "TrackMyCursor app usage report on a tablet: time per application, marked productive or not."
@@ -93,6 +97,22 @@
           "facts": [
             "Multi-monitor",
             "Optional privacy blur"
+          ]
+        },
+        "liveView": {
+          "title": "Watch live screens in real time",
+          "description": "See active employees’ dual-monitor screens live with 1-second refresh and real-time activity scores—no interruptions needed.",
+          "facts": [
+            "1-second live feed",
+            "Dual-monitor support"
+          ]
+        },
+        "timeline": {
+          "title": "Every hour, mapped visually",
+          "description": "Inspect each employee’s workday hour by hour—logged time, active vs. idle input charts, chronological sessions, and app activity.",
+          "facts": [
+            "Hourly focus charts",
+            "Department filters"
           ]
         },
         "activity": {
