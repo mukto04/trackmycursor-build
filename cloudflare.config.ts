@@ -1,4 +1,4 @@
-import { bindings, defineConfig, defineWorker } from "cf/config";
+import { bindings, defineConfig, defineWorker, triggers } from "cf/config";
 
 const d1DatabaseId = process.env.TRACKMYCURSOR_D1_ID?.trim();
 
@@ -11,6 +11,7 @@ export default defineConfig({
     workersDev: true,
     previewUrls: false,
     observability: { enabled: true, headSamplingRate: 0.1 },
+    triggers: [triggers.scheduled({ schedule: "*/15 * * * *" })],
     assets: {
       htmlHandling: "none",
       notFoundHandling: "none",
