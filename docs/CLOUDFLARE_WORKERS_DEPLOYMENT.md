@@ -34,6 +34,12 @@ For later code-only deploys, use `npm run deploy:vinext` after setting the same 
 
 To create the first superadmin, set `SUPERADMIN_EMAIL` and a unique `SUPERADMIN_PASSWORD` in your local environment and run `node create-superadmin.js` with the direct PostgreSQL connection configured.
 
+## Publish a macOS desktop release
+
+Prepare the new desktop version on `main`, including the updated Rust lockfile. In GitHub Actions, open **Build Cross-Platform Tracker**, select `main` under **Run workflow**, and enable **Build, notarize, and publish macOS installers to the production website**. The run needs active GitHub-hosted runners and the repository secrets `APPLE_CERTIFICATE`, `APPLE_CERTIFICATE_PASSWORD`, `APPLE_TEAM_ID`, `APPLE_ID`, and `APPLE_PASSWORD`.
+
+The two macOS jobs sign, notarize, and verify their installers. The publication job checks the artifact hashes, commits both DMGs to `public/` on `main`, and verifies that Cloudflare serves those same bytes before publishing a new GitHub Release. Use **Re-run failed jobs** to retry an interrupted publication from the same build. The **macOS artifacts only** input remains available for a build without production publication.
+
 ## Verify before cutover
 
 - Confirm `/api/health` returns `200`. Test login, dashboard access, and the desktop tracker with separate employee and administrator accounts.

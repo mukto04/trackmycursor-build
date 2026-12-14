@@ -10,10 +10,31 @@ on:
         description: 'Build signed macOS installers as workflow artifacts only'
         type: boolean
         default: false
+      publish_macos_website:
+        description: 'Build, notarize, and publish macOS installers to the production website'
+        type: boolean
+        default: false
 
 jobs:
+  prepare-macos-website:
+    if: github.event_name == 'workflow_dispatch' && inputs.publish_macos_website
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check production release prerequisites
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HAS_APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE != '' }}
+          HAS_APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD != '' }}
+          HAS_APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID != '' }}
+          HAS_APPLE_ID: ${{ secrets.APPLE_ID != '' }}
+          HAS_APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD != '' }}
+        run: bash scripts/publish-macos-website.sh prepare
+
   build-tauri:
-    if: github.event_name != 'workflow_dispatch' || !inputs.macos_only
+    if: github.event_name != 'workflow_dispatch' || !(inputs.macos_only || inputs.publish_macos_website)
     permissions:
       contents: write
     strategy:
@@ -66,7 +87,7 @@ jobs:
           args: ${{ matrix.args }}
 
   build-linux-rpm:
-    if: github.event_name != 'workflow_dispatch' || !inputs.macos_only
+    if: github.event_name != 'workflow_dispatch' || !(inputs.macos_only || inputs.publish_macos_website)
     permissions:
       contents: write
     runs-on: ubuntu-latest
@@ -120,6 +141,8 @@ jobs:
           fi
 
   build-macos:
+    needs: prepare-macos-website
+    if: ${{ !cancelled() && (needs.prepare-macos-website.result == 'skipped' || needs.prepare-macos-website.result == 'success') }}
     permissions:
       contents: read
     strategy:
@@ -157,10 +180,18 @@ jobs:
           APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
         run: bash scripts/build-macos-dmg.sh '${{ matrix.target }}' "$RUNNER_TEMP/macos-release"
 
+      - name: Record the verified installer checksum
+        working-directory: ${{ runner.temp }}/macos-release
+        env:
+          DMG_NAME: ${{ matrix.dmg }}
+        run: shasum -a 256 "$DMG_NAME" > "$DMG_NAME.sha256"
+
       - uses: actions/upload-artifact@v4
         with:
           name: TrackMyCursor-${{ matrix.target }}
-          path: ${{ runner.temp }}/macos-release/${{ matrix.dmg }}
+          path: |
+            ${{ runner.temp }}/macos-release/${{ matrix.dmg }}
+            ${{ runner.temp }}/macos-release/${{ matrix.dmg }}.sha256
           if-no-files-found: error
           compression-level: 0
 
@@ -187,3 +218,26 @@ jobs:
             gh release create "$TAG" --verify-tag --title "TrackMyCursor $TAG" --notes 'TrackMyCursor Desktop installers'
           fi
           gh release upload "$TAG" macos-release/TrackMyCursor.dmg macos-release/TrackMyCursor-Intel.dmg
+
+  publish-macos-website:
+    if: github.event_name == 'workflow_dispatch' && inputs.publish_macos_website && github.ref == 'refs/heads/main'
+    needs: [prepare-macos-website, build-macos]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    concurrency:
+      group: macos-website-production
+      cancel-in-progress: false
+    permissions:
+      contents: write
+      checks: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: TrackMyCursor-*-apple-darwin
+          merge-multiple: true
+          path: ${{ runner.temp }}/macos-release
+      - name: Publish the verified installers
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/publish-macos-website.sh publish "$RUNNER_TEMP/macos-release"
