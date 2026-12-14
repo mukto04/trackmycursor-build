@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { requireAdminCompany } from '@/lib/company-admin';
 import { prisma } from '@/lib/prisma';
+import { getCompanyDepartments } from '@/lib/company-departments';
 
 export const dynamic = 'force-dynamic';
 
@@ -37,12 +38,16 @@ export async function GET(req: Request) {
     const url = new URL(req.url);
     const requestedUserId = url.searchParams.get('userId') || '';
 
-    const employees = await prisma.user.findMany({
-      where: { companyId: company.companyId, role: { in: ['EMPLOYEE', 'ADMIN'] } },
-      select: { id: true, name: true, email: true, role: true },
-      orderBy: { name: 'asc' },
-      take: 200,
-    });
+    const [employees, deptState] = await Promise.all([
+      prisma.user.findMany({
+        where: { companyId: company.companyId, role: { in: ['EMPLOYEE', 'ADMIN'] } },
+        select: { id: true, name: true, email: true, role: true },
+        orderBy: { name: 'asc' },
+        take: 200,
+      }),
+      getCompanyDepartments(company.companyId),
+    ]);
+    const deptNameById = new Map(deptState.departments.map((d) => [d.id, d.name]));
 
     const employeeIds = employees.map((e) => e.id);
 
@@ -68,14 +73,19 @@ export async function GET(req: Request) {
     }
 
     const enrichedEmployees = employees
-      .map((e) => ({
-        id: e.id,
-        name: e.name,
-        email: e.email,
-        role: e.role,
-        isOnline: activeEntryMap.has(e.id),
-        sessionStartedAt: activeEntryMap.get(e.id) || null,
-      }))
+      .map((e) => {
+        const departmentId = deptState.assignments[e.id] || null;
+        return {
+          id: e.id,
+          name: e.name,
+          email: e.email,
+          role: e.role,
+          departmentId,
+          departmentName: departmentId ? deptNameById.get(departmentId) || null : null,
+          isOnline: activeEntryMap.has(e.id),
+          sessionStartedAt: activeEntryMap.get(e.id) || null,
+        };
+      })
       .sort((a, b) => {
         if (a.isOnline !== b.isOnline) return a.isOnline ? -1 : 1;
         return (a.name || a.email).localeCompare(b.name || b.email);
@@ -88,6 +98,7 @@ export async function GET(req: Request) {
     if (!selected) {
       return NextResponse.json({
         ok: true,
+        departments: deptState.departments,
         employees: enrichedEmployees,
         selected: null,
         live: null,
@@ -148,6 +159,7 @@ export async function GET(req: Request) {
 
     return NextResponse.json({
       ok: true,
+      departments: deptState.departments,
       employees: enrichedEmployees,
       selected,
       live: {

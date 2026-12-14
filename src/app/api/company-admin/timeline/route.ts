@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { requireAdminCompany } from '@/lib/company-admin';
 import { prisma } from '@/lib/prisma';
+import { getCompanyDepartments } from '@/lib/company-departments';
 
 export const dynamic = 'force-dynamic';
 
@@ -51,11 +52,23 @@ export async function GET(req: Request) {
     const defaultDate = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
     const dateStr = /^\d{4}-\d{2}-\d{2}$/.test(dateParam) ? dateParam : defaultDate;
 
-    const employees = await prisma.user.findMany({
-      where: { companyId: company.companyId, role: { in: ['EMPLOYEE', 'ADMIN'] } },
-      select: { id: true, name: true, email: true, role: true },
-      orderBy: { name: 'asc' },
-      take: 200,
+    const [rawEmployees, deptState] = await Promise.all([
+      prisma.user.findMany({
+        where: { companyId: company.companyId, role: { in: ['EMPLOYEE', 'ADMIN'] } },
+        select: { id: true, name: true, email: true, role: true },
+        orderBy: { name: 'asc' },
+        take: 200,
+      }),
+      getCompanyDepartments(company.companyId),
+    ]);
+    const deptNameById = new Map(deptState.departments.map((d) => [d.id, d.name]));
+    const employees = rawEmployees.map((e) => {
+      const departmentId = deptState.assignments[e.id] || null;
+      return {
+        ...e,
+        departmentId,
+        departmentName: departmentId ? deptNameById.get(departmentId) || null : null,
+      };
     });
 
     const selectedUser = requestedUserId
@@ -66,6 +79,7 @@ export async function GET(req: Request) {
       return NextResponse.json({
         ok: true,
         date: dateStr,
+        departments: deptState.departments,
         employees,
         selectedUser: null,
         summary: {
@@ -233,6 +247,7 @@ export async function GET(req: Request) {
     return NextResponse.json({
       ok: true,
       date: dateStr,
+      departments: deptState.departments,
       employees,
       selectedUser,
       summary: {

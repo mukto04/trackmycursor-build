@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { PremiumSelect } from '@/components/ui/PremiumSelect';
 import { addEmployee } from '../actions';
 import ResetPasswordButton from './ResetPasswordButton';
+import type { DepartmentItem } from '@/lib/company-departments';
 
 export interface EmployeeRowItem {
   id: string;
@@ -13,6 +14,7 @@ export interface EmployeeRowItem {
   email: string;
   avatarUrl?: string | null;
   role: string;
+  departmentId?: string | null;
   disabled: boolean;
   screenshotsEnabled: boolean;
   customCaptureInterval: number | null;
@@ -27,6 +29,7 @@ interface EmployeesManagerProps {
   companyDefaultCapture: number;
   companyDefaultIdle: number;
   initialEmployees: EmployeeRowItem[];
+  initialDepartments?: DepartmentItem[];
 }
 
 export default function EmployeesManagerClient({
@@ -36,15 +39,27 @@ export default function EmployeesManagerClient({
   companyDefaultCapture,
   companyDefaultIdle,
   initialEmployees,
+  initialDepartments = [],
 }: EmployeesManagerProps) {
   const router = useRouter();
   const [employees, setEmployees] = useState<EmployeeRowItem[]>(initialEmployees);
+  const [departments, setDepartments] = useState<DepartmentItem[]>(initialDepartments);
+  const [selectedDeptFilter, setSelectedDeptFilter] = useState<string>('all');
   const [filterTab, setFilterTab] = useState<'all' | 'active' | 'disabled' | 'custom'>('all');
   const [search, setSearch] = useState('');
   const [refreshing, setRefreshing] = useState(false);
 
+  // Manage Departments modal state
+  const [showDeptModal, setShowDeptModal] = useState(false);
+  const [newDeptName, setNewDeptName] = useState('');
+  const [deptLoading, setDeptLoading] = useState(false);
+  const [deptError, setDeptError] = useState<string | null>(null);
+  const [renamingDeptId, setRenamingDeptId] = useState<string | null>(null);
+  const [renamingDeptName, setRenamingDeptName] = useState('');
+
   // Per-employee Tracker Settings modal state
   const [editingEmp, setEditingEmp] = useState<EmployeeRowItem | null>(null);
+  const [modalDepartmentId, setModalDepartmentId] = useState<string>('');
   const [modalScreenshotsOn, setModalScreenshotsOn] = useState(true);
   const [modalCapture, setModalCapture] = useState<string>('default');
   const [modalIdle, setModalIdle] = useState<string>('default');
@@ -54,7 +69,7 @@ export default function EmployeesManagerClient({
   // Add Employee modal state
   const [showAddModal, setShowAddModal] = useState(false);
   const [showPaywallModal, setShowPaywallModal] = useState(false);
-  const [addForm, setAddForm] = useState({ name: '', email: '', password: '' });
+  const [addForm, setAddForm] = useState({ name: '', email: '', password: '', departmentId: '' });
   const [showAddPassword, setShowAddPassword] = useState(false);
   const [addError, setAddError] = useState<string | null>(null);
   const [isAdding, startAddTransition] = useTransition();
@@ -91,6 +106,90 @@ export default function EmployeesManagerClient({
     return { all: employees.length, active, disabled, custom };
   }, [employees]);
 
+  const deptNameById = useMemo(() => {
+    const m = new Map<string, string>();
+    for (const d of departments) m.set(d.id, d.name);
+    return m;
+  }, [departments]);
+
+  const handleCreateDepartment = async (presetName?: string) => {
+    const clean = (presetName ?? newDeptName).trim();
+    if (!clean || deptLoading) return;
+    setDeptLoading(true);
+    setDeptError(null);
+    try {
+      const res = await fetch('/api/company-admin/departments', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'create', name: clean }),
+      });
+      const json = await res.json();
+      if (!res.ok || !json.ok) {
+        setDeptError(json.error || 'Failed to create department.');
+        return;
+      }
+      setDepartments(json.departments || []);
+      if (!presetName) setNewDeptName('');
+      if (json.department?.id && showAddModal && !addForm.departmentId) {
+        setAddForm((prev) => ({ ...prev, departmentId: json.department.id }));
+      }
+      router.refresh();
+    } catch {
+      setDeptError('Network error while creating department.');
+    } finally {
+      setDeptLoading(false);
+    }
+  };
+
+  const handleRenameDepartment = async (id: string) => {
+    const clean = renamingDeptName.trim();
+    if (!clean || deptLoading) return;
+    setDeptLoading(true);
+    setDeptError(null);
+    try {
+      const res = await fetch('/api/company-admin/departments', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'rename', id, name: clean }),
+      });
+      const json = await res.json();
+      if (!res.ok || !json.ok) {
+        setDeptError(json.error || 'Failed to rename department.');
+        return;
+      }
+      setDepartments(json.departments || []);
+      setRenamingDeptId(null);
+      setRenamingDeptName('');
+      router.refresh();
+    } catch {
+      setDeptError('Network error while renaming department.');
+    } finally {
+      setDeptLoading(false);
+    }
+  };
+
+  const handleDeleteDepartment = async (id: string) => {
+    if (deptLoading) return;
+    setDeptLoading(true);
+    setDeptError(null);
+    try {
+      const res = await fetch(`/api/company-admin/departments?id=${encodeURIComponent(id)}`, {
+        method: 'DELETE',
+      });
+      const json = await res.json();
+      if (res.ok && json.ok) {
+        setDepartments(json.departments || []);
+        setEmployees((prev) =>
+          prev.map((e) => (e.departmentId === id ? { ...e, departmentId: null } : e))
+        );
+        if (selectedDeptFilter === id) setSelectedDeptFilter('all');
+        router.refresh();
+      }
+    } finally {
+      setDeptLoading(false);
+    }
+  };
+
   const visibleEmployees = useMemo(() => {
     const q = search.trim().toLowerCase();
     return employees.filter((emp) => {
@@ -99,13 +198,23 @@ export default function EmployeesManagerClient({
       if (filterTab === 'custom' && emp.customCaptureInterval === null && emp.customIdleTimeout === null) {
         return false;
       }
+      if (selectedDeptFilter === 'unassigned' && emp.departmentId) return false;
+      if (
+        selectedDeptFilter !== 'all' &&
+        selectedDeptFilter !== 'unassigned' &&
+        emp.departmentId !== selectedDeptFilter
+      ) {
+        return false;
+      }
       if (!q) return true;
+      const deptName = emp.departmentId ? deptNameById.get(emp.departmentId) || '' : '';
       return (
         (emp.name || '').toLowerCase().includes(q) ||
-        emp.email.toLowerCase().includes(q)
+        emp.email.toLowerCase().includes(q) ||
+        deptName.toLowerCase().includes(q)
       );
     });
-  }, [employees, filterTab, search]);
+  }, [employees, filterTab, selectedDeptFilter, search, deptNameById]);
 
   const handleRefresh = () => {
     setRefreshing(true);
@@ -115,6 +224,7 @@ export default function EmployeesManagerClient({
 
   const openSettingsModal = (emp: EmployeeRowItem) => {
     setEditingEmp(emp);
+    setModalDepartmentId(emp.departmentId || '');
     setModalScreenshotsOn(emp.screenshotsEnabled);
     setModalCapture(emp.customCaptureInterval !== null ? String(emp.customCaptureInterval) : 'default');
     setModalIdle(emp.customIdleTimeout !== null ? String(emp.customIdleTimeout) : 'default');
@@ -131,16 +241,27 @@ export default function EmployeesManagerClient({
     const idleVal = modalIdle === 'default' ? null : Number(modalIdle);
 
     try {
-      const res = await fetch('/api/company-admin/employees/tracker-settings', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          userId: editingEmp.id,
-          screenshotsEnabled: modalScreenshotsOn,
-          captureIntervalMinutes: captureVal,
-          idleTimeoutMinutes: idleVal,
+      const [res] = await Promise.all([
+        fetch('/api/company-admin/employees/tracker-settings', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            userId: editingEmp.id,
+            screenshotsEnabled: modalScreenshotsOn,
+            captureIntervalMinutes: captureVal,
+            idleTimeoutMinutes: idleVal,
+          }),
         }),
-      });
+        fetch('/api/company-admin/departments', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            action: 'assign',
+            userId: editingEmp.id,
+            departmentId: modalDepartmentId || null,
+          }),
+        }),
+      ]);
       const data = await res.json();
       if (!res.ok || !data.success) {
         setModalError(data.error || 'Failed to save tracker settings.');
@@ -152,6 +273,7 @@ export default function EmployeesManagerClient({
           item.id === editingEmp.id
             ? {
                 ...item,
+                departmentId: modalDepartmentId || null,
                 screenshotsEnabled: modalScreenshotsOn,
                 customCaptureInterval: captureVal,
                 customIdleTimeout: idleVal,
@@ -198,9 +320,15 @@ export default function EmployeesManagerClient({
     e.preventDefault();
     setAddError(null);
     startAddTransition(async () => {
-      const res = await addEmployee(companyId, addForm.name, addForm.email, addForm.password);
+      const res = await addEmployee(
+        companyId,
+        addForm.name,
+        addForm.email,
+        addForm.password,
+        addForm.departmentId || undefined
+      );
       if (res.success) {
-        setAddForm({ name: '', email: '', password: '' });
+        setAddForm({ name: '', email: '', password: '', departmentId: '' });
         setShowAddModal(false);
         // Reload fresh list from server
         window.location.reload();
@@ -285,6 +413,29 @@ export default function EmployeesManagerClient({
           >
             👥 Adjust Seats
           </Link>
+
+          <button
+            type="button"
+            onClick={() => {
+              setDeptError(null);
+              setShowDeptModal(true);
+            }}
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '0.45rem',
+              padding: '0.56rem 1.05rem',
+              borderRadius: '10px',
+              border: '1px solid #a7f3d0',
+              backgroundColor: '#ecfdf5',
+              color: '#047857',
+              fontSize: '0.84rem',
+              fontWeight: 700,
+              cursor: 'pointer',
+            }}
+          >
+            + Add Department{departments.length > 0 ? ` (${departments.length})` : ''}
+          </button>
 
           <button
             type="button"
@@ -525,23 +676,41 @@ export default function EmployeesManagerClient({
           })}
         </div>
 
-        <input
-          type="text"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          placeholder="🔍 Search by employee name or email..."
-          style={{
-            padding: '0.52rem 0.95rem',
-            borderRadius: '10px',
-            border: '1px solid #cbd5e1',
-            backgroundColor: '#ffffff',
-            color: '#0f172a',
-            fontSize: '0.84rem',
-            width: '280px',
-            maxWidth: '100%',
-            outline: 'none',
-          }}
-        />
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap' }}>
+          <div style={{ minWidth: '195px' }}>
+            <PremiumSelect
+              theme="light"
+              size="sm"
+              searchable={departments.length >= 6}
+              searchPlaceholder="Search department..."
+              value={selectedDeptFilter}
+              onChange={(val) => setSelectedDeptFilter(val)}
+              options={[
+                { value: 'all', label: 'All Departments' },
+                ...departments.map((d) => ({ value: d.id, label: d.name })),
+                { value: 'unassigned', label: 'Unassigned' },
+              ]}
+            />
+          </div>
+
+          <input
+            type="text"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="🔍 Search by employee name or email..."
+            style={{
+              padding: '0.52rem 0.95rem',
+              borderRadius: '10px',
+              border: '1px solid #cbd5e1',
+              backgroundColor: '#ffffff',
+              color: '#0f172a',
+              fontSize: '0.84rem',
+              width: '265px',
+              maxWidth: '100%',
+              outline: 'none',
+            }}
+          />
+        </div>
       </div>
 
       {/* EMPLOYEES TABLE */}
@@ -558,6 +727,7 @@ export default function EmployeesManagerClient({
           <thead>
             <tr style={{ backgroundColor: '#f8fafc', borderBottom: '1px solid #e2e8f0' }}>
               <th style={thStyle}>Employee</th>
+              <th style={thStyle}>Department</th>
               <th style={thStyle}>Tracker Status</th>
               <th style={thStyle}>Capture Interval</th>
               <th style={thStyle}>Idle Timeout</th>
@@ -627,6 +797,45 @@ export default function EmployeesManagerClient({
                         <div style={{ fontSize: '0.76rem', color: '#64748b' }}>{emp.email}</div>
                       </div>
                     </div>
+                  </td>
+
+                  <td style={tdStyle}>
+                    {emp.departmentId && deptNameById.get(emp.departmentId) ? (
+                      <button
+                        type="button"
+                        onClick={() => openSettingsModal(emp)}
+                        title="Click to change department"
+                        style={{
+                          padding: '0.26rem 0.68rem',
+                          borderRadius: '999px',
+                          border: '1px solid #cbd5e1',
+                          backgroundColor: '#f8fafc',
+                          color: '#0f172a',
+                          fontSize: '0.75rem',
+                          fontWeight: 700,
+                          cursor: 'pointer',
+                        }}
+                      >
+                        {deptNameById.get(emp.departmentId)}
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => openSettingsModal(emp)}
+                        style={{
+                          padding: '0.24rem 0.62rem',
+                          borderRadius: '999px',
+                          border: '1px dashed #cbd5e1',
+                          backgroundColor: 'transparent',
+                          color: '#64748b',
+                          fontSize: '0.73rem',
+                          fontWeight: 600,
+                          cursor: 'pointer',
+                        }}
+                      >
+                        + Assign
+                      </button>
+                    )}
                   </td>
 
                   <td style={tdStyle}>
@@ -763,7 +972,7 @@ export default function EmployeesManagerClient({
 
             {visibleEmployees.length === 0 && (
               <tr>
-                <td colSpan={6} style={{ textAlign: 'center', padding: '3rem 1.5rem', color: '#94a3b8', fontSize: '0.9rem' }}>
+                <td colSpan={7} style={{ textAlign: 'center', padding: '3rem 1.5rem', color: '#94a3b8', fontSize: '0.9rem' }}>
                   {employees.length === 0
                     ? 'No employees yet. Click "+ Add Employee" to invite your first team member.'
                     : 'No employees match your filter or search.'}
@@ -885,7 +1094,44 @@ export default function EmployeesManagerClient({
               </div>
             )}
 
-            <form onSubmit={handleSaveSettings} style={{ display: 'flex', flexDirection: 'column', gap: '1.4rem' }}>
+            <form onSubmit={handleSaveSettings} style={{ display: 'flex', flexDirection: 'column', gap: '1.3rem' }}>
+              {/* Department */}
+              <div>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.45rem' }}>
+                  <label style={{ fontSize: '0.84rem', fontWeight: 600, color: '#334155' }}>
+                    Department
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setDeptError(null);
+                      setShowDeptModal(true);
+                    }}
+                    style={{
+                      background: 'none',
+                      border: 'none',
+                      color: '#059669',
+                      fontSize: '0.75rem',
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                      padding: 0,
+                    }}
+                  >
+                    + Manage Departments
+                  </button>
+                </div>
+                <PremiumSelect
+                  theme="light"
+                  searchable={departments.length >= 6}
+                  value={modalDepartmentId}
+                  onChange={setModalDepartmentId}
+                  options={[
+                    { value: '', label: 'Unassigned (No Department)' },
+                    ...departments.map((d) => ({ value: d.id, label: d.name })),
+                  ]}
+                />
+              </div>
+
               {/* Screenshots Monitoring */}
               <div>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.6rem' }}>
@@ -1169,6 +1415,40 @@ export default function EmployeesManagerClient({
               </div>
               <div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.35rem' }}>
+                  <label style={{ ...modalFieldLabel, marginBottom: 0 }}>Department</label>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setDeptError(null);
+                      setShowDeptModal(true);
+                    }}
+                    style={{
+                      background: 'none',
+                      border: 'none',
+                      color: '#059669',
+                      fontSize: '0.75rem',
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                      padding: 0,
+                    }}
+                  >
+                    + Add Department
+                  </button>
+                </div>
+                <PremiumSelect
+                  theme="light"
+                  searchable={departments.length >= 6}
+                  placeholder={departments.length === 0 ? 'Create a department first (+ Add Department)' : 'Select department...'}
+                  value={addForm.departmentId}
+                  onChange={(val) => setAddForm({ ...addForm, departmentId: val })}
+                  options={[
+                    { value: '', label: departments.length === 0 ? 'No department created yet' : 'Select a department...' },
+                    ...departments.map((d) => ({ value: d.id, label: d.name })),
+                  ]}
+                />
+              </div>
+              <div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.35rem' }}>
                   <label style={{ ...modalFieldLabel, marginBottom: 0 }}>Temporary Password</label>
                   <button
                     type="button"
@@ -1252,6 +1532,275 @@ export default function EmployeesManagerClient({
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* MANAGE DEPARTMENTS MODAL */}
+      {showDeptModal && (
+        <div
+          onClick={() => setShowDeptModal(false)}
+          style={{
+            position: 'fixed',
+            inset: 0,
+            backgroundColor: 'rgba(15, 23, 42, 0.55)',
+            backdropFilter: 'blur(3px)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            zIndex: 1200,
+            padding: '1rem',
+          }}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              backgroundColor: '#ffffff',
+              borderRadius: '18px',
+              width: '100%',
+              maxWidth: '470px',
+              padding: '1.65rem',
+              boxShadow: '0 24px 55px rgba(15, 23, 42, 0.28)',
+              color: '#0f172a',
+            }}
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
+              <div>
+                <h3 style={{ margin: 0, fontSize: '1.12rem', fontWeight: 800 }}>Manage Departments</h3>
+                <div style={{ fontSize: '0.76rem', color: '#64748b', marginTop: '0.15rem' }}>
+                  Create departments so you can assign employees and filter all reports easily.
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowDeptModal(false)}
+                style={{ background: 'none', border: 'none', fontSize: '1.15rem', color: '#64748b', cursor: 'pointer' }}
+              >
+                ✕
+              </button>
+            </div>
+
+            {deptError && (
+              <div
+                style={{
+                  marginBottom: '0.85rem',
+                  padding: '0.55rem 0.85rem',
+                  borderRadius: '8px',
+                  backgroundColor: '#fef2f2',
+                  border: '1px solid #fecaca',
+                  color: '#dc2626',
+                  fontSize: '0.8rem',
+                  fontWeight: 600,
+                }}
+              >
+                {deptError}
+              </div>
+            )}
+
+            <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '0.85rem' }}>
+              <input
+                type="text"
+                value={newDeptName}
+                onChange={(e) => setNewDeptName(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    void handleCreateDepartment();
+                  }
+                }}
+                placeholder="e.g. Engineering, Design, Sales..."
+                style={{ ...modalInput, flex: 1 }}
+              />
+              <button
+                type="button"
+                disabled={deptLoading || !newDeptName.trim()}
+                onClick={() => void handleCreateDepartment()}
+                style={{
+                  padding: '0 1.1rem',
+                  borderRadius: '10px',
+                  border: 'none',
+                  backgroundColor: '#10b981',
+                  color: '#ffffff',
+                  fontWeight: 700,
+                  fontSize: '0.84rem',
+                  cursor: deptLoading || !newDeptName.trim() ? 'not-allowed' : 'pointer',
+                  opacity: deptLoading || !newDeptName.trim() ? 0.6 : 1,
+                  whiteSpace: 'nowrap',
+                }}
+              >
+                + Add
+              </button>
+            </div>
+
+            {departments.length === 0 && (
+              <div style={{ marginBottom: '1rem' }}>
+                <div style={{ fontSize: '0.73rem', fontWeight: 700, color: '#64748b', marginBottom: '0.45rem' }}>
+                  Quick presets (1-click add):
+                </div>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem' }}>
+                  {['Engineering', 'Design & UI/UX', 'Marketing', 'Sales', 'Customer Support', 'HR & Operations'].map((preset) => (
+                    <button
+                      key={preset}
+                      type="button"
+                      disabled={deptLoading}
+                      onClick={() => void handleCreateDepartment(preset)}
+                      style={{
+                        padding: '0.28rem 0.65rem',
+                        borderRadius: '999px',
+                        border: '1px solid #cbd5e1',
+                        backgroundColor: '#f8fafc',
+                        color: '#334155',
+                        fontSize: '0.74rem',
+                        fontWeight: 600,
+                        cursor: 'pointer',
+                      }}
+                    >
+                      + {preset}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            <div
+              style={{
+                maxHeight: '260px',
+                overflowY: 'auto',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '0.45rem',
+                borderTop: '1px solid #f1f5f9',
+                paddingTop: '0.85rem',
+              }}
+            >
+              {departments.length === 0 ? (
+                <div style={{ textAlign: 'center', padding: '1.5rem 0.5rem', fontSize: '0.82rem', color: '#94a3b8' }}>
+                  No departments created yet. Type a name above to add your first department.
+                </div>
+              ) : (
+                departments.map((dept) => {
+                  const memberCount = employees.filter((e) => e.departmentId === dept.id).length;
+                  const isRenaming = renamingDeptId === dept.id;
+                  return (
+                    <div
+                      key={dept.id}
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        gap: '0.6rem',
+                        padding: '0.55rem 0.75rem',
+                        borderRadius: '10px',
+                        border: '1px solid #e2e8f0',
+                        backgroundColor: '#f8fafc',
+                      }}
+                    >
+                      {isRenaming ? (
+                        <div style={{ display: 'flex', gap: '0.4rem', flex: 1 }}>
+                          <input
+                            type="text"
+                            value={renamingDeptName}
+                            onChange={(e) => setRenamingDeptName(e.target.value)}
+                            onKeyDown={(e) => e.key === 'Enter' && void handleRenameDepartment(dept.id)}
+                            style={{ ...modalInput, padding: '0.35rem 0.6rem', fontSize: '0.82rem' }}
+                          />
+                          <button
+                            type="button"
+                            onClick={() => void handleRenameDepartment(dept.id)}
+                            style={{
+                              padding: '0.32rem 0.7rem',
+                              borderRadius: '7px',
+                              border: 'none',
+                              backgroundColor: '#10b981',
+                              color: '#fff',
+                              fontSize: '0.75rem',
+                              fontWeight: 700,
+                              cursor: 'pointer',
+                            }}
+                          >
+                            Save
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setRenamingDeptId(null)}
+                            style={{
+                              padding: '0.32rem 0.55rem',
+                              borderRadius: '7px',
+                              border: '1px solid #cbd5e1',
+                              backgroundColor: '#fff',
+                              color: '#475569',
+                              fontSize: '0.75rem',
+                              cursor: 'pointer',
+                            }}
+                          >
+                            Cancel
+                          </button>
+                        </div>
+                      ) : (
+                        <>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', minWidth: 0 }}>
+                            <span style={{ fontWeight: 700, fontSize: '0.85rem', color: '#0f172a', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                              {dept.name}
+                            </span>
+                            <span
+                              style={{
+                                fontSize: '0.68rem',
+                                fontWeight: 700,
+                                padding: '1px 7px',
+                                borderRadius: '999px',
+                                backgroundColor: '#ecfdf5',
+                                color: '#047857',
+                                border: '1px solid #a7f3d0',
+                                flexShrink: 0,
+                              }}
+                            >
+                              {memberCount} {memberCount === 1 ? 'member' : 'members'}
+                            </span>
+                          </div>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', flexShrink: 0 }}>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setRenamingDeptId(dept.id);
+                                setRenamingDeptName(dept.name);
+                              }}
+                              style={{
+                                padding: '0.26rem 0.55rem',
+                                borderRadius: '7px',
+                                border: '1px solid #cbd5e1',
+                                backgroundColor: '#ffffff',
+                                color: '#334155',
+                                fontSize: '0.73rem',
+                                fontWeight: 600,
+                                cursor: 'pointer',
+                              }}
+                            >
+                              Rename
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => void handleDeleteDepartment(dept.id)}
+                              style={{
+                                padding: '0.26rem 0.55rem',
+                                borderRadius: '7px',
+                                border: '1px solid #fecaca',
+                                backgroundColor: '#fef2f2',
+                                color: '#dc2626',
+                                fontSize: '0.73rem',
+                                fontWeight: 600,
+                                cursor: 'pointer',
+                              }}
+                            >
+                              Delete
+                            </button>
+                          </div>
+                        </>
+                      )}
+                    </div>
+                  );
+                })
+              )}
+            </div>
           </div>
         </div>
       )}

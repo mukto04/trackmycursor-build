@@ -2,6 +2,7 @@ import React from 'react';
 import { prisma } from '@/lib/prisma';
 import { requireAdminCompany } from '@/lib/company-admin';
 import { getCompanyCaptureInterval, UserTrackerOverride } from '@/lib/tracker-api';
+import { getCompanyDepartments } from '@/lib/company-departments';
 import EmployeesManagerClient, { EmployeeRowItem } from './EmployeesManagerClient';
 
 export const dynamic = 'force-dynamic';
@@ -9,7 +10,7 @@ export const dynamic = 'force-dynamic';
 export default async function EmployeesPage() {
   const company = await requireAdminCompany('/company-admin/employees');
 
-  const [companyMeta, companyDefaultCapture, employees] = await Promise.all([
+  const [companyMeta, companyDefaultCapture, employees, deptState] = await Promise.all([
     prisma.company.findUnique({
       where: { id: company.companyId },
       select: { paidSeats: true, plan: true, idleTimeoutMinutes: true },
@@ -21,6 +22,7 @@ export default async function EmployeesPage() {
       orderBy: { createdAt: 'asc' },
       take: 200,
     }),
+    getCompanyDepartments(company.companyId),
   ]);
 
   // Batch load per-employee tracker overrides in a single query
@@ -46,6 +48,7 @@ export default async function EmployeesPage() {
       email: user.email,
       avatarUrl: user.avatarUrl || null,
       role: user.role,
+      departmentId: deptState.assignments[user.id] || null,
       disabled: pref?.disabled === true,
       screenshotsEnabled: user.screenshotsEnabled !== false,
       customCaptureInterval:
@@ -64,6 +67,7 @@ export default async function EmployeesPage() {
       companyDefaultCapture={companyDefaultCapture}
       companyDefaultIdle={companyMeta?.idleTimeoutMinutes ?? 10}
       initialEmployees={rows}
+      initialDepartments={deptState.departments}
     />
   );
 }

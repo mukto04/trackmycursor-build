@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { PremiumSelect } from '@/components/ui/PremiumSelect';
 import { LocalStorageBackupButton } from '@/components/company-admin/LocalStorageBackupButton';
 import { UnifiedScreenshotStream } from './UnifiedScreenshotStream';
+import type { DepartmentItem } from '@/lib/company-departments';
 
 export interface ScreenshotFeedItem {
   id: string;
@@ -24,8 +25,10 @@ interface ScreenshotsFeedClientProps {
   companyName: string;
   range: string;
   selectedUserId: string;
+  selectedDepartmentId?: string;
   retentionDays: number;
-  employees: { id: string; name: string | null; email: string }[];
+  departments?: DepartmentItem[];
+  employees: { id: string; name: string | null; email: string; departmentId?: string | null; departmentName?: string | null }[];
   screenshots: ScreenshotFeedItem[];
 }
 
@@ -41,7 +44,9 @@ export default function ScreenshotsFeedClient({
   companyName,
   range,
   selectedUserId,
+  selectedDepartmentId = '',
   retentionDays,
+  departments = [],
   employees,
   screenshots,
 }: ScreenshotsFeedClientProps) {
@@ -50,9 +55,16 @@ export default function ScreenshotsFeedClient({
   const [refreshing, setRefreshing] = useState(false);
   const [density, setDensity] = useState<'cozy' | 'compact'>('cozy');
 
-  const navigate = (nextRange: string, nextUserId: string) => {
+  const deptScopedEmployees = useMemo(() => {
+    if (!selectedDepartmentId) return employees;
+    if (selectedDepartmentId === 'unassigned') return employees.filter((e) => !e.departmentId);
+    return employees.filter((e) => e.departmentId === selectedDepartmentId);
+  }, [employees, selectedDepartmentId]);
+
+  const navigate = (nextRange: string, nextUserId: string, nextDeptId: string = selectedDepartmentId) => {
     const qs = new URLSearchParams();
     qs.set('range', nextRange);
+    if (nextDeptId) qs.set('department', nextDeptId);
     if (nextUserId) qs.set('userId', nextUserId);
     startTransition(() => {
       router.push(`/company-admin/screenshots?${qs.toString()}`);
@@ -275,8 +287,24 @@ export default function ScreenshotsFeedClient({
           })}
         </div>
 
-        {/* Employee Dropdown + Grid Density Toggle */}
+        {/* Department + Employee Dropdown + Grid Density Toggle */}
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', flexWrap: 'wrap' }}>
+          <PremiumSelect
+            theme="light"
+            size="sm"
+            fullWidth={false}
+            searchable={departments.length >= 6}
+            searchPlaceholder="Search department..."
+            value={selectedDepartmentId}
+            onChange={(val) => navigate(range, '', val)}
+            style={{ minWidth: '175px' }}
+            options={[
+              { value: '', label: 'All Departments' },
+              ...departments.map((d) => ({ value: d.id, label: d.name })),
+              ...(departments.length > 0 ? [{ value: 'unassigned', label: 'Unassigned' }] : []),
+            ]}
+          />
+
           <PremiumSelect
             theme="light"
             size="sm"
@@ -284,14 +312,15 @@ export default function ScreenshotsFeedClient({
             searchable
             searchPlaceholder="Search employee..."
             value={selectedUserId}
-            onChange={(val) => navigate(range, val)}
+            onChange={(val) => navigate(range, val, selectedDepartmentId)}
             style={{ minWidth: '205px' }}
             options={[
-              { value: '', label: `All Team Members (${employees.length})` },
-              ...employees.map((emp) => ({
+              { value: '', label: `All Team Members (${deptScopedEmployees.length})` },
+              ...deptScopedEmployees.map((emp) => ({
                 value: emp.id,
                 label: emp.name || emp.email,
                 description: emp.name ? emp.email : undefined,
+                badge: emp.departmentName || undefined,
               })),
             ]}
           />

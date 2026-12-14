@@ -4,6 +4,7 @@ import React, { useMemo, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { PremiumSelect } from '@/components/ui/PremiumSelect';
 import { downloadAppUsageReportPDF } from '@/lib/pdfReportGenerator';
+import type { DepartmentItem } from '@/lib/company-departments';
 
 export interface AppUsageRowItem {
   name: string;
@@ -16,7 +17,9 @@ export interface AppUsageRowItem {
 
 interface AppsUsageClientProps {
   range: string;
-  employees: { id: string; name: string | null; email: string }[];
+  departments?: DepartmentItem[];
+  userDepartments?: Record<string, string>;
+  employees: { id: string; name: string | null; email: string; departmentId?: string | null; departmentName?: string | null }[];
   apps: AppUsageRowItem[];
 }
 
@@ -36,9 +39,16 @@ const RANGE_LABELS: Record<string, string> = {
   '30days': 'Last 30 Days',
 };
 
-export default function AppsUsageClient({ range, employees, apps }: AppsUsageClientProps) {
+export default function AppsUsageClient({
+  range,
+  departments = [],
+  userDepartments = {},
+  employees,
+  apps,
+}: AppsUsageClientProps) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
+  const [selectedDeptId, setSelectedDeptId] = useState('all');
   const [selectedUserId, setSelectedUserId] = useState('all');
   const [category, setCategory] = useState<'all' | 'productive' | 'unproductive'>('all');
   const [search, setSearch] = useState('');
@@ -57,12 +67,26 @@ export default function AppsUsageClient({ range, employees, apps }: AppsUsageCli
     setTimeout(() => setRefreshing(false), 500);
   };
 
-  // Recompute per-app durations when filtered by a specific employee
+  const deptScopedEmployees = useMemo(() => {
+    if (selectedDeptId === 'all') return employees;
+    if (selectedDeptId === 'unassigned') return employees.filter((e) => !e.departmentId);
+    return employees.filter((e) => e.departmentId === selectedDeptId);
+  }, [employees, selectedDeptId]);
+
+  // Recompute per-app durations when filtered by department and/or specific employee
   const scopedApps = useMemo(() => {
     const mapped = apps
       .map((app) => {
-        if (selectedUserId === 'all') return app;
-        const matchedUsers = app.users.filter((u) => u.id === selectedUserId);
+        if (selectedDeptId === 'all' && selectedUserId === 'all') return app;
+        const matchedUsers = app.users.filter((u) => {
+          if (selectedUserId !== 'all' && u.id !== selectedUserId) return false;
+          if (selectedDeptId !== 'all') {
+            const uDept = userDepartments[u.id] || '';
+            if (selectedDeptId === 'unassigned' && uDept) return false;
+            if (selectedDeptId !== 'unassigned' && uDept !== selectedDeptId) return false;
+          }
+          return true;
+        });
         const secs = matchedUsers.reduce((s, u) => s + u.seconds, 0);
         return { ...app, totalSeconds: secs, users: matchedUsers };
       })
@@ -71,7 +95,7 @@ export default function AppsUsageClient({ range, employees, apps }: AppsUsageCli
 
     const totalSecs = mapped.reduce((s, a) => s + a.totalSeconds, 0);
     return { items: mapped, totalSecs };
-  }, [apps, selectedUserId]);
+  }, [apps, selectedDeptId, selectedUserId, userDepartments]);
 
   const stats = useMemo(() => {
     const productiveSecs = scopedApps.items
@@ -456,8 +480,27 @@ export default function AppsUsageClient({ range, employees, apps }: AppsUsageCli
           </div>
         </div>
 
-        {/* Employee Selector + Search */}
+        {/* Department + Employee Selector + Search */}
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap' }}>
+          <PremiumSelect
+            theme="light"
+            size="sm"
+            fullWidth={false}
+            searchable={departments.length >= 6}
+            searchPlaceholder="Search department..."
+            value={selectedDeptId}
+            onChange={(val) => {
+              setSelectedDeptId(val);
+              setSelectedUserId('all');
+            }}
+            style={{ minWidth: '175px' }}
+            options={[
+              { value: 'all', label: 'All Departments' },
+              ...departments.map((d) => ({ value: d.id, label: d.name })),
+              ...(departments.length > 0 ? [{ value: 'unassigned', label: 'Unassigned' }] : []),
+            ]}
+          />
+
           <PremiumSelect
             theme="light"
             size="sm"
@@ -468,11 +511,12 @@ export default function AppsUsageClient({ range, employees, apps }: AppsUsageCli
             onChange={setSelectedUserId}
             style={{ minWidth: '185px' }}
             options={[
-              { value: 'all', label: `All Employees (${employees.length})` },
-              ...employees.map((e) => ({
+              { value: 'all', label: `All Employees (${deptScopedEmployees.length})` },
+              ...deptScopedEmployees.map((e) => ({
                 value: e.id,
                 label: e.name || e.email,
                 description: e.name ? e.email : undefined,
+                badge: e.departmentName || undefined,
               })),
             ]}
           />

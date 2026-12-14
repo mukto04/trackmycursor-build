@@ -3,12 +3,15 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { PremiumSelect } from '@/components/ui/PremiumSelect';
 import { AppBrandIcon } from '@/components/AppBrandIcon';
+import type { DepartmentItem } from '@/lib/company-departments';
 
 interface TimelineEmployee {
   id: string;
   name: string | null;
   email: string;
   role: string;
+  departmentId?: string | null;
+  departmentName?: string | null;
 }
 
 interface TimelineSession {
@@ -42,6 +45,7 @@ interface TimelineEvent {
 interface TimelineResponse {
   ok: boolean;
   date: string;
+  departments?: DepartmentItem[];
   employees: TimelineEmployee[];
   selectedUser: TimelineEmployee | null;
   summary: {
@@ -187,6 +191,7 @@ function MiniActivityRing({ value }: { value: number }) {
 
 export default function TimelineClient({ companyName }: { companyName: string }) {
   const [date, setDate] = useState(todayIso());
+  const [selectedDeptId, setSelectedDeptId] = useState('all');
   const [userId, setUserId] = useState('');
   const [data, setData] = useState<TimelineResponse | null>(null);
   const [loading, setLoading] = useState(true);
@@ -223,27 +228,36 @@ export default function TimelineClient({ companyName }: { companyName: string })
     void loadTimeline(userId, date);
   }, [userId, date, loadTimeline]);
 
+  const departments = data?.departments || [];
+
+  const deptScopedEmployees = useMemo(() => {
+    const list = data?.employees || [];
+    if (selectedDeptId === 'all') return list;
+    if (selectedDeptId === 'unassigned') return list.filter((e) => !e.departmentId);
+    return list.filter((e) => e.departmentId === selectedDeptId);
+  }, [data?.employees, selectedDeptId]);
+
   const employeeOptions = useMemo(
     () =>
-      (data?.employees || []).map((e) => ({
+      deptScopedEmployees.map((e) => ({
         value: e.id,
         label: e.name ? e.name : e.email.split('@')[0],
         description: e.email,
-        badge: e.role === 'ADMIN' ? 'Admin' : undefined,
+        badge: e.departmentName || (e.role === 'ADMIN' ? 'Admin' : undefined),
       })),
-    [data?.employees]
+    [deptScopedEmployees]
   );
 
   const filteredDirectory = useMemo(() => {
-    const list = data?.employees || [];
     const q = memberQuery.trim().toLowerCase();
-    if (!q) return list;
-    return list.filter(
+    if (!q) return deptScopedEmployees;
+    return deptScopedEmployees.filter(
       (e) =>
         (e.name && e.name.toLowerCase().includes(q)) ||
-        e.email.toLowerCase().includes(q)
+        e.email.toLowerCase().includes(q) ||
+        (e.departmentName && e.departmentName.toLowerCase().includes(q))
     );
-  }, [data?.employees, memberQuery]);
+  }, [deptScopedEmployees, memberQuery]);
 
   // Auto-fit visible window tightly to the employee's actual working hours (or full 24h)
   const range = useMemo(() => {
@@ -489,7 +503,26 @@ export default function TimelineClient({ companyName }: { companyName: string })
             zIndex: 50,
           }}
         >
-          <div style={{ width: '285px', maxWidth: '100%' }}>
+          <div style={{ width: '185px', maxWidth: '100%' }}>
+            <PremiumSelect
+              theme="light"
+              size="sm"
+              searchable={departments.length >= 6}
+              searchPlaceholder="Search department..."
+              value={selectedDeptId}
+              onChange={(val) => {
+                setSelectedDeptId(val);
+                setUserId('');
+              }}
+              options={[
+                { value: 'all', label: 'All Departments' },
+                ...departments.map((d) => ({ value: d.id, label: d.name })),
+                ...(departments.length > 0 ? [{ value: 'unassigned', label: 'Unassigned' }] : []),
+              ]}
+            />
+          </div>
+
+          <div style={{ width: '255px', maxWidth: '100%' }}>
             <PremiumSelect
               theme="light"
               size="sm"

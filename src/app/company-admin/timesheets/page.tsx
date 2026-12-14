@@ -2,6 +2,7 @@ import React from 'react';
 import { prisma } from '@/lib/prisma';
 import { requireAdminCompany } from '@/lib/company-admin';
 import { cleanupStaleCompanySessions } from '@/lib/tracker-api';
+import { getCompanyDepartments } from '@/lib/company-departments';
 import TimesheetsClient, {
   TimesheetDayColumn,
   TimesheetExportItem,
@@ -64,7 +65,7 @@ export default async function CompanyAdminTimesheetsPage({
 
   const company = await requireAdminCompany('/company-admin/timesheets');
   await cleanupStaleCompanySessions(company.companyId);
-  const [companyRecord, employees] = await Promise.all([
+  const [companyRecord, employees, deptState] = await Promise.all([
     prisma.company.findUnique({
       where: { id: company.companyId },
       select: { dailyTargetHours: true },
@@ -75,7 +76,9 @@ export default async function CompanyAdminTimesheetsPage({
       orderBy: { name: 'asc' },
       take: 200,
     }),
+    getCompanyDepartments(company.companyId),
   ]);
+  const deptNameById = new Map(deptState.departments.map((d) => [d.id, d.name]));
   const dailyTargetHours = companyRecord?.dailyTargetHours ?? 8.0;
 
   const now = new Date();
@@ -206,10 +209,13 @@ export default async function CompanyAdminTimesheetsPage({
     }
 
     const totalSeconds = daySeconds.reduce((a, b) => a + b, 0);
+    const departmentId = deptState.assignments[emp.id] || null;
     return {
       userId: emp.id,
       name: emp.name,
       email: emp.email,
+      departmentId,
+      departmentName: departmentId ? deptNameById.get(departmentId) || null : null,
       daySeconds,
       totalSeconds,
       entriesCount: userEntries.length,
@@ -240,6 +246,7 @@ export default async function CompanyAdminTimesheetsPage({
       toStr={getLocalDateStr(rangeEnd)}
       days={days}
       rows={rows}
+      departments={deptState.departments}
       exportData={exportData}
       dailyTargetHours={dailyTargetHours}
     />

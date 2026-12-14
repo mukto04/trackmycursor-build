@@ -2,12 +2,15 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { PremiumSelect } from '@/components/ui/PremiumSelect';
+import type { DepartmentItem } from '@/lib/company-departments';
 
 interface LiveEmployee {
   id: string;
   name: string | null;
   email: string;
   role: string;
+  departmentId?: string | null;
+  departmentName?: string | null;
   isOnline: boolean;
   sessionStartedAt: string | null;
 }
@@ -24,6 +27,7 @@ interface LivePayload {
 
 interface LiveViewResponse {
   ok: boolean;
+  departments?: DepartmentItem[];
   employees: LiveEmployee[];
   selected: LiveEmployee | null;
   live: LivePayload | null;
@@ -49,6 +53,7 @@ function timeAgo(ts: number | string | null) {
 }
 
 export default function LiveViewClient({ companyName }: { companyName: string }) {
+  const [selectedDeptId, setSelectedDeptId] = useState('all');
   const [selectedId, setSelectedId] = useState('');
   const [data, setData] = useState<LiveViewResponse | null>(null);
   const [loading, setLoading] = useState(true);
@@ -147,7 +152,13 @@ export default function LiveViewClient({ companyName }: { companyName: string })
     return () => document.removeEventListener('fullscreenchange', onFsChange);
   }, []);
 
-  const employees = data?.employees || [];
+  const departments = data?.departments || [];
+  const allEmployees = data?.employees || [];
+  const employees = useMemo(() => {
+    if (selectedDeptId === 'all') return allEmployees;
+    if (selectedDeptId === 'unassigned') return allEmployees.filter((e) => !e.departmentId);
+    return allEmployees.filter((e) => e.departmentId === selectedDeptId);
+  }, [allEmployees, selectedDeptId]);
   const onlineCount = employees.filter((e) => e.isOnline).length;
   const selectedEmp = selectedId ? data?.selected || null : null;
   const live = selectedId ? data?.live || null : null;
@@ -157,7 +168,7 @@ export default function LiveViewClient({ companyName }: { companyName: string })
       employees.map((e) => ({
         value: e.id,
         label: e.name || e.email.split('@')[0],
-        description: e.email,
+        description: e.departmentName ? `${e.departmentName} · ${e.email}` : e.email,
         badge: e.isOnline ? 'Online' : 'Offline',
       })),
     [employees]
@@ -167,7 +178,10 @@ export default function LiveViewClient({ companyName }: { companyName: string })
     const q = memberQuery.trim().toLowerCase();
     if (!q) return employees;
     return employees.filter(
-      (e) => (e.name && e.name.toLowerCase().includes(q)) || e.email.toLowerCase().includes(q)
+      (e) =>
+        (e.name && e.name.toLowerCase().includes(q)) ||
+        e.email.toLowerCase().includes(q) ||
+        (e.departmentName && e.departmentName.toLowerCase().includes(q))
     );
   }, [employees, memberQuery]);
 
@@ -265,7 +279,26 @@ export default function LiveViewClient({ companyName }: { companyName: string })
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap', position: 'relative', zIndex: 50 }}>
-          <div style={{ width: '285px', maxWidth: '100%' }}>
+          <div style={{ width: '185px', maxWidth: '100%' }}>
+            <PremiumSelect
+              theme="light"
+              size="sm"
+              searchable={departments.length >= 6}
+              searchPlaceholder="Search department..."
+              value={selectedDeptId}
+              onChange={(val) => {
+                setSelectedDeptId(val);
+                setSelectedId('');
+              }}
+              options={[
+                { value: 'all', label: 'All Departments' },
+                ...departments.map((d) => ({ value: d.id, label: d.name })),
+                ...(departments.length > 0 ? [{ value: 'unassigned', label: 'Unassigned' }] : []),
+              ]}
+            />
+          </div>
+
+          <div style={{ width: '255px', maxWidth: '100%' }}>
             <PremiumSelect
               theme="light"
               size="sm"

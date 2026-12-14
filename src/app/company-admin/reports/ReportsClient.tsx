@@ -5,11 +5,14 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { PremiumSelect } from '@/components/ui/PremiumSelect';
 import { downloadCompanyReportPDF } from '@/lib/pdfReportGenerator';
+import type { DepartmentItem } from '@/lib/company-departments';
 
 export interface ReportRowItem {
   userId: string;
   name: string | null;
   email: string;
+  departmentId?: string | null;
+  departmentName?: string | null;
   totalSeconds: number;
   activeSeconds: number;
   idleSeconds: number;
@@ -22,6 +25,7 @@ interface ReportsClientProps {
   fromStr: string;
   toStr: string;
   rows: ReportRowItem[];
+  departments?: DepartmentItem[];
   companyName?: string;
   dailyTargetHours?: number;
 }
@@ -80,9 +84,10 @@ export function getActivityHealth(avgActivity: number, totalSeconds: number) {
   };
 }
 
-export default function ReportsClient({ fromStr, toStr, rows, companyName, dailyTargetHours = 8.0 }: ReportsClientProps) {
+export default function ReportsClient({ fromStr, toStr, rows, departments = [], companyName, dailyTargetHours = 8.0 }: ReportsClientProps) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
+  const [selectedDeptId, setSelectedDeptId] = useState<string>('all');
   const [search, setSearch] = useState('');
   const [sortBy, setSortBy] = useState('hours');
   const [refreshing, setRefreshing] = useState(false);
@@ -164,18 +169,24 @@ export default function ReportsClient({ fromStr, toStr, rows, companyName, daily
     setTimeout(() => setRefreshing(false), 500);
   };
 
+  const deptScopedRows = useMemo(() => {
+    if (selectedDeptId === 'all') return rows;
+    if (selectedDeptId === 'unassigned') return rows.filter((r) => !r.departmentId);
+    return rows.filter((r) => r.departmentId === selectedDeptId);
+  }, [rows, selectedDeptId]);
+
   // Summary KPIs
   const summary = useMemo(() => {
-    const totalSeconds = rows.reduce((acc, r) => acc + r.totalSeconds, 0);
-    const totalActiveSeconds = rows.reduce((acc, r) => acc + r.activeSeconds, 0);
-    const totalIdleSeconds = rows.reduce((acc, r) => acc + r.idleSeconds, 0);
-    const totalScreenshots = rows.reduce((acc, r) => acc + r.screenshotCount, 0);
-    const activeContributors = rows.filter((r) => r.totalSeconds > 0).length;
+    const totalSeconds = deptScopedRows.reduce((acc, r) => acc + r.totalSeconds, 0);
+    const totalActiveSeconds = deptScopedRows.reduce((acc, r) => acc + r.activeSeconds, 0);
+    const totalIdleSeconds = deptScopedRows.reduce((acc, r) => acc + r.idleSeconds, 0);
+    const totalScreenshots = deptScopedRows.reduce((acc, r) => acc + r.screenshotCount, 0);
+    const activeContributors = deptScopedRows.filter((r) => r.totalSeconds > 0).length;
     const weightedActivity =
       totalSeconds > 0
         ? Math.min(100, Math.round((totalActiveSeconds / totalSeconds) * 100))
         : 0;
-    const topPerformer = [...rows].sort((a, b) => b.totalSeconds - a.totalSeconds)[0];
+    const topPerformer = [...deptScopedRows].sort((a, b) => b.totalSeconds - a.totalSeconds)[0];
 
     return {
       totalSeconds,
@@ -186,13 +197,17 @@ export default function ReportsClient({ fromStr, toStr, rows, companyName, daily
       weightedActivity,
       topPerformer: topPerformer && topPerformer.totalSeconds > 0 ? topPerformer : null,
     };
-  }, [rows]);
+  }, [deptScopedRows]);
 
   const filteredRows = useMemo(() => {
     const q = search.trim().toLowerCase();
-    const list = rows.filter((r) => {
+    const list = deptScopedRows.filter((r) => {
       if (!q) return true;
-      return (r.name || '').toLowerCase().includes(q) || r.email.toLowerCase().includes(q);
+      return (
+        (r.name || '').toLowerCase().includes(q) ||
+        r.email.toLowerCase().includes(q) ||
+        (r.departmentName || '').toLowerCase().includes(q)
+      );
     });
 
     if (sortBy === 'activity') {
@@ -202,7 +217,7 @@ export default function ReportsClient({ fromStr, toStr, rows, companyName, daily
       return [...list].sort((a, b) => (a.name || a.email).localeCompare(b.name || b.email));
     }
     return [...list].sort((a, b) => b.totalSeconds - a.totalSeconds);
-  }, [rows, search, sortBy]);
+  }, [deptScopedRows, search, sortBy]);
 
   const handleExportCsv = () => {
     const header = ['Employee', 'Email', 'Time Logged', 'Active Time', 'Idle Time', 'Avg Activity (%)', 'Health Status', 'Screenshots'];
@@ -507,7 +522,7 @@ export default function ReportsClient({ fromStr, toStr, rows, companyName, daily
           </div>
           <div style={kpiValue}>
             {summary.activeContributors}
-            <span style={{ fontSize: '0.95rem', fontWeight: 500, color: '#94a3b8' }}> / {rows.length}</span>
+            <span style={{ fontSize: '0.95rem', fontWeight: 500, color: '#94a3b8' }}> / {deptScopedRows.length}</span>
           </div>
           <div style={kpiFoot}>
             {summary.topPerformer
@@ -616,6 +631,22 @@ export default function ReportsClient({ fromStr, toStr, rows, companyName, daily
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap' }}>
+          <div style={{ minWidth: '185px' }}>
+            <PremiumSelect
+              theme="light"
+              size="sm"
+              searchable={departments.length >= 6}
+              searchPlaceholder="Search department..."
+              value={selectedDeptId}
+              onChange={(val) => setSelectedDeptId(val)}
+              options={[
+                { value: 'all', label: 'All Departments' },
+                ...departments.map((d) => ({ value: d.id, label: d.name })),
+                ...(departments.length > 0 ? [{ value: 'unassigned', label: 'Unassigned' }] : []),
+              ]}
+            />
+          </div>
+
           <input
             type="text"
             value={search}
@@ -719,10 +750,25 @@ export default function ReportsClient({ fromStr, toStr, rows, companyName, daily
                         )}
                       </div>
                       <div>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexWrap: 'wrap' }}>
                           <span style={{ fontWeight: 700, color: '#0f172a', fontSize: '0.88rem' }}>
                             {row.name || '—'}
                           </span>
+                          {row.departmentName && (
+                            <span
+                              style={{
+                                fontSize: '0.66rem',
+                                fontWeight: 700,
+                                color: '#334155',
+                                backgroundColor: '#f1f5f9',
+                                border: '1px solid #e2e8f0',
+                                padding: '0.08rem 0.48rem',
+                                borderRadius: '999px',
+                              }}
+                            >
+                              {row.departmentName}
+                            </span>
+                          )}
                           {row.isLiveNow && (
                             <span
                               style={{

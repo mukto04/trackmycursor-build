@@ -5,6 +5,7 @@ import { getCompanyAdminSession } from '@/lib/auth';
 import { revalidatePath } from 'next/cache';
 import { sendWelcomeEmail, sendPasswordResetEmail } from '@/lib/email';
 import { runInBackground } from '@/lib/worker-request';
+import { assignEmployeeDepartment } from '@/lib/company-departments';
 
 async function getAdminContext() {
   const session = await getCompanyAdminSession();
@@ -28,7 +29,13 @@ function normalizeEmail(email: string) {
   return String(email || '').trim().toLowerCase();
 }
 
-export async function addEmployee(companyId: string, name: string, email: string, pass: string) {
+export async function addEmployee(
+  companyId: string,
+  name: string,
+  email: string,
+  pass: string,
+  departmentId?: string
+) {
   try {
     const admin = await getAdminContext();
     if (!admin || admin.companyId !== companyId) return { success: false, error: 'Unauthorized' };
@@ -96,6 +103,10 @@ export async function addEmployee(companyId: string, name: string, email: string
         companyId: admin.companyId,
       },
     });
+
+    if (departmentId && String(departmentId).trim()) {
+      await assignEmployeeDepartment(admin.companyId, newUser.id, String(departmentId).trim());
+    }
 
     const loginUrl = process.env.NEXTAUTH_URL || 'https://trackmycursor.com';
     runInBackground(sendWelcomeEmail({

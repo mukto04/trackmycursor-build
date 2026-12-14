@@ -10,6 +10,8 @@ import {
   isUnproductiveAppName,
   totalTrackedSeconds,
 } from '@/lib/tracker-metrics';
+import { getCompanyDepartments } from '@/lib/company-departments';
+import { DashboardDepartmentFilter } from '@/components/company-admin/DashboardDepartmentFilter';
 
 export const dynamic = 'force-dynamic';
 
@@ -33,7 +35,13 @@ function getLocalDateStr(date: Date) {
   return `${y}-${m}-${d}`;
 }
 
-export default async function CompanyAdminDashboard() {
+export default async function CompanyAdminDashboard({
+  searchParams,
+}: {
+  searchParams?: Promise<{ department?: string }>;
+}) {
+  const query = searchParams ? await searchParams : {};
+  const requestedDept = query.department || '';
   const companyContext = await requireAdminCompany('/company-admin');
   await cleanupStaleCompanySessions(companyContext.companyId);
 
@@ -45,7 +53,7 @@ export default async function CompanyAdminDashboard() {
 
   const userScope = { companyId: companyContext.companyId, role: { in: ['EMPLOYEE', 'ADMIN'] } };
 
-  const [loadedCompany, weekEntries, activitiesToday, screenshotsToday] = await Promise.all([
+  const [loadedCompany, rawWeekEntries, rawActivitiesToday, rawScreenshotsToday, deptState] = await Promise.all([
     prisma.company.findUnique({
       where: { id: companyContext.companyId },
       select: {
@@ -108,14 +116,38 @@ export default async function CompanyAdminDashboard() {
       },
       select: {
         id: true,
+        userId: true,
         imageUrl: true,
         createdAt: true,
         user: { select: { name: true, email: true } },
       },
       orderBy: { createdAt: 'desc' },
-      take: 6,
+      take: 40,
     }),
+    getCompanyDepartments(companyContext.companyId),
   ]);
+
+  const validDeptId =
+    requestedDept === 'unassigned' || deptState.departments.some((d) => d.id === requestedDept)
+      ? requestedDept
+      : '';
+
+  const allEmployees = loadedCompany?.users || [];
+  const employees = validDeptId
+    ? allEmployees.filter((u) => {
+        const uDept = deptState.assignments[u.id] || '';
+        return validDeptId === 'unassigned' ? !uDept : uDept === validDeptId;
+      })
+    : allEmployees;
+  const allowedIds = validDeptId ? new Set(employees.map((u) => u.id)) : null;
+
+  const weekEntries = allowedIds ? rawWeekEntries.filter((e) => allowedIds.has(e.userId)) : rawWeekEntries;
+  const activitiesToday = allowedIds
+    ? rawActivitiesToday.filter((a) => allowedIds.has(a.userId))
+    : rawActivitiesToday;
+  const screenshotsToday = (
+    allowedIds ? rawScreenshotsToday.filter((s) => allowedIds.has(s.userId)) : rawScreenshotsToday
+  ).slice(0, 6);
 
   const latestSub = loadedCompany?.subscriptions?.[0];
   const subStatus = latestSub?.status || loadedCompany?.subscriptionStatus || 'Active';
@@ -123,7 +155,6 @@ export default async function CompanyAdminDashboard() {
 
   const companyName = loadedCompany?.name || companyContext.companyName;
   const paidSeats = loadedCompany?.paidSeats || 0;
-  const employees = loadedCompany?.users || [];
   const projects = loadedCompany?.projects || [];
 
   // Split today's entries vs 7-day chart buckets
@@ -289,6 +320,10 @@ export default async function CompanyAdminDashboard() {
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap' }}>
+          <DashboardDepartmentFilter
+            departments={deptState.departments}
+            selectedDepartmentId={validDeptId}
+          />
           <Link href="/company-admin/timesheets" style={secondaryActionBtn}>
             Timesheets
           </Link>

@@ -3,6 +3,7 @@ import { prisma } from '@/lib/prisma';
 import { clampDateRange, getAdminShellData, requireAdminCompany } from '@/lib/company-admin';
 import { cleanupStaleCompanySessions } from '@/lib/tracker-api';
 import { activityMetrics, totalTrackedSeconds } from '@/lib/tracker-metrics';
+import { getCompanyDepartments } from '@/lib/company-departments';
 import ReportsClient, { ReportRowItem } from './ReportsClient';
 
 export const dynamic = 'force-dynamic';
@@ -37,7 +38,7 @@ export default async function ReportsPage({
   const dailyTargetHours = shell?.user?.company?.dailyTargetHours ?? 8.0;
   const userScope = { companyId: company.companyId, role: { in: ['EMPLOYEE', 'ADMIN'] } };
 
-  const [users, timeEntries, activities, screenshotCounts] = await Promise.all([
+  const [users, timeEntries, activities, screenshotCounts, deptState] = await Promise.all([
     prisma.user.findMany({
       where: userScope,
       select: { id: true, name: true, email: true },
@@ -70,7 +71,10 @@ export default async function ReportsPage({
       },
       _count: { _all: true },
     }),
+    getCompanyDepartments(company.companyId),
   ]);
+
+  const deptNameById = new Map(deptState.departments.map((d) => [d.id, d.name]));
 
   const entriesByUser = new Map<string, typeof timeEntries>();
   const activitiesByUser = new Map<string, typeof activities>();
@@ -108,10 +112,14 @@ export default async function ReportsPage({
     const screenshotCount = screenshotCountByUser.get(user.id) || 0;
     const isLiveNow = userEntries.some((e) => e.endTime === null);
 
+    const departmentId = deptState.assignments[user.id] || null;
+
     return {
       userId: user.id,
       name: user.name,
       email: user.email,
+      departmentId,
+      departmentName: departmentId ? deptNameById.get(departmentId) || null : null,
       totalSeconds,
       activeSeconds: metrics.activeSeconds,
       idleSeconds: metrics.idleSeconds,
@@ -121,5 +129,14 @@ export default async function ReportsPage({
     };
   });
 
-  return <ReportsClient fromStr={fromStr} toStr={toStr} rows={rows} companyName={company.companyName} dailyTargetHours={dailyTargetHours} />;
+  return (
+    <ReportsClient
+      fromStr={fromStr}
+      toStr={toStr}
+      rows={rows}
+      departments={deptState.departments}
+      companyName={company.companyName}
+      dailyTargetHours={dailyTargetHours}
+    />
+  );
 }

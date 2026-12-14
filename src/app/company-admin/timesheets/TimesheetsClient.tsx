@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { PremiumSelect } from '@/components/ui/PremiumSelect';
 import { downloadTimesheetsReportPDF } from '@/lib/pdfReportGenerator';
 import { CompanyManualTimeRequestsPanel } from '@/components/timesheets/CompanyManualTimeRequestsPanel';
+import type { DepartmentItem } from '@/lib/company-departments';
 
 export type TimesheetMode = 'week' | 'month' | 'custom';
 export type WeekStartKey = 'sat' | 'sun' | 'mon';
@@ -23,6 +24,8 @@ export interface TimesheetRowItem {
   userId: string;
   name: string | null;
   email: string;
+  departmentId?: string | null;
+  departmentName?: string | null;
   daySeconds: number[];
   totalSeconds: number;
   entriesCount: number;
@@ -51,6 +54,7 @@ interface TimesheetsClientProps {
   toStr: string;
   days: TimesheetDayColumn[];
   rows: TimesheetRowItem[];
+  departments?: DepartmentItem[];
   exportData: TimesheetExportItem[];
   dailyTargetHours?: number;
 }
@@ -79,6 +83,7 @@ export default function TimesheetsClient({
   toStr,
   days,
   rows,
+  departments = [],
   exportData,
   dailyTargetHours = 8.0,
 }: TimesheetsClientProps) {
@@ -108,6 +113,7 @@ export default function TimesheetsClient({
       active = false;
     };
   }, []);
+  const [selectedDeptId, setSelectedDeptId] = useState('all');
   const [selectedUserId, setSelectedUserId] = useState('all');
   const [search, setSearch] = useState('');
   const [sortBy, setSortBy] = useState('hours');
@@ -202,18 +208,29 @@ export default function TimesheetsClient({
     setTimeout(() => setRefreshing(false), 500);
   };
 
+  const deptScopedRows = useMemo(() => {
+    if (selectedDeptId === 'all') return rows;
+    if (selectedDeptId === 'unassigned') return rows.filter((r) => !r.departmentId);
+    return rows.filter((r) => r.departmentId === selectedDeptId);
+  }, [rows, selectedDeptId]);
+
   const counts = useMemo(() => {
-    const logged = rows.filter((r) => r.totalSeconds > 0).length;
-    return { all: rows.length, logged, zero: rows.length - logged };
-  }, [rows]);
+    const logged = deptScopedRows.filter((r) => r.totalSeconds > 0).length;
+    return { all: deptScopedRows.length, logged, zero: deptScopedRows.length - logged };
+  }, [deptScopedRows]);
 
   const visibleRows = useMemo(() => {
     const q = search.trim().toLowerCase();
-    const list = rows.filter((r) => {
+    const list = deptScopedRows.filter((r) => {
       if (selectedUserId !== 'all' && r.userId !== selectedUserId) return false;
       if (filterTab === 'logged' && r.totalSeconds <= 0) return false;
       if (filterTab === 'zero' && r.totalSeconds > 0) return false;
-      if (q && !(r.name || '').toLowerCase().includes(q) && !r.email.toLowerCase().includes(q)) {
+      if (
+        q &&
+        !(r.name || '').toLowerCase().includes(q) &&
+        !r.email.toLowerCase().includes(q) &&
+        !(r.departmentName || '').toLowerCase().includes(q)
+      ) {
         return false;
       }
       return true;
@@ -223,7 +240,7 @@ export default function TimesheetsClient({
       return [...list].sort((a, b) => (a.name || a.email).localeCompare(b.name || b.email));
     }
     return [...list].sort((a, b) => b.totalSeconds - a.totalSeconds);
-  }, [rows, selectedUserId, filterTab, search, sortBy]);
+  }, [deptScopedRows, selectedUserId, filterTab, search, sortBy]);
 
   const stats = useMemo(() => {
     const totalPeriodSeconds = visibleRows.reduce((acc, r) => acc + r.totalSeconds, 0);
@@ -810,17 +827,37 @@ export default function TimesheetsClient({
             theme="light"
             size="sm"
             fullWidth={false}
+            searchable={departments.length >= 6}
+            searchPlaceholder="Search department..."
+            value={selectedDeptId}
+            onChange={(val) => {
+              setSelectedDeptId(val);
+              setSelectedUserId('all');
+            }}
+            style={{ minWidth: '175px' }}
+            options={[
+              { value: 'all', label: 'All Departments' },
+              ...departments.map((d) => ({ value: d.id, label: d.name })),
+              ...(departments.length > 0 ? [{ value: 'unassigned', label: 'Unassigned' }] : []),
+            ]}
+          />
+
+          <PremiumSelect
+            theme="light"
+            size="sm"
+            fullWidth={false}
             searchable
             searchPlaceholder="Find employee..."
             value={selectedUserId}
             onChange={setSelectedUserId}
             style={{ minWidth: '170px' }}
             options={[
-              { value: 'all', label: `All Team (${rows.length})` },
-              ...rows.map((r) => ({
+              { value: 'all', label: `All Team (${deptScopedRows.length})` },
+              ...deptScopedRows.map((r) => ({
                 value: r.userId,
                 label: r.name || r.email,
                 description: r.name ? r.email : undefined,
+                badge: r.departmentName || undefined,
               })),
             ]}
           />

@@ -2,6 +2,7 @@ import React from 'react';
 import { prisma } from '@/lib/prisma';
 import { requireAdminCompany } from '@/lib/company-admin';
 import { aggregateAppUsage, isUnproductiveAppName } from '@/lib/tracker-metrics';
+import { getCompanyDepartments } from '@/lib/company-departments';
 import AppsUsageClient, { AppUsageRowItem } from './AppsUsageClient';
 
 export const dynamic = 'force-dynamic';
@@ -119,5 +120,24 @@ export default async function CompanyAdminAppsPage({
       users: Object.values(app.userMap).sort((a, b) => b.seconds - a.seconds),
     }));
 
-  return <AppsUsageClient range={range} employees={employees} apps={appList} />;
+  const deptState = await getCompanyDepartments(company.companyId);
+  const deptNameById = new Map(deptState.departments.map((d) => [d.id, d.name]));
+  const enrichedEmployees = employees.map((e) => {
+    const departmentId = deptState.assignments[e.id] || null;
+    return {
+      ...e,
+      departmentId,
+      departmentName: departmentId ? deptNameById.get(departmentId) || null : null,
+    };
+  });
+
+  return (
+    <AppsUsageClient
+      range={range}
+      departments={deptState.departments}
+      userDepartments={deptState.assignments}
+      employees={enrichedEmployees}
+      apps={appList}
+    />
+  );
 }
