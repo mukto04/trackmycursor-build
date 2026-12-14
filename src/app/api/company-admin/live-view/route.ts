@@ -119,12 +119,13 @@ export async function GET(req: Request) {
       });
     }
 
-    // Read latest live frame metadata + latest activity + latest regular screenshot as fallback
-    const [metaSetting, latestActivity, latestScreenshot] = await Promise.all([
+    // Read latest live frame metadata + recent activity logs + latest regular screenshot as fallback
+    const [metaSetting, recentActivities, latestScreenshot] = await Promise.all([
       prisma.setting.findUnique({ where: { key: liveMetaKey(selected.id) } }),
-      prisma.activityLog.findFirst({
+      prisma.activityLog.findMany({
         where: { userId: selected.id },
         orderBy: { createdAt: 'desc' },
+        take: 10,
         select: { productivityScore: true, activeApps: true, createdAt: true },
       }),
       prisma.screenshot.findFirst({
@@ -133,6 +134,15 @@ export async function GET(req: Request) {
         select: { id: true, createdAt: true },
       }),
     ]);
+
+    const latestActivity = recentActivities[0] || null;
+    const recentValidScores = recentActivities
+      .map((a) => Number(a.productivityScore || 0))
+      .filter((s) => s > 0);
+    const avgRecentScore =
+      recentValidScores.length > 0
+        ? Math.round(recentValidScores.reduce((sum, s) => sum + s, 0) / recentValidScores.length)
+        : 0;
 
     let frameUpdatedAt: number | null = null;
     let liveApp = '';
@@ -173,7 +183,10 @@ export async function GET(req: Request) {
           : null,
         fallbackScreenshotAt: latestScreenshot ? latestScreenshot.createdAt.toISOString() : null,
         activeApp: liveApp || parsePrimaryApp(latestActivity?.activeApps),
-        activityScore: liveScore ?? latestActivity?.productivityScore ?? 0,
+        activityScore:
+          liveScore && liveScore > 0
+            ? Math.round(liveScore)
+            : avgRecentScore || Math.round(Number(latestActivity?.productivityScore || 0)),
       },
     });
   } catch (err) {

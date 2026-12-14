@@ -79,16 +79,26 @@ export default function LiveViewClient({ companyName }: { companyName: string })
       if (!res.ok) return;
       const json = (await res.json()) as LiveViewResponse;
       if (!json.ok) return;
+      // Ignore stale responses from a previously selected employee
+      if (uid !== prevSelectedRef.current) return;
+      if (uid && json.selected && json.selected.id !== uid) return;
+
       setData(json);
 
       if (uid && json.live?.frameUrl) {
         const nextUrl = json.live.frameUrl;
         const img = new Image();
-        img.onload = () => setDisplayUrl(nextUrl);
+        img.onload = () => {
+          if (uid === prevSelectedRef.current) {
+            setDisplayUrl(nextUrl);
+          }
+        };
         img.src = nextUrl;
       }
     } finally {
-      setLoading(false);
+      if (uid === prevSelectedRef.current) {
+        setLoading(false);
+      }
     }
   }, []);
 
@@ -185,7 +195,7 @@ export default function LiveViewClient({ companyName }: { companyName: string })
     );
   }, [employees, memberQuery]);
 
-  const activeImageSrc = displayUrl || (waitingSeconds >= 7 ? live?.fallbackScreenshotUrl || null : null);
+  const activeImageSrc = displayUrl || (waitingSeconds >= 12 ? live?.fallbackScreenshotUrl || null : null);
   const showingFallback = !displayUrl && Boolean(activeImageSrc);
 
   return (
@@ -668,6 +678,7 @@ export default function LiveViewClient({ companyName }: { companyName: string })
               <div style={{ width: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.6rem' }}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
+                  key={`${selectedId}-${showingFallback ? 'fb' : 'live'}`}
                   src={activeImageSrc}
                   alt="Employee live screen"
                   style={{
@@ -676,6 +687,9 @@ export default function LiveViewClient({ companyName }: { companyName: string })
                     objectFit: 'contain',
                     borderRadius: '8px',
                     backgroundColor: '#020617',
+                  }}
+                  onError={(e) => {
+                    e.currentTarget.style.display = 'none';
                   }}
                 />
                 {showingFallback && (
@@ -689,7 +703,7 @@ export default function LiveViewClient({ companyName }: { companyName: string })
                       textAlign: 'center',
                     }}
                   >
-                    Showing latest captured screenshot ({timeAgo(live?.fallbackScreenshotAt || null)}). Ask this employee to update TrackMyCursor Desktop App to v1.0.1 for 3-second real-time live view.
+                    Waiting for live stream — showing latest screenshot ({timeAgo(live?.fallbackScreenshotAt || null)}). Make sure the employee is running TrackMyCursor Desktop App v1.0.2.
                   </div>
                 )}
               </div>
