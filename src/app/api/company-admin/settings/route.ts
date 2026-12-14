@@ -9,7 +9,8 @@ export const dynamic = 'force-dynamic';
 export async function GET() {
   const admin = await requireAdminCompany('/company-admin/settings');
 
-  const [company, stripeKey, activeEmployeeCount, retentionDays] = await Promise.all([
+  const { getCompanyAlertSchedule } = await import('@/lib/target-alert-schedule');
+  const [company, stripeKey, activeEmployeeCount, retentionDays, alertSchedule] = await Promise.all([
     prisma.company.findUnique({
     where: { id: admin.companyId },
     select: {
@@ -56,6 +57,7 @@ export async function GET() {
     getStripeSecretKey(),
     prisma.user.count({ where: { companyId: admin.companyId, role: 'EMPLOYEE' } }),
     getGlobalRetentionDays(),
+    getCompanyAlertSchedule(admin.companyId),
   ]);
 
   const { checkCompanyAccess } = await import('@/lib/subscription-status');
@@ -66,6 +68,7 @@ export async function GET() {
       userId: admin.userId,
       retentionDays,
       activeEmployeeCount,
+      alertSchedule,
       access,
       billing: { stripeConfigured: isStripeConfigured(stripeKey) },
       company: company || {

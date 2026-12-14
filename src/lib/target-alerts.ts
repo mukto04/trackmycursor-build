@@ -1,6 +1,7 @@
 import { prisma } from '@/lib/prisma';
 import { sendDailyTargetMissedAlertEmail } from '@/lib/email';
 import { totalTrackedSeconds } from '@/lib/tracker-metrics';
+import { getCompanyAlertSchedule, markCompanyAlertSent } from '@/lib/target-alert-schedule';
 
 function formatHoursAndMinutes(seconds: number): string {
   const h = Math.floor(seconds / 3600);
@@ -13,33 +14,23 @@ export async function processDailyTargetAlerts({
   targetDate,
   testMode = false,
   recipientEmail,
+  scheduledOnly = false,
 }: {
   companyId?: string;
   targetDate?: Date;
   testMode?: boolean;
   recipientEmail?: string;
+  scheduledOnly?: boolean;
 } = {}) {
-  // If no date specified, evaluate yesterday's full day (00:00:00 to 23:59:59.999)
-  const evalDate = targetDate ? new Date(targetDate) : new Date(Date.now() - 24 * 60 * 60 * 1000);
-  const startOfDay = new Date(evalDate.getFullYear(), evalDate.getMonth(), evalDate.getDate(), 0, 0, 0, 0);
-  const endOfDay = new Date(evalDate.getFullYear(), evalDate.getMonth(), evalDate.getDate(), 23, 59, 59, 999);
-
-  const dateFormatted = startOfDay.toLocaleDateString('en-US', {
-    weekday: 'short',
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-  });
-
+  const nowMs = Date.now();
   const loginUrl = process.env.NEXTAUTH_URL || 'https://trackmycursor.com';
 
-  // Find companies with alerts enabled (or the specific requested company)
   const whereCompany: any = {
     targetAlertsEnabled: true,
   };
   if (companyId) {
     whereCompany.id = companyId;
-    delete whereCompany.targetAlertsEnabled; // Allow manual test even if disabled
+    delete whereCompany.targetAlertsEnabled;
   }
 
   const companies = await prisma.company.findMany({
@@ -66,12 +57,58 @@ export async function processDailyTargetAlerts({
     reason?: string;
   }[] = [];
 
+  let lastDateFormatted = new Date(nowMs).toLocaleDateString('en-US', {
+    weekday: 'short',
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+  });
+
   for (const comp of companies) {
+    const schedule = await getCompanyAlertSchedule(comp.id);
+    const tzOffsetMs = schedule.tzOffsetMinutes * 60_000;
+    const localNow = new Date(nowMs + tzOffsetMs);
+    const localDateStr = `${localNow.getUTCFullYear()}-${String(localNow.getUTCMonth() + 1).padStart(2, '0')}-${String(localNow.getUTCDate()).padStart(2, '0')}`;
+    const [schedH, schedM] = schedule.sendTime.split(':').map(Number);
+    const scheduledMinutes = (schedH || 0) * 60 + (schedM || 0);
+    const currentLocalMinutes = localNow.getUTCHours() * 60 + localNow.getUTCMinutes();
+
+    if (scheduledOnly && !testMode) {
+      if (schedule.lastSentDate === localDateStr) continue;
+      if (currentLocalMinutes < scheduledMinutes || currentLocalMinutes >= scheduledMinutes + 20) {
+        continue;
+      }
+    }
+
+    // Afternoon/evening schedule (>= 12:00) evaluates TODAY; morning (< 12:00) evaluates YESTERDAY
+    const evalLocalDate = targetDate
+      ? new Date(targetDate.getTime() + tzOffsetMs)
+      : scheduledMinutes >= 12 * 60
+      ? localNow
+      : new Date(localNow.getTime() - 24 * 60 * 60 * 1000);
+
+    const startOfDayUtcMs =
+      Date.UTC(evalLocalDate.getUTCFullYear(), evalLocalDate.getUTCMonth(), evalLocalDate.getUTCDate(), 0, 0, 0, 0) -
+      tzOffsetMs;
+    const endOfDayUtcMs = startOfDayUtcMs + 24 * 60 * 60 * 1000 - 1;
+    const startOfDay = new Date(startOfDayUtcMs);
+    const endOfDay = new Date(endOfDayUtcMs);
+
+    const dateFormatted = new Date(
+      Date.UTC(evalLocalDate.getUTCFullYear(), evalLocalDate.getUTCMonth(), evalLocalDate.getUTCDate(), 12, 0, 0)
+    ).toLocaleDateString('en-US', {
+      weekday: 'short',
+      month: 'short',
+      day: 'numeric',
+      year: 'numeric',
+      timeZone: 'UTC',
+    });
+    lastDateFormatted = dateFormatted;
+
     const targetHours = comp.dailyTargetHours || 8.0;
     const targetSeconds = Math.round(targetHours * 3600);
 
     for (const emp of comp.users) {
-      // Find all time entries for this employee for yesterday
       const entries = await prisma.timeEntry.findMany({
         where: {
           userId: emp.id,
@@ -118,7 +155,6 @@ export async function processDailyTargetAlerts({
         });
 
         if (testMode) {
-          // In test mode, only send 1 test email and return
           break;
         }
       } else {
@@ -134,12 +170,16 @@ export async function processDailyTargetAlerts({
         });
       }
     }
+
+    if (scheduledOnly && !testMode) {
+      await markCompanyAlertSent(comp.id, localDateStr);
+    }
   }
 
   const sentCount = results.filter((r) => r.sent).length;
   return {
     success: true,
-    dateFormatted,
+    dateFormatted: lastDateFormatted,
     totalEvaluated: results.length,
     sentCount,
     results,

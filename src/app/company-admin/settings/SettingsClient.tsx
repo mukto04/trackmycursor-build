@@ -12,6 +12,11 @@ type SettingsData = {
   userId: string;
   adminEmail?: string;
   retentionDays?: number;
+  alertSchedule?: {
+    sendTime: string;
+    tzOffsetMinutes: number;
+    timeZone: string;
+  };
   company: {
     id: string;
     logoUrl: string | null;
@@ -213,7 +218,8 @@ export default function SettingsClient() {
               companyId={company.id}
               initialTargetHours={company.dailyTargetHours ?? 8.0}
               initialAlertsEnabled={company.targetAlertsEnabled ?? true}
-              adminEmail={data.adminEmail || ''}
+              initialSendTime={data.alertSchedule?.sendTime || '18:00'}
+              initialTimeZone={data.alertSchedule?.timeZone || ''}
             />
           </div>
 

@@ -147,7 +147,14 @@ export async function updateIdleTimeout(companyId: string, minutes: number) {
   }
 }
 
-export async function updateDailyTarget(companyId: string, hours: number, alertsEnabled: boolean) {
+export async function updateDailyTarget(
+  companyId: string,
+  hours: number,
+  alertsEnabled: boolean,
+  alertSendTime?: string,
+  alertTzOffset?: number,
+  alertTimeZone?: string
+) {
   try {
     const admin = await getAdminContext();
     if (!admin || admin.companyId !== companyId) return { success: false, error: 'Unauthorized' };
@@ -160,6 +167,14 @@ export async function updateDailyTarget(companyId: string, hours: number, alerts
         targetAlertsEnabled: Boolean(alertsEnabled),
       },
     });
+    if (alertSendTime !== undefined || alertTzOffset !== undefined || alertTimeZone !== undefined) {
+      const { saveCompanyAlertSchedule } = await import('@/lib/target-alert-schedule');
+      await saveCompanyAlertSchedule(admin.companyId, {
+        sendTime: alertSendTime,
+        tzOffsetMinutes: alertTzOffset,
+        timeZone: alertTimeZone,
+      });
+    }
     revalidatePath('/company-admin');
     revalidatePath('/company-admin/settings');
     revalidatePath('/company-admin/reports');
