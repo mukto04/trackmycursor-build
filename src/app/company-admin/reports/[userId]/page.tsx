@@ -186,8 +186,10 @@ export default async function EmployeeReportPage({
       duration: formatDuration(a.seconds),
       percentage: Math.round((a.seconds / totalAppSeconds) * 100),
     })),
-    recentSessions: timeEntries.slice(0, 20).map((e) => ({
+    recentSessions: timeEntries.slice(0, 100).map((e) => ({
       project: e.project?.name || 'General Task',
+      startTimeIso: new Date(e.startTime).toISOString(),
+      endTimeIso: e.endTime ? new Date(e.endTime).toISOString() : null,
       startTime: new Date(e.startTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
       endTime: e.endTime ? new Date(e.endTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'Ongoing',
       duration: formatDuration(e.duration || 0),

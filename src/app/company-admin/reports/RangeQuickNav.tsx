@@ -34,11 +34,26 @@ export function RangeQuickNav({
   d30.setDate(d30.getDate() - 29);
   const d30Str = getLocalDateStr(d30);
 
+  // Current Quarter (Q1: Jan-Mar, Q2: Apr-Jun, Q3: Jul-Sep, Q4: Oct-Dec)
+  const curQuarterIdx = Math.floor(today.getMonth() / 3);
+  const curQStart = new Date(today.getFullYear(), curQuarterIdx * 3, 1);
+  const curQEnd = new Date(today.getFullYear(), curQuarterIdx * 3 + 3, 0);
+  const curQLabel = `This Quarter (Q${curQuarterIdx + 1})`;
+
+  // Previous Quarter
+  const prevQuarterIdx = curQuarterIdx === 0 ? 3 : curQuarterIdx - 1;
+  const prevQuarterYear = curQuarterIdx === 0 ? today.getFullYear() - 1 : today.getFullYear();
+  const prevQStart = new Date(prevQuarterYear, prevQuarterIdx * 3, 1);
+  const prevQEnd = new Date(prevQuarterYear, prevQuarterIdx * 3 + 3, 0);
+  const prevQLabel = `Last Quarter (Q${prevQuarterIdx + 1})`;
+
   const presets = [
     { id: 'today', label: 'Today', from: todayStr, to: todayStr },
     { id: 'yesterday', label: 'Yesterday', from: yestStr, to: yestStr },
     { id: '7d', label: 'Last 7 Days', from: d7Str, to: todayStr },
     { id: '30d', label: 'Last 30 Days', from: d30Str, to: todayStr },
+    { id: 'this-quarter', label: curQLabel, from: getLocalDateStr(curQStart), to: getLocalDateStr(curQEnd) },
+    { id: 'last-quarter', label: prevQLabel, from: getLocalDateStr(prevQStart), to: getLocalDateStr(prevQEnd) },
   ];
 
   const navigate = (from: string, to: string) => {

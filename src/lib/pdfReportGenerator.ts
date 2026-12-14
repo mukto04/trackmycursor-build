@@ -69,6 +69,8 @@ export interface SingleEmployeeAdminReportData {
   }>;
   recentSessions?: Array<{
     project: string;
+    startTimeIso?: string;
+    endTimeIso?: string | null;
     startTime: string;
     endTime: string;
     duration: string;
@@ -563,11 +565,30 @@ export async function downloadSingleEmployeeAdminPDF(data: SingleEmployeeAdminRe
   doc.setLineWidth(0.4);
   doc.line(margin, 26, pageWidth - margin, 26);
 
+  // Detect viewer's local timezone so all session timestamps match the client's local clock
+  const localTzName = (() => {
+    try {
+      return Intl.DateTimeFormat().resolvedOptions().timeZone || 'Local Time';
+    } catch {
+      return 'Local Time';
+    }
+  })();
+  const tzOffsetMin = -new Date().getTimezoneOffset();
+  const tzSign = tzOffsetMin >= 0 ? '+' : '-';
+  const tzAbsH = String(Math.floor(Math.abs(tzOffsetMin) / 60)).padStart(2, '0');
+  const tzAbsM = String(Math.abs(tzOffsetMin) % 60).padStart(2, '0');
+  const tzBadgeLabel = `${localTzName} (UTC${tzSign}${tzAbsH}:${tzAbsM})`;
+
   // 3. Report Title
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(14);
   doc.setTextColor(15, 23, 42);
-  doc.text(`Employee Audit: ${data.employeeName}`, margin, 34);
+  doc.text(`Employee Audit: ${data.employeeName}`, margin, 33.5);
+
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(7.5);
+  doc.setTextColor(100, 116, 139);
+  doc.text(`Timezone: ${tzBadgeLabel}`, margin, 38);
 
   // Date range badge
   doc.setFont('helvetica', 'bold');
@@ -697,17 +718,32 @@ export async function downloadSingleEmployeeAdminPDF(data: SingleEmployeeAdminRe
     doc.setTextColor(15, 23, 42);
     doc.text('Tracked Work Sessions', margin, currentY);
 
+    const formatLocalDate = (iso?: string) => {
+      if (!iso) return '—';
+      const d = new Date(iso);
+      if (Number.isNaN(d.getTime())) return '—';
+      return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+    };
+    const formatLocalTime = (iso?: string | null, fallback?: string) => {
+      if (iso === null) return 'Ongoing';
+      if (!iso) return fallback || '—';
+      const d = new Date(iso);
+      if (Number.isNaN(d.getTime())) return fallback || '—';
+      return d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true });
+    };
+
     const sessionTableData = data.recentSessions.map((s, i) => [
       `${i + 1}`,
+      formatLocalDate(s.startTimeIso),
       s.project || 'General Task',
-      s.startTime,
-      s.endTime,
+      formatLocalTime(s.startTimeIso, s.startTime),
+      formatLocalTime(s.endTimeIso, s.endTime),
       s.duration,
     ]);
 
     autoTable(doc, {
       startY: currentY + 3,
-      head: [['#', 'PROJECT / TASK', 'START TIME', 'END TIME', 'SESSION DURATION']],
+      head: [['#', 'DATE', 'PROJECT / TASK', 'START TIME', 'END TIME', 'DURATION']],
       body: sessionTableData,
       margin: { left: margin, right: margin, bottom: 18 },
       theme: 'plain',
@@ -728,10 +764,11 @@ export async function downloadSingleEmployeeAdminPDF(data: SingleEmployeeAdminRe
       },
       columnStyles: {
         0: { cellWidth: 8, halign: 'center' },
-        1: { cellWidth: 'auto', fontStyle: 'bold' },
-        2: { cellWidth: 40, halign: 'center' },
-        3: { cellWidth: 40, halign: 'center' },
-        4: { cellWidth: 35, halign: 'center', fontStyle: 'bold' },
+        1: { cellWidth: 28, halign: 'center' },
+        2: { cellWidth: 'auto', fontStyle: 'bold' },
+        3: { cellWidth: 26, halign: 'center' },
+        4: { cellWidth: 26, halign: 'center' },
+        5: { cellWidth: 24, halign: 'center', fontStyle: 'bold' },
       },
       didDrawPage: (hookData) => {
         const current = hookData.pageNumber;
