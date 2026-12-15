@@ -44,6 +44,44 @@ export default function TenantControllerClient({
   const [opsStatus, setOpsStatus] = useState('Active');
   const [opsIdle, setOpsIdle] = useState('5');
   const [opsMessage, setOpsMessage] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
+  const [opsRecApproved, setOpsRecApproved] = useState(false);
+  const [opsRecLoading, setOpsRecLoading] = useState(false);
+
+  React.useEffect(() => {
+    if (!activeTenant) return;
+    setOpsRecLoading(true);
+    fetch(`/api/superadmin/screen-recording?companyId=${encodeURIComponent(activeTenant.id)}`, { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j) => {
+        if (j?.config) setOpsRecApproved(Boolean(j.config.superadminApproved));
+      })
+      .catch(() => {})
+      .finally(() => setOpsRecLoading(false));
+  }, [activeTenant]);
+
+  const handleToggleScreenRecPermission = async () => {
+    if (!activeTenant) return;
+    const next = !opsRecApproved;
+    setOpsRecLoading(true);
+    try {
+      const res = await fetch('/api/superadmin/screen-recording', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ companyId: activeTenant.id, approved: next }),
+      });
+      if (res.ok) {
+        setOpsRecApproved(next);
+        setOpsMessage({
+          type: 'ok',
+          text: next
+            ? 'Screen Recording ($3/employee/mo) permission GRANTED for this workspace.'
+            : 'Screen Recording permission revoked for TrackMyCursor Cloud.',
+        });
+      }
+    } finally {
+      setOpsRecLoading(false);
+    }
+  };
 
   // Confirmations
   const [deleteTarget, setDeleteTarget] = useState<TenantRow | null>(null);
@@ -666,6 +704,47 @@ export default function TenantControllerClient({
                   }}
                 >
                   ⏹ Stop All
+                </button>
+              </div>
+
+              {/* Screen Recording ($3/emp/mo) Platform Permission */}
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: '0.75rem',
+                  padding: '0.85rem 1rem',
+                  borderRadius: '10px',
+                  backgroundColor: opsRecApproved ? 'rgba(16, 185, 129, 0.12)' : 'rgba(15, 23, 42, 0.55)',
+                  border: `1px solid ${opsRecApproved ? 'rgba(16, 185, 129, 0.4)' : '#334155'}`,
+                }}
+              >
+                <div>
+                  <div style={{ fontSize: '0.82rem', fontWeight: 700, color: '#f8fafc' }}>
+                    🎬 Screen Recording (3-Day Cloud Backup · $3/emp)
+                  </div>
+                  <div style={{ fontSize: '0.73rem', color: '#94a3b8', marginTop: '2px' }}>
+                    Grant permission to store 3-day HD screen playback on TrackMyCursor Cloud.
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  disabled={opsRecLoading}
+                  onClick={handleToggleScreenRecPermission}
+                  style={{
+                    padding: '0.45rem 0.9rem',
+                    borderRadius: '8px',
+                    border: 'none',
+                    backgroundColor: opsRecApproved ? '#10b981' : '#334155',
+                    color: '#ffffff',
+                    fontSize: '0.76rem',
+                    fontWeight: 700,
+                    cursor: opsRecLoading ? 'wait' : 'pointer',
+                    flexShrink: 0,
+                  }}
+                >
+                  {opsRecLoading ? '...' : opsRecApproved ? '✓ Approved' : 'Grant Access'}
                 </button>
               </div>
 

@@ -5,6 +5,7 @@ import { IdleTimeoutForm } from '../IdleTimeoutForm';
 import { DailyTargetForm } from '../DailyTargetForm';
 import { AddProjectForm } from '../Forms';
 import { ImageUploadForm, ChangePasswordForm } from '@/components/SettingsForms';
+import { ScreenRecordingSettingsCard } from '@/components/company-admin/ScreenRecordingSettingsCard';
 import { editProject, deleteProject } from '../actions';
 import { ConfirmationDialog } from '@/components/ui/ConfirmationDialog';
 
@@ -226,6 +227,9 @@ export default function SettingsClient() {
               initialTimeZone={data.alertSchedule?.timeZone || ''}
             />
           </div>
+
+          {/* Screen Recording & 3-Day Playback (Premium) */}
+          <ScreenRecordingSettingsCard />
 
           {/* Brand & Security */}
           <div className="settings-sub-grid">
