@@ -107,7 +107,7 @@ export default function SettingsClient() {
             .settings-main-grid { display: grid; grid-template-columns: 1fr; gap: 1.35rem; align-items: start; }
             .settings-sub-grid { display: grid; grid-template-columns: 1fr; gap: 1.35rem; align-items: start; }
             @media (min-width: 1100px) {
-              .settings-main-grid { grid-template-columns: minmax(0, 1.45fr) minmax(300px, 0.95fr); }
+              .settings-main-grid { grid-template-columns: minmax(0, 1.25fr) minmax(340px, 1fr); }
               .settings-sub-grid { grid-template-columns: 1fr 1fr; }
             }
           `,
@@ -229,32 +229,13 @@ export default function SettingsClient() {
             />
           </div>
 
-          {/* Screen Recording & 3-Day Playback (Premium) */}
-          <ScreenRecordingSettingsCard />
-
           {/* Public REST API & Webhooks (Table E) */}
           <ApiWebhooksSettingsCard />
-
-          {/* Brand & Security */}
-          <div className="settings-sub-grid">
-            <div style={cardStyle}>
-              <h2 style={{ fontSize: '1.02rem', fontWeight: 700, color: '#0f172a', marginTop: 0, marginBottom: '0.3rem' }}>Company Logo</h2>
-              <p style={{ color: '#64748b', fontSize: '0.8rem', marginBottom: '1rem' }}>
-                Upload a logo to display in the sidebar (max 500KB).
-              </p>
-              <ImageUploadForm id={company.id} type="company" currentImage={company.logoUrl} onUploaded={() => loadSettings()} />
-            </div>
-
-            <div style={cardStyle}>
-              <h2 style={{ fontSize: '1.02rem', fontWeight: 700, color: '#0f172a', marginTop: 0, marginBottom: '0.3rem' }}>Admin Security</h2>
-              <p style={{ color: '#64748b', fontSize: '0.8rem', marginBottom: '1rem' }}>Change your admin account password.</p>
-              <ChangePasswordForm userId={userId} />
-            </div>
-          </div>
         </div>
 
-        {/* Right Column: Projects & Create Project */}
-        <div style={{ ...cardStyle, display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+        {/* Right Column: Projects, Screen Recording, Logo & Security */}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '1.35rem', minWidth: 0 }}>
+          <div style={{ ...cardStyle, display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
           <div>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.9rem' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
@@ -363,6 +344,26 @@ export default function SettingsClient() {
               Create New Project
             </h3>
             <AddProjectForm companyId={company.id} onCreated={() => loadSettings()} />
+          </div>
+          </div>
+
+          {/* Screen Recording & 3-Day Playback (Premium) */}
+          <ScreenRecordingSettingsCard />
+
+          {/* Company Logo */}
+          <div style={cardStyle}>
+            <h2 style={{ fontSize: '1.02rem', fontWeight: 700, color: '#0f172a', marginTop: 0, marginBottom: '0.3rem' }}>Company Logo</h2>
+            <p style={{ color: '#64748b', fontSize: '0.8rem', marginBottom: '1rem' }}>
+              Upload a logo to display in the sidebar (max 500KB).
+            </p>
+            <ImageUploadForm id={company.id} type="company" currentImage={company.logoUrl} onUploaded={() => loadSettings()} />
+          </div>
+
+          {/* Admin Security */}
+          <div style={cardStyle}>
+            <h2 style={{ fontSize: '1.02rem', fontWeight: 700, color: '#0f172a', marginTop: 0, marginBottom: '0.3rem' }}>Admin Security</h2>
+            <p style={{ color: '#64748b', fontSize: '0.8rem', marginBottom: '1rem' }}>Change your admin account password.</p>
+            <ChangePasswordForm userId={userId} />
           </div>
         </div>
       </div>

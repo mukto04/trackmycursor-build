@@ -46,6 +46,12 @@ export type LeaveRequestItem = {
   createdAt: string;
 };
 
+export type EmployeeSalaryProfile = {
+  payType: 'MONTHLY' | 'HOURLY';
+  amount: number;
+  customTaxPercent?: number | null;
+};
+
 export type EmployeeSalaryRow = {
   baseSalary: number;
   bonus: number;
@@ -58,7 +64,10 @@ export type PayrollConfig = {
   currency: string;
   currencySymbol: string;
   overtimeMultiplier: number;
+  autoTaxEnabled?: boolean;
   hourlyRates: Record<string, number>;
+  /** Reusable salary structure per employee (`userId`) */
+  profiles?: Record<string, EmployeeSalaryProfile>;
   /** Monthly salary rows keyed by `${userId}:${YYYY-MM}` or fallback `${userId}` */
   salaries: Record<string, EmployeeSalaryRow>;
 };

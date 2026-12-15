@@ -2,23 +2,8 @@
 
 import React, { useState } from 'react';
 import type { CompanyWorkforceState } from '@/lib/workforce';
-
-const COUNTRY_CURRENCIES = [
-  { country: 'United States', currency: 'USD', symbol: '$' },
-  { country: 'Bangladesh', currency: 'BDT', symbol: '৳' },
-  { country: 'India', currency: 'INR', symbol: '₹' },
-  { country: 'United Kingdom', currency: 'GBP', symbol: '£' },
-  { country: 'European Union', currency: 'EUR', symbol: '€' },
-  { country: 'United Arab Emirates', currency: 'AED', symbol: 'AED ' },
-  { country: 'Saudi Arabia', currency: 'SAR', symbol: 'SAR ' },
-  { country: 'Canada', currency: 'CAD', symbol: 'C$' },
-  { country: 'Australia', currency: 'AUD', symbol: 'A$' },
-  { country: 'Singapore', currency: 'SGD', symbol: 'S$' },
-  { country: 'Malaysia', currency: 'MYR', symbol: 'RM ' },
-  { country: 'Pakistan', currency: 'PKR', symbol: 'Rs ' },
-  { country: 'Philippines', currency: 'PHP', symbol: '₱' },
-  { country: 'Japan', currency: 'JPY', symbol: '¥' },
-];
+import { calculateCountryMonthlyTax } from '@/lib/payroll-tax';
+import CountryCurrencyPicker from '@/components/ui/CountryCurrencyPicker';
 
 type Emp = { id: string; name: string | null; email: string };
 type Proj = { id: string; name: string };
@@ -48,6 +33,7 @@ export default function WorkforceClient({
   initialState: CompanyWorkforceState;
 }) {
   const [tab, setTab] = useState<TabKey>('shifts');
+  const [payrollSubTab, setPayrollSubTab] = useState<'sheet' | 'structure'>('sheet');
   const [state, setState] = useState<CompanyWorkforceState>(initialState);
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
@@ -725,8 +711,12 @@ export default function WorkforceClient({
         </div>
       )}
 
-      {/* TAB 4: MONTHLY SALARY & PAYROLL (ENTERPRISE TABLE) */}
+      {/* TAB 4: MONTHLY SALARY & PAYROLL (AUTO-GENERATED FROM SALARY STRUCTURE) */}
       {tab === 'payroll' && (() => {
+        const autoTaxOn = state.payroll.autoTaxEnabled !== false;
+        const profiles = state.payroll.profiles || {};
+        const regularMonthlyHours = dailyTargetHours * 22;
+
         const computedRows = employees.map((e) => {
           const periodSal = state.payroll.salaries[`${e.id}:${currentPeriodKey}`] || state.payroll.salaries[e.id] || {
             baseSalary: 0,
@@ -734,12 +724,45 @@ export default function WorkforceClient({
             deduction: 0,
             status: 'UNPAID' as const,
           };
+          const profile = profiles[e.id] || {
+            payType: (state.payroll.hourlyRates[e.id] || 0) > 0 && periodSal.baseSalary === 0 ? ('HOURLY' as const) : ('MONTHLY' as const),
+            amount: periodSal.baseSalary > 0 ? periodSal.baseSalary : state.payroll.hourlyRates[e.id] || 0,
+            customTaxPercent: null,
+          };
+
           const secs = userSeconds[e.id] || 0;
-          const otHrs = Math.max(0, secs - monthlyRegularSec) / 3600;
-          const hourlyApprox = periodSal.baseSalary > 0 ? periodSal.baseSalary / (dailyTargetHours * 22) : state.payroll.hourlyRates[e.id] || 0;
-          const otPay = Math.round(otHrs * hourlyApprox * state.payroll.overtimeMultiplier);
-          const netPayable = Math.max(0, periodSal.baseSalary + otPay + periodSal.bonus - periodSal.deduction);
-          return { emp: e, periodSal, secs, otPay, netPayable };
+          const trackedHours = secs / 3600;
+          const regularHours = Math.min(trackedHours, regularMonthlyHours);
+          const otHours = Math.max(0, trackedHours - regularMonthlyHours);
+
+          const baseEarned =
+            profile.payType === 'HOURLY'
+              ? Math.round(regularHours * profile.amount)
+              : profile.amount;
+
+          const hourlyRateEquiv =
+            profile.payType === 'HOURLY'
+              ? profile.amount
+              : profile.amount > 0
+                ? profile.amount / regularMonthlyHours
+                : 0;
+
+          const otPay = Math.round(otHours * hourlyRateEquiv * state.payroll.overtimeMultiplier);
+          const gross = baseEarned + otPay + periodSal.bonus;
+
+          let autoTax = 0;
+          let taxLabel = 'Tax Off';
+          if (profile.customTaxPercent !== null && profile.customTaxPercent !== undefined) {
+            autoTax = Math.round(gross * (profile.customTaxPercent / 100));
+            taxLabel = `${profile.customTaxPercent}% Custom`;
+          } else if (autoTaxOn) {
+            const calc = calculateCountryMonthlyTax(state.payroll.country, gross);
+            autoTax = calc.tax;
+            taxLabel = calc.label;
+          }
+
+          const netPayable = Math.max(0, gross - autoTax - periodSal.deduction);
+          return { emp: e, profile, periodSal, secs, baseEarned, otPay, gross, autoTax, taxLabel, netPayable };
         });
 
         const totalPayable = computedRows.reduce((s, r) => s + r.netPayable, 0);
@@ -748,10 +771,17 @@ export default function WorkforceClient({
 
         return (
           <div style={cardStyle}>
+            {/* Header + Totals */}
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '1rem', marginBottom: '1rem' }}>
               <div>
-                <h2 style={secTitle}>Monthly Salary — {currentPeriodLabel}</h2>
-                <p style={secSub}>Monthly payout records with base salary, overtime, bonus, deductions, and Paid/Hold tracking.</p>
+                <h2 style={secTitle}>
+                  {payrollSubTab === 'sheet' ? `Monthly Salary Sheet — ${currentPeriodLabel}` : 'Employee Salary Structure'}
+                </h2>
+                <p style={secSub}>
+                  {payrollSubTab === 'sheet'
+                    ? 'Auto-generated every month from each employee’s Monthly/Hourly salary profile with automatic country tax.'
+                    : 'Configure each employee’s salary once (Monthly or Hourly). Monthly payroll sheets generate automatically from here.'}
+                </p>
               </div>
               <div style={{ display: 'flex', gap: '1.1rem', alignItems: 'center', flexWrap: 'wrap' }}>
                 <div style={{ textAlign: 'right' }}>
@@ -769,148 +799,306 @@ export default function WorkforceClient({
               </div>
             </div>
 
-            {/* Country & Currency Selector */}
-            <div style={{ display: 'flex', gap: '0.6rem', alignItems: 'center', flexWrap: 'wrap', marginBottom: '1rem', paddingBottom: '0.85rem', borderBottom: '1px solid #f1f5f9' }}>
-              <select
-                value={state.payroll.currency}
-                onChange={(e) => {
-                  const found = COUNTRY_CURRENCIES.find((c) => c.currency === e.target.value) || COUNTRY_CURRENCIES[0];
-                  void callApi(
-                    { action: 'update_payroll', country: found.country, currency: found.currency, currencySymbol: found.symbol },
-                    `Currency set to ${found.country} (${found.currency})`
-                  );
-                }}
-                style={inp}
-              >
-                {COUNTRY_CURRENCIES.map((c) => (
-                  <option key={c.currency} value={c.currency}>
-                    {c.country} — {c.currency} ({c.symbol.trim()})
-                  </option>
-                ))}
-              </select>
-              <select
-                value={String(state.payroll.overtimeMultiplier)}
-                onChange={(e) => void callApi({ action: 'update_payroll', overtimeMultiplier: Number(e.target.value) }, 'OT multiplier saved')}
-                style={inp}
-              >
-                <option value="1">1.0x Overtime</option>
-                <option value="1.25">1.25x Overtime</option>
-                <option value="1.5">1.5x Overtime</option>
-                <option value="2">2.0x Overtime</option>
-              </select>
-              <button type="button" onClick={exportPayrollCsv} style={{ ...btnGreen, marginLeft: 'auto' }}>
+            {/* Sub-Tabs: Monthly Sheet vs Salary Structure */}
+            <div className="flex flex-wrap items-center justify-between gap-3 mb-4 pb-3 border-b border-slate-100">
+              <div className="inline-flex items-center gap-1 p-1 rounded-xl bg-slate-100 border border-slate-200/80">
+                <button
+                  type="button"
+                  onClick={() => setPayrollSubTab('sheet')}
+                  className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${
+                    payrollSubTab === 'sheet'
+                      ? 'bg-white text-emerald-700 shadow-xs ring-1 ring-slate-200/80'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  Monthly Salary Sheet (Auto)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPayrollSubTab('structure')}
+                  className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${
+                    payrollSubTab === 'structure'
+                      ? 'bg-white text-emerald-700 shadow-xs ring-1 ring-slate-200/80'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  Salary Structure (Monthly / Hourly)
+                </button>
+              </div>
+
+              <button type="button" onClick={exportPayrollCsv} style={btnGreen}>
                 Export Payroll CSV
               </button>
             </div>
 
-            <div style={{ overflowX: 'auto' }}>
-              <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: '820px' }}>
-                <thead>
-                  <tr style={{ borderBottom: '1px solid #e2e8f0', backgroundColor: '#f8fafc' }}>
-                    <th style={th}>Employee</th>
-                    <th style={th}>Period</th>
-                    <th style={th}>Base Salary ({sym.trim()})</th>
-                    <th style={th}>Overtime Pay</th>
-                    <th style={th}>Bonus</th>
-                    <th style={th}>Tax / Deduction</th>
-                    <th style={th}>Net Payable</th>
-                    <th style={th}>Track Box</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {computedRows.map(({ emp, periodSal, otPay, netPayable }) => (
-                    <tr
-                      key={emp.id}
-                      style={{
-                        borderBottom: '1px solid #f1f5f9',
-                        backgroundColor: periodSal.status === 'PAID' ? '#f0fdf4' : periodSal.status === 'HOLD' ? '#fffbeb' : '#ffffff',
-                      }}
+            {/* Country & Currency Picker + Auto Country Tax + OT Rate */}
+            <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'center', flexWrap: 'wrap', marginBottom: '1rem', paddingBottom: '0.9rem', borderBottom: '1px solid #f1f5f9' }}>
+              <CountryCurrencyPicker
+                selectedCountry={state.payroll.country}
+                selectedCurrency={state.payroll.currency}
+                onSelect={(found) => {
+                  void callApi(
+                    { action: 'update_payroll', country: found.country, currency: found.currency, currencySymbol: found.symbol },
+                    `Currency & tax rules set to ${found.country} (${found.currency})`
+                  );
+                }}
+              />
+
+              <label className="inline-flex items-center gap-2 px-3 py-2 rounded-xl border border-slate-200 bg-slate-50/70 text-xs font-semibold text-slate-700 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={autoTaxOn}
+                  onChange={(e) =>
+                    void callApi(
+                      { action: 'update_payroll', autoTaxEnabled: e.target.checked },
+                      e.target.checked ? `Auto Country Tax enabled (${state.payroll.country})` : 'Auto Country Tax disabled'
+                    )
+                  }
+                  className="rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
+                />
+                <span>Auto Tax ({state.payroll.country})</span>
+              </label>
+
+              <div className="inline-flex items-center gap-1 p-1 rounded-xl bg-slate-100/90 border border-slate-200/80">
+                <span className="px-2 text-[11px] font-semibold text-slate-500">OT Rate:</span>
+                {[1, 1.25, 1.5, 2].map((mult) => {
+                  const active = state.payroll.overtimeMultiplier === mult;
+                  return (
+                    <button
+                      key={mult}
+                      type="button"
+                      onClick={() => void callApi({ action: 'update_payroll', overtimeMultiplier: mult }, `OT multiplier set to ${mult}x`)}
+                      className={`px-2.5 py-1 rounded-lg text-xs font-bold transition cursor-pointer ${
+                        active
+                          ? 'bg-white text-emerald-700 shadow-xs ring-1 ring-slate-200/80'
+                          : 'text-slate-600 hover:text-slate-900'
+                      }`}
                     >
-                      <td style={{ ...td, fontWeight: 700, color: '#0f172a' }}>{emp.name || emp.email}</td>
-                      <td style={{ ...td, color: '#64748b', fontSize: '0.78rem' }}>{currentPeriodLabel}</td>
-                      <td style={td}>
-                        <input
-                          type="number"
-                          min={0}
-                          defaultValue={periodSal.baseSalary}
-                          onBlur={(ev) =>
-                            void callApi(
-                              { action: 'update_payroll', userId: emp.id, periodKey: currentPeriodKey, salaryRow: { baseSalary: Number(ev.target.value) || 0 } },
-                              'Base salary saved'
-                            )
-                          }
-                          style={{ ...inp, width: '105px' }}
-                        />
-                      </td>
-                      <td style={{ ...td, fontWeight: 700, color: '#2563eb' }}>{sym}{otPay.toLocaleString()}</td>
-                      <td style={td}>
-                        <input
-                          type="number"
-                          min={0}
-                          defaultValue={periodSal.bonus}
-                          onBlur={(ev) =>
-                            void callApi(
-                              { action: 'update_payroll', userId: emp.id, periodKey: currentPeriodKey, salaryRow: { bonus: Number(ev.target.value) || 0 } },
-                              'Bonus saved'
-                            )
-                          }
-                          style={{ ...inp, width: '90px' }}
-                        />
-                      </td>
-                      <td style={td}>
-                        <input
-                          type="number"
-                          min={0}
-                          defaultValue={periodSal.deduction}
-                          onBlur={(ev) =>
-                            void callApi(
-                              { action: 'update_payroll', userId: emp.id, periodKey: currentPeriodKey, salaryRow: { deduction: Number(ev.target.value) || 0 } },
-                              'Deduction saved'
-                            )
-                          }
-                          style={{ ...inp, width: '90px', color: '#dc2626' }}
-                        />
-                      </td>
-                      <td style={{ ...td, fontWeight: 800, color: '#1d4ed8' }}>{sym}{netPayable.toLocaleString()}</td>
-                      <td style={td}>
-                        <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.65rem', fontSize: '0.78rem', fontWeight: 600 }}>
-                          <label style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', cursor: 'pointer', color: '#047857' }}>
-                            <input
-                              type="checkbox"
-                              checked={periodSal.status === 'PAID'}
-                              onChange={(ev) =>
-                                void callApi({
-                                  action: 'update_payroll',
-                                  userId: emp.id,
-                                  periodKey: currentPeriodKey,
-                                  salaryRow: { status: ev.target.checked ? 'PAID' : 'UNPAID' },
-                                })
-                              }
-                            />
-                            Paid
-                          </label>
-                          <label style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', cursor: 'pointer', color: '#b45309' }}>
-                            <input
-                              type="checkbox"
-                              checked={periodSal.status === 'HOLD'}
-                              onChange={(ev) =>
-                                void callApi({
-                                  action: 'update_payroll',
-                                  userId: emp.id,
-                                  periodKey: currentPeriodKey,
-                                  salaryRow: { status: ev.target.checked ? 'HOLD' : 'UNPAID' },
-                                })
-                              }
-                            />
-                            Hold
-                          </label>
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+                      {mult}x
+                    </button>
+                  );
+                })}
+              </div>
             </div>
+
+            {payrollSubTab === 'structure' ? (
+              /* SALARY STRUCTURE SETUP TABLE */
+              <div style={{ overflowX: 'auto' }}>
+                <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: '780px' }}>
+                  <thead>
+                    <tr style={{ borderBottom: '1px solid #e2e8f0', backgroundColor: '#f8fafc' }}>
+                      <th style={th}>Employee</th>
+                      <th style={th}>Salary Basis</th>
+                      <th style={th}>Rate / Base Amount ({sym.trim()})</th>
+                      <th style={th}>Tax Rule</th>
+                      <th style={th}>Est. Monthly Gross</th>
+                      <th style={th}>Est. Auto Tax</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {computedRows.map(({ emp, profile, gross, autoTax, taxLabel }) => (
+                      <tr key={emp.id} style={{ borderBottom: '1px solid #f1f5f9' }}>
+                        <td style={{ ...td, fontWeight: 700, color: '#0f172a' }}>
+                          <div>{emp.name || emp.email}</div>
+                          <div style={{ fontSize: '0.7rem', color: '#64748b', fontWeight: 500 }}>{emp.email}</div>
+                        </td>
+                        <td style={td}>
+                          <div className="inline-flex items-center gap-1 p-1 rounded-xl bg-slate-100 border border-slate-200/80">
+                            {(['MONTHLY', 'HOURLY'] as const).map((pt) => {
+                              const active = profile.payType === pt;
+                              return (
+                                <button
+                                  key={pt}
+                                  type="button"
+                                  onClick={() =>
+                                    void callApi(
+                                      { action: 'update_payroll', userId: emp.id, profile: { payType: pt } },
+                                      `${emp.name || emp.email} set to ${pt === 'MONTHLY' ? 'Monthly' : 'Hourly'} basis`
+                                    )
+                                  }
+                                  className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition cursor-pointer ${
+                                    active
+                                      ? 'bg-white text-emerald-700 shadow-xs ring-1 ring-slate-200/80'
+                                      : 'text-slate-600 hover:text-slate-900'
+                                  }`}
+                                >
+                                  {pt === 'MONTHLY' ? 'Monthly' : 'Hourly'}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </td>
+                        <td style={td}>
+                          <div className="inline-flex items-center gap-1.5">
+                            <input
+                              type="number"
+                              min={0}
+                              defaultValue={profile.amount}
+                              key={`${emp.id}-${profile.payType}-${profile.amount}`}
+                              onBlur={(ev) =>
+                                void callApi(
+                                  { action: 'update_payroll', userId: emp.id, profile: { amount: Number(ev.target.value) || 0 } },
+                                  'Salary structure saved'
+                                )
+                              }
+                              style={{ ...inp, width: '115px' }}
+                            />
+                            <span className="text-[11px] font-semibold text-slate-400">
+                              {profile.payType === 'HOURLY' ? '/ hr' : '/ mo'}
+                            </span>
+                          </div>
+                        </td>
+                        <td style={td}>
+                          <div className="inline-flex items-center gap-1.5">
+                            <input
+                              type="number"
+                              min={0}
+                              max={60}
+                              placeholder="Auto"
+                              defaultValue={profile.customTaxPercent ?? ''}
+                              onBlur={(ev) =>
+                                void callApi(
+                                  {
+                                    action: 'update_payroll',
+                                    userId: emp.id,
+                                    profile: { customTaxPercent: ev.target.value === '' ? null : Number(ev.target.value) },
+                                  },
+                                  'Tax rule updated'
+                                )
+                              }
+                              style={{ ...inp, width: '76px' }}
+                            />
+                            <span className="text-[11px] text-slate-400">% (blank = Auto)</span>
+                          </div>
+                        </td>
+                        <td style={{ ...td, fontWeight: 700, color: '#0f172a' }}>{sym}{gross.toLocaleString()}</td>
+                        <td style={td}>
+                          <span className="font-bold text-rose-600">{sym}{autoTax.toLocaleString()}</span>
+                          <span className="ml-1.5 px-1.5 py-0.5 rounded bg-slate-100 text-[10px] font-semibold text-slate-600">
+                            {taxLabel}
+                          </span>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            ) : (
+              /* AUTO-GENERATED MONTHLY SALARY SHEET */
+              <div style={{ overflowX: 'auto' }}>
+                <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: '920px' }}>
+                  <thead>
+                    <tr style={{ borderBottom: '1px solid #e2e8f0', backgroundColor: '#f8fafc' }}>
+                      <th style={th}>Employee</th>
+                      <th style={th}>Basis &amp; Hours</th>
+                      <th style={th}>Earned Base ({sym.trim()})</th>
+                      <th style={th}>Overtime</th>
+                      <th style={th}>Bonus</th>
+                      <th style={th}>Auto Tax</th>
+                      <th style={th}>Extra Deduct</th>
+                      <th style={th}>Net Payable</th>
+                      <th style={th}>Track Box</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {computedRows.map(({ emp, profile, periodSal, secs, baseEarned, otPay, autoTax, taxLabel, netPayable }) => (
+                      <tr
+                        key={emp.id}
+                        style={{
+                          borderBottom: '1px solid #f1f5f9',
+                          backgroundColor: periodSal.status === 'PAID' ? '#f0fdf4' : periodSal.status === 'HOLD' ? '#fffbeb' : '#ffffff',
+                        }}
+                      >
+                        <td style={{ ...td, fontWeight: 700, color: '#0f172a' }}>{emp.name || emp.email}</td>
+                        <td style={td}>
+                          <div className="flex items-center gap-1.5">
+                            <span
+                              className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                                profile.payType === 'HOURLY'
+                                  ? 'bg-indigo-50 text-indigo-700'
+                                  : 'bg-emerald-50 text-emerald-700'
+                              }`}
+                            >
+                              {profile.payType === 'HOURLY' ? `Hourly (${sym}${profile.amount}/h)` : 'Monthly'}
+                            </span>
+                            <span className="text-[11px] text-slate-500 font-medium">{fmtHours(secs)}</span>
+                          </div>
+                        </td>
+                        <td style={{ ...td, fontWeight: 700, color: '#0f172a' }}>{sym}{baseEarned.toLocaleString()}</td>
+                        <td style={{ ...td, fontWeight: 700, color: '#2563eb' }}>{sym}{otPay.toLocaleString()}</td>
+                        <td style={td}>
+                          <input
+                            type="number"
+                            min={0}
+                            defaultValue={periodSal.bonus}
+                            onBlur={(ev) =>
+                              void callApi(
+                                { action: 'update_payroll', userId: emp.id, periodKey: currentPeriodKey, salaryRow: { bonus: Number(ev.target.value) || 0 } },
+                                'Bonus saved'
+                              )
+                            }
+                            style={{ ...inp, width: '82px' }}
+                          />
+                        </td>
+                        <td style={td}>
+                          <div className="font-bold text-rose-600">-{sym}{autoTax.toLocaleString()}</div>
+                          <div className="text-[10px] text-slate-400 font-medium">{taxLabel}</div>
+                        </td>
+                        <td style={td}>
+                          <input
+                            type="number"
+                            min={0}
+                            defaultValue={periodSal.deduction}
+                            onBlur={(ev) =>
+                              void callApi(
+                                { action: 'update_payroll', userId: emp.id, periodKey: currentPeriodKey, salaryRow: { deduction: Number(ev.target.value) || 0 } },
+                                'Extra deduction saved'
+                              )
+                            }
+                            style={{ ...inp, width: '82px', color: '#dc2626' }}
+                          />
+                        </td>
+                        <td style={{ ...td, fontWeight: 800, color: '#1d4ed8' }}>{sym}{netPayable.toLocaleString()}</td>
+                        <td style={td}>
+                          <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.65rem', fontSize: '0.78rem', fontWeight: 600 }}>
+                            <label style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', cursor: 'pointer', color: '#047857' }}>
+                              <input
+                                type="checkbox"
+                                checked={periodSal.status === 'PAID'}
+                                onChange={(ev) =>
+                                  void callApi({
+                                    action: 'update_payroll',
+                                    userId: emp.id,
+                                    periodKey: currentPeriodKey,
+                                    salaryRow: { status: ev.target.checked ? 'PAID' : 'UNPAID' },
+                                  })
+                                }
+                              />
+                              Paid
+                            </label>
+                            <label style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', cursor: 'pointer', color: '#b45309' }}>
+                              <input
+                                type="checkbox"
+                                checked={periodSal.status === 'HOLD'}
+                                onChange={(ev) =>
+                                  void callApi({
+                                    action: 'update_payroll',
+                                    userId: emp.id,
+                                    periodKey: currentPeriodKey,
+                                    salaryRow: { status: ev.target.checked ? 'HOLD' : 'UNPAID' },
+                                  })
+                                }
+                              />
+                              Hold
+                            </label>
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
           </div>
         );
       })()}

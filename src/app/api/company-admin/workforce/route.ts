@@ -198,6 +198,26 @@ export async function POST(req: Request) {
       if (body.overtimeMultiplier !== undefined) {
         state.payroll.overtimeMultiplier = Math.max(1, Math.min(3, Number(body.overtimeMultiplier) || 1.5));
       }
+      if (body.autoTaxEnabled !== undefined) {
+        state.payroll.autoTaxEnabled = Boolean(body.autoTaxEnabled);
+      }
+      if (body.userId && body.profile) {
+        if (!state.payroll.profiles) state.payroll.profiles = {};
+        const uid = String(body.userId);
+        const existing = state.payroll.profiles[uid] || { payType: 'MONTHLY' as const, amount: 0, customTaxPercent: null };
+        const payType = body.profile.payType === 'HOURLY' ? 'HOURLY' : body.profile.payType === 'MONTHLY' ? 'MONTHLY' : existing.payType;
+        const amount = body.profile.amount !== undefined ? Math.max(0, Number(body.profile.amount) || 0) : existing.amount;
+        const customTaxPercent =
+          body.profile.customTaxPercent === '' || body.profile.customTaxPercent === null
+            ? null
+            : body.profile.customTaxPercent !== undefined
+              ? Math.max(0, Math.min(60, Number(body.profile.customTaxPercent) || 0))
+              : existing.customTaxPercent ?? null;
+        state.payroll.profiles[uid] = { payType, amount, customTaxPercent };
+        if (payType === 'HOURLY') {
+          state.payroll.hourlyRates[uid] = amount;
+        }
+      }
       if (body.userId && body.hourlyRate !== undefined) {
         state.payroll.hourlyRates[String(body.userId)] = Math.max(0, Number(body.hourlyRate) || 0);
       }
