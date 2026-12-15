@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
-import { getSession } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
+import { requireTrackerUser } from '@/lib/tracker-api';
 import { getWorkerRequest } from '@/lib/worker-request';
 import {
   getCompanyScreenRecordingConfig,
@@ -18,14 +18,18 @@ function recIndexKey(userId: string) {
   return `rec_index_${userId}`;
 }
 
-export async function GET() {
+export async function GET(req: Request) {
   try {
-    const session = await getSession();
-    if (!session?.user?.id) {
-      return NextResponse.json({ enabled: false }, { status: 401 });
+    const url = new URL(req.url);
+    const userId = url.searchParams.get('userId') || '';
+    if (!userId) {
+      return NextResponse.json({ enabled: false, error: 'Missing userId' }, { status: 400 });
     }
+    const auth = await requireTrackerUser(userId, req);
+    if ('error' in auth) return auth.error;
+
     const user = await prisma.user.findUnique({
-      where: { id: session.user.id },
+      where: { id: userId },
       select: { companyId: true },
     });
     if (!user?.companyId) {
@@ -45,11 +49,14 @@ export async function GET() {
 
 export async function POST(req: Request) {
   try {
-    const session = await getSession();
-    if (!session?.user?.id) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    const body = (await req.json().catch(() => ({}))) as { userId?: string; frameBase64?: string };
+    const userId = String(body.userId || '');
+    if (!userId) {
+      return NextResponse.json({ error: 'userId required' }, { status: 400 });
     }
-    const userId = session.user.id;
+    const auth = await requireTrackerUser(userId, req);
+    if ('error' in auth) return auth.error;
+
     const user = await prisma.user.findUnique({
       where: { id: userId },
       select: { companyId: true },
@@ -63,7 +70,6 @@ export async function POST(req: Request) {
       return NextResponse.json({ ok: false, enabled: false });
     }
 
-    const body = (await req.json().catch(() => ({}))) as { frameBase64?: string };
     const raw = String(body.frameBase64 || '');
     if (!raw) {
       return NextResponse.json({ error: 'frameBase64 required' }, { status: 400 });

@@ -1209,12 +1209,17 @@ export default function DesktopTracker() {
 
     const tick = async () => {
       if (cancelled || inFlight) return;
+      const uid = realUserIdRef.current;
+      if (!uid) return;
       inFlight = true;
       try {
+        const token = typeof window !== 'undefined' ? localStorage.getItem('tracker_auth_token') : null;
+        const authHdrs: Record<string, string> = token ? { Authorization: `Bearer ${token}` } : {};
         const now = Date.now();
         if (now - lastCheck > 60_000) {
           lastCheck = now;
-          const cfgRes = await fetch('/api/tracker/recording-frame', {
+          const cfgRes = await fetch(`/api/tracker/recording-frame?userId=${encodeURIComponent(uid)}`, {
+            headers: authHdrs,
             credentials: 'include',
             cache: 'no-store',
           });
@@ -1235,9 +1240,10 @@ export default function DesktopTracker() {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
+            ...authHdrs,
           },
           credentials: 'include',
-          body: JSON.stringify({ frameBase64 }),
+          body: JSON.stringify({ userId: uid, frameBase64 }),
         });
       } catch {
         // ignore transient network errors
