@@ -3,7 +3,7 @@ import enMessages from '@/i18n/messages/en.json';
 
 export const SITE_URL = 'https://trackmycursor.com';
 export const SITE_NAME = 'TrackMyCursor';
-export const OG_IMAGE_PATH = '/images/hero-dashboard.jpg';
+export const OG_IMAGE_PATH = '/images/og-preview.jpg';
 
 const BASE_KEYWORDS = [
   'TrackMyCursor',
