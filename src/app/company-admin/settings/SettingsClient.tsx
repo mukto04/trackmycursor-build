@@ -14,6 +14,8 @@ type SettingsData = {
   retentionDays?: number;
   alertSchedule?: {
     sendTime: string;
+    workStartTime?: string;
+    workEndTime?: string;
     tzOffsetMinutes: number;
     timeZone: string;
   };
@@ -219,6 +221,8 @@ export default function SettingsClient() {
               initialTargetHours={company.dailyTargetHours ?? 8.0}
               initialAlertsEnabled={company.targetAlertsEnabled ?? true}
               initialSendTime={data.alertSchedule?.sendTime || '18:00'}
+              initialWorkStartTime={data.alertSchedule?.workStartTime || '09:30'}
+              initialWorkEndTime={data.alertSchedule?.workEndTime || '18:30'}
               initialTimeZone={data.alertSchedule?.timeZone || ''}
             />
           </div>

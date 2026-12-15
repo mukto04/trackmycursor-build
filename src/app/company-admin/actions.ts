@@ -153,7 +153,9 @@ export async function updateDailyTarget(
   alertsEnabled: boolean,
   alertSendTime?: string,
   alertTzOffset?: number,
-  alertTimeZone?: string
+  alertTimeZone?: string,
+  workStartTime?: string,
+  workEndTime?: string
 ) {
   try {
     const admin = await getAdminContext();
@@ -167,10 +169,18 @@ export async function updateDailyTarget(
         targetAlertsEnabled: Boolean(alertsEnabled),
       },
     });
-    if (alertSendTime !== undefined || alertTzOffset !== undefined || alertTimeZone !== undefined) {
+    if (
+      alertSendTime !== undefined ||
+      alertTzOffset !== undefined ||
+      alertTimeZone !== undefined ||
+      workStartTime !== undefined ||
+      workEndTime !== undefined
+    ) {
       const { saveCompanyAlertSchedule } = await import('@/lib/target-alert-schedule');
       await saveCompanyAlertSchedule(admin.companyId, {
         sendTime: alertSendTime,
+        workStartTime,
+        workEndTime,
         tzOffsetMinutes: alertTzOffset,
         timeZone: alertTimeZone,
       });

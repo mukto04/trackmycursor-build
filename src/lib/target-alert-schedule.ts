@@ -3,6 +3,10 @@ import { prisma } from '@/lib/prisma';
 export type CompanyAlertSchedule = {
   /** 24h HH:MM in the company's local timezone (e.g. "09:00" or "18:30") */
   sendTime: string;
+  /** Company office start time 24h HH:MM (e.g. "09:30") for On-time / Late attendance */
+  workStartTime: string;
+  /** Company office end time 24h HH:MM (e.g. "18:30") */
+  workEndTime: string;
   /** Offset east of UTC in minutes (e.g. +330 for IST, +360 for BST, -300 for EST) */
   tzOffsetMinutes: number;
   /** IANA timezone name (e.g. "Asia/Kolkata", "Asia/Dhaka", "America/New_York") */
@@ -13,6 +17,8 @@ export type CompanyAlertSchedule = {
 
 const DEFAULT_SCHEDULE: CompanyAlertSchedule = {
   sendTime: '18:00',
+  workStartTime: '09:30',
+  workEndTime: '18:30',
   tzOffsetMinutes: 0,
   timeZone: 'UTC',
   lastSentDate: null,
@@ -37,6 +43,8 @@ export async function getCompanyAlertSchedule(companyId: string): Promise<Compan
     const parsed = JSON.parse(row.value) as Partial<CompanyAlertSchedule>;
     return {
       sendTime: normalizeSendTime(parsed.sendTime),
+      workStartTime: parsed.workStartTime ? normalizeSendTime(parsed.workStartTime) : DEFAULT_SCHEDULE.workStartTime,
+      workEndTime: parsed.workEndTime ? normalizeSendTime(parsed.workEndTime) : DEFAULT_SCHEDULE.workEndTime,
       tzOffsetMinutes:
         typeof parsed.tzOffsetMinutes === 'number' && Number.isFinite(parsed.tzOffsetMinutes)
           ? Math.max(-720, Math.min(840, Math.round(parsed.tzOffsetMinutes)))
@@ -51,11 +59,19 @@ export async function getCompanyAlertSchedule(companyId: string): Promise<Compan
 
 export async function saveCompanyAlertSchedule(
   companyId: string,
-  input: { sendTime?: string; tzOffsetMinutes?: number; timeZone?: string }
+  input: {
+    sendTime?: string;
+    workStartTime?: string;
+    workEndTime?: string;
+    tzOffsetMinutes?: number;
+    timeZone?: string;
+  }
 ): Promise<CompanyAlertSchedule> {
   const existing = await getCompanyAlertSchedule(companyId);
   const next: CompanyAlertSchedule = {
     sendTime: input.sendTime !== undefined ? normalizeSendTime(input.sendTime) : existing.sendTime,
+    workStartTime: input.workStartTime !== undefined ? normalizeSendTime(input.workStartTime) : existing.workStartTime,
+    workEndTime: input.workEndTime !== undefined ? normalizeSendTime(input.workEndTime) : existing.workEndTime,
     tzOffsetMinutes:
       typeof input.tzOffsetMinutes === 'number' && Number.isFinite(input.tzOffsetMinutes)
         ? Math.max(-720, Math.min(840, Math.round(input.tzOffsetMinutes)))

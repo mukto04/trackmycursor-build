@@ -37,6 +37,7 @@ export interface TimesheetExportItem {
   employeeName: string;
   employeeEmail: string;
   date: string;
+  startTimeIso?: string;
   startTime: string;
   endTime: string;
   durationSeconds: number;
@@ -57,6 +58,7 @@ interface TimesheetsClientProps {
   departments?: DepartmentItem[];
   exportData: TimesheetExportItem[];
   dailyTargetHours?: number;
+  workStartTime?: string;
 }
 
 function formatDuration(seconds: number) {
@@ -86,6 +88,7 @@ export default function TimesheetsClient({
   departments = [],
   exportData,
   dailyTargetHours = 8.0,
+  workStartTime = '09:30',
 }: TimesheetsClientProps) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
@@ -142,19 +145,31 @@ export default function TimesheetsClient({
     }
   };
 
-  // Compute attendance status (On-time / Late / Absent) per user from exportData start times
+  // Compute attendance status (On-time / Late / Absent) per user using company's workStartTime (+ 15m grace) in local timezone
   const attendanceByUser = useMemo(() => {
     const map: Record<string, 'On-time' | 'Late' | 'Absent'> = {};
+    const [wsH, wsM] = String(workStartTime || '09:30').split(':').map(Number);
+    const cutoffMins = ((wsH || 9) * 60 + (wsM || 30)) + 15; // 15-min grace period
     const earliestMinutes = new Map<string, number>();
+
     for (const item of exportData) {
-      const m = String(item.startTime || '').match(/(\d{1,2}):(\d{2})\s*(AM|PM)?/i);
-      if (!m) continue;
-      let hh = Number(m[1]);
-      const mm = Number(m[2]);
-      const ampm = (m[3] || '').toUpperCase();
-      if (ampm === 'PM' && hh < 12) hh += 12;
-      if (ampm === 'AM' && hh === 12) hh = 0;
-      const mins = hh * 60 + mm;
+      let mins: number | null = null;
+      if (item.startTimeIso) {
+        const d = new Date(item.startTimeIso);
+        if (!Number.isNaN(d.getTime())) {
+          mins = d.getHours() * 60 + d.getMinutes();
+        }
+      }
+      if (mins === null) {
+        const m = String(item.startTime || '').match(/(\d{1,2}):(\d{2})\s*(AM|PM)?/i);
+        if (!m) continue;
+        let hh = Number(m[1]);
+        const mm = Number(m[2]);
+        const ampm = (m[3] || '').toUpperCase();
+        if (ampm === 'PM' && hh < 12) hh += 12;
+        if (ampm === 'AM' && hh === 12) hh = 0;
+        mins = hh * 60 + mm;
+      }
       const prev = earliestMinutes.get(item.userId);
       if (prev === undefined || mins < prev) earliestMinutes.set(item.userId, mins);
     }
@@ -163,12 +178,11 @@ export default function TimesheetsClient({
         map[r.userId] = 'Absent';
       } else {
         const firstMin = earliestMinutes.get(r.userId);
-        // Standard workday start threshold: 09:45 AM (585 mins)
-        map[r.userId] = firstMin !== undefined && firstMin > 9 * 60 + 45 ? 'Late' : 'On-time';
+        map[r.userId] = firstMin !== undefined && firstMin > cutoffMins ? 'Late' : 'On-time';
       }
     }
     return map;
-  }, [exportData, rows]);
+  }, [exportData, rows, workStartTime]);
 
   useEffect(() => {
     let active = true;

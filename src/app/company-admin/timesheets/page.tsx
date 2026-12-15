@@ -228,12 +228,16 @@ export default async function CompanyAdminTimesheetsPage({
     employeeName: e.user.name || 'Unnamed',
     employeeEmail: e.user.email,
     date: getLocalDateStr(new Date(e.startTime)),
+    startTimeIso: new Date(e.startTime).toISOString(),
     startTime: new Date(e.startTime).toLocaleTimeString(),
     endTime: e.endTime ? new Date(e.endTime).toLocaleTimeString() : 'In Progress',
     durationSeconds: e.duration || 0,
     durationFormatted: formatDuration(e.duration || 0),
     projectName: e.project?.name || 'General',
   }));
+
+  const { getCompanyAlertSchedule } = await import('@/lib/target-alert-schedule');
+  const alertSchedule = await getCompanyAlertSchedule(company.companyId);
 
   return (
     <TimesheetsClient
@@ -249,6 +253,7 @@ export default async function CompanyAdminTimesheetsPage({
       departments={deptState.departments}
       exportData={exportData}
       dailyTargetHours={dailyTargetHours}
+      workStartTime={alertSchedule.workStartTime}
     />
   );
 }

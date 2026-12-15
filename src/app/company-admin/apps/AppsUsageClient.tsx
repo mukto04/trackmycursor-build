@@ -5,6 +5,11 @@ import { useRouter } from 'next/navigation';
 import { PremiumSelect } from '@/components/ui/PremiumSelect';
 import { downloadAppUsageReportPDF } from '@/lib/pdfReportGenerator';
 import type { DepartmentItem } from '@/lib/company-departments';
+import type { CompanyAppCategoryRules } from '@/lib/company-app-categories';
+
+function normalizeKey(name: string) {
+  return String(name || '').trim().toLowerCase();
+}
 
 export interface AppUsageRowItem {
   name: string;
@@ -21,6 +26,7 @@ interface AppsUsageClientProps {
   userDepartments?: Record<string, string>;
   employees: { id: string; name: string | null; email: string; departmentId?: string | null; departmentName?: string | null }[];
   apps: AppUsageRowItem[];
+  initialCategoryRules?: CompanyAppCategoryRules;
 }
 
 function formatDuration(seconds: number) {
@@ -45,6 +51,7 @@ export default function AppsUsageClient({
   userDepartments = {},
   employees,
   apps,
+  initialCategoryRules = { global: {}, byDepartment: {} },
 }: AppsUsageClientProps) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
@@ -54,29 +61,53 @@ export default function AppsUsageClient({
   const [search, setSearch] = useState('');
   const [refreshing, setRefreshing] = useState(false);
   const [exportingPdf, setExportingPdf] = useState(false);
-  const [localApps, setLocalApps] = useState<AppUsageRowItem[]>(apps);
+  const [categoryRules, setCategoryRules] = useState<CompanyAppCategoryRules>(initialCategoryRules);
   const [savingApp, setSavingApp] = useState<string | null>(null);
 
-  React.useEffect(() => {
-    setLocalApps(apps);
-  }, [apps]);
+  const selectedDeptObj = useMemo(
+    () => departments.find((d) => d.id === selectedDeptId) || null,
+    [departments, selectedDeptId]
+  );
 
   const toggleAppCategory = async (appName: string, currentlyUnproductive: boolean) => {
     const nextCategory = currentlyUnproductive ? 'productive' : 'unproductive';
+    const deptId = selectedDeptId !== 'all' && selectedDeptId !== 'unassigned' ? selectedDeptId : null;
+    const key = normalizeKey(appName);
+
     setSavingApp(appName);
-    setLocalApps((prev) =>
-      prev.map((a) => (a.name === appName ? { ...a, isUnproductive: nextCategory === 'unproductive' } : a))
-    );
+    const prevRules = categoryRules;
+    setCategoryRules((prev) => {
+      if (deptId) {
+        return {
+          ...prev,
+          byDepartment: {
+            ...prev.byDepartment,
+            [deptId]: { ...(prev.byDepartment[deptId] || {}), [key]: nextCategory },
+          },
+        };
+      }
+      return { ...prev, global: { ...prev.global, [key]: nextCategory } };
+    });
+
     try {
-      await fetch('/api/company-admin/app-categories', {
+      const res = await fetch('/api/company-admin/app-categories', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ appName, category: nextCategory }),
+        body: JSON.stringify({
+          appName,
+          category: nextCategory,
+          departmentId: deptId,
+          departmentName: selectedDeptObj?.name || null,
+        }),
       });
+      if (res.ok) {
+        const json = await res.json();
+        if (json.rules) setCategoryRules(json.rules);
+      } else {
+        setCategoryRules(prevRules);
+      }
     } catch {
-      setLocalApps((prev) =>
-        prev.map((a) => (a.name === appName ? { ...a, isUnproductive: currentlyUnproductive } : a))
-      );
+      setCategoryRules(prevRules);
     } finally {
       setSavingApp(null);
     }
@@ -100,11 +131,24 @@ export default function AppsUsageClient({
     return employees.filter((e) => e.departmentId === selectedDeptId);
   }, [employees, selectedDeptId]);
 
-  // Recompute per-app durations when filtered by department and/or specific employee
+  // Recompute per-app durations & department-aware productivity category (ActivTrak hierarchy: Dept -> Global -> Default)
   const scopedApps = useMemo(() => {
-    const mapped = localApps
+    const deptKey = selectedDeptId !== 'all' && selectedDeptId !== 'unassigned' ? selectedDeptId : null;
+    const mapped = apps
       .map((app) => {
-        if (selectedDeptId === 'all' && selectedUserId === 'all') return app;
+        const key = normalizeKey(app.name);
+        const deptOverride = deptKey ? categoryRules.byDepartment?.[deptKey]?.[key] : undefined;
+        const globalOverride = categoryRules.global?.[key];
+        const resolvedUnproductive =
+          deptOverride !== undefined
+            ? deptOverride === 'unproductive'
+            : globalOverride !== undefined
+            ? globalOverride === 'unproductive'
+            : app.isUnproductive;
+
+        if (selectedDeptId === 'all' && selectedUserId === 'all') {
+          return { ...app, isUnproductive: resolvedUnproductive, isDeptOverride: Boolean(deptOverride) };
+        }
         const matchedUsers = app.users.filter((u) => {
           if (selectedUserId !== 'all' && u.id !== selectedUserId) return false;
           if (selectedDeptId !== 'all') {
@@ -115,14 +159,20 @@ export default function AppsUsageClient({
           return true;
         });
         const secs = matchedUsers.reduce((s, u) => s + u.seconds, 0);
-        return { ...app, totalSeconds: secs, users: matchedUsers };
+        return {
+          ...app,
+          isUnproductive: resolvedUnproductive,
+          isDeptOverride: Boolean(deptOverride),
+          totalSeconds: secs,
+          users: matchedUsers,
+        };
       })
       .filter((a) => a.totalSeconds > 0)
       .sort((a, b) => b.totalSeconds - a.totalSeconds);
 
     const totalSecs = mapped.reduce((s, a) => s + a.totalSeconds, 0);
     return { items: mapped, totalSecs };
-  }, [localApps, selectedDeptId, selectedUserId, userDepartments]);
+  }, [apps, categoryRules, selectedDeptId, selectedUserId, userDepartments]);
 
   const stats = useMemo(() => {
     const productiveSecs = scopedApps.items
@@ -699,30 +749,41 @@ export default function AppsUsageClient({
                     </td>
 
                     <td style={tdStyle}>
-                      <button
-                        type="button"
-                        disabled={savingApp === app.name}
-                        onClick={() => toggleAppCategory(app.name, app.isUnproductive)}
-                        title="Click to switch between Productive & Unproductive"
-                        style={{
-                          fontSize: '0.72rem',
-                          fontWeight: 700,
-                          padding: '0.24rem 0.65rem',
-                          borderRadius: '999px',
-                          backgroundColor: app.isUnproductive ? '#fef2f2' : '#ecfdf5',
-                          color: app.isUnproductive ? '#dc2626' : '#059669',
-                          border: `1px solid ${app.isUnproductive ? '#fecaca' : '#a7f3d0'}`,
-                          cursor: savingApp === app.name ? 'wait' : 'pointer',
-                          opacity: savingApp === app.name ? 0.65 : 1,
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: '0.3rem',
-                          transition: 'all 0.15s ease',
-                        }}
-                      >
-                        <span>{app.isUnproductive ? 'Unproductive' : 'Productive'}</span>
-                        <span style={{ fontSize: '0.65rem', opacity: 0.7 }}>⇄</span>
-                      </button>
+                      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: '3px' }}>
+                        <button
+                          type="button"
+                          disabled={savingApp === app.name}
+                          onClick={() => toggleAppCategory(app.name, app.isUnproductive)}
+                          title={
+                            selectedDeptObj
+                              ? `Click to set ${app.isUnproductive ? 'Productive' : 'Unproductive'} specifically for ${selectedDeptObj.name} department`
+                              : `Click to set ${app.isUnproductive ? 'Productive' : 'Unproductive'} company-wide`
+                          }
+                          style={{
+                            fontSize: '0.72rem',
+                            fontWeight: 700,
+                            padding: '0.24rem 0.65rem',
+                            borderRadius: '999px',
+                            backgroundColor: app.isUnproductive ? '#fef2f2' : '#ecfdf5',
+                            color: app.isUnproductive ? '#dc2626' : '#059669',
+                            border: `1px solid ${app.isUnproductive ? '#fecaca' : '#a7f3d0'}`,
+                            cursor: savingApp === app.name ? 'wait' : 'pointer',
+                            opacity: savingApp === app.name ? 0.65 : 1,
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '0.3rem',
+                            transition: 'all 0.15s ease',
+                          }}
+                        >
+                          <span>{app.isUnproductive ? 'Unproductive' : 'Productive'}</span>
+                          <span style={{ fontSize: '0.65rem', opacity: 0.7 }}>⇄</span>
+                        </button>
+                        {selectedDeptObj && (
+                          <span style={{ fontSize: '0.64rem', fontWeight: 600, color: app.isDeptOverride ? '#2563eb' : '#94a3b8' }}>
+                            {app.isDeptOverride ? `${selectedDeptObj.name} rule` : 'Global default'}
+                          </span>
+                        )}
+                      </div>
                     </td>
 
                     <td style={tdStyle}>

@@ -19,12 +19,16 @@ export function DailyTargetForm({
   initialTargetHours = 8.0,
   initialAlertsEnabled = true,
   initialSendTime = '18:00',
+  initialWorkStartTime = '09:30',
+  initialWorkEndTime = '18:30',
   initialTimeZone = '',
 }: {
   companyId: string;
   initialTargetHours?: number;
   initialAlertsEnabled?: boolean;
   initialSendTime?: string;
+  initialWorkStartTime?: string;
+  initialWorkEndTime?: string;
   initialTimeZone?: string;
 }) {
   const router = useRouter();
@@ -37,6 +41,8 @@ export function DailyTargetForm({
 
   const [alertsEnabled, setAlertsEnabled] = useState(initialAlertsEnabled !== false);
   const [sendTime, setSendTime] = useState(initialSendTime || '18:00');
+  const [workStartTime, setWorkStartTime] = useState(initialWorkStartTime || '09:30');
+  const [workEndTime, setWorkEndTime] = useState(initialWorkEndTime || '18:30');
   const [detectedTz, setDetectedTz] = useState(initialTimeZone || 'Local Time');
   const [saveStatus, setSaveStatus] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
 
@@ -66,7 +72,9 @@ export function DailyTargetForm({
         alertsEnabled,
         sendTime,
         tzOffsetMinutes,
-        tzName
+        tzName,
+        workStartTime,
+        workEndTime
       );
       if (res.success) {
         setSaveStatus({ type: 'ok', text: 'Daily target & alert schedule saved!' });
@@ -242,6 +250,70 @@ export function DailyTargetForm({
               </p>
             </div>
           )}
+        </div>
+
+        {/* Office Work Hours (Start Time & End Time for Attendance On-time / Late) */}
+        <div
+          style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))',
+            gap: '0.85rem',
+            padding: '0.95rem 1.1rem',
+            backgroundColor: '#f8fafc',
+            border: '1px solid #e2e8f0',
+            borderRadius: '12px',
+          }}
+        >
+          <div>
+            <label
+              htmlFor="workStartTimeInput"
+              style={{ display: 'block', fontSize: '0.78rem', fontWeight: 700, color: '#0f172a', marginBottom: '0.35rem' }}
+            >
+              Office Start Time (On-time cutoff)
+            </label>
+            <input
+              id="workStartTimeInput"
+              type="time"
+              value={workStartTime}
+              onChange={(e) => setWorkStartTime(e.target.value)}
+              style={{
+                width: '100%',
+                padding: '0.48rem 0.75rem',
+                borderRadius: '8px',
+                border: '1px solid #cbd5e1',
+                backgroundColor: '#ffffff',
+                fontSize: '0.86rem',
+                fontWeight: 700,
+                color: '#0f172a',
+                outline: 'none',
+              }}
+            />
+          </div>
+          <div>
+            <label
+              htmlFor="workEndTimeInput"
+              style={{ display: 'block', fontSize: '0.78rem', fontWeight: 700, color: '#0f172a', marginBottom: '0.35rem' }}
+            >
+              Office End Time
+            </label>
+            <input
+              id="workEndTimeInput"
+              type="time"
+              value={workEndTime}
+              onChange={(e) => setWorkEndTime(e.target.value)}
+              style={{
+                width: '100%',
+                padding: '0.48rem 0.75rem',
+                borderRadius: '8px',
+                border: '1px solid #cbd5e1',
+                backgroundColor: '#ffffff',
+                fontSize: '0.86rem',
+                fontWeight: 700,
+                color: '#0f172a',
+                outline: 'none',
+              }}
+            />
+          </div>
         </div>
 
         {/* Target Missed Alert On/Off Toggle + Scheduled Send Time */}
