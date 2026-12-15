@@ -59,6 +59,8 @@ interface TimesheetsClientProps {
   exportData: TimesheetExportItem[];
   dailyTargetHours?: number;
   workStartTime?: string;
+  userShiftCutoffs?: Record<string, number>;
+  onLeaveUserIds?: string[];
 }
 
 function formatDuration(seconds: number) {
@@ -89,6 +91,8 @@ export default function TimesheetsClient({
   exportData,
   dailyTargetHours = 8.0,
   workStartTime = '09:30',
+  userShiftCutoffs = {},
+  onLeaveUserIds = [],
 }: TimesheetsClientProps) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
@@ -145,11 +149,12 @@ export default function TimesheetsClient({
     }
   };
 
-  // Compute attendance status (On-time / Late / Absent) per user using company's workStartTime (+ 15m grace) in local timezone
+  // Compute attendance status (On-time / Late / On Leave / Absent) per user using assigned Shift (or company workStartTime + 15m grace)
   const attendanceByUser = useMemo(() => {
-    const map: Record<string, 'On-time' | 'Late' | 'Absent'> = {};
+    const map: Record<string, 'On-time' | 'Late' | 'On Leave' | 'Absent'> = {};
+    const leaveSet = new Set(onLeaveUserIds);
     const [wsH, wsM] = String(workStartTime || '09:30').split(':').map(Number);
-    const cutoffMins = ((wsH || 9) * 60 + (wsM || 30)) + 15; // 15-min grace period
+    const defaultCutoffMins = (wsH || 9) * 60 + (wsM || 30) + 15;
     const earliestMinutes = new Map<string, number>();
 
     for (const item of exportData) {
@@ -175,14 +180,15 @@ export default function TimesheetsClient({
     }
     for (const r of rows) {
       if (r.totalSeconds <= 0) {
-        map[r.userId] = 'Absent';
+        map[r.userId] = leaveSet.has(r.userId) ? 'On Leave' : 'Absent';
       } else {
+        const cutoff = userShiftCutoffs[r.userId] ?? defaultCutoffMins;
         const firstMin = earliestMinutes.get(r.userId);
-        map[r.userId] = firstMin !== undefined && firstMin > cutoffMins ? 'Late' : 'On-time';
+        map[r.userId] = firstMin !== undefined && firstMin > cutoff ? 'Late' : 'On-time';
       }
     }
     return map;
-  }, [exportData, rows, workStartTime]);
+  }, [exportData, rows, workStartTime, userShiftCutoffs, onLeaveUserIds]);
 
   useEffect(() => {
     let active = true;

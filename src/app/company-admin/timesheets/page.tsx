@@ -237,7 +237,31 @@ export default async function CompanyAdminTimesheetsPage({
   }));
 
   const { getCompanyAlertSchedule } = await import('@/lib/target-alert-schedule');
-  const alertSchedule = await getCompanyAlertSchedule(company.companyId);
+  const { getCompanyWorkforce } = await import('@/lib/workforce');
+  const [alertSchedule, workforce] = await Promise.all([
+    getCompanyAlertSchedule(company.companyId),
+    getCompanyWorkforce(company.companyId),
+  ]);
+
+  // Build per-user shift cutoff (startTime + graceMinutes) and approved leave userIds for this range
+  const shiftById = new Map(workforce.shifts.map((s) => [s.id, s]));
+  const userShiftCutoffs: Record<string, number> = {};
+  for (const [uid, sid] of Object.entries(workforce.shiftAssignments)) {
+    const sh = shiftById.get(sid);
+    if (sh) {
+      const [h, m] = sh.startTime.split(':').map(Number);
+      userShiftCutoffs[uid] = (h || 9) * 60 + (m || 0) + (sh.graceMinutes || 15);
+    }
+  }
+  const fromDateStr = getLocalDateStr(rangeStart);
+  const toDateStr = getLocalDateStr(rangeEnd);
+  const onLeaveUserIds = Array.from(
+    new Set(
+      workforce.leaves
+        .filter((l) => l.status === 'APPROVED' && l.startDate <= toDateStr && l.endDate >= fromDateStr)
+        .map((l) => l.userId)
+    )
+  );
 
   return (
     <TimesheetsClient
@@ -246,14 +270,16 @@ export default async function CompanyAdminTimesheetsPage({
       offset={offset}
       weekStart={weekStart}
       rangeLabel={rangeLabel}
-      fromStr={getLocalDateStr(rangeStart)}
-      toStr={getLocalDateStr(rangeEnd)}
+      fromStr={fromDateStr}
+      toStr={toDateStr}
       days={days}
       rows={rows}
       departments={deptState.departments}
       exportData={exportData}
       dailyTargetHours={dailyTargetHours}
       workStartTime={alertSchedule.workStartTime}
+      userShiftCutoffs={userShiftCutoffs}
+      onLeaveUserIds={onLeaveUserIds}
     />
   );
 }

@@ -6,6 +6,7 @@ import { DailyTargetForm } from '../DailyTargetForm';
 import { AddProjectForm } from '../Forms';
 import { ImageUploadForm, ChangePasswordForm } from '@/components/SettingsForms';
 import { ScreenRecordingSettingsCard } from '@/components/company-admin/ScreenRecordingSettingsCard';
+import ApiWebhooksSettingsCard from '@/components/company-admin/ApiWebhooksSettingsCard';
 import { editProject, deleteProject } from '../actions';
 import { ConfirmationDialog } from '@/components/ui/ConfirmationDialog';
 
@@ -230,6 +231,9 @@ export default function SettingsClient() {
 
           {/* Screen Recording & 3-Day Playback (Premium) */}
           <ScreenRecordingSettingsCard />
+
+          {/* Public REST API & Webhooks (Table E) */}
+          <ApiWebhooksSettingsCard />
 
           {/* Brand & Security */}
           <div className="settings-sub-grid">

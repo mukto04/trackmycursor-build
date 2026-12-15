@@ -809,6 +809,218 @@ export default function ReportsClient({ fromStr, toStr, rows, departments = [], 
         );
       })()}
 
+      {/* WORKLOAD ANALYSIS, UNUSUAL ACTIVITY DETECTION & AI PRODUCTIVITY INSIGHTS */}
+      {filteredRows.length > 0 && (() => {
+        const overworked = filteredRows.filter((r) => expectedSeconds > 0 && r.totalSeconds > expectedSeconds * 1.1);
+        const balanced = filteredRows.filter(
+          (r) => expectedSeconds > 0 && r.totalSeconds >= expectedSeconds * 0.75 && r.totalSeconds <= expectedSeconds * 1.1
+        );
+        const underutilized = filteredRows.filter(
+          (r) => expectedSeconds > 0 && r.totalSeconds > 0 && r.totalSeconds < expectedSeconds * 0.75
+        );
+        const inactive = filteredRows.filter((r) => r.totalSeconds <= 0);
+
+        const anomalies: Array<{ userId: string; name: string; severity: 'high' | 'warn'; badge: string; detail: string }> = [];
+        for (const r of filteredRows) {
+          const empName = r.name || r.email.split('@')[0];
+          const idlePct = r.totalSeconds > 0 ? Math.round((r.idleSeconds / r.totalSeconds) * 100) : 0;
+          if (r.totalSeconds >= 1800 && r.avgActivity < 40) {
+            anomalies.push({
+              userId: r.userId,
+              name: empName,
+              severity: 'high',
+              badge: 'Low Focus',
+              detail: `${r.avgActivity}% avg activity across ${formatDuration(r.totalSeconds)} logged`,
+            });
+          } else if (r.totalSeconds >= 1800 && idlePct >= 35) {
+            anomalies.push({
+              userId: r.userId,
+              name: empName,
+              severity: 'warn',
+              badge: 'High Idle',
+              detail: `${idlePct}% idle time (${formatDuration(r.idleSeconds)} idle)`,
+            });
+          }
+          if (expectedSeconds > 0 && r.totalSeconds > expectedSeconds * 1.25) {
+            anomalies.push({
+              userId: r.userId,
+              name: empName,
+              severity: 'warn',
+              badge: 'Burnout Risk',
+              detail: `${formatDuration(r.totalSeconds)} logged (+${formatDuration(r.totalSeconds - expectedSeconds)} overtime)`,
+            });
+          }
+        }
+
+        const totalIdleSec = filteredRows.reduce((s, r) => s + r.idleSeconds, 0);
+        const totalLoggedSec = filteredRows.reduce((s, r) => s + r.totalSeconds, 0);
+        const activeEmps = filteredRows.filter((r) => r.totalSeconds > 0);
+        const avgTeamFocus =
+          activeEmps.length > 0
+            ? Math.round(activeEmps.reduce((s, r) => s + r.avgActivity, 0) / activeEmps.length)
+            : 0;
+        const topPerformer = [...activeEmps].sort((a, b) => b.avgActivity - a.avgActivity || b.totalSeconds - a.totalSeconds)[0];
+
+        const aiInsights: string[] = [];
+        if (topPerformer) {
+          aiInsights.push(
+            `Top focus leader: ${topPerformer.name || topPerformer.email.split('@')[0]} achieved ${topPerformer.avgActivity}% active focus across ${formatDuration(topPerformer.totalSeconds)}.`
+          );
+        }
+        if (overworked.length > 0 && underutilized.length > 0) {
+          aiInsights.push(
+            `Workload rebalance opportunity: ${overworked.length} member(s) are above target capacity while ${underutilized.length} member(s) have available bandwidth.`
+          );
+        } else if (overworked.length > 0) {
+          aiInsights.push(
+            `Capacity alert: ${overworked.length} team member(s) exceeded 110% of daily target hours — monitor for overtime fatigue.`
+          );
+        }
+        if (totalIdleSec >= 1800 && totalLoggedSec > 0) {
+          const idleRatio = Math.round((totalIdleSec / totalLoggedSec) * 100);
+          aiInsights.push(
+            `Focus recovery: ${formatDuration(totalIdleSec)} (${idleRatio}% of tracked time) was idle — tightening focus blocks can boost output without extra hours.`
+          );
+        }
+        if (aiInsights.length === 0) {
+          aiInsights.push(
+            `Team productivity is steady at ${avgTeamFocus}% average focus across ${activeEmps.length} active member(s).`
+          );
+        }
+
+        return (
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '1rem' }}>
+            {/* Workload Analysis */}
+            <div
+              style={{
+                backgroundColor: '#ffffff',
+                borderRadius: '14px',
+                border: '1px solid #e2e8f0',
+                padding: '1.15rem 1.25rem',
+                boxShadow: '0 1px 3px rgba(15, 23, 42, 0.04)',
+              }}
+            >
+              <div style={{ fontSize: '0.92rem', fontWeight: 800, color: '#0f172a', marginBottom: '0.2rem' }}>
+                Workload Analysis
+              </div>
+              <div style={{ fontSize: '0.74rem', color: '#64748b', marginBottom: '0.85rem' }}>
+                Capacity balance vs. {formatDuration(expectedSeconds)} target
+              </div>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '0.55rem' }}>
+                <div style={{ padding: '0.65rem 0.75rem', borderRadius: '10px', backgroundColor: '#eff6ff', border: '1px solid #bfdbfe' }}>
+                  <div style={{ fontSize: '0.68rem', fontWeight: 700, color: '#1d4ed8' }}>OVERWORKED (&gt;110%)</div>
+                  <div style={{ fontSize: '1.25rem', fontWeight: 800, color: '#1e3a8a', marginTop: '2px' }}>{overworked.length}</div>
+                </div>
+                <div style={{ padding: '0.65rem 0.75rem', borderRadius: '10px', backgroundColor: '#ecfdf5', border: '1px solid #a7f3d0' }}>
+                  <div style={{ fontSize: '0.68rem', fontWeight: 700, color: '#047857' }}>BALANCED (75–110%)</div>
+                  <div style={{ fontSize: '1.25rem', fontWeight: 800, color: '#065f46', marginTop: '2px' }}>{balanced.length}</div>
+                </div>
+                <div style={{ padding: '0.65rem 0.75rem', borderRadius: '10px', backgroundColor: '#fffbeb', border: '1px solid #fde68a' }}>
+                  <div style={{ fontSize: '0.68rem', fontWeight: 700, color: '#b45309' }}>UNDERUTILIZED (&lt;75%)</div>
+                  <div style={{ fontSize: '1.25rem', fontWeight: 800, color: '#92400e', marginTop: '2px' }}>{underutilized.length}</div>
+                </div>
+                <div style={{ padding: '0.65rem 0.75rem', borderRadius: '10px', backgroundColor: '#f8fafc', border: '1px solid #e2e8f0' }}>
+                  <div style={{ fontSize: '0.68rem', fontWeight: 700, color: '#64748b' }}>INACTIVE (0m)</div>
+                  <div style={{ fontSize: '1.25rem', fontWeight: 800, color: '#334155', marginTop: '2px' }}>{inactive.length}</div>
+                </div>
+              </div>
+            </div>
+
+            {/* Unusual Activity Detection */}
+            <div
+              style={{
+                backgroundColor: '#ffffff',
+                borderRadius: '14px',
+                border: '1px solid #e2e8f0',
+                padding: '1.15rem 1.25rem',
+                boxShadow: '0 1px 3px rgba(15, 23, 42, 0.04)',
+              }}
+            >
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.2rem' }}>
+                <div style={{ fontSize: '0.92rem', fontWeight: 800, color: '#0f172a' }}>Unusual Activity Detection</div>
+                <span
+                  style={{
+                    fontSize: '0.7rem',
+                    fontWeight: 800,
+                    padding: '2px 8px',
+                    borderRadius: '999px',
+                    backgroundColor: anomalies.length > 0 ? '#fef2f2' : '#ecfdf5',
+                    color: anomalies.length > 0 ? '#dc2626' : '#059669',
+                  }}
+                >
+                  {anomalies.length > 0 ? `${anomalies.length} Flagged` : 'All Clear'}
+                </span>
+              </div>
+              <div style={{ fontSize: '0.74rem', color: '#64748b', marginBottom: '0.8rem' }}>
+                Automatic detection of low focus, high idle, or burnout risk
+              </div>
+              {anomalies.length === 0 ? (
+                <div style={{ padding: '1rem', borderRadius: '10px', backgroundColor: '#f0fdf4', border: '1px solid #bbf7d0', color: '#065f46', fontSize: '0.8rem', fontWeight: 600 }}>
+                  ✓ No unusual activity patterns detected in this period.
+                </div>
+              ) : (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', maxHeight: '155px', overflowY: 'auto' }}>
+                  {anomalies.slice(0, 5).map((a, idx) => (
+                    <div
+                      key={`${a.userId}-${idx}`}
+                      style={{
+                        padding: '0.55rem 0.7rem',
+                        borderRadius: '9px',
+                        backgroundColor: a.severity === 'high' ? '#fef2f2' : '#fffbeb',
+                        border: `1px solid ${a.severity === 'high' ? '#fecaca' : '#fde68a'}`,
+                        fontSize: '0.76rem',
+                      }}
+                    >
+                      <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 700, color: '#0f172a' }}>
+                        <span>{a.name}</span>
+                        <span style={{ color: a.severity === 'high' ? '#dc2626' : '#b45309' }}>{a.badge}</span>
+                      </div>
+                      <div style={{ color: '#475569', marginTop: '2px' }}>{a.detail}</div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* AI Productivity Analytics */}
+            <div
+              style={{
+                backgroundColor: '#ffffff',
+                borderRadius: '14px',
+                border: '1px solid #d1fae5',
+                background: 'linear-gradient(180deg, #f0fdf4 0%, #ffffff 65%)',
+                padding: '1.15rem 1.25rem',
+                boxShadow: '0 1px 3px rgba(15, 23, 42, 0.04)',
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', marginBottom: '0.2rem' }}>
+                <span style={{ fontSize: '0.95rem' }}>✨</span>
+                <div style={{ fontSize: '0.92rem', fontWeight: 800, color: '#065f46' }}>AI Productivity Analytics</div>
+              </div>
+              <div style={{ fontSize: '0.74rem', color: '#047857', marginBottom: '0.8rem' }}>
+                Automated executive insights from live tracked metrics
+              </div>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.55rem' }}>
+                {aiInsights.map((tip, idx) => (
+                  <div
+                    key={idx}
+                    style={{
+                      fontSize: '0.78rem',
+                      color: '#1e293b',
+                      lineHeight: 1.48,
+                      paddingLeft: '0.65rem',
+                      borderLeft: '2.5px solid #10b981',
+                    }}
+                  >
+                    {tip}
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        );
+      })()}
+
       {/* EMPLOYEE TABLE */}
       <div
         style={{

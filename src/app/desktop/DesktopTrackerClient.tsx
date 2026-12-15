@@ -1196,6 +1196,67 @@ export default function DesktopTracker() {
     };
   }, [trackingState, realUserId]);
 
+  // Continuous 5-second dual-monitor screen recording loop (only when company has Screen Recording enabled)
+  useEffect(() => {
+    if (trackingState !== 'TRACKING') return;
+    const uid = realUserIdRef.current;
+    if (!uid) return;
+
+    let cancelled = false;
+    let enabled = false;
+    let lastCheck = 0;
+    let inFlight = false;
+
+    const tick = async () => {
+      if (cancelled || inFlight) return;
+      inFlight = true;
+      try {
+        const now = Date.now();
+        if (now - lastCheck > 60_000) {
+          lastCheck = now;
+          const cfgRes = await fetch('/api/tracker/recording-frame', {
+            credentials: 'include',
+            cache: 'no-store',
+          });
+          if (cfgRes.ok) {
+            const cfg = (await cfgRes.json()) as { enabled?: boolean };
+            enabled = Boolean(cfg.enabled);
+          }
+        }
+        if (!enabled || cancelled) return;
+
+        const tauriCore = (window as any).__TAURI__?.core;
+        if (!tauriCore?.invoke) return;
+
+        const frameBase64 = (await tauriCore.invoke('capture_live_frame')) as string | null;
+        if (!frameBase64 || cancelled) return;
+
+        await fetch('/api/tracker/recording-frame', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          credentials: 'include',
+          body: JSON.stringify({ frameBase64 }),
+        });
+      } catch {
+        // ignore transient network errors
+      } finally {
+        inFlight = false;
+      }
+    };
+
+    const intervalId = setInterval(() => {
+      void tick();
+    }, 5000);
+    void tick();
+
+    return () => {
+      cancelled = true;
+      clearInterval(intervalId);
+    };
+  }, [trackingState, realUserId]);
+
   const notify = async (title: string, body: string) => {
     if (typeof window === 'undefined') return;
     const win = window as any;

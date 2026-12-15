@@ -617,6 +617,60 @@ export default function AppsUsageClient({
         </div>
       </div>
 
+      {/* AI APPLICATION USAGE ANALYTICS */}
+      {scopedApps.items.length > 0 && (
+        <div
+          style={{
+            background: 'linear-gradient(90deg, #f0fdf4 0%, #ffffff 70%)',
+            borderRadius: '14px',
+            border: '1px solid #bbf7d0',
+            padding: '1rem 1.25rem',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            flexWrap: 'wrap',
+            gap: '0.75rem',
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'flex-start', gap: '0.65rem', flex: 1, minWidth: '260px' }}>
+            <span style={{ fontSize: '1.1rem', lineHeight: 1.2 }}>✨</span>
+            <div style={{ fontSize: '0.8rem', color: '#1e293b', lineHeight: 1.5 }}>
+              <strong style={{ color: '#065f46' }}>AI Application Usage Insight:</strong>{' '}
+              {stats.topApp ? (
+                <>
+                  <strong>{stats.topApp.name}</strong> leads team focus at{' '}
+                  <strong>{formatDuration(stats.topApp.totalSeconds)}</strong> (
+                  {Math.round((stats.topApp.totalSeconds / Math.max(1, stats.totalSecs)) * 100)}% of tracked time).{' '}
+                </>
+              ) : null}
+              {stats.unproductiveSecs > 0 ? (
+                <>
+                  Unproductive tools accounted for <strong>{formatDuration(stats.unproductiveSecs)}</strong> (
+                  {100 - stats.productivePct}%) — consider setting department-specific rules to keep focus above 85%.
+                </>
+              ) : (
+                <>
+                  <strong>100%</strong> of tracked screen time is currently in productive applications.
+                </>
+              )}
+            </div>
+          </div>
+          <span
+            style={{
+              fontSize: '0.72rem',
+              fontWeight: 800,
+              padding: '0.28rem 0.7rem',
+              borderRadius: '999px',
+              backgroundColor: '#dcfce7',
+              color: '#047857',
+              whiteSpace: 'nowrap',
+            }}
+          >
+            {stats.productivePct}% Focus Ratio
+          </span>
+        </div>
+      )}
+
       {/* APPLICATIONS TABLE */}
       <div
         style={{

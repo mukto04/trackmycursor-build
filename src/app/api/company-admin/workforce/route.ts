@@ -1,0 +1,234 @@
+import { NextResponse } from 'next/server';
+import { requireAdminCompany } from '@/lib/company-admin';
+import { prisma } from '@/lib/prisma';
+import { getCompanyWorkforce, saveCompanyWorkforce } from '@/lib/workforce';
+import { recordCompanyAuditLog } from '@/lib/audit-log';
+
+export const dynamic = 'force-dynamic';
+
+export async function GET() {
+  try {
+    const admin = await requireAdminCompany('/company-admin/workforce');
+    const state = await getCompanyWorkforce(admin.companyId);
+    return NextResponse.json({ ok: true, state });
+  } catch {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  }
+}
+
+export async function POST(req: Request) {
+  try {
+    const admin = await requireAdminCompany('/company-admin/workforce');
+    const body = (await req.json().catch(() => ({}))) as Record<string, any>;
+    const action = String(body.action || '');
+    const state = await getCompanyWorkforce(admin.companyId);
+
+    const actor = await prisma.user.findUnique({
+      where: { id: admin.userId },
+      select: { name: true, email: true },
+    });
+    const actorName = actor?.name || actor?.email || 'Admin';
+    const actorEmail = actor?.email || 'admin';
+
+    if (action === 'add_shift') {
+      const name = String(body.name || '').trim();
+      const startTime = String(body.startTime || '09:00').trim();
+      const endTime = String(body.endTime || '18:00').trim();
+      const graceMinutes = Math.max(0, Math.min(120, Number(body.graceMinutes ?? 15)));
+      if (!name) return NextResponse.json({ error: 'Shift name required' }, { status: 400 });
+      state.shifts.push({
+        id: `shift-${Date.now()}`,
+        name,
+        startTime,
+        endTime,
+        graceMinutes,
+      });
+      await saveCompanyWorkforce(admin.companyId, state);
+      await recordCompanyAuditLog(admin.companyId, {
+        actorEmail,
+        actorName,
+        action: 'Created Shift',
+        category: 'settings',
+        target: name,
+        details: `Created shift "${name}" (${startTime} – ${endTime}, ${graceMinutes}m grace)`,
+      });
+      return NextResponse.json({ ok: true, state });
+    }
+
+    if (action === 'delete_shift') {
+      const shiftId = String(body.shiftId || '');
+      state.shifts = state.shifts.filter((s) => s.id !== shiftId);
+      for (const [uid, sid] of Object.entries(state.shiftAssignments)) {
+        if (sid === shiftId) delete state.shiftAssignments[uid];
+      }
+      await saveCompanyWorkforce(admin.companyId, state);
+      return NextResponse.json({ ok: true, state });
+    }
+
+    if (action === 'assign_shift') {
+      const userId = String(body.userId || '');
+      const shiftId = String(body.shiftId || '');
+      if (!userId) return NextResponse.json({ error: 'userId required' }, { status: 400 });
+      if (!shiftId) delete state.shiftAssignments[userId];
+      else state.shiftAssignments[userId] = shiftId;
+      await saveCompanyWorkforce(admin.companyId, state);
+      return NextResponse.json({ ok: true, state });
+    }
+
+    if (action === 'update_break_policy') {
+      state.breakPolicy = {
+        enabled: Boolean(body.enabled),
+        dailyLimitMinutes: Math.max(5, Math.min(240, Number(body.dailyLimitMinutes) || 60)),
+        paid: Boolean(body.paid),
+      };
+      await saveCompanyWorkforce(admin.companyId, state);
+      await recordCompanyAuditLog(admin.companyId, {
+        actorEmail,
+        actorName,
+        action: 'Updated Break Policy',
+        category: 'settings',
+        target: 'Break Management',
+        details: `${state.breakPolicy.enabled ? 'Enabled' : 'Disabled'} break management (${state.breakPolicy.dailyLimitMinutes}m/day, ${state.breakPolicy.paid ? 'Paid' : 'Unpaid'})`,
+      });
+      return NextResponse.json({ ok: true, state });
+    }
+
+    if (action === 'log_break') {
+      const userId = String(body.userId || '');
+      const employeeName = String(body.employeeName || 'Employee');
+      const date = String(body.date || new Date().toISOString().slice(0, 10));
+      const type = (['Lunch', 'Tea / Coffee', 'Personal'].includes(body.type) ? body.type : 'Lunch') as 'Lunch' | 'Tea / Coffee' | 'Personal';
+      const durationMinutes = Math.max(1, Math.min(240, Number(body.durationMinutes) || 15));
+      if (!userId) return NextResponse.json({ error: 'userId required' }, { status: 400 });
+      state.breakLogs.unshift({
+        id: `brk-${Date.now()}`,
+        userId,
+        employeeName,
+        date,
+        type,
+        durationMinutes,
+        createdAt: new Date().toISOString(),
+      });
+      await saveCompanyWorkforce(admin.companyId, state);
+      return NextResponse.json({ ok: true, state });
+    }
+
+    if (action === 'update_leave_quota') {
+      state.leaveQuota = {
+        casualDays: Math.max(0, Math.min(60, Number(body.casualDays ?? 10))),
+        sickDays: Math.max(0, Math.min(60, Number(body.sickDays ?? 10))),
+        annualDays: Math.max(0, Math.min(60, Number(body.annualDays ?? 14))),
+      };
+      await saveCompanyWorkforce(admin.companyId, state);
+      await recordCompanyAuditLog(admin.companyId, {
+        actorEmail,
+        actorName,
+        action: 'Updated Yearly Leave Quota',
+        category: 'settings',
+        target: 'Leave Policy',
+        details: `Casual: ${state.leaveQuota.casualDays}d, Sick: ${state.leaveQuota.sickDays}d, Annual: ${state.leaveQuota.annualDays}d`,
+      });
+      return NextResponse.json({ ok: true, state });
+    }
+
+    if (action === 'create_leave') {
+      const { calcLeaveDays } = await import('@/lib/workforce');
+      const userId = String(body.userId || '');
+      const employeeName = String(body.employeeName || 'Employee');
+      const employeeEmail = String(body.employeeEmail || '');
+      const leaveType = (['Sick Leave', 'Casual Leave', 'Annual Leave', 'Unpaid Leave'].includes(body.leaveType)
+        ? body.leaveType
+        : 'Casual Leave') as 'Sick Leave' | 'Casual Leave' | 'Annual Leave' | 'Unpaid Leave';
+      const startDate = String(body.startDate || '');
+      const endDate = String(body.endDate || startDate);
+      const reason = String(body.reason || '').trim() || 'Requested leave';
+      if (!userId || !startDate) return NextResponse.json({ error: 'userId and startDate required' }, { status: 400 });
+      state.leaves.unshift({
+        id: `lv-${Date.now()}`,
+        userId,
+        employeeName,
+        employeeEmail,
+        leaveType,
+        startDate,
+        endDate,
+        days: calcLeaveDays(startDate, endDate),
+        reason,
+        status: 'APPROVED',
+        reviewedBy: actorName,
+        reviewedAt: new Date().toISOString(),
+        createdAt: new Date().toISOString(),
+      });
+      await saveCompanyWorkforce(admin.companyId, state);
+      await recordCompanyAuditLog(admin.companyId, {
+        actorEmail,
+        actorName,
+        action: 'Recorded Leave',
+        category: 'employee',
+        target: employeeName,
+        details: `${leaveType} (${startDate} to ${endDate}) for ${employeeName}`,
+      });
+      return NextResponse.json({ ok: true, state });
+    }
+
+    if (action === 'review_leave') {
+      const leaveId = String(body.leaveId || '');
+      const status = body.status === 'APPROVED' ? 'APPROVED' : 'REJECTED';
+      const target = state.leaves.find((l) => l.id === leaveId);
+      if (target) {
+        target.status = status;
+        target.reviewedBy = actorName;
+        target.reviewedAt = new Date().toISOString();
+        await saveCompanyWorkforce(admin.companyId, state);
+        await recordCompanyAuditLog(admin.companyId, {
+          actorEmail,
+          actorName,
+          action: status === 'APPROVED' ? 'Approved Leave' : 'Rejected Leave',
+          category: 'employee',
+          target: target.employeeName,
+          details: `${status} ${target.leaveType} (${target.startDate} – ${target.endDate}) for ${target.employeeName}`,
+        });
+      }
+      return NextResponse.json({ ok: true, state });
+    }
+
+    if (action === 'update_payroll') {
+      if (body.country) state.payroll.country = String(body.country);
+      if (body.currency) state.payroll.currency = String(body.currency).toUpperCase().slice(0, 6);
+      if (body.currencySymbol) state.payroll.currencySymbol = String(body.currencySymbol).slice(0, 6);
+      if (body.overtimeMultiplier !== undefined) {
+        state.payroll.overtimeMultiplier = Math.max(1, Math.min(3, Number(body.overtimeMultiplier) || 1.5));
+      }
+      if (body.userId && body.hourlyRate !== undefined) {
+        state.payroll.hourlyRates[String(body.userId)] = Math.max(0, Number(body.hourlyRate) || 0);
+      }
+      if (body.userId && body.salaryRow) {
+        const key = body.periodKey ? `${body.userId}:${body.periodKey}` : String(body.userId);
+        const existingRow = state.payroll.salaries[key] || { baseSalary: 0, bonus: 0, deduction: 0, status: 'UNPAID' as const };
+        state.payroll.salaries[key] = {
+          baseSalary: body.salaryRow.baseSalary !== undefined ? Math.max(0, Number(body.salaryRow.baseSalary) || 0) : existingRow.baseSalary,
+          bonus: body.salaryRow.bonus !== undefined ? Math.max(0, Number(body.salaryRow.bonus) || 0) : existingRow.bonus,
+          deduction: body.salaryRow.deduction !== undefined ? Math.max(0, Number(body.salaryRow.deduction) || 0) : existingRow.deduction,
+          status: ['UNPAID', 'PAID', 'HOLD'].includes(body.salaryRow.status) ? body.salaryRow.status : existingRow.status,
+        };
+      }
+      await saveCompanyWorkforce(admin.companyId, state);
+      return NextResponse.json({ ok: true, state });
+    }
+
+    if (action === 'update_billing') {
+      const projectId = String(body.projectId || '');
+      if (!projectId) return NextResponse.json({ error: 'projectId required' }, { status: 400 });
+      state.billing[projectId] = {
+        clientName: String(body.clientName || '').trim() || 'Client',
+        hourlyRate: Math.max(0, Number(body.hourlyRate) || 0),
+      };
+      await saveCompanyWorkforce(admin.companyId, state);
+      return NextResponse.json({ ok: true, state });
+    }
+
+    return NextResponse.json({ error: 'Unknown action' }, { status: 400 });
+  } catch (err) {
+    console.error('[Workforce] POST error:', err);
+    return NextResponse.json({ error: 'Failed to update workforce settings' }, { status: 500 });
+  }
+}

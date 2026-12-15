@@ -63,6 +63,39 @@ export async function GET(req: Request) {
       dayEnd = new Date(localEndUtc);
     }
 
+    // 1. Load true continuous dual-monitor recording frames first (3-day rolling index)
+    const recIndexRow = await prisma.setting.findUnique({ where: { key: `rec_index_${userId}` } });
+    let recFrames: { id: string; timestamp: string; imageUrl: string }[] = [];
+    if (recIndexRow?.value) {
+      try {
+        const parsed = JSON.parse(recIndexRow.value) as Array<{ key: string; ts: number }>;
+        if (Array.isArray(parsed)) {
+          recFrames = parsed
+            .filter((it) => it.ts >= dayStart.getTime() && it.ts <= dayEnd.getTime())
+            .sort((a, b) => a.ts - b.ts)
+            .slice(-600)
+            .map((it) => ({
+              id: String(it.ts),
+              timestamp: new Date(it.ts).toISOString(),
+              imageUrl: `/api/company-admin/recordings/frame?key=${encodeURIComponent(it.key)}`,
+            }));
+        }
+      } catch {
+        recFrames = [];
+      }
+    }
+
+    if (recFrames.length > 0) {
+      return NextResponse.json({
+        ok: true,
+        config,
+        departments: deptState.departments,
+        employees: enrichedEmployees,
+        frames: recFrames,
+      });
+    }
+
+    // 2. Fallback to regular screenshots if desktop app hasn't uploaded continuous frames yet
     const screenshots = await prisma.screenshot.findMany({
       where: {
         userId,
