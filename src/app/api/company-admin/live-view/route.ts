@@ -131,7 +131,7 @@ export async function GET(req: Request) {
       prisma.screenshot.findFirst({
         where: { userId: selected.id },
         orderBy: { createdAt: 'desc' },
-        select: { id: true, createdAt: true },
+        select: { id: true, imageUrl: true, createdAt: true },
       }),
     ]);
 
@@ -178,9 +178,7 @@ export async function GET(req: Request) {
         frameUrl: isFreshLiveFrame
           ? `/api/company-admin/live-view/frame?userId=${encodeURIComponent(selected.id)}&t=${frameUpdatedAt}`
           : null,
-        fallbackScreenshotUrl: latestScreenshot
-          ? `/api/tracker/screenshots/image?id=${encodeURIComponent(latestScreenshot.id)}`
-          : null,
+        fallbackScreenshotUrl: latestScreenshot?.imageUrl || null,
         fallbackScreenshotAt: latestScreenshot ? latestScreenshot.createdAt.toISOString() : null,
         activeApp: liveApp || parsePrimaryApp(latestActivity?.activeApps),
         activityScore:

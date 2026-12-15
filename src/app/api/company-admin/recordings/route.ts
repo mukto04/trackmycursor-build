@@ -73,15 +73,18 @@ export async function GET(req: Request) {
       take: 600,
       select: {
         id: true,
+        imageUrl: true,
         createdAt: true,
       },
     });
 
-    const frames = screenshots.map((s) => ({
-      id: s.id,
-      timestamp: s.createdAt.toISOString(),
-      imageUrl: `/api/tracker/screenshots/image?id=${encodeURIComponent(s.id)}`,
-    }));
+    const frames = screenshots
+      .filter((s) => Boolean(s.imageUrl))
+      .map((s) => ({
+        id: s.id,
+        timestamp: s.createdAt.toISOString(),
+        imageUrl: s.imageUrl,
+      }));
 
     return NextResponse.json({
       ok: true,
