@@ -54,6 +54,33 @@ export default function AppsUsageClient({
   const [search, setSearch] = useState('');
   const [refreshing, setRefreshing] = useState(false);
   const [exportingPdf, setExportingPdf] = useState(false);
+  const [localApps, setLocalApps] = useState<AppUsageRowItem[]>(apps);
+  const [savingApp, setSavingApp] = useState<string | null>(null);
+
+  React.useEffect(() => {
+    setLocalApps(apps);
+  }, [apps]);
+
+  const toggleAppCategory = async (appName: string, currentlyUnproductive: boolean) => {
+    const nextCategory = currentlyUnproductive ? 'productive' : 'unproductive';
+    setSavingApp(appName);
+    setLocalApps((prev) =>
+      prev.map((a) => (a.name === appName ? { ...a, isUnproductive: nextCategory === 'unproductive' } : a))
+    );
+    try {
+      await fetch('/api/company-admin/app-categories', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ appName, category: nextCategory }),
+      });
+    } catch {
+      setLocalApps((prev) =>
+        prev.map((a) => (a.name === appName ? { ...a, isUnproductive: currentlyUnproductive } : a))
+      );
+    } finally {
+      setSavingApp(null);
+    }
+  };
 
   const changeRange = (nextRange: string) => {
     startTransition(() => {
@@ -75,7 +102,7 @@ export default function AppsUsageClient({
 
   // Recompute per-app durations when filtered by department and/or specific employee
   const scopedApps = useMemo(() => {
-    const mapped = apps
+    const mapped = localApps
       .map((app) => {
         if (selectedDeptId === 'all' && selectedUserId === 'all') return app;
         const matchedUsers = app.users.filter((u) => {
@@ -95,7 +122,7 @@ export default function AppsUsageClient({
 
     const totalSecs = mapped.reduce((s, a) => s + a.totalSeconds, 0);
     return { items: mapped, totalSecs };
-  }, [apps, selectedDeptId, selectedUserId, userDepartments]);
+  }, [localApps, selectedDeptId, selectedUserId, userDepartments]);
 
   const stats = useMemo(() => {
     const productiveSecs = scopedApps.items
@@ -672,19 +699,30 @@ export default function AppsUsageClient({
                     </td>
 
                     <td style={tdStyle}>
-                      <span
+                      <button
+                        type="button"
+                        disabled={savingApp === app.name}
+                        onClick={() => toggleAppCategory(app.name, app.isUnproductive)}
+                        title="Click to switch between Productive & Unproductive"
                         style={{
                           fontSize: '0.72rem',
                           fontWeight: 700,
-                          padding: '0.2rem 0.6rem',
+                          padding: '0.24rem 0.65rem',
                           borderRadius: '999px',
                           backgroundColor: app.isUnproductive ? '#fef2f2' : '#ecfdf5',
                           color: app.isUnproductive ? '#dc2626' : '#059669',
                           border: `1px solid ${app.isUnproductive ? '#fecaca' : '#a7f3d0'}`,
+                          cursor: savingApp === app.name ? 'wait' : 'pointer',
+                          opacity: savingApp === app.name ? 0.65 : 1,
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '0.3rem',
+                          transition: 'all 0.15s ease',
                         }}
                       >
-                        {app.isUnproductive ? 'Unproductive' : 'Productive'}
-                      </span>
+                        <span>{app.isUnproductive ? 'Unproductive' : 'Productive'}</span>
+                        <span style={{ fontSize: '0.65rem', opacity: 0.7 }}>⇄</span>
+                      </button>
                     </td>
 
                     <td style={tdStyle}>

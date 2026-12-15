@@ -681,6 +681,135 @@ export default function ReportsClient({ fromStr, toStr, rows, departments = [], 
       </div>
 
       {/* EMPLOYEE PERFORMANCE TABLE */}
+      {/* DEPARTMENT COMPARISON & PERFORMANCE TRENDS */}
+      {rows.length > 0 && (() => {
+        const deptMap = new Map<string, { name: string; members: number; totalSeconds: number; activeSum: number; activeCount: number }>();
+        for (const r of rows) {
+          const dName = r.departmentName || 'Unassigned';
+          const cur = deptMap.get(dName) || { name: dName, members: 0, totalSeconds: 0, activeSum: 0, activeCount: 0 };
+          cur.members += 1;
+          cur.totalSeconds += r.totalSeconds;
+          if (r.totalSeconds > 0) {
+            cur.activeSum += r.avgActivity;
+            cur.activeCount += 1;
+          }
+          deptMap.set(dName, cur);
+        }
+        const deptStats = Array.from(deptMap.values()).sort((a, b) => b.totalSeconds - a.totalSeconds);
+        const maxDeptSec = Math.max(1, ...deptStats.map((d) => d.totalSeconds));
+
+        const topPerf = [...filteredRows].sort((a, b) => b.totalSeconds - a.totalSeconds).slice(0, 6);
+        const maxEmpSec = Math.max(expectedSeconds || 1, ...topPerf.map((r) => r.totalSeconds));
+
+        return (
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '1rem' }}>
+            {/* Department Comparison Card */}
+            <div
+              style={{
+                backgroundColor: '#ffffff',
+                borderRadius: '14px',
+                border: '1px solid #e2e8f0',
+                padding: '1.15rem 1.25rem',
+                boxShadow: '0 1px 3px rgba(15, 23, 42, 0.04)',
+              }}
+            >
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.85rem' }}>
+                <div>
+                  <div style={{ fontSize: '0.92rem', fontWeight: 800, color: '#0f172a' }}>Department Comparison</div>
+                  <div style={{ fontSize: '0.74rem', color: '#64748b' }}>Total hours &amp; average focus across departments</div>
+                </div>
+                <span style={{ fontSize: '0.72rem', fontWeight: 700, padding: '0.2rem 0.55rem', borderRadius: '999px', backgroundColor: '#f1f5f9', color: '#475569' }}>
+                  {deptStats.length} groups
+                </span>
+              </div>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.7rem' }}>
+                {deptStats.map((d) => {
+                  const avgAct = d.activeCount > 0 ? Math.round(d.activeSum / d.activeCount) : 0;
+                  const widthPct = Math.round((d.totalSeconds / maxDeptSec) * 100);
+                  return (
+                    <div key={d.name}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.8rem', marginBottom: '0.25rem' }}>
+                        <span style={{ fontWeight: 700, color: '#0f172a' }}>
+                          {d.name} <span style={{ fontWeight: 500, color: '#94a3b8' }}>({d.members})</span>
+                        </span>
+                        <span style={{ fontWeight: 700, color: '#334155' }}>
+                          {formatDuration(d.totalSeconds)} · <span style={{ color: avgAct >= 70 ? '#059669' : avgAct >= 40 ? '#d97706' : '#64748b' }}>{avgAct}% focus</span>
+                        </span>
+                      </div>
+                      <div style={{ height: '8px', backgroundColor: '#f1f5f9', borderRadius: '999px', overflow: 'hidden' }}>
+                        <div
+                          style={{
+                            width: `${Math.max(d.totalSeconds > 0 ? 4 : 0, widthPct)}%`,
+                            height: '100%',
+                            background: avgAct >= 70 ? 'linear-gradient(90deg, #10b981, #34d399)' : 'linear-gradient(90deg, #3b82f6, #60a5fa)',
+                            borderRadius: '999px',
+                          }}
+                        />
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Performance Trends & Target Attainment Card */}
+            <div
+              style={{
+                backgroundColor: '#ffffff',
+                borderRadius: '14px',
+                border: '1px solid #e2e8f0',
+                padding: '1.15rem 1.25rem',
+                boxShadow: '0 1px 3px rgba(15, 23, 42, 0.04)',
+              }}
+            >
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.85rem' }}>
+                <div>
+                  <div style={{ fontSize: '0.92rem', fontWeight: 800, color: '#0f172a' }}>Performance &amp; Overtime Trends</div>
+                  <div style={{ fontSize: '0.74rem', color: '#64748b' }}>Logged hours vs. target ({formatDuration(expectedSeconds)})</div>
+                </div>
+                <span style={{ fontSize: '0.72rem', fontWeight: 700, padding: '0.2rem 0.55rem', borderRadius: '999px', backgroundColor: '#ecfdf5', color: '#047857' }}>
+                  Top {topPerf.length}
+                </span>
+              </div>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.7rem' }}>
+                {topPerf.map((r) => {
+                  const pct = Math.min(100, Math.round((r.totalSeconds / maxEmpSec) * 100));
+                  const overtimeSec = Math.max(0, r.totalSeconds - expectedSeconds);
+                  return (
+                    <div key={r.userId}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.8rem', marginBottom: '0.25rem', gap: '0.5rem' }}>
+                        <span style={{ fontWeight: 700, color: '#0f172a', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                          {r.name || r.email.split('@')[0]}
+                        </span>
+                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', flexShrink: 0 }}>
+                          <span style={{ fontWeight: 700, color: '#334155' }}>{formatDuration(r.totalSeconds)}</span>
+                          {overtimeSec >= 60 && (
+                            <span style={{ fontSize: '0.68rem', fontWeight: 800, padding: '1px 6px', borderRadius: '999px', backgroundColor: '#eff6ff', color: '#1d4ed8', border: '1px solid #bfdbfe' }}>
+                              +{formatDuration(overtimeSec)} OT
+                            </span>
+                          )}
+                        </span>
+                      </div>
+                      <div style={{ height: '8px', backgroundColor: '#f1f5f9', borderRadius: '999px', overflow: 'hidden' }}>
+                        <div
+                          style={{
+                            width: `${Math.max(r.totalSeconds > 0 ? 4 : 0, pct)}%`,
+                            height: '100%',
+                            background: overtimeSec >= 60 ? 'linear-gradient(90deg, #2563eb, #60a5fa)' : 'linear-gradient(90deg, #10b981, #34d399)',
+                            borderRadius: '999px',
+                          }}
+                        />
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        );
+      })()}
+
+      {/* EMPLOYEE TABLE */}
       <div
         style={{
           backgroundColor: '#ffffff',

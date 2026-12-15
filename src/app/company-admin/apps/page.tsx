@@ -120,7 +120,20 @@ export default async function CompanyAdminAppsPage({
       users: Object.values(app.userMap).sort((a, b) => b.seconds - a.seconds),
     }));
 
-  const deptState = await getCompanyDepartments(company.companyId);
+  const { getCompanyAppCategories, normalizeAppKey } = await import('@/lib/company-app-categories');
+  const [deptState, customCategories] = await Promise.all([
+    getCompanyDepartments(company.companyId),
+    getCompanyAppCategories(company.companyId),
+  ]);
+
+  const appListWithOverrides = appList.map((app) => {
+    const override = customCategories[normalizeAppKey(app.name)];
+    return {
+      ...app,
+      isUnproductive: override ? override === 'unproductive' : app.isUnproductive,
+    };
+  });
+
   const deptNameById = new Map(deptState.departments.map((d) => [d.id, d.name]));
   const enrichedEmployees = employees.map((e) => {
     const departmentId = deptState.assignments[e.id] || null;
@@ -137,7 +150,7 @@ export default async function CompanyAdminAppsPage({
       departments={deptState.departments}
       userDepartments={deptState.assignments}
       employees={enrichedEmployees}
-      apps={appList}
+      apps={appListWithOverrides}
     />
   );
 }
