@@ -269,7 +269,8 @@ export default function ScreenshotsFeedClient({
           flexWrap: 'wrap',
           gap: '0.85rem',
           boxShadow: '0 1px 2px rgba(15, 23, 42, 0.04)',
-          opacity: isPending ? 0.75 : 1,
+          position: 'relative',
+          zIndex: 40,
         }}
       >
         {/* Date Range Segmented Bar */}
