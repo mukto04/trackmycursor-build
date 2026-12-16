@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo, useState, useTransition } from 'react';
+import React, { useEffect, useMemo, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { PremiumSelect } from '@/components/ui/PremiumSelect';
 import { LocalStorageBackupButton } from '@/components/company-admin/LocalStorageBackupButton';
@@ -54,14 +54,40 @@ export default function ScreenshotsFeedClient({
   const [isPending, startTransition] = useTransition();
   const [refreshing, setRefreshing] = useState(false);
   const [density, setDensity] = useState<'cozy' | 'compact'>('cozy');
+  const [activeDeptId, setActiveDeptId] = useState<string>(selectedDepartmentId);
+  const [activeUserId, setActiveUserId] = useState<string>(selectedUserId);
+
+  useEffect(() => {
+    setActiveDeptId(selectedDepartmentId);
+  }, [selectedDepartmentId]);
+
+  useEffect(() => {
+    setActiveUserId(selectedUserId);
+  }, [selectedUserId]);
 
   const deptScopedEmployees = useMemo(() => {
-    if (!selectedDepartmentId) return employees;
-    if (selectedDepartmentId === 'unassigned') return employees.filter((e) => !e.departmentId);
-    return employees.filter((e) => e.departmentId === selectedDepartmentId);
-  }, [employees, selectedDepartmentId]);
+    if (!activeDeptId) return employees;
+    if (activeDeptId === 'unassigned') return employees.filter((e) => !e.departmentId);
+    return employees.filter((e) => e.departmentId === activeDeptId);
+  }, [employees, activeDeptId]);
 
-  const navigate = (nextRange: string, nextUserId: string, nextDeptId: string = selectedDepartmentId) => {
+  const deptScopedEmployeeIds = useMemo(
+    () => new Set(deptScopedEmployees.map((e) => e.id)),
+    [deptScopedEmployees]
+  );
+
+  const filteredScreenshots = useMemo(() => {
+    return screenshots.filter((s) => {
+      const uid = s.user?.id;
+      if (activeUserId && uid !== activeUserId) return false;
+      if (activeDeptId && (!uid || !deptScopedEmployeeIds.has(uid))) return false;
+      return true;
+    });
+  }, [screenshots, activeUserId, activeDeptId, deptScopedEmployeeIds]);
+
+  const navigate = (nextRange: string, nextUserId: string, nextDeptId: string = activeDeptId) => {
+    setActiveDeptId(nextDeptId);
+    setActiveUserId(nextUserId);
     const qs = new URLSearchParams();
     qs.set('range', nextRange);
     if (nextDeptId) qs.set('department', nextDeptId);
@@ -78,16 +104,16 @@ export default function ScreenshotsFeedClient({
   };
 
   const stats = useMemo(() => {
-    const uniqueUsers = new Set(screenshots.map((s) => s.user?.id).filter(Boolean));
-    const latest = screenshots[0]?.createdAt ? new Date(screenshots[0].createdAt) : null;
+    const uniqueUsers = new Set(filteredScreenshots.map((s) => s.user?.id).filter(Boolean));
+    const latest = filteredScreenshots[0]?.createdAt ? new Date(filteredScreenshots[0].createdAt) : null;
     return {
-      total: screenshots.length,
+      total: filteredScreenshots.length,
       activeUsers: uniqueUsers.size,
       latestLabel: latest
         ? latest.toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
         : '—',
     };
-  }, [screenshots]);
+  }, [filteredScreenshots]);
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '1.35rem' }}>
@@ -295,7 +321,7 @@ export default function ScreenshotsFeedClient({
             fullWidth={false}
             searchable={departments.length >= 6}
             searchPlaceholder="Search department..."
-            value={selectedDepartmentId}
+            value={activeDeptId}
             onChange={(val) => navigate(range, '', val)}
             style={{ minWidth: '175px' }}
             options={[
@@ -311,8 +337,8 @@ export default function ScreenshotsFeedClient({
             fullWidth={false}
             searchable
             searchPlaceholder="Search employee..."
-            value={selectedUserId}
-            onChange={(val) => navigate(range, val, selectedDepartmentId)}
+            value={activeUserId}
+            onChange={(val) => navigate(range, val, activeDeptId)}
             style={{ minWidth: '205px' }}
             options={[
               { value: '', label: `All Team Members (${deptScopedEmployees.length})` },
@@ -366,7 +392,7 @@ export default function ScreenshotsFeedClient({
       </div>
 
       {/* STREAM OR REFINED EMPTY STATE */}
-      {screenshots.length === 0 ? (
+      {filteredScreenshots.length === 0 ? (
         <div
           style={{
             backgroundColor: '#ffffff',
@@ -427,7 +453,11 @@ export default function ScreenshotsFeedClient({
           )}
         </div>
       ) : (
-        <UnifiedScreenshotStream screenshots={screenshots} density={density} />
+        <UnifiedScreenshotStream
+          key={`${activeDeptId}-${activeUserId}-${range}`}
+          screenshots={filteredScreenshots}
+          density={density}
+        />
       )}
     </div>
   );
