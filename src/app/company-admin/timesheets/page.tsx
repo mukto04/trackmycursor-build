@@ -3,6 +3,8 @@ import { prisma } from '@/lib/prisma';
 import { requireAdminCompany } from '@/lib/company-admin';
 import { cleanupStaleCompanySessions } from '@/lib/tracker-api';
 import { getCompanyDepartments } from '@/lib/company-departments';
+import { getCompanyAlertSchedule } from '@/lib/target-alert-schedule';
+import { getCompanyWorkforce } from '@/lib/workforce';
 import TimesheetsClient, {
   TimesheetDayColumn,
   TimesheetExportItem,
@@ -236,29 +238,33 @@ export default async function CompanyAdminTimesheetsPage({
     projectName: e.project?.name || 'General',
   }));
 
-  const { getCompanyAlertSchedule } = await import('@/lib/target-alert-schedule');
-  const { getCompanyWorkforce } = await import('@/lib/workforce');
   const [alertSchedule, workforce] = await Promise.all([
-    getCompanyAlertSchedule(company.companyId),
-    getCompanyWorkforce(company.companyId),
+    getCompanyAlertSchedule(company.companyId).catch(() => ({ workStartTime: '09:30' })),
+    getCompanyWorkforce(company.companyId).catch(() => ({
+      shifts: [],
+      shiftAssignments: {} as Record<string, string>,
+      leaves: [],
+    })),
   ]);
 
   // Build per-user shift cutoff (startTime + graceMinutes) and approved leave userIds for this range
-  const shiftById = new Map(workforce.shifts.map((s) => [s.id, s]));
+  const shiftsList = Array.isArray(workforce?.shifts) ? workforce.shifts : [];
+  const shiftById = new Map(shiftsList.map((s) => [s.id, s]));
   const userShiftCutoffs: Record<string, number> = {};
-  for (const [uid, sid] of Object.entries(workforce.shiftAssignments)) {
+  for (const [uid, sid] of Object.entries(workforce?.shiftAssignments || {})) {
     const sh = shiftById.get(sid);
-    if (sh) {
+    if (sh && typeof sh.startTime === 'string') {
       const [h, m] = sh.startTime.split(':').map(Number);
-      userShiftCutoffs[uid] = (h || 9) * 60 + (m || 0) + (sh.graceMinutes || 15);
+      userShiftCutoffs[uid] = (Number.isFinite(h) ? h : 9) * 60 + (Number.isFinite(m) ? m : 0) + (sh.graceMinutes || 15);
     }
   }
   const fromDateStr = getLocalDateStr(rangeStart);
   const toDateStr = getLocalDateStr(rangeEnd);
+  const leavesList = Array.isArray(workforce?.leaves) ? workforce.leaves : [];
   const onLeaveUserIds = Array.from(
     new Set(
-      workforce.leaves
-        .filter((l) => l.status === 'APPROVED' && l.startDate <= toDateStr && l.endDate >= fromDateStr)
+      leavesList
+        .filter((l) => l && l.status === 'APPROVED' && l.startDate <= toDateStr && l.endDate >= fromDateStr)
         .map((l) => l.userId)
     )
   );

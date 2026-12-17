@@ -19,6 +19,7 @@ export interface ReportRowItem {
   avgActivity: number;
   screenshotCount: number;
   isLiveNow: boolean;
+  projectSeconds?: Record<string, number>;
 }
 
 interface ReportsClientProps {
@@ -26,6 +27,7 @@ interface ReportsClientProps {
   toStr: string;
   rows: ReportRowItem[];
   departments?: DepartmentItem[];
+  projects?: { id: string; name: string }[];
   companyName?: string;
   dailyTargetHours?: number;
 }
@@ -84,10 +86,11 @@ export function getActivityHealth(avgActivity: number, totalSeconds: number) {
   };
 }
 
-export default function ReportsClient({ fromStr, toStr, rows, departments = [], companyName, dailyTargetHours = 8.0 }: ReportsClientProps) {
+export default function ReportsClient({ fromStr, toStr, rows, departments = [], projects = [], companyName, dailyTargetHours = 8.0 }: ReportsClientProps) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [selectedDeptId, setSelectedDeptId] = useState<string>('all');
+  const [selectedProjectId, setSelectedProjectId] = useState<string>('all');
   const [search, setSearch] = useState('');
   const [sortBy, setSortBy] = useState('hours');
   const [refreshing, setRefreshing] = useState(false);
@@ -169,11 +172,51 @@ export default function ReportsClient({ fromStr, toStr, rows, departments = [], 
     setTimeout(() => setRefreshing(false), 500);
   };
 
-  const deptScopedRows = useMemo(() => {
+  const deptOnlyRows = useMemo(() => {
     if (selectedDeptId === 'all') return rows;
     if (selectedDeptId === 'unassigned') return rows.filter((r) => !r.departmentId);
     return rows.filter((r) => r.departmentId === selectedDeptId);
   }, [rows, selectedDeptId]);
+
+  const deptScopedRows = useMemo(() => {
+    if (selectedProjectId === 'all') return deptOnlyRows;
+    return deptOnlyRows
+      .map((r) => {
+        const projSec = r.projectSeconds?.[selectedProjectId] || 0;
+        if (projSec <= 0) return null;
+        const ratio = r.totalSeconds > 0 ? projSec / r.totalSeconds : 0;
+        return {
+          ...r,
+          totalSeconds: projSec,
+          activeSeconds: Math.round(r.activeSeconds * ratio),
+          idleSeconds: Math.round(r.idleSeconds * ratio),
+        };
+      })
+      .filter((r): r is ReportRowItem => r !== null);
+  }, [deptOnlyRows, selectedProjectId]);
+
+  const projectBreakdown = useMemo(() => {
+    const map = new Map<string, { id: string; name: string; totalSeconds: number; members: { userId: string; name: string; seconds: number }[] }>();
+    for (const p of projects) {
+      map.set(p.id, { id: p.id, name: p.name, totalSeconds: 0, members: [] });
+    }
+    for (const r of deptOnlyRows) {
+      const ps = r.projectSeconds || {};
+      for (const [pid, sec] of Object.entries(ps)) {
+        if (sec <= 0) continue;
+        if (!map.has(pid)) {
+          map.set(pid, { id: pid, name: pid === 'unassigned' ? 'General / No Project' : 'Other Project', totalSeconds: 0, members: [] });
+        }
+        const entry = map.get(pid)!;
+        entry.totalSeconds += sec;
+        entry.members.push({ userId: r.userId, name: r.name || r.email, seconds: sec });
+      }
+    }
+    return Array.from(map.values())
+      .filter((p) => p.totalSeconds > 0)
+      .map((p) => ({ ...p, members: p.members.sort((a, b) => b.seconds - a.seconds) }))
+      .sort((a, b) => b.totalSeconds - a.totalSeconds);
+  }, [projects, deptOnlyRows]);
 
   // Summary KPIs
   const summary = useMemo(() => {
@@ -647,6 +690,22 @@ export default function ReportsClient({ fromStr, toStr, rows, departments = [], 
             />
           </div>
 
+          <div style={{ minWidth: '195px' }}>
+            <PremiumSelect
+              theme="light"
+              size="sm"
+              searchable={projects.length >= 6}
+              searchPlaceholder="Search project..."
+              value={selectedProjectId}
+              onChange={(val) => setSelectedProjectId(val)}
+              options={[
+                { value: 'all', label: `All Projects (${projects.length})` },
+                ...projects.map((p) => ({ value: p.id, label: p.name })),
+                { value: 'unassigned', label: 'General / No Project' },
+              ]}
+            />
+          </div>
+
           <input
             type="text"
             value={search}
@@ -679,6 +738,98 @@ export default function ReportsClient({ fromStr, toStr, rows, departments = [], 
           />
         </div>
       </div>
+
+      {/* PROJECT-WISE EMPLOYEE BREAKDOWN */}
+      {projectBreakdown.length > 0 && (
+        <div
+          style={{
+            backgroundColor: '#ffffff',
+            borderRadius: '16px',
+            border: '1px solid #e2e8f0',
+            padding: '1.15rem 1.35rem',
+            boxShadow: '0 1px 3px rgba(15, 23, 42, 0.04)',
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '0.85rem' }}>
+            <div>
+              <h2 style={{ margin: 0, fontSize: '0.98rem', fontWeight: 800, color: '#0f172a' }}>
+                Project-Wise Time Breakdown
+              </h2>
+              <p style={{ margin: '0.15rem 0 0', fontSize: '0.78rem', color: '#64748b' }}>
+                Click any project to filter the entire report and see exact employee hours on that project.
+              </p>
+            </div>
+            {selectedProjectId !== 'all' && (
+              <button
+                type="button"
+                onClick={() => setSelectedProjectId('all')}
+                style={{
+                  padding: '0.32rem 0.72rem',
+                  borderRadius: '8px',
+                  border: '1px solid #cbd5e1',
+                  backgroundColor: '#f8fafc',
+                  color: '#334155',
+                  fontSize: '0.75rem',
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                }}
+              >
+                Show All Projects
+              </button>
+            )}
+          </div>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', gap: '0.75rem' }}>
+            {projectBreakdown.map((proj) => {
+              const isSelected = selectedProjectId === proj.id;
+              return (
+                <div
+                  key={proj.id}
+                  onClick={() => setSelectedProjectId(isSelected ? 'all' : proj.id)}
+                  style={{
+                    padding: '0.85rem 1rem',
+                    borderRadius: '12px',
+                    border: isSelected ? '1.5px solid #10b981' : '1px solid #e2e8f0',
+                    backgroundColor: isSelected ? '#ecfdf5' : '#f8fafc',
+                    cursor: 'pointer',
+                    transition: 'all 0.15s ease',
+                  }}
+                >
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem', marginBottom: '0.55rem' }}>
+                    <span style={{ fontSize: '0.86rem', fontWeight: 700, color: '#0f172a', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                      {proj.name}
+                    </span>
+                    <span style={{ fontSize: '0.82rem', fontWeight: 800, color: '#059669', flexShrink: 0 }}>
+                      {formatDuration(proj.totalSeconds)}
+                    </span>
+                  </div>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.35rem' }}>
+                    {proj.members.map((m) => (
+                      <span
+                        key={m.userId}
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '0.3rem',
+                          padding: '0.2rem 0.52rem',
+                          borderRadius: '999px',
+                          backgroundColor: '#ffffff',
+                          border: '1px solid #e2e8f0',
+                          fontSize: '0.72rem',
+                          fontWeight: 600,
+                          color: '#334155',
+                        }}
+                      >
+                        <span>{m.name}</span>
+                        <span style={{ color: '#059669', fontWeight: 700 }}>{formatDuration(m.seconds)}</span>
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
 
       {/* EMPLOYEE PERFORMANCE TABLE */}
       {/* DEPARTMENT COMPARISON & PERFORMANCE TRENDS */}

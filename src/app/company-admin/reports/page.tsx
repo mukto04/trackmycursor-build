@@ -38,7 +38,7 @@ export default async function ReportsPage({
   const dailyTargetHours = shell?.user?.company?.dailyTargetHours ?? 8.0;
   const userScope = { companyId: company.companyId, role: { in: ['EMPLOYEE', 'ADMIN'] } };
 
-  const [users, timeEntries, activities, screenshotCounts, deptState] = await Promise.all([
+  const [users, timeEntries, activities, screenshotCounts, deptState, projects] = await Promise.all([
     prisma.user.findMany({
       where: userScope,
       select: { id: true, name: true, email: true },
@@ -51,7 +51,7 @@ export default async function ReportsPage({
         startTime: { lte: toDate },
         OR: [{ endTime: null }, { endTime: { gte: fromDate } }],
       },
-      select: { userId: true, startTime: true, endTime: true, duration: true },
+      select: { userId: true, projectId: true, startTime: true, endTime: true, duration: true },
       take: 2000,
     }),
     prisma.activityLog.findMany({
@@ -72,6 +72,12 @@ export default async function ReportsPage({
       _count: { _all: true },
     }),
     getCompanyDepartments(company.companyId),
+    prisma.project.findMany({
+      where: { companyId: company.companyId },
+      select: { id: true, name: true },
+      orderBy: { name: 'asc' },
+      take: 100,
+    }),
   ]);
 
   const deptNameById = new Map(deptState.departments.map((d) => [d.id, d.name]));
@@ -114,6 +120,20 @@ export default async function ReportsPage({
 
     const departmentId = deptState.assignments[user.id] || null;
 
+    // Group tracked seconds by projectId for this employee
+    const byProject = new Map<string, typeof userEntries>();
+    for (const e of userEntries) {
+      const pid = e.projectId || 'unassigned';
+      const arr = byProject.get(pid) || [];
+      arr.push(e);
+      byProject.set(pid, arr);
+    }
+    const projectSeconds: Record<string, number> = {};
+    for (const [pid, list] of byProject.entries()) {
+      const sec = totalTrackedSeconds(list, fromDate, toDate);
+      if (sec > 0) projectSeconds[pid] = sec;
+    }
+
     return {
       userId: user.id,
       name: user.name,
@@ -126,6 +146,7 @@ export default async function ReportsPage({
       avgActivity: metrics.averageScore,
       screenshotCount,
       isLiveNow,
+      projectSeconds,
     };
   });
 
@@ -135,6 +156,7 @@ export default async function ReportsPage({
       toStr={toStr}
       rows={rows}
       departments={deptState.departments}
+      projects={projects}
       companyName={company.companyName}
       dailyTargetHours={dailyTargetHours}
     />
