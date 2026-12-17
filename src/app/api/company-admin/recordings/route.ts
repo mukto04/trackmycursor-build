@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { requireAdminCompany } from '@/lib/company-admin';
 import { prisma } from '@/lib/prisma';
 import { getCompanyDepartments } from '@/lib/company-departments';
+import { getWorkerRequest } from '@/lib/worker-request';
 import {
   getCompanyScreenRecordingConfig,
   SCREEN_RECORDING_RETENTION_DAYS,
@@ -63,25 +64,44 @@ export async function GET(req: Request) {
       dayEnd = new Date(localEndUtc);
     }
 
-    // 1. Load true continuous dual-monitor recording frames first (3-day rolling index)
-    const recIndexRow = await prisma.setting.findUnique({ where: { key: `rec_index_${userId}` } });
-    let recFrames: { id: string; timestamp: string; imageUrl: string }[] = [];
-    if (recIndexRow?.value) {
+    // 1. Load the FULL day of continuous recording frames straight from R2 (no 600-frame cap)
+    const bucket = getWorkerRequest()?.screenshots;
+    const recFrames: { id: string; timestamp: string; imageUrl: string }[] = [];
+    if (bucket) {
       try {
-        const parsed = JSON.parse(recIndexRow.value) as Array<{ key: string; ts: number }>;
-        if (Array.isArray(parsed)) {
-          recFrames = parsed
-            .filter((it) => it.ts >= dayStart.getTime() && it.ts <= dayEnd.getTime())
-            .sort((a, b) => a.ts - b.ts)
-            .slice(-600)
-            .map((it) => ({
-              id: String(it.ts),
-              timestamp: new Date(it.ts).toISOString(),
-              imageUrl: `/api/company-admin/recordings/frame?key=${encodeURIComponent(it.key)}`,
-            }));
+        const prefix = `recordings/${userId}/`;
+        const startMs = Math.floor(dayStart.getTime());
+        const endMs = Math.floor(dayEnd.getTime());
+        let cursor: string | undefined;
+        let guard = 0;
+        while (guard < 30 && recFrames.length < 9000) {
+          guard += 1;
+          const listing = await bucket.list({
+            prefix,
+            limit: 1000,
+            cursor,
+            startAfter: `${prefix}${String(Math.max(0, startMs - 1)).padStart(13, '0')}.jpg`,
+          });
+          for (const obj of listing.objects || []) {
+            const ts = Number(String(obj.key).split('/').pop()?.replace('.jpg', ''));
+            if (!Number.isFinite(ts)) continue;
+            if (ts < startMs) continue;
+            if (ts > endMs) {
+              cursor = undefined;
+              guard = 999;
+              break;
+            }
+            recFrames.push({
+              id: String(ts),
+              timestamp: new Date(ts).toISOString(),
+              imageUrl: `/api/company-admin/recordings/frame?key=${encodeURIComponent(obj.key)}`,
+            });
+          }
+          if (guard >= 999 || !listing.truncated) break;
+          cursor = listing.cursor;
         }
-      } catch {
-        recFrames = [];
+      } catch (err) {
+        console.error('[Recordings] R2 list error:', err);
       }
     }
 

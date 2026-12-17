@@ -9,15 +9,6 @@ import {
 
 export const dynamic = 'force-dynamic';
 
-type RecIndexItem = {
-  key: string;
-  ts: number;
-};
-
-function recIndexKey(userId: string) {
-  return `rec_index_${userId}`;
-}
-
 export async function GET(req: Request) {
   try {
     const url = new URL(req.url);
@@ -92,30 +83,25 @@ export async function POST(req: Request) {
       httpMetadata: { contentType: 'image/jpeg' },
     });
 
-    // Update rolling 3-day index & auto-prune expired frames
-    const cutoff = now - SCREEN_RECORDING_RETENTION_DAYS * 24 * 60 * 60 * 1000;
-    const existingRow = await prisma.setting.findUnique({ where: { key: recIndexKey(userId) } });
-    let items: RecIndexItem[] = [];
-    if (existingRow?.value) {
+    // No per-frame DB index write: frames are listed straight from R2 by timestamped key
+    // (keys have a fixed 13-digit ms timestamp, so lexicographic order == chronological order).
+    // Opportunistic 3-day rolling prune (~1 in 40 uploads) keeps storage bounded.
+    if (Math.random() < 0.025) {
+      const cutoff = now - SCREEN_RECORDING_RETENTION_DAYS * 24 * 60 * 60 * 1000;
       try {
-        const parsed = JSON.parse(existingRow.value);
-        if (Array.isArray(parsed)) items = parsed;
+        const listing = await bucket.list({ prefix: `recordings/${userId}/`, limit: 500 });
+        const stale = (listing.objects || [])
+          .filter((o: { key: string }) => {
+            const ts = Number(o.key.split('/').pop()?.replace('.jpg', ''));
+            return Number.isFinite(ts) && ts < cutoff;
+          })
+          .map((o: { key: string }) => o.key);
+        if (stale.length > 0) {
+          await Promise.allSettled(stale.map((k: string) => bucket.delete(k)));
+        }
       } catch {
-        items = [];
+        // prune is best-effort
       }
-    }
-
-    const expired = items.filter((it) => it.ts < cutoff);
-    const active = [...items.filter((it) => it.ts >= cutoff), { key: fileKey, ts: now }].slice(-2500);
-
-    await prisma.setting.upsert({
-      where: { key: recIndexKey(userId) },
-      create: { key: recIndexKey(userId), value: JSON.stringify(active) },
-      update: { value: JSON.stringify(active) },
-    });
-
-    if (expired.length > 0) {
-      await Promise.allSettled(expired.slice(0, 50).map((it) => bucket.delete(it.key)));
     }
 
     return NextResponse.json({ ok: true, key: fileKey, ts: now });
