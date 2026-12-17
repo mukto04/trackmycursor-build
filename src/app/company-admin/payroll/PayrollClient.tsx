@@ -7,6 +7,7 @@ import { Calendar, CheckCircle2, ChevronLeft, ChevronRight, Download, Lock, Aler
 import type { CompanyWorkforceState } from '@/lib/workforce';
 import { calculateCountryMonthlyTax } from '@/lib/payroll-tax';
 import CountryCurrencyPicker from '@/components/ui/CountryCurrencyPicker';
+import { PremiumSelect } from '@/components/ui/PremiumSelect';
 
 type Emp = { id: string; name: string | null; email: string };
 
@@ -156,6 +157,10 @@ export default function PayrollClient({
   const totalPaid = computedRows.filter((r) => r.periodSal.status === 'PAID').reduce((s, r) => s + r.netPayable, 0);
   const totalHeld = computedRows.filter((r) => r.periodSal.status === 'HOLD').reduce((s, r) => s + r.netPayable, 0);
 
+  const goToMonth = (targetMonthKey: string) => {
+    window.location.href = `/company-admin/payroll?month=${encodeURIComponent(targetMonthKey)}`;
+  };
+
   const handleNextMonth = () => {
     if (!isMonthClosed) {
       setNotice({
@@ -167,7 +172,7 @@ export default function PayrollClient({
       });
       return;
     }
-    router.push(`/company-admin/payroll?month=${shiftMonthKey(monthKey, 1)}`);
+    goToMonth(shiftMonthKey(monthKey, 1));
   };
 
   const handleCloseMonth = () => {
@@ -310,32 +315,32 @@ export default function PayrollClient({
           <div className="flex items-center gap-2 flex-wrap">
             <button
               type="button"
-              onClick={() => router.push(`/company-admin/payroll?month=${shiftMonthKey(monthKey, -1)}`)}
+              onClick={() => goToMonth(shiftMonthKey(monthKey, -1))}
               className="inline-flex items-center gap-1 px-2.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 cursor-pointer"
             >
               <ChevronLeft className="w-3.5 h-3.5" /> Prev
             </button>
 
-            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50">
-              <Calendar className="w-3.5 h-3.5 text-slate-500" />
-              <select
+            <div className="min-w-[195px]">
+              <PremiumSelect
+                theme="light"
+                size="sm"
+                fullWidth
+                searchable={false}
                 value={monthKey}
-                onChange={(e) => {
-                  const target = e.target.value;
+                onChange={(target) => {
                   if (target > monthKey && !isMonthClosed) {
                     handleNextMonth();
                     return;
                   }
-                  router.push(`/company-admin/payroll?month=${target}`);
+                  goToMonth(target);
                 }}
-                className="bg-transparent text-xs font-bold text-slate-800 focus:outline-none cursor-pointer"
-              >
-                {monthOptions.map((m) => (
-                  <option key={m.key} value={m.key}>
-                    {m.label} {closedMonths.includes(m.key) ? '(Closed)' : ''}
-                  </option>
-                ))}
-              </select>
+                options={monthOptions.map((m) => ({
+                  value: m.key,
+                  label: m.label,
+                  badge: closedMonths.includes(m.key) ? 'Closed' : undefined,
+                }))}
+              />
             </div>
 
             <button
@@ -359,7 +364,7 @@ export default function PayrollClient({
 
           <div className="flex items-center gap-2 flex-wrap">
             <Link
-              href="/company-admin/workforce"
+              href="/company-admin/workforce?tab=salary-structure"
               className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 no-underline"
             >
               <Settings2 className="w-3.5 h-3.5" /> Edit Salary Structure

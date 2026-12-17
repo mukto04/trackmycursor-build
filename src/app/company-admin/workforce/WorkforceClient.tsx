@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import type { CompanyWorkforceState } from '@/lib/workforce';
 import { calculateCountryMonthlyTax } from '@/lib/payroll-tax';
 import CountryCurrencyPicker from '@/components/ui/CountryCurrencyPicker';
@@ -33,7 +33,19 @@ export default function WorkforceClient({
   initialState: CompanyWorkforceState;
 }) {
   const [tab, setTab] = useState<TabKey>('shifts');
-  const [payrollSubTab, setPayrollSubTab] = useState<'sheet' | 'structure'>('sheet');
+  const [payrollSubTab, setPayrollSubTab] = useState<'sheet' | 'structure'>('structure');
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const params = new URLSearchParams(window.location.search);
+    const qTab = params.get('tab');
+    if (qTab === 'salary-structure' || qTab === 'payroll') {
+      setTab('payroll');
+      setPayrollSubTab('structure');
+    } else if (qTab === 'shifts' || qTab === 'breaks' || qTab === 'leaves' || qTab === 'billing') {
+      setTab(qTab);
+    }
+  }, []);
   const [state, setState] = useState<CompanyWorkforceState>(initialState);
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
@@ -225,7 +237,7 @@ export default function WorkforceClient({
               { id: 'shifts', label: '🕒 Shifts' },
               { id: 'breaks', label: '☕ Breaks' },
               { id: 'leaves', label: '📅 Leaves' },
-              { id: 'payroll', label: '💵 Payroll' },
+              { id: 'payroll', label: '💵 Salary Structure' },
               { id: 'billing', label: '🧾 Client Billing' },
             ] as const
           ).map((t) => {
@@ -799,36 +811,17 @@ export default function WorkforceClient({
               </div>
             </div>
 
-            {/* Sub-Tabs: Monthly Sheet vs Salary Structure */}
+            {/* Sub-header action: link to Sidebar Payroll */}
             <div className="flex flex-wrap items-center justify-between gap-3 mb-4 pb-3 border-b border-slate-100">
-              <div className="inline-flex items-center gap-1 p-1 rounded-xl bg-slate-100 border border-slate-200/80">
-                <button
-                  type="button"
-                  onClick={() => setPayrollSubTab('sheet')}
-                  className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${
-                    payrollSubTab === 'sheet'
-                      ? 'bg-white text-emerald-700 shadow-xs ring-1 ring-slate-200/80'
-                      : 'text-slate-600 hover:text-slate-900'
-                  }`}
-                >
-                  Monthly Salary Sheet (Auto)
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setPayrollSubTab('structure')}
-                  className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${
-                    payrollSubTab === 'structure'
-                      ? 'bg-white text-emerald-700 shadow-xs ring-1 ring-slate-200/80'
-                      : 'text-slate-600 hover:text-slate-900'
-                  }`}
-                >
-                  Salary Structure (Monthly / Hourly)
-                </button>
+              <div className="text-xs font-semibold text-slate-600">
+                Configure Monthly or Hourly salary profiles below. Monthly payouts are managed in the sidebar <strong className="text-emerald-700">Payroll</strong> page.
               </div>
-
-              <button type="button" onClick={exportPayrollCsv} style={btnGreen}>
-                Export Payroll CSV
-              </button>
+              <a
+                href="/company-admin/payroll"
+                style={{ ...btnGreen, textDecoration: 'none', display: 'inline-flex', alignItems: 'center' }}
+              >
+                Open Monthly Payroll →
+              </a>
             </div>
 
             {/* Country & Currency Picker + Auto Country Tax + OT Rate */}
