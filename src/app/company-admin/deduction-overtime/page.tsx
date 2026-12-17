@@ -2,7 +2,9 @@ import React from 'react';
 import { prisma } from '@/lib/prisma';
 import { requireAdminCompany, getAdminShellData } from '@/lib/company-admin';
 import { getCompanyWorkforce } from '@/lib/workforce';
-import { activityMetrics, totalTrackedSeconds } from '@/lib/tracker-metrics';
+import { getCompanyDepartments } from '@/lib/company-departments';
+import { getCompanyAppCategoryRules, computeEmployeeProductivitySplit } from '@/lib/company-app-categories';
+import { totalTrackedSeconds } from '@/lib/tracker-metrics';
 import DeductionOvertimeClient from './DeductionOvertimeClient';
 
 export const dynamic = 'force-dynamic';
@@ -36,7 +38,7 @@ export default async function CompanyAdminDeductionOvertimePage({
 
   const userScope = { companyId: company.companyId, role: { in: ['EMPLOYEE', 'ADMIN'] } };
 
-  const [employees, timeEntries, activities, workforce] = await Promise.all([
+  const [employees, timeEntries, activities, workforce, deptState, appRules] = await Promise.all([
     prisma.user.findMany({
       where: userScope,
       select: { id: true, name: true, email: true },
@@ -57,10 +59,12 @@ export default async function CompanyAdminDeductionOvertimePage({
         user: userScope,
         createdAt: { gte: monthStart, lte: monthEnd },
       },
-      select: { userId: true, productivityScore: true, createdAt: true, activeApps: true },
+      select: { userId: true, activeApps: true },
       take: 10000,
     }),
     getCompanyWorkforce(company.companyId),
+    getCompanyDepartments(company.companyId),
+    getCompanyAppCategoryRules(company.companyId),
   ]);
 
   const userStats: Record<string, { workedSeconds: number; productiveSeconds: number; unproductiveSeconds: number }> = {};
@@ -68,11 +72,12 @@ export default async function CompanyAdminDeductionOvertimePage({
     const entries = timeEntries.filter((t) => t.userId === emp.id);
     const acts = activities.filter((a) => a.userId === emp.id);
     const workedSeconds = totalTrackedSeconds(entries, monthStart, monthEnd);
-    const m = activityMetrics(acts, workedSeconds);
+    const deptId = deptState.assignments[emp.id] || null;
+    const split = computeEmployeeProductivitySplit(workedSeconds, acts, appRules, deptId);
     userStats[emp.id] = {
       workedSeconds,
-      productiveSeconds: m.activeSeconds,
-      unproductiveSeconds: m.idleSeconds,
+      productiveSeconds: split.productiveSeconds,
+      unproductiveSeconds: split.unproductiveSeconds,
     };
   }
 

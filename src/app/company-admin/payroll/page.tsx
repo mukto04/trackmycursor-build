@@ -2,7 +2,9 @@ import React from 'react';
 import { prisma } from '@/lib/prisma';
 import { requireAdminCompany, getAdminShellData } from '@/lib/company-admin';
 import { getCompanyWorkforce } from '@/lib/workforce';
-import { activityMetrics, totalTrackedSeconds } from '@/lib/tracker-metrics';
+import { getCompanyDepartments } from '@/lib/company-departments';
+import { getCompanyAppCategoryRules, computeEmployeeProductivitySplit } from '@/lib/company-app-categories';
+import { totalTrackedSeconds } from '@/lib/tracker-metrics';
 import PayrollClient from './PayrollClient';
 
 export const dynamic = 'force-dynamic';
@@ -34,7 +36,7 @@ export default async function CompanyAdminPayrollPage({
   const monthEnd = new Date(year, monthIdx + 1, 0, 23, 59, 59, 999);
   const monthLabel = monthStart.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
 
-  const [employees, timeEntries, activities, workforce] = await Promise.all([
+  const [employees, timeEntries, activities, workforce, deptState, appRules] = await Promise.all([
     prisma.user.findMany({
       where: { companyId: company.companyId, role: { in: ['EMPLOYEE', 'ADMIN'] } },
       select: { id: true, name: true, email: true },
@@ -55,10 +57,12 @@ export default async function CompanyAdminPayrollPage({
         user: { companyId: company.companyId, role: { in: ['EMPLOYEE', 'ADMIN'] } },
         createdAt: { gte: monthStart, lte: monthEnd },
       },
-      select: { userId: true, productivityScore: true, createdAt: true, activeApps: true },
+      select: { userId: true, activeApps: true },
       take: 10000,
     }),
     getCompanyWorkforce(company.companyId),
+    getCompanyDepartments(company.companyId),
+    getCompanyAppCategoryRules(company.companyId),
   ]);
 
   const userSeconds: Record<string, number> = {};
@@ -67,8 +71,9 @@ export default async function CompanyAdminPayrollPage({
     const entries = timeEntries.filter((t) => t.userId === emp.id);
     const acts = activities.filter((a) => a.userId === emp.id);
     const worked = totalTrackedSeconds(entries, monthStart, monthEnd);
+    const deptId = deptState.assignments[emp.id] || null;
     userSeconds[emp.id] = worked;
-    userUnproductiveSeconds[emp.id] = activityMetrics(acts, worked).idleSeconds;
+    userUnproductiveSeconds[emp.id] = computeEmployeeProductivitySplit(worked, acts, appRules, deptId).unproductiveSeconds;
   }
 
   return (

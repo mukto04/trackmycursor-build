@@ -92,3 +92,92 @@ export function resolveAppIsUnproductive(
   }
   return { isUnproductive: defaultIsUnproductive, isDeptOverride: false };
 }
+
+const DEFAULT_UNPRODUCTIVE_PATTERNS = [
+  /youtube/i,
+  /facebook/i,
+  /instagram/i,
+  /tiktok/i,
+  /netflix/i,
+  /reddit/i,
+  /twitch/i,
+  /steam/i,
+  /epic games/i,
+  /spotify/i,
+  /prime video/i,
+  /disney\+/i,
+  /twitter/i,
+  /\bx\.com\b/i,
+  /9gag/i,
+  /pinterest/i,
+];
+
+export function isDefaultUnproductiveApp(appName: string): boolean {
+  const s = String(appName || '').trim();
+  if (!s) return false;
+  return DEFAULT_UNPRODUCTIVE_PATTERNS.some((re) => re.test(s));
+}
+
+/**
+ * Computes true Productive vs Unproductive seconds for an employee from their
+ * activity logs' `activeApps` using company + department App Categorisation rules.
+ * Never penalizes normal reading/thinking/meeting time (unlike mouse/keyboard idle %).
+ */
+export function computeEmployeeProductivitySplit(
+  workedSeconds: number,
+  activities: Array<{ activeApps: string | null }>,
+  rules: CompanyAppCategoryRules,
+  departmentId?: string | null
+): { productiveSeconds: number; unproductiveSeconds: number } {
+  if (workedSeconds <= 0) return { productiveSeconds: 0, unproductiveSeconds: 0 };
+
+  let prodAppSec = 0;
+  let unprodAppSec = 0;
+
+  for (const act of activities) {
+    if (!act.activeApps) continue;
+    try {
+      const parsed = JSON.parse(act.activeApps);
+      if (Array.isArray(parsed)) {
+        for (const item of parsed) {
+          const name = typeof item === 'string' ? item : String(item?.name || item?.app || item?.title || '');
+          const dur = typeof item === 'object' && item !== null ? Number(item.duration || item.seconds || 60) : 60;
+          if (!name || !Number.isFinite(dur) || dur <= 0) continue;
+          const { isUnproductive } = resolveAppIsUnproductive(
+            rules,
+            name,
+            departmentId,
+            isDefaultUnproductiveApp(name)
+          );
+          if (isUnproductive) unprodAppSec += dur;
+          else prodAppSec += dur;
+        }
+      } else if (parsed && typeof parsed === 'object') {
+        for (const [name, val] of Object.entries(parsed)) {
+          const dur = Number(val);
+          if (!name || !Number.isFinite(dur) || dur <= 0) continue;
+          const { isUnproductive } = resolveAppIsUnproductive(
+            rules,
+            name,
+            departmentId,
+            isDefaultUnproductiveApp(name)
+          );
+          if (isUnproductive) unprodAppSec += dur;
+          else prodAppSec += dur;
+        }
+      }
+    } catch {
+      // ignore malformed JSON
+    }
+  }
+
+  const totalAppSec = prodAppSec + unprodAppSec;
+  if (totalAppSec <= 0 || unprodAppSec <= 0) {
+    return { productiveSeconds: workedSeconds, unproductiveSeconds: 0 };
+  }
+
+  const unprodRatio = Math.min(1, unprodAppSec / totalAppSec);
+  const unproductiveSeconds = Math.min(workedSeconds, Math.round(workedSeconds * unprodRatio));
+  const productiveSeconds = Math.max(0, workedSeconds - unproductiveSeconds);
+  return { productiveSeconds, unproductiveSeconds };
+}
