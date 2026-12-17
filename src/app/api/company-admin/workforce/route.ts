@@ -261,6 +261,13 @@ export async function POST(req: Request) {
           shortageMultiplier: dp.shortageMultiplier !== undefined ? Math.max(0.25, Math.min(2, Number(dp.shortageMultiplier) || 1)) : prev.shortageMultiplier,
           unproductiveDeductionEnabled: dp.unproductiveDeductionEnabled !== undefined ? Boolean(dp.unproductiveDeductionEnabled) : prev.unproductiveDeductionEnabled,
           unproductiveMultiplier: dp.unproductiveMultiplier !== undefined ? Math.max(0.25, Math.min(2, Number(dp.unproductiveMultiplier) || 1)) : prev.unproductiveMultiplier,
+          minActivityPercent:
+            dp.minActivityPercent !== undefined
+              ? Math.max(10, Math.min(95, Math.round(Number(dp.minActivityPercent) || 50)))
+              : (prev.minActivityPercent ?? 50),
+          exemptUserIds: Array.isArray(dp.exemptUserIds)
+            ? dp.exemptUserIds.map((id) => String(id))
+            : (prev.exemptUserIds ?? []),
         };
       }
       if (body.userId && body.profile) {

@@ -16,7 +16,7 @@ import type { CompanyWorkforceState, DeductionOvertimePolicy } from '@/lib/workf
 import { PremiumSelect } from '@/components/ui/PremiumSelect';
 
 type Emp = { id: string; name: string | null; email: string };
-type EmpStats = { workedSeconds: number; productiveSeconds: number; unproductiveSeconds: number };
+type EmpStats = { workedSeconds: number; scores: number[]; avgActivity: number };
 
 const DEFAULT_POLICY: DeductionOvertimePolicy = {
   overtimeBonusEnabled: true,
@@ -24,6 +24,8 @@ const DEFAULT_POLICY: DeductionOvertimePolicy = {
   shortageMultiplier: 1,
   unproductiveDeductionEnabled: false,
   unproductiveMultiplier: 1,
+  minActivityPercent: 50,
+  exemptUserIds: [],
 };
 
 function fmtHours(sec: number) {
@@ -114,6 +116,21 @@ export default function DeductionOvertimeClient({
     return list;
   }, [monthKey, monthLabel]);
 
+  const minActivityPct = policy.minActivityPercent ?? 50;
+  const exemptSet = useMemo(() => new Set(policy.exemptUserIds || []), [policy.exemptUserIds]);
+
+  const toggleExempt = (userId: string, name: string) => {
+    const next = new Set(exemptSet);
+    const nowExempt = !next.has(userId);
+    if (nowExempt) next.add(userId);
+    else next.delete(userId);
+    void savePolicy(
+      { exemptUserIds: Array.from(next) },
+      undefined,
+      nowExempt ? `${name} exempted from deductions` : `Deduction rules re-enabled for ${name}`
+    );
+  };
+
   const rows = useMemo(() => {
     return employees.map((emp) => {
       const fallbackBase = state.payroll.salaries[emp.id]?.baseSalary || 0;
@@ -122,7 +139,21 @@ export default function DeductionOvertimeClient({
         amount: fallbackBase > 0 ? fallbackBase : state.payroll.hourlyRates[emp.id] || 0,
       };
 
-      const st = userStats[emp.id] || { workedSeconds: 0, productiveSeconds: 0, unproductiveSeconds: 0 };
+      const raw = userStats[emp.id] || { workedSeconds: 0, scores: [], avgActivity: 0 };
+      let unproductiveSeconds = 0;
+      if (raw.workedSeconds > 0 && raw.scores.length > 0) {
+        const belowCount = raw.scores.filter((sc) => sc < minActivityPct).length;
+        unproductiveSeconds = Math.round(raw.workedSeconds * (belowCount / raw.scores.length));
+      }
+      const productiveSeconds = Math.max(0, raw.workedSeconds - unproductiveSeconds);
+      const st = {
+        workedSeconds: raw.workedSeconds,
+        productiveSeconds,
+        unproductiveSeconds,
+        avgActivity: raw.avgActivity,
+      };
+
+      const isExempt = exemptSet.has(emp.id);
       const workedHrs = st.workedSeconds / 3600;
       const otHrs = Math.max(0, workedHrs - regularMonthlyHours);
       const shortageHrs = Math.max(0, regularMonthlyHours - workedHrs);
@@ -139,12 +170,13 @@ export default function DeductionOvertimeClient({
         ? Math.round(otHrs * hourlyRateEquiv * state.payroll.overtimeMultiplier)
         : 0;
       const shortageDeduct =
-        policy.shortageDeductionEnabled && profile.payType === 'MONTHLY'
+        !isExempt && policy.shortageDeductionEnabled && profile.payType === 'MONTHLY'
           ? Math.round(shortageHrs * hourlyRateEquiv * policy.shortageMultiplier)
           : 0;
-      const unprodDeduct = policy.unproductiveDeductionEnabled
-        ? Math.round(unprodHrs * hourlyRateEquiv * policy.unproductiveMultiplier)
-        : 0;
+      const unprodDeduct =
+        !isExempt && policy.unproductiveDeductionEnabled
+          ? Math.round(unprodHrs * hourlyRateEquiv * policy.unproductiveMultiplier)
+          : 0;
 
       const netAdjustment = overtimePay - shortageDeduct - unprodDeduct;
       const prodPct = st.workedSeconds > 0 ? Math.round((st.productiveSeconds / st.workedSeconds) * 100) : 0;
@@ -153,6 +185,7 @@ export default function DeductionOvertimeClient({
         emp,
         profile,
         st,
+        isExempt,
         otHrs,
         shortageHrs,
         overtimePay,
@@ -162,7 +195,7 @@ export default function DeductionOvertimeClient({
         prodPct,
       };
     });
-  }, [employees, profiles, state.payroll, userStats, regularMonthlyHours, policy]);
+  }, [employees, profiles, state.payroll, userStats, regularMonthlyHours, policy, minActivityPct, exemptSet]);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -323,7 +356,7 @@ export default function DeductionOvertimeClient({
               </div>
               <div>
                 <h2 className="text-sm font-bold text-slate-900 m-0">Unproductive Deduction</h2>
-                <p className="text-[11px] text-slate-500 m-0">Deduct salary for unproductive / idle hours</p>
+                <p className="text-[11px] text-slate-500 m-0">Intervals below {minActivityPct}% activity count as unproductive</p>
               </div>
             </div>
             <label className="inline-flex items-center cursor-pointer">
@@ -343,7 +376,29 @@ export default function DeductionOvertimeClient({
             </label>
           </div>
 
-          <div className="flex items-center justify-between pt-2 border-t border-slate-100">
+          <div className="flex items-center justify-between pt-2 border-t border-slate-100 gap-2 flex-wrap">
+            <span className="text-[11px] font-semibold text-slate-500">Min Activity %</span>
+            <div className="inline-flex items-center gap-1 p-1 rounded-xl bg-slate-100 border border-slate-200/80">
+              {[40, 50, 60, 70].map((pct) => {
+                const active = minActivityPct === pct;
+                return (
+                  <button
+                    key={pct}
+                    type="button"
+                    disabled={saving}
+                    onClick={() => void savePolicy({ minActivityPercent: pct }, undefined, `Min activity threshold set to ${pct}%`)}
+                    className={`px-2 py-0.5 rounded-lg text-[11px] font-bold transition cursor-pointer ${
+                      active ? 'bg-white text-amber-700 shadow-xs' : 'text-slate-600 hover:text-slate-900'
+                    }`}
+                  >
+                    {pct}%
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="flex items-center justify-between pt-1">
             <span className="text-[11px] font-semibold text-slate-500">Penalty Rate</span>
             <div className="inline-flex items-center gap-1 p-1 rounded-xl bg-slate-100 border border-slate-200/80">
               {[0.5, 1].map((mult) => {
@@ -421,11 +476,12 @@ export default function DeductionOvertimeClient({
                 <th className="py-3 px-3">Shortage Deduct</th>
                 <th className="py-3 px-3">Unprod. Deduct</th>
                 <th className="py-3 px-3">Net Payroll Impact</th>
+                <th className="py-3 px-3">Rule Status</th>
               </tr>
             </thead>
             <tbody>
               {filtered.map((r) => (
-                <tr key={r.emp.id} className={`border-b border-slate-100 ${r.shortageHrs > 0 ? 'bg-rose-50/40' : 'bg-white'}`}>
+                <tr key={r.emp.id} className={`border-b border-slate-100 ${r.isExempt ? 'bg-slate-50/70' : r.shortageHrs > 0 ? 'bg-rose-50/40' : 'bg-white'}`}>
                   <td className="py-3 px-3">
                     <div className="font-bold text-xs text-slate-900">{r.emp.name || r.emp.email}</div>
                     <div className="text-[10px] font-semibold text-slate-400">
@@ -487,6 +543,20 @@ export default function DeductionOvertimeClient({
                     >
                       {r.netAdjustment > 0 ? `+${sym}${r.netAdjustment.toLocaleString()}` : r.netAdjustment < 0 ? `-${sym}${Math.abs(r.netAdjustment).toLocaleString()}` : `${sym}0`}
                     </span>
+                  </td>
+                  <td className="py-3 px-3">
+                    <button
+                      type="button"
+                      disabled={saving}
+                      onClick={() => toggleExempt(r.emp.id, r.emp.name || r.emp.email)}
+                      className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border transition cursor-pointer ${
+                        r.isExempt
+                          ? 'bg-amber-50 text-amber-700 border-amber-200 hover:bg-amber-100'
+                          : 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100'
+                      }`}
+                    >
+                      {r.isExempt ? 'Exempt (No Deduct)' : 'Rules Applied'}
+                    </button>
                   </td>
                 </tr>
               ))}

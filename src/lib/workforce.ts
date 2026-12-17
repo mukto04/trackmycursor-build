@@ -65,6 +65,10 @@ export type DeductionOvertimePolicy = {
   shortageMultiplier: number; // e.g. 1.0 = pro-rata hourly deduction
   unproductiveDeductionEnabled: boolean;
   unproductiveMultiplier: number; // e.g. 0.5 or 1.0
+  /** Working activity % threshold (default 50%): intervals below this % count as Unproductive */
+  minActivityPercent?: number;
+  /** User IDs exempted from automatic shortage & unproductive deductions */
+  exemptUserIds?: string[];
 };
 
 export type PayrollConfig = {

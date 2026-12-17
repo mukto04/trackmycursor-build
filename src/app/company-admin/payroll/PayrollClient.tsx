@@ -119,17 +119,20 @@ export default function PayrollClient({
         unproductiveMultiplier: state.payroll.deductionPolicy?.unproductiveMultiplier ?? 1,
       };
 
+      const exemptIds = state.payroll.deductionPolicy?.exemptUserIds || [];
+      const isExempt = exemptIds.includes(e.id);
       const otPay = policy.overtimeBonusEnabled
         ? Math.round(otHours * hourlyRateEquiv * state.payroll.overtimeMultiplier)
         : 0;
       const shortageDeduct =
-        policy.shortageDeductionEnabled && profile.payType === 'MONTHLY'
+        !isExempt && policy.shortageDeductionEnabled && profile.payType === 'MONTHLY'
           ? Math.round((shortageSec / 3600) * hourlyRateEquiv * policy.shortageMultiplier)
           : 0;
       const unprodSec = userUnproductiveSeconds[e.id] || 0;
-      const unprodDeduct = policy.unproductiveDeductionEnabled
-        ? Math.round((unprodSec / 3600) * hourlyRateEquiv * policy.unproductiveMultiplier)
-        : 0;
+      const unprodDeduct =
+        !isExempt && policy.unproductiveDeductionEnabled
+          ? Math.round((unprodSec / 3600) * hourlyRateEquiv * policy.unproductiveMultiplier)
+          : 0;
       const policyDeduct = shortageDeduct + unprodDeduct;
 
       const gross = Math.max(0, baseEarned + otPay + periodSal.bonus - policyDeduct);
