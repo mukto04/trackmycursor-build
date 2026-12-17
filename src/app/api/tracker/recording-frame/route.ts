@@ -30,7 +30,7 @@ export async function GET(req: Request) {
     return NextResponse.json({
       ok: true,
       enabled: config.enabled,
-      intervalSeconds: 5,
+      intervalSeconds: 2,
       retentionDays: config.retentionDays,
     });
   } catch {

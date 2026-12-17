@@ -1254,7 +1254,7 @@ export default function DesktopTracker() {
 
     const intervalId = setInterval(() => {
       void tick();
-    }, 5000);
+    }, 2000);
     void tick();
 
     return () => {

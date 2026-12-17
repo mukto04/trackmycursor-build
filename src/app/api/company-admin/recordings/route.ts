@@ -74,7 +74,7 @@ export async function GET(req: Request) {
         const endMs = Math.floor(dayEnd.getTime());
         let cursor: string | undefined;
         let guard = 0;
-        while (guard < 30 && recFrames.length < 9000) {
+        while (guard < 30 && recFrames.length < 18000) {
           guard += 1;
           const listing = await bucket.list({
             prefix,
