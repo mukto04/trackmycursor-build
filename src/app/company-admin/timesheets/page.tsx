@@ -67,7 +67,7 @@ export default async function CompanyAdminTimesheetsPage({
 
   const company = await requireAdminCompany('/company-admin/timesheets');
   await cleanupStaleCompanySessions(company.companyId);
-  const [companyRecord, employees, deptState] = await Promise.all([
+  const [companyRecord, employees, deptState, projects] = await Promise.all([
     prisma.company.findUnique({
       where: { id: company.companyId },
       select: { dailyTargetHours: true },
@@ -79,8 +79,15 @@ export default async function CompanyAdminTimesheetsPage({
       take: 200,
     }),
     getCompanyDepartments(company.companyId),
+    prisma.project.findMany({
+      where: { companyId: company.companyId },
+      select: { id: true, name: true },
+      take: 200,
+    }),
   ]);
   const deptNameById = new Map(deptState.departments.map((d) => [d.id, d.name]));
+  const employeeById = new Map(employees.map((e) => [e.id, e]));
+  const projectNameById = new Map(projects.map((p) => [p.id, p.name]));
   const dailyTargetHours = companyRecord?.dailyTargetHours ?? 8.0;
 
   const now = new Date();
@@ -163,27 +170,22 @@ export default async function CompanyAdminTimesheetsPage({
   const dayIndexMap = new Map<string, number>();
   days.forEach((d, idx) => dayIndexMap.set(d.dateStr, idx));
 
-  const employeeIds = employees.map((e) => e.id);
-  const timeEntries =
-    employeeIds.length > 0
-      ? await prisma.timeEntry.findMany({
-          where: {
-            userId: { in: employeeIds },
-            startTime: { gte: rangeStart, lte: rangeEnd },
-          },
-          select: {
-            id: true,
-            userId: true,
-            startTime: true,
-            endTime: true,
-            duration: true,
-            user: { select: { name: true, email: true } },
-            project: { select: { name: true } },
-          },
-          orderBy: { startTime: 'asc' },
-          take: 5000,
-        })
-      : [];
+  const timeEntries = await prisma.timeEntry.findMany({
+    where: {
+      user: { companyId: company.companyId, role: { in: ['EMPLOYEE', 'ADMIN'] } },
+      startTime: { gte: rangeStart, lte: rangeEnd },
+    },
+    select: {
+      id: true,
+      userId: true,
+      projectId: true,
+      startTime: true,
+      endTime: true,
+      duration: true,
+    },
+    orderBy: { startTime: 'asc' },
+    take: 2000,
+  });
 
   const entriesByUser = new Map<string, typeof timeEntries>();
   for (const entry of timeEntries) {
@@ -225,18 +227,21 @@ export default async function CompanyAdminTimesheetsPage({
     };
   });
 
-  const exportData: TimesheetExportItem[] = timeEntries.map((e) => ({
-    userId: e.userId,
-    employeeName: e.user.name || 'Unnamed',
-    employeeEmail: e.user.email,
-    date: getLocalDateStr(new Date(e.startTime)),
-    startTimeIso: new Date(e.startTime).toISOString(),
-    startTime: new Date(e.startTime).toLocaleTimeString(),
-    endTime: e.endTime ? new Date(e.endTime).toLocaleTimeString() : 'In Progress',
-    durationSeconds: e.duration || 0,
-    durationFormatted: formatDuration(e.duration || 0),
-    projectName: e.project?.name || 'General',
-  }));
+  const exportData: TimesheetExportItem[] = timeEntries.map((e) => {
+    const emp = employeeById.get(e.userId);
+    return {
+      userId: e.userId,
+      employeeName: emp?.name || 'Unnamed',
+      employeeEmail: emp?.email || '',
+      date: getLocalDateStr(new Date(e.startTime)),
+      startTimeIso: new Date(e.startTime).toISOString(),
+      startTime: new Date(e.startTime).toLocaleTimeString(),
+      endTime: e.endTime ? new Date(e.endTime).toLocaleTimeString() : 'In Progress',
+      durationSeconds: e.duration || 0,
+      durationFormatted: formatDuration(e.duration || 0),
+      projectName: (e.projectId ? projectNameById.get(e.projectId) : null) || 'General',
+    };
+  });
 
   const [alertSchedule, workforce] = await Promise.all([
     getCompanyAlertSchedule(company.companyId).catch(() => ({ workStartTime: '09:30' })),
