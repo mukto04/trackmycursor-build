@@ -61,6 +61,21 @@ export async function POST(req: Request) {
       for (const [uid, sid] of Object.entries(state.shiftAssignments)) {
         if (sid === shiftId) delete state.shiftAssignments[uid];
       }
+      if (body.closeMonth && /^\d{4}-\d{2}$/.test(String(body.closeMonth))) {
+        const mk = String(body.closeMonth);
+        if (!Array.isArray(state.payroll.closedMonths)) state.payroll.closedMonths = [];
+        if (!state.payroll.closedMonths.includes(mk)) {
+          state.payroll.closedMonths.push(mk);
+          await recordCompanyAuditLog(admin.companyId, {
+            actorEmail,
+            actorName,
+            action: 'Closed Payroll Month',
+            category: 'settings',
+            target: mk,
+            details: `Finalized and closed monthly payroll for ${mk}`,
+          });
+        }
+      }
       await saveCompanyWorkforce(admin.companyId, state);
       return NextResponse.json({ ok: true, state });
     }
@@ -71,6 +86,21 @@ export async function POST(req: Request) {
       if (!userId) return NextResponse.json({ error: 'userId required' }, { status: 400 });
       if (!shiftId) delete state.shiftAssignments[userId];
       else state.shiftAssignments[userId] = shiftId;
+      if (body.closeMonth && /^\d{4}-\d{2}$/.test(String(body.closeMonth))) {
+        const mk = String(body.closeMonth);
+        if (!Array.isArray(state.payroll.closedMonths)) state.payroll.closedMonths = [];
+        if (!state.payroll.closedMonths.includes(mk)) {
+          state.payroll.closedMonths.push(mk);
+          await recordCompanyAuditLog(admin.companyId, {
+            actorEmail,
+            actorName,
+            action: 'Closed Payroll Month',
+            category: 'settings',
+            target: mk,
+            details: `Finalized and closed monthly payroll for ${mk}`,
+          });
+        }
+      }
       await saveCompanyWorkforce(admin.companyId, state);
       return NextResponse.json({ ok: true, state });
     }
@@ -109,6 +139,21 @@ export async function POST(req: Request) {
         durationMinutes,
         createdAt: new Date().toISOString(),
       });
+      if (body.closeMonth && /^\d{4}-\d{2}$/.test(String(body.closeMonth))) {
+        const mk = String(body.closeMonth);
+        if (!Array.isArray(state.payroll.closedMonths)) state.payroll.closedMonths = [];
+        if (!state.payroll.closedMonths.includes(mk)) {
+          state.payroll.closedMonths.push(mk);
+          await recordCompanyAuditLog(admin.companyId, {
+            actorEmail,
+            actorName,
+            action: 'Closed Payroll Month',
+            category: 'settings',
+            target: mk,
+            details: `Finalized and closed monthly payroll for ${mk}`,
+          });
+        }
+      }
       await saveCompanyWorkforce(admin.companyId, state);
       return NextResponse.json({ ok: true, state });
     }
@@ -231,6 +276,21 @@ export async function POST(req: Request) {
           status: ['UNPAID', 'PAID', 'HOLD'].includes(body.salaryRow.status) ? body.salaryRow.status : existingRow.status,
         };
       }
+      if (body.closeMonth && /^\d{4}-\d{2}$/.test(String(body.closeMonth))) {
+        const mk = String(body.closeMonth);
+        if (!Array.isArray(state.payroll.closedMonths)) state.payroll.closedMonths = [];
+        if (!state.payroll.closedMonths.includes(mk)) {
+          state.payroll.closedMonths.push(mk);
+          await recordCompanyAuditLog(admin.companyId, {
+            actorEmail,
+            actorName,
+            action: 'Closed Payroll Month',
+            category: 'settings',
+            target: mk,
+            details: `Finalized and closed monthly payroll for ${mk}`,
+          });
+        }
+      }
       await saveCompanyWorkforce(admin.companyId, state);
       return NextResponse.json({ ok: true, state });
     }
@@ -242,6 +302,21 @@ export async function POST(req: Request) {
         clientName: String(body.clientName || '').trim() || 'Client',
         hourlyRate: Math.max(0, Number(body.hourlyRate) || 0),
       };
+      if (body.closeMonth && /^\d{4}-\d{2}$/.test(String(body.closeMonth))) {
+        const mk = String(body.closeMonth);
+        if (!Array.isArray(state.payroll.closedMonths)) state.payroll.closedMonths = [];
+        if (!state.payroll.closedMonths.includes(mk)) {
+          state.payroll.closedMonths.push(mk);
+          await recordCompanyAuditLog(admin.companyId, {
+            actorEmail,
+            actorName,
+            action: 'Closed Payroll Month',
+            category: 'settings',
+            target: mk,
+            details: `Finalized and closed monthly payroll for ${mk}`,
+          });
+        }
+      }
       await saveCompanyWorkforce(admin.companyId, state);
       return NextResponse.json({ ok: true, state });
     }

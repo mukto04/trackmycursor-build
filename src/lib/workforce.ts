@@ -70,6 +70,8 @@ export type PayrollConfig = {
   profiles?: Record<string, EmployeeSalaryProfile>;
   /** Monthly salary rows keyed by `${userId}:${YYYY-MM}` or fallback `${userId}` */
   salaries: Record<string, EmployeeSalaryRow>;
+  /** Closed payroll months in `YYYY-MM` format */
+  closedMonths?: string[];
 };
 
 export type BillingProjectRate = {
