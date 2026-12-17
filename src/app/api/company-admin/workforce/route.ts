@@ -61,6 +61,41 @@ export async function POST(req: Request) {
       for (const [uid, sid] of Object.entries(state.shiftAssignments)) {
         if (sid === shiftId) delete state.shiftAssignments[uid];
       }
+      if (body.addHourlyPayment && typeof body.addHourlyPayment === 'object') {
+        const p = body.addHourlyPayment as Record<string, unknown>;
+        const uid = String(p.userId || '');
+        const mk = String(p.monthKey || '');
+        const amt = Math.max(0, Number(p.amount) || 0);
+        const dt = String(p.date || new Date().toISOString().slice(0, 10));
+        const note = String(p.note || '').trim() || 'Installment payout';
+        if (uid && /^\d{4}-\d{2}$/.test(mk) && amt > 0) {
+          if (!Array.isArray(state.payroll.hourlyPayments)) state.payroll.hourlyPayments = [];
+          state.payroll.hourlyPayments.unshift({
+            id: `hp-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+            userId: uid,
+            monthKey: mk,
+            amount: amt,
+            date: dt,
+            note,
+            recordedBy: actorName,
+            createdAt: new Date().toISOString(),
+          });
+          await recordCompanyAuditLog(admin.companyId, {
+            actorEmail,
+            actorName,
+            action: 'Recorded Hourly Payout',
+            category: 'employee',
+            target: uid,
+            details: `Paid ${state.payroll.currencySymbol}${amt} for ${mk} (${note})`,
+          });
+        }
+      }
+      if (body.deleteHourlyPaymentId) {
+        const delId = String(body.deleteHourlyPaymentId);
+        if (Array.isArray(state.payroll.hourlyPayments)) {
+          state.payroll.hourlyPayments = state.payroll.hourlyPayments.filter((x) => x.id !== delId);
+        }
+      }
       if (body.closeMonth && /^\d{4}-\d{2}$/.test(String(body.closeMonth))) {
         const mk = String(body.closeMonth);
         if (!Array.isArray(state.payroll.closedMonths)) state.payroll.closedMonths = [];
@@ -86,6 +121,41 @@ export async function POST(req: Request) {
       if (!userId) return NextResponse.json({ error: 'userId required' }, { status: 400 });
       if (!shiftId) delete state.shiftAssignments[userId];
       else state.shiftAssignments[userId] = shiftId;
+      if (body.addHourlyPayment && typeof body.addHourlyPayment === 'object') {
+        const p = body.addHourlyPayment as Record<string, unknown>;
+        const uid = String(p.userId || '');
+        const mk = String(p.monthKey || '');
+        const amt = Math.max(0, Number(p.amount) || 0);
+        const dt = String(p.date || new Date().toISOString().slice(0, 10));
+        const note = String(p.note || '').trim() || 'Installment payout';
+        if (uid && /^\d{4}-\d{2}$/.test(mk) && amt > 0) {
+          if (!Array.isArray(state.payroll.hourlyPayments)) state.payroll.hourlyPayments = [];
+          state.payroll.hourlyPayments.unshift({
+            id: `hp-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+            userId: uid,
+            monthKey: mk,
+            amount: amt,
+            date: dt,
+            note,
+            recordedBy: actorName,
+            createdAt: new Date().toISOString(),
+          });
+          await recordCompanyAuditLog(admin.companyId, {
+            actorEmail,
+            actorName,
+            action: 'Recorded Hourly Payout',
+            category: 'employee',
+            target: uid,
+            details: `Paid ${state.payroll.currencySymbol}${amt} for ${mk} (${note})`,
+          });
+        }
+      }
+      if (body.deleteHourlyPaymentId) {
+        const delId = String(body.deleteHourlyPaymentId);
+        if (Array.isArray(state.payroll.hourlyPayments)) {
+          state.payroll.hourlyPayments = state.payroll.hourlyPayments.filter((x) => x.id !== delId);
+        }
+      }
       if (body.closeMonth && /^\d{4}-\d{2}$/.test(String(body.closeMonth))) {
         const mk = String(body.closeMonth);
         if (!Array.isArray(state.payroll.closedMonths)) state.payroll.closedMonths = [];
@@ -139,6 +209,41 @@ export async function POST(req: Request) {
         durationMinutes,
         createdAt: new Date().toISOString(),
       });
+      if (body.addHourlyPayment && typeof body.addHourlyPayment === 'object') {
+        const p = body.addHourlyPayment as Record<string, unknown>;
+        const uid = String(p.userId || '');
+        const mk = String(p.monthKey || '');
+        const amt = Math.max(0, Number(p.amount) || 0);
+        const dt = String(p.date || new Date().toISOString().slice(0, 10));
+        const note = String(p.note || '').trim() || 'Installment payout';
+        if (uid && /^\d{4}-\d{2}$/.test(mk) && amt > 0) {
+          if (!Array.isArray(state.payroll.hourlyPayments)) state.payroll.hourlyPayments = [];
+          state.payroll.hourlyPayments.unshift({
+            id: `hp-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+            userId: uid,
+            monthKey: mk,
+            amount: amt,
+            date: dt,
+            note,
+            recordedBy: actorName,
+            createdAt: new Date().toISOString(),
+          });
+          await recordCompanyAuditLog(admin.companyId, {
+            actorEmail,
+            actorName,
+            action: 'Recorded Hourly Payout',
+            category: 'employee',
+            target: uid,
+            details: `Paid ${state.payroll.currencySymbol}${amt} for ${mk} (${note})`,
+          });
+        }
+      }
+      if (body.deleteHourlyPaymentId) {
+        const delId = String(body.deleteHourlyPaymentId);
+        if (Array.isArray(state.payroll.hourlyPayments)) {
+          state.payroll.hourlyPayments = state.payroll.hourlyPayments.filter((x) => x.id !== delId);
+        }
+      }
       if (body.closeMonth && /^\d{4}-\d{2}$/.test(String(body.closeMonth))) {
         const mk = String(body.closeMonth);
         if (!Array.isArray(state.payroll.closedMonths)) state.payroll.closedMonths = [];
@@ -300,6 +405,41 @@ export async function POST(req: Request) {
           status: ['UNPAID', 'PAID', 'HOLD'].includes(body.salaryRow.status) ? body.salaryRow.status : existingRow.status,
         };
       }
+      if (body.addHourlyPayment && typeof body.addHourlyPayment === 'object') {
+        const p = body.addHourlyPayment as Record<string, unknown>;
+        const uid = String(p.userId || '');
+        const mk = String(p.monthKey || '');
+        const amt = Math.max(0, Number(p.amount) || 0);
+        const dt = String(p.date || new Date().toISOString().slice(0, 10));
+        const note = String(p.note || '').trim() || 'Installment payout';
+        if (uid && /^\d{4}-\d{2}$/.test(mk) && amt > 0) {
+          if (!Array.isArray(state.payroll.hourlyPayments)) state.payroll.hourlyPayments = [];
+          state.payroll.hourlyPayments.unshift({
+            id: `hp-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+            userId: uid,
+            monthKey: mk,
+            amount: amt,
+            date: dt,
+            note,
+            recordedBy: actorName,
+            createdAt: new Date().toISOString(),
+          });
+          await recordCompanyAuditLog(admin.companyId, {
+            actorEmail,
+            actorName,
+            action: 'Recorded Hourly Payout',
+            category: 'employee',
+            target: uid,
+            details: `Paid ${state.payroll.currencySymbol}${amt} for ${mk} (${note})`,
+          });
+        }
+      }
+      if (body.deleteHourlyPaymentId) {
+        const delId = String(body.deleteHourlyPaymentId);
+        if (Array.isArray(state.payroll.hourlyPayments)) {
+          state.payroll.hourlyPayments = state.payroll.hourlyPayments.filter((x) => x.id !== delId);
+        }
+      }
       if (body.closeMonth && /^\d{4}-\d{2}$/.test(String(body.closeMonth))) {
         const mk = String(body.closeMonth);
         if (!Array.isArray(state.payroll.closedMonths)) state.payroll.closedMonths = [];
@@ -326,6 +466,41 @@ export async function POST(req: Request) {
         clientName: String(body.clientName || '').trim() || 'Client',
         hourlyRate: Math.max(0, Number(body.hourlyRate) || 0),
       };
+      if (body.addHourlyPayment && typeof body.addHourlyPayment === 'object') {
+        const p = body.addHourlyPayment as Record<string, unknown>;
+        const uid = String(p.userId || '');
+        const mk = String(p.monthKey || '');
+        const amt = Math.max(0, Number(p.amount) || 0);
+        const dt = String(p.date || new Date().toISOString().slice(0, 10));
+        const note = String(p.note || '').trim() || 'Installment payout';
+        if (uid && /^\d{4}-\d{2}$/.test(mk) && amt > 0) {
+          if (!Array.isArray(state.payroll.hourlyPayments)) state.payroll.hourlyPayments = [];
+          state.payroll.hourlyPayments.unshift({
+            id: `hp-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+            userId: uid,
+            monthKey: mk,
+            amount: amt,
+            date: dt,
+            note,
+            recordedBy: actorName,
+            createdAt: new Date().toISOString(),
+          });
+          await recordCompanyAuditLog(admin.companyId, {
+            actorEmail,
+            actorName,
+            action: 'Recorded Hourly Payout',
+            category: 'employee',
+            target: uid,
+            details: `Paid ${state.payroll.currencySymbol}${amt} for ${mk} (${note})`,
+          });
+        }
+      }
+      if (body.deleteHourlyPaymentId) {
+        const delId = String(body.deleteHourlyPaymentId);
+        if (Array.isArray(state.payroll.hourlyPayments)) {
+          state.payroll.hourlyPayments = state.payroll.hourlyPayments.filter((x) => x.id !== delId);
+        }
+      }
       if (body.closeMonth && /^\d{4}-\d{2}$/.test(String(body.closeMonth))) {
         const mk = String(body.closeMonth);
         if (!Array.isArray(state.payroll.closedMonths)) state.payroll.closedMonths = [];

@@ -3,7 +3,18 @@
 import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Calendar, CheckCircle2, ChevronLeft, ChevronRight, Download, Lock, AlertTriangle, Settings2 } from 'lucide-react';
+import {
+  CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
+  Download,
+  Lock,
+  AlertTriangle,
+  Settings2,
+  Plus,
+  ReceiptText,
+  Trash2,
+} from 'lucide-react';
 import type { CompanyWorkforceState } from '@/lib/workforce';
 import { calculateCountryMonthlyTax } from '@/lib/payroll-tax';
 import CountryCurrencyPicker from '@/components/ui/CountryCurrencyPicker';
@@ -48,6 +59,12 @@ export default function PayrollClient({
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState<{ type: 'ok' | 'warn'; text: string } | null>(null);
   const [search, setSearch] = useState('');
+  const [payrollMode, setPayrollMode] = useState<'monthly' | 'hourly'>('monthly');
+  const [payModalEmp, setPayModalEmp] = useState<{ id: string; name: string; remaining: number } | null>(null);
+  const [payAmount, setPayAmount] = useState('');
+  const [payDate, setPayDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const [payNote, setPayNote] = useState('');
+  const [openStatementEmpId, setOpenStatementEmpId] = useState<string | null>(null);
 
   const sym = state.payroll.currencySymbol || '$';
   const autoTaxOn = state.payroll.autoTaxEnabled !== false;
@@ -179,11 +196,48 @@ export default function PayrollClient({
     );
   }, [computedRows, search]);
 
-  const unpaidCount = computedRows.filter((r) => r.periodSal.status === 'UNPAID').length;
-  const shortTargetCount = computedRows.filter((r) => r.isShortTarget).length;
+  const monthlyRows = useMemo(() => filteredRows.filter((r) => r.profile.payType !== 'HOURLY'), [filteredRows]);
+  const hourlyRows = useMemo(() => filteredRows.filter((r) => r.profile.payType === 'HOURLY'), [filteredRows]);
+
+  const hourlyPayments = useMemo(
+    () => (state.payroll.hourlyPayments || []).filter((p) => p.monthKey === monthKey),
+    [state.payroll.hourlyPayments, monthKey]
+  );
+
+  const unpaidCount = computedRows.filter((r) => r.profile.payType !== 'HOURLY' && r.periodSal.status === 'UNPAID').length;
+  const shortTargetCount = computedRows.filter((r) => r.profile.payType !== 'HOURLY' && r.isShortTarget).length;
   const totalPayable = computedRows.reduce((s, r) => s + r.netPayable, 0);
-  const totalPaid = computedRows.filter((r) => r.periodSal.status === 'PAID').reduce((s, r) => s + r.netPayable, 0);
-  const totalHeld = computedRows.filter((r) => r.periodSal.status === 'HOLD').reduce((s, r) => s + r.netPayable, 0);
+  const totalMonthlyPaid = computedRows
+    .filter((r) => r.profile.payType !== 'HOURLY' && r.periodSal.status === 'PAID')
+    .reduce((s, r) => s + r.netPayable, 0);
+  const totalHourlyPaid = hourlyPayments.reduce((s, p) => s + p.amount, 0);
+  const totalPaid = totalMonthlyPaid + totalHourlyPaid;
+  const totalHeld = computedRows
+    .filter((r) => r.profile.payType !== 'HOURLY' && r.periodSal.status === 'HOLD')
+    .reduce((s, r) => s + r.netPayable, 0);
+
+  const handleRecordHourlyPayment = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!payModalEmp) return;
+    const amt = Number(payAmount);
+    if (!Number.isFinite(amt) || amt <= 0) return;
+    await callApi(
+      {
+        action: 'update_payroll',
+        addHourlyPayment: {
+          userId: payModalEmp.id,
+          monthKey,
+          amount: amt,
+          date: payDate,
+          note: payNote.trim() || 'Installment payout',
+        },
+      },
+      `Recorded ${sym}${amt.toLocaleString()} payout for ${payModalEmp.name}`
+    );
+    setPayModalEmp(null);
+    setPayAmount('');
+    setPayNote('');
+  };
 
   const goToMonth = (targetMonthKey: string) => {
     window.location.href = `/company-admin/payroll?month=${encodeURIComponent(targetMonthKey)}`;
@@ -338,6 +392,39 @@ export default function PayrollClient({
 
       {/* MAIN TOOLBAR + TABLE CARD */}
       <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-5 space-y-4">
+        {/* Payroll Type Switcher: Monthly Payroll vs Hourly Payouts */}
+        <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-100">
+          <div className="inline-flex items-center gap-1 p-1 rounded-xl bg-slate-100 border border-slate-200/80">
+            <button
+              type="button"
+              onClick={() => setPayrollMode('monthly')}
+              className={`px-4 py-2 rounded-lg text-xs font-bold transition cursor-pointer ${
+                payrollMode === 'monthly'
+                  ? 'bg-white text-emerald-700 shadow-xs ring-1 ring-slate-200/80'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              Monthly Payroll ({computedRows.filter((r) => r.profile.payType !== 'HOURLY').length})
+            </button>
+            <button
+              type="button"
+              onClick={() => setPayrollMode('hourly')}
+              className={`px-4 py-2 rounded-lg text-xs font-bold transition cursor-pointer ${
+                payrollMode === 'hourly'
+                  ? 'bg-white text-indigo-700 shadow-xs ring-1 ring-slate-200/80'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              Hourly Payouts ({computedRows.filter((r) => r.profile.payType === 'HOURLY').length})
+            </button>
+          </div>
+          <div className="text-[11px] font-medium text-slate-500">
+            {payrollMode === 'monthly'
+              ? 'Fixed monthly salaried employees with Target vs Worked tracking.'
+              : 'Part-time & hourly contractors with partial installment payouts and statement history.'}
+          </div>
+        </div>
+
         {/* Row 1: Month History Navigation + Close Month + Salary Structure Link */}
         <div className="flex flex-wrap items-center justify-between gap-3 pb-3.5 border-b border-slate-100">
           <div className="flex items-center gap-2 flex-wrap">
@@ -462,6 +549,150 @@ export default function PayrollClient({
         </div>
 
         {/* TABLE */}
+        {payrollMode === 'hourly' ? (
+          <div className="overflow-x-auto">
+            {hourlyRows.length === 0 ? (
+              <div className="py-12 text-center space-y-2">
+                <div className="text-sm font-bold text-slate-700">No Hourly / Part-Time employees configured yet</div>
+                <p className="text-xs text-slate-500">
+                  Go to <strong>Workforce → Salary Structure</strong> and set an employee&apos;s basis to <strong>Hourly</strong> to manage their installment payouts here.
+                </p>
+                <Link
+                  href="/company-admin/workforce?tab=salary-structure"
+                  className="inline-flex items-center gap-1.5 mt-2 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold no-underline"
+                >
+                  <Settings2 className="w-3.5 h-3.5" /> Configure Hourly Staff
+                </Link>
+              </div>
+            ) : (
+              <table className="w-full border-collapse min-w-[960px]">
+                <thead>
+                  <tr className="border-b border-slate-200 bg-slate-50 text-left text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                    <th className="py-3 px-3">Contractor / Staff</th>
+                    <th className="py-3 px-3">Rate &amp; Hours</th>
+                    <th className="py-3 px-3">Total Earned ({sym.trim()})</th>
+                    <th className="py-3 px-3">Paid So Far</th>
+                    <th className="py-3 px-3">Remaining Due</th>
+                    <th className="py-3 px-3">Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {hourlyRows.map((r) => {
+                    const empPays = hourlyPayments.filter((p) => p.userId === r.emp.id);
+                    const paidSoFar = empPays.reduce((s, p) => s + p.amount, 0);
+                    const remaining = Math.max(0, r.netPayable - paidSoFar);
+                    const isSettled = r.netPayable > 0 && remaining === 0;
+                    const stmtOpen = openStatementEmpId === r.emp.id;
+
+                    return (
+                      <React.Fragment key={r.emp.id}>
+                        <tr className={`border-b border-slate-100 ${isSettled ? 'bg-emerald-50/50' : 'bg-white'}`}>
+                          <td className="py-3 px-3">
+                            <div className="font-bold text-xs text-slate-900">{r.emp.name || r.emp.email}</div>
+                            <div className="text-[10px] text-slate-400">{r.emp.email}</div>
+                          </td>
+                          <td className="py-3 px-3">
+                            <div className="text-xs font-bold text-slate-800">{fmtHours(r.workedSec)}</div>
+                            <span className="inline-block mt-0.5 px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 text-[10px] font-bold">
+                              {sym}{r.profile.amount}/hr
+                            </span>
+                          </td>
+                          <td className="py-3 px-3 text-xs font-extrabold text-slate-900">
+                            {sym}{r.netPayable.toLocaleString()}
+                          </td>
+                          <td className="py-3 px-3">
+                            <div className="text-xs font-extrabold text-emerald-600">{sym}{paidSoFar.toLocaleString()}</div>
+                            <div className="text-[10px] text-slate-400">{empPays.length} payment(s)</div>
+                          </td>
+                          <td className="py-3 px-3">
+                            {isSettled ? (
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-[11px] font-bold">
+                                <CheckCircle2 className="w-3 h-3" /> Settled ({sym}0)
+                              </span>
+                            ) : (
+                              <span className="text-xs font-extrabold text-rose-600">
+                                {sym}{remaining.toLocaleString()}
+                              </span>
+                            )}
+                          </td>
+                          <td className="py-3 px-3">
+                            <div className="inline-flex items-center gap-2">
+                              <button
+                                type="button"
+                                disabled={isMonthClosed}
+                                onClick={() => {
+                                  setPayModalEmp({ id: r.emp.id, name: r.emp.name || r.emp.email, remaining });
+                                  setPayAmount(remaining > 0 ? String(remaining) : '');
+                                  setPayDate(new Date().toISOString().slice(0, 10));
+                                  setPayNote('');
+                                }}
+                                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white text-[11px] font-bold cursor-pointer"
+                              >
+                                <Plus className="w-3.5 h-3.5" /> Record Payment
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setOpenStatementEmpId(stmtOpen ? null : r.emp.id)}
+                                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-[11px] font-bold cursor-pointer"
+                              >
+                                <ReceiptText className="w-3.5 h-3.5" /> Statement ({empPays.length})
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+
+                        {stmtOpen && (
+                          <tr className="bg-slate-50/80 border-b border-slate-200">
+                            <td colSpan={6} className="p-4">
+                              <div className="rounded-xl bg-white border border-slate-200 p-3.5 space-y-2.5">
+                                <div className="flex items-center justify-between">
+                                  <div className="text-xs font-extrabold text-slate-800">
+                                    Payment Statement History — {r.emp.name || r.emp.email} ({monthLabel})
+                                  </div>
+                                  <div className="text-[11px] font-semibold text-slate-500">
+                                    Earned: {sym}{r.netPayable.toLocaleString()} · Paid: {sym}{paidSoFar.toLocaleString()} · Due: {sym}{remaining.toLocaleString()}
+                                  </div>
+                                </div>
+                                {empPays.length === 0 ? (
+                                  <div className="text-xs text-slate-400 py-2">No installment payments recorded yet for {monthLabel}.</div>
+                                ) : (
+                                  <div className="divide-y divide-slate-100">
+                                    {empPays.map((p) => (
+                                      <div key={p.id} className="py-2 flex items-center justify-between gap-3 text-xs">
+                                        <div className="flex items-center gap-3">
+                                          <span className="px-2 py-0.5 rounded bg-slate-100 font-mono text-[11px] font-semibold text-slate-600">{p.date}</span>
+                                          <span className="font-semibold text-slate-800">{p.note}</span>
+                                          <span className="text-[11px] text-slate-400">by {p.recordedBy}</span>
+                                        </div>
+                                        <div className="flex items-center gap-3">
+                                          <span className="font-extrabold text-emerald-600">+{sym}{p.amount.toLocaleString()}</span>
+                                          {!isMonthClosed && (
+                                            <button
+                                              type="button"
+                                              onClick={() => void callApi({ action: 'update_payroll', deleteHourlyPaymentId: p.id }, 'Payment entry removed')}
+                                              className="text-rose-500 hover:text-rose-700 cursor-pointer"
+                                              title="Delete payment entry"
+                                            >
+                                              <Trash2 className="w-3.5 h-3.5" />
+                                            </button>
+                                          )}
+                                        </div>
+                                      </div>
+                                    ))}
+                                  </div>
+                                )}
+                              </div>
+                            </td>
+                          </tr>
+                        )}
+                      </React.Fragment>
+                    );
+                  })}
+                </tbody>
+              </table>
+            )}
+          </div>
+        ) : (
         <div className="overflow-x-auto">
           <table className="w-full border-collapse min-w-[1040px]">
             <thead>
@@ -479,7 +710,7 @@ export default function PayrollClient({
               </tr>
             </thead>
             <tbody>
-              {filteredRows.map((r) => {
+              {monthlyRows.map((r) => {
                 const rowBg =
                   r.periodSal.status === 'PAID'
                     ? 'bg-emerald-50/70'
@@ -617,7 +848,79 @@ export default function PayrollClient({
             </tbody>
           </table>
         </div>
+        )}
       </div>
+
+      {/* RECORD HOURLY PAYMENT MODAL */}
+      {payModalEmp && (
+        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-md p-6 space-y-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <h3 className="text-base font-extrabold text-slate-900 m-0">Record Hourly Payout</h3>
+                <p className="text-xs text-slate-500 m-0 mt-0.5">
+                  {payModalEmp.name} · Remaining Due: <strong className="text-rose-600">{sym}{payModalEmp.remaining.toLocaleString()}</strong>
+                </p>
+              </div>
+              <button type="button" onClick={() => setPayModalEmp(null)} className="text-slate-400 hover:text-slate-600 font-bold cursor-pointer">
+                ✕
+              </button>
+            </div>
+
+            <form onSubmit={handleRecordHourlyPayment} className="space-y-3">
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">Payment Amount ({sym.trim()})</label>
+                <input
+                  type="number"
+                  required
+                  min={1}
+                  step="any"
+                  value={payAmount}
+                  onChange={(e) => setPayAmount(e.target.value)}
+                  placeholder="Enter amount paid"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-900 focus:outline-none focus:border-indigo-500"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">Payment Date</label>
+                <input
+                  type="date"
+                  required
+                  value={payDate}
+                  onChange={(e) => setPayDate(e.target.value)}
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs text-slate-900 focus:outline-none focus:border-indigo-500"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">Note / Reference (e.g. bKash, Bank, Week 1)</label>
+                <input
+                  type="text"
+                  value={payNote}
+                  onChange={(e) => setPayNote(e.target.value)}
+                  placeholder="e.g. Week 1 installment via Bank Transfer"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs text-slate-900 focus:outline-none focus:border-indigo-500"
+                />
+              </div>
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setPayModalEmp(null)}
+                  className="px-4 py-2 rounded-xl border border-slate-200 bg-white text-xs font-bold text-slate-600 cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={saving}
+                  className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold cursor-pointer disabled:opacity-50"
+                >
+                  {saving ? 'Saving...' : 'Save Payment'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

@@ -71,6 +71,17 @@ export type DeductionOvertimePolicy = {
   exemptUserIds?: string[];
 };
 
+export type HourlyPaymentEntry = {
+  id: string;
+  userId: string;
+  monthKey: string; // YYYY-MM
+  amount: number;
+  date: string; // YYYY-MM-DD
+  note: string;
+  recordedBy: string;
+  createdAt: string;
+};
+
 export type PayrollConfig = {
   country: string;
   currency: string;
@@ -83,6 +94,8 @@ export type PayrollConfig = {
   profiles?: Record<string, EmployeeSalaryProfile>;
   /** Monthly salary rows keyed by `${userId}:${YYYY-MM}` or fallback `${userId}` */
   salaries: Record<string, EmployeeSalaryRow>;
+  /** Partial / installment payout ledger for hourly & part-time employees */
+  hourlyPayments?: HourlyPaymentEntry[];
   /** Closed payroll months in `YYYY-MM` format */
   closedMonths?: string[];
 };
@@ -219,6 +232,7 @@ export async function getCompanyWorkforce(companyId: string): Promise<CompanyWor
         hourlyRates: parsed.payroll?.hourlyRates && typeof parsed.payroll.hourlyRates === 'object' ? parsed.payroll.hourlyRates : {},
         profiles: parsed.payroll?.profiles && typeof parsed.payroll.profiles === 'object' ? parsed.payroll.profiles : {},
         salaries: parsed.payroll?.salaries && typeof parsed.payroll.salaries === 'object' ? parsed.payroll.salaries : {},
+        hourlyPayments: Array.isArray(parsed.payroll?.hourlyPayments) ? parsed.payroll.hourlyPayments.slice(0, 1000) : [],
         closedMonths: Array.isArray(parsed.payroll?.closedMonths) ? parsed.payroll.closedMonths.map((m) => String(m)) : [],
       },
       billing: parsed.billing && typeof parsed.billing === 'object' ? parsed.billing : {},
