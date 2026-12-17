@@ -2,7 +2,7 @@ import React from 'react';
 import { prisma } from '@/lib/prisma';
 import { requireAdminCompany, getAdminShellData } from '@/lib/company-admin';
 import { getCompanyWorkforce } from '@/lib/workforce';
-import { totalTrackedSeconds } from '@/lib/tracker-metrics';
+import { activityMetrics, totalTrackedSeconds } from '@/lib/tracker-metrics';
 import PayrollClient from './PayrollClient';
 
 export const dynamic = 'force-dynamic';
@@ -34,7 +34,7 @@ export default async function CompanyAdminPayrollPage({
   const monthEnd = new Date(year, monthIdx + 1, 0, 23, 59, 59, 999);
   const monthLabel = monthStart.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
 
-  const [employees, timeEntries, workforce] = await Promise.all([
+  const [employees, timeEntries, activities, workforce] = await Promise.all([
     prisma.user.findMany({
       where: { companyId: company.companyId, role: { in: ['EMPLOYEE', 'ADMIN'] } },
       select: { id: true, name: true, email: true },
@@ -50,13 +50,25 @@ export default async function CompanyAdminPayrollPage({
       select: { userId: true, startTime: true, endTime: true, duration: true },
       take: 3000,
     }),
+    prisma.activityLog.findMany({
+      where: {
+        user: { companyId: company.companyId, role: { in: ['EMPLOYEE', 'ADMIN'] } },
+        createdAt: { gte: monthStart, lte: monthEnd },
+      },
+      select: { userId: true, productivityScore: true, createdAt: true, activeApps: true },
+      take: 10000,
+    }),
     getCompanyWorkforce(company.companyId),
   ]);
 
   const userSeconds: Record<string, number> = {};
+  const userUnproductiveSeconds: Record<string, number> = {};
   for (const emp of employees) {
     const entries = timeEntries.filter((t) => t.userId === emp.id);
-    userSeconds[emp.id] = totalTrackedSeconds(entries, monthStart, monthEnd);
+    const acts = activities.filter((a) => a.userId === emp.id);
+    const worked = totalTrackedSeconds(entries, monthStart, monthEnd);
+    userSeconds[emp.id] = worked;
+    userUnproductiveSeconds[emp.id] = activityMetrics(acts, worked).idleSeconds;
   }
 
   return (
@@ -67,6 +79,7 @@ export default async function CompanyAdminPayrollPage({
       dailyTargetHours={dailyTargetHours}
       employees={employees}
       userSeconds={userSeconds}
+      userUnproductiveSeconds={userUnproductiveSeconds}
       initialState={workforce}
     />
   );

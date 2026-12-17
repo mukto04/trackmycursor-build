@@ -59,12 +59,21 @@ export type EmployeeSalaryRow = {
   status: 'UNPAID' | 'PAID' | 'HOLD';
 };
 
+export type DeductionOvertimePolicy = {
+  overtimeBonusEnabled: boolean;
+  shortageDeductionEnabled: boolean;
+  shortageMultiplier: number; // e.g. 1.0 = pro-rata hourly deduction
+  unproductiveDeductionEnabled: boolean;
+  unproductiveMultiplier: number; // e.g. 0.5 or 1.0
+};
+
 export type PayrollConfig = {
   country: string;
   currency: string;
   currencySymbol: string;
   overtimeMultiplier: number;
   autoTaxEnabled?: boolean;
+  deductionPolicy?: DeductionOvertimePolicy;
   hourlyRates: Record<string, number>;
   /** Reusable salary structure per employee (`userId`) */
   profiles?: Record<string, EmployeeSalaryProfile>;

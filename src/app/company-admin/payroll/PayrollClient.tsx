@@ -31,6 +31,7 @@ export default function PayrollClient({
   dailyTargetHours,
   employees,
   userSeconds,
+  userUnproductiveSeconds = {},
   initialState,
 }: {
   companyName: string;
@@ -39,6 +40,7 @@ export default function PayrollClient({
   dailyTargetHours: number;
   employees: Emp[];
   userSeconds: Record<string, number>;
+  userUnproductiveSeconds?: Record<string, number>;
   initialState: CompanyWorkforceState;
 }) {
   const router = useRouter();
@@ -109,8 +111,28 @@ export default function PayrollClient({
             ? profile.amount / regularMonthlyHours
             : 0;
 
-      const otPay = Math.round(otHours * hourlyRateEquiv * state.payroll.overtimeMultiplier);
-      const gross = baseEarned + otPay + periodSal.bonus;
+      const policy = {
+        overtimeBonusEnabled: state.payroll.deductionPolicy?.overtimeBonusEnabled ?? true,
+        shortageDeductionEnabled: state.payroll.deductionPolicy?.shortageDeductionEnabled ?? false,
+        shortageMultiplier: state.payroll.deductionPolicy?.shortageMultiplier ?? 1,
+        unproductiveDeductionEnabled: state.payroll.deductionPolicy?.unproductiveDeductionEnabled ?? false,
+        unproductiveMultiplier: state.payroll.deductionPolicy?.unproductiveMultiplier ?? 1,
+      };
+
+      const otPay = policy.overtimeBonusEnabled
+        ? Math.round(otHours * hourlyRateEquiv * state.payroll.overtimeMultiplier)
+        : 0;
+      const shortageDeduct =
+        policy.shortageDeductionEnabled && profile.payType === 'MONTHLY'
+          ? Math.round((shortageSec / 3600) * hourlyRateEquiv * policy.shortageMultiplier)
+          : 0;
+      const unprodSec = userUnproductiveSeconds[e.id] || 0;
+      const unprodDeduct = policy.unproductiveDeductionEnabled
+        ? Math.round((unprodSec / 3600) * hourlyRateEquiv * policy.unproductiveMultiplier)
+        : 0;
+      const policyDeduct = shortageDeduct + unprodDeduct;
+
+      const gross = Math.max(0, baseEarned + otPay + periodSal.bonus - policyDeduct);
 
       let autoTax = 0;
       let taxLabel = 'Tax Off';
@@ -133,13 +155,16 @@ export default function PayrollClient({
         isShortTarget,
         baseEarned,
         otPay,
+        policyDeduct,
+        shortageDeduct,
+        unprodDeduct,
         gross,
         autoTax,
         taxLabel,
         netPayable,
       };
     });
-  }, [employees, state.payroll, monthKey, profiles, userSeconds, regularMonthlyHours, targetMonthlySeconds, autoTaxOn]);
+  }, [employees, state.payroll, monthKey, profiles, userSeconds, userUnproductiveSeconds, regularMonthlyHours, targetMonthlySeconds, autoTaxOn]);
 
   const filteredRows = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -442,6 +467,7 @@ export default function PayrollClient({
                 <th className="py-3 px-3">Target vs Worked</th>
                 <th className="py-3 px-3">Earned Base ({sym.trim()})</th>
                 <th className="py-3 px-3">Overtime</th>
+                <th className="py-3 px-3">Policy Deduct</th>
                 <th className="py-3 px-3">Bonus</th>
                 <th className="py-3 px-3">Auto Tax</th>
                 <th className="py-3 px-3">Extra Deduct</th>
@@ -494,6 +520,16 @@ export default function PayrollClient({
 
                     <td className="py-3 px-3 text-xs font-bold text-slate-900">{sym}{r.baseEarned.toLocaleString()}</td>
                     <td className="py-3 px-3 text-xs font-bold text-blue-600">{sym}{r.otPay.toLocaleString()}</td>
+                    <td className="py-3 px-3">
+                      <div className="text-xs font-bold text-rose-600">-{sym}{r.policyDeduct.toLocaleString()}</div>
+                      {r.policyDeduct > 0 && (
+                        <div className="text-[10px] text-slate-400 font-medium">
+                          {r.shortageDeduct > 0 ? `Short: ${sym}${r.shortageDeduct}` : ''}
+                          {r.shortageDeduct > 0 && r.unprodDeduct > 0 ? ' · ' : ''}
+                          {r.unprodDeduct > 0 ? `Unprod: ${sym}${r.unprodDeduct}` : ''}
+                        </div>
+                      )}
+                    </td>
 
                     <td className="py-3 px-3">
                       <input

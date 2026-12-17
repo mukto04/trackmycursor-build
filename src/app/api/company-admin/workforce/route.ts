@@ -246,6 +246,23 @@ export async function POST(req: Request) {
       if (body.autoTaxEnabled !== undefined) {
         state.payroll.autoTaxEnabled = Boolean(body.autoTaxEnabled);
       }
+      if (body.deductionPolicy && typeof body.deductionPolicy === 'object') {
+        const prev = state.payroll.deductionPolicy || {
+          overtimeBonusEnabled: true,
+          shortageDeductionEnabled: false,
+          shortageMultiplier: 1,
+          unproductiveDeductionEnabled: false,
+          unproductiveMultiplier: 1,
+        };
+        const dp = body.deductionPolicy as Record<string, unknown>;
+        state.payroll.deductionPolicy = {
+          overtimeBonusEnabled: dp.overtimeBonusEnabled !== undefined ? Boolean(dp.overtimeBonusEnabled) : prev.overtimeBonusEnabled,
+          shortageDeductionEnabled: dp.shortageDeductionEnabled !== undefined ? Boolean(dp.shortageDeductionEnabled) : prev.shortageDeductionEnabled,
+          shortageMultiplier: dp.shortageMultiplier !== undefined ? Math.max(0.25, Math.min(2, Number(dp.shortageMultiplier) || 1)) : prev.shortageMultiplier,
+          unproductiveDeductionEnabled: dp.unproductiveDeductionEnabled !== undefined ? Boolean(dp.unproductiveDeductionEnabled) : prev.unproductiveDeductionEnabled,
+          unproductiveMultiplier: dp.unproductiveMultiplier !== undefined ? Math.max(0.25, Math.min(2, Number(dp.unproductiveMultiplier) || 1)) : prev.unproductiveMultiplier,
+        };
+      }
       if (body.userId && body.profile) {
         if (!state.payroll.profiles) state.payroll.profiles = {};
         const uid = String(body.userId);
