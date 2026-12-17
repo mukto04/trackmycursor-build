@@ -570,7 +570,9 @@ export default function PayrollClient({
                   <tr className="border-b border-slate-200 bg-slate-50 text-left text-[11px] font-bold uppercase tracking-wider text-slate-500">
                     <th className="py-3 px-3">Contractor / Staff</th>
                     <th className="py-3 px-3">Rate &amp; Hours</th>
-                    <th className="py-3 px-3">Total Earned ({sym.trim()})</th>
+                    <th className="py-3 px-3">Gross Earned</th>
+                    <th className="py-3 px-3">Unprod. Deduct</th>
+                    <th className="py-3 px-3">Net Payable ({sym.trim()})</th>
                     <th className="py-3 px-3">Paid So Far</th>
                     <th className="py-3 px-3">Remaining Due</th>
                     <th className="py-3 px-3">Actions</th>
@@ -596,6 +598,17 @@ export default function PayrollClient({
                             <span className="inline-block mt-0.5 px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 text-[10px] font-bold">
                               {sym}{r.profile.amount}/hr
                             </span>
+                          </td>
+                          <td className="py-3 px-3 text-xs font-bold text-slate-700">
+                            {sym}{(r.baseEarned + r.otPay).toLocaleString()}
+                          </td>
+                          <td className="py-3 px-3">
+                            <div className="text-xs font-bold text-rose-600">-{sym}{r.unprodDeduct.toLocaleString()}</div>
+                            {(state.payroll.deductionPolicy?.exemptUserIds || []).includes(r.emp.id) && (
+                              <span className="inline-block mt-0.5 px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 text-[10px] font-bold">
+                                Exempt
+                              </span>
+                            )}
                           </td>
                           <td className="py-3 px-3 text-xs font-extrabold text-slate-900">
                             {sym}{r.netPayable.toLocaleString()}
@@ -643,7 +656,7 @@ export default function PayrollClient({
 
                         {stmtOpen && (
                           <tr className="bg-slate-50/80 border-b border-slate-200">
-                            <td colSpan={6} className="p-4">
+                            <td colSpan={8} className="p-4">
                               <div className="rounded-xl bg-white border border-slate-200 p-3.5 space-y-2.5">
                                 <div className="flex items-center justify-between">
                                   <div className="text-xs font-extrabold text-slate-800">
