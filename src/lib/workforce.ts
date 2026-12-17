@@ -193,8 +193,33 @@ export async function getCompanyWorkforce(companyId: string): Promise<CompanyWor
         currency: curCode,
         currencySymbol: parsed.payroll?.currencySymbol || match.symbol,
         overtimeMultiplier: Number(parsed.payroll?.overtimeMultiplier) || 1.5,
+        autoTaxEnabled: parsed.payroll?.autoTaxEnabled !== undefined ? Boolean(parsed.payroll.autoTaxEnabled) : true,
+        deductionPolicy:
+          parsed.payroll?.deductionPolicy && typeof parsed.payroll.deductionPolicy === 'object'
+            ? {
+                overtimeBonusEnabled: Boolean(parsed.payroll.deductionPolicy.overtimeBonusEnabled),
+                shortageDeductionEnabled: Boolean(parsed.payroll.deductionPolicy.shortageDeductionEnabled),
+                shortageMultiplier: Number(parsed.payroll.deductionPolicy.shortageMultiplier) || 1,
+                unproductiveDeductionEnabled: Boolean(parsed.payroll.deductionPolicy.unproductiveDeductionEnabled),
+                unproductiveMultiplier: Number(parsed.payroll.deductionPolicy.unproductiveMultiplier) || 1,
+                minActivityPercent: Number(parsed.payroll.deductionPolicy.minActivityPercent) || 50,
+                exemptUserIds: Array.isArray(parsed.payroll.deductionPolicy.exemptUserIds)
+                  ? parsed.payroll.deductionPolicy.exemptUserIds.map((id) => String(id))
+                  : [],
+              }
+            : {
+                overtimeBonusEnabled: true,
+                shortageDeductionEnabled: false,
+                shortageMultiplier: 1,
+                unproductiveDeductionEnabled: false,
+                unproductiveMultiplier: 1,
+                minActivityPercent: 50,
+                exemptUserIds: [],
+              },
         hourlyRates: parsed.payroll?.hourlyRates && typeof parsed.payroll.hourlyRates === 'object' ? parsed.payroll.hourlyRates : {},
+        profiles: parsed.payroll?.profiles && typeof parsed.payroll.profiles === 'object' ? parsed.payroll.profiles : {},
         salaries: parsed.payroll?.salaries && typeof parsed.payroll.salaries === 'object' ? parsed.payroll.salaries : {},
+        closedMonths: Array.isArray(parsed.payroll?.closedMonths) ? parsed.payroll.closedMonths.map((m) => String(m)) : [],
       },
       billing: parsed.billing && typeof parsed.billing === 'object' ? parsed.billing : {},
     };
