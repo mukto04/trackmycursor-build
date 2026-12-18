@@ -459,6 +459,45 @@ export async function POST(req: Request) {
       return NextResponse.json({ ok: true, state });
     }
 
+    if (action === 'update_weekends') {
+      const days = Array.isArray(body.weekendDays)
+        ? body.weekendDays.map(Number).filter((d: number) => Number.isInteger(d) && d >= 0 && d <= 6)
+        : [0, 6];
+      state.weekendDays = Array.from(new Set(days));
+      await saveCompanyWorkforce(admin.companyId, state);
+      await recordCompanyAuditLog(admin.companyId, {
+        actorEmail,
+        actorName,
+        action: 'Updated Weekly Off Days',
+        category: 'settings',
+        target: 'Attendance Calendar',
+        details: `Updated weekly off days (${state.weekendDays.join(', ')})`,
+      });
+      return NextResponse.json({ ok: true, state });
+    }
+
+    if (action === 'add_holiday') {
+      const date = String(body.date || '').trim();
+      const name = String(body.name || '').trim();
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !name) {
+        return NextResponse.json({ error: 'Valid date (YYYY-MM-DD) and holiday name required' }, { status: 400 });
+      }
+      if (!Array.isArray(state.publicHolidays)) state.publicHolidays = [];
+      state.publicHolidays = [
+        ...state.publicHolidays.filter((h) => h.date !== date),
+        { id: `hol-${Date.now()}`, date, name },
+      ].sort((a, b) => a.date.localeCompare(b.date));
+      await saveCompanyWorkforce(admin.companyId, state);
+      return NextResponse.json({ ok: true, state });
+    }
+
+    if (action === 'delete_holiday') {
+      const holidayId = String(body.holidayId || '');
+      state.publicHolidays = (state.publicHolidays || []).filter((h) => h.id !== holidayId);
+      await saveCompanyWorkforce(admin.companyId, state);
+      return NextResponse.json({ ok: true, state });
+    }
+
     if (action === 'update_billing') {
       const projectId = String(body.projectId || '');
       if (!projectId) return NextResponse.json({ error: 'projectId required' }, { status: 400 });

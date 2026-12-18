@@ -55,6 +55,8 @@ export default async function CompanyAdminAttendancePage({
       shifts: [],
       shiftAssignments: {} as Record<string, string>,
       leaves: [],
+      weekendDays: [0, 6],
+      publicHolidays: [],
     })),
   ]);
 
@@ -108,6 +110,8 @@ export default async function CompanyAdminAttendancePage({
       approvedLeaves={approvedLeaves}
       defaultWorkStartTime={alertSchedule.workStartTime || '09:30'}
       userShiftCutoffs={userShiftCutoffs}
+      weekendDays={Array.isArray(workforce?.weekendDays) ? workforce.weekendDays : [0, 6]}
+      publicHolidays={Array.isArray(workforce?.publicHolidays) ? workforce.publicHolidays : []}
     />
   );
 }

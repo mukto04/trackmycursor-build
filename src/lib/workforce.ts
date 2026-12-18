@@ -105,6 +105,12 @@ export type BillingProjectRate = {
   hourlyRate: number;
 };
 
+export type PublicHolidayItem = {
+  id: string;
+  date: string; // YYYY-MM-DD
+  name: string;
+};
+
 export type CompanyWorkforceState = {
   shifts: ShiftItem[];
   shiftAssignments: Record<string, string>;
@@ -112,6 +118,10 @@ export type CompanyWorkforceState = {
   breakLogs: BreakLogItem[];
   leaveQuota: LeaveQuotaConfig;
   leaves: LeaveRequestItem[];
+  /** JS day numbers (0=Sun, 1=Mon, ..., 5=Fri, 6=Sat) */
+  weekendDays?: number[];
+  /** Yearly company public holidays */
+  publicHolidays?: PublicHolidayItem[];
   payroll: PayrollConfig;
   billing: Record<string, BillingProjectRate>;
 };
@@ -201,6 +211,10 @@ export async function getCompanyWorkforce(companyId: string): Promise<CompanyWor
             days: typeof l.days === 'number' && l.days > 0 ? l.days : calcLeaveDays(l.startDate, l.endDate),
           }))
         : [],
+      weekendDays: Array.isArray(parsed.weekendDays)
+        ? parsed.weekendDays.map(Number).filter((d) => Number.isInteger(d) && d >= 0 && d <= 6)
+        : [0, 6],
+      publicHolidays: Array.isArray(parsed.publicHolidays) ? parsed.publicHolidays.slice(0, 200) : [],
       payroll: {
         country: parsed.payroll?.country || match.country,
         currency: curCode,

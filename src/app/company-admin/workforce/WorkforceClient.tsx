@@ -7,7 +7,7 @@ import CountryCurrencyPicker from '@/components/ui/CountryCurrencyPicker';
 
 type Emp = { id: string; name: string | null; email: string };
 type Proj = { id: string; name: string };
-type TabKey = 'shifts' | 'breaks' | 'leaves' | 'payroll' | 'billing';
+type TabKey = 'shifts' | 'breaks' | 'leaves' | 'holidays' | 'payroll' | 'billing';
 
 function fmtHours(sec: number) {
   const h = Math.floor(sec / 3600);
@@ -42,7 +42,7 @@ export default function WorkforceClient({
     if (qTab === 'salary-structure' || qTab === 'payroll') {
       setTab('payroll');
       setPayrollSubTab('structure');
-    } else if (qTab === 'shifts' || qTab === 'breaks' || qTab === 'leaves' || qTab === 'billing') {
+    } else if (qTab === 'shifts' || qTab === 'breaks' || qTab === 'leaves' || qTab === 'holidays' || qTab === 'billing') {
       setTab(qTab);
     }
   }, []);
@@ -67,6 +67,10 @@ export default function WorkforceClient({
   const [lvStart, setLvStart] = useState(new Date().toISOString().slice(0, 10));
   const [lvEnd, setLvEnd] = useState(new Date().toISOString().slice(0, 10));
   const [lvReason, setLvReason] = useState('');
+
+  // Public Holiday form
+  const [holDate, setHolDate] = useState(new Date().toISOString().slice(0, 10));
+  const [holName, setHolName] = useState('');
 
   const callApi = async (payload: Record<string, any>, successMsg?: string) => {
     setSaving(true);
@@ -237,6 +241,7 @@ export default function WorkforceClient({
               { id: 'shifts', label: '🕒 Shifts' },
               { id: 'breaks', label: '☕ Breaks' },
               { id: 'leaves', label: '📅 Leaves' },
+              { id: 'holidays', label: '🏖️ Weekends & Holidays' },
               { id: 'payroll', label: '💵 Salary Structure' },
               { id: 'billing', label: '🧾 Client Billing' },
             ] as const
@@ -722,6 +727,121 @@ export default function WorkforceClient({
           </div>
         </div>
       )}
+
+      {/* TAB 3B: WEEKENDS & YEARLY PUBLIC HOLIDAYS */}
+      {tab === 'holidays' && (() => {
+        const wkDays = Array.isArray(state.weekendDays) ? state.weekendDays : [0, 6];
+        const hols = Array.isArray(state.publicHolidays) ? state.publicHolidays : [];
+        const dayLabels = [
+          { num: 0, label: 'Sunday' },
+          { num: 1, label: 'Monday' },
+          { num: 2, label: 'Tuesday' },
+          { num: 3, label: 'Wednesday' },
+          { num: 4, label: 'Thursday' },
+          { num: 5, label: 'Friday' },
+          { num: 6, label: 'Saturday' },
+        ];
+        const toggleWk = (dNum: number) => {
+          const next = wkDays.includes(dNum) ? wkDays.filter((x) => x !== dNum) : [...wkDays, dNum];
+          void callApi({ action: 'update_weekends', weekendDays: next }, 'Weekly off days updated');
+        };
+        return (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+            <div style={cardStyle}>
+              <h2 style={secTitle}>Company Weekly Off Days (Weekends)</h2>
+              <p style={secSub}>Select which days of the week your office is closed. Used across Attendance (W) and Monthly Payroll working days.</p>
+              <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', marginTop: '0.85rem' }}>
+                {dayLabels.map((d) => {
+                  const active = wkDays.includes(d.num);
+                  return (
+                    <button
+                      key={d.num}
+                      type="button"
+                      disabled={saving}
+                      onClick={() => toggleWk(d.num)}
+                      style={{
+                        padding: '0.5rem 0.95rem',
+                        borderRadius: '10px',
+                        border: `1px solid ${active ? '#0284c7' : '#e2e8f0'}`,
+                        backgroundColor: active ? '#e0f2fe' : '#ffffff',
+                        color: active ? '#0369a1' : '#475569',
+                        fontSize: '0.8rem',
+                        fontWeight: 700,
+                        cursor: 'pointer',
+                      }}
+                    >
+                      {active ? '✓ ' : ''}{d.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div style={cardStyle}>
+              <h2 style={secTitle}>Yearly Public Holidays ({hols.length})</h2>
+              <p style={secSub}>Add national &amp; company holidays. These dates appear as Holiday (H) in Attendance and are never marked Absent.</p>
+              <div style={{ display: 'flex', gap: '0.65rem', flexWrap: 'wrap', alignItems: 'flex-end', marginTop: '0.85rem', marginBottom: '1rem' }}>
+                <div>
+                  <label style={lbl}>Date</label>
+                  <input type="date" value={holDate} onChange={(e) => setHolDate(e.target.value)} style={inp} />
+                </div>
+                <div style={{ flex: 1, minWidth: '220px' }}>
+                  <label style={lbl}>Holiday Name</label>
+                  <input
+                    type="text"
+                    value={holName}
+                    onChange={(e) => setHolName(e.target.value)}
+                    placeholder="e.g. Victory Day, Eid-ul-Fitr, Independence Day"
+                    style={{ ...inp, width: '100%' }}
+                  />
+                </div>
+                <button
+                  type="button"
+                  disabled={saving || !holName.trim()}
+                  onClick={async () => {
+                    await callApi({ action: 'add_holiday', date: holDate, name: holName }, 'Public holiday added');
+                    setHolName('');
+                  }}
+                  style={btnGreen}
+                >
+                  + Add Holiday
+                </button>
+              </div>
+
+              {hols.length === 0 ? (
+                <div style={{ fontSize: '0.82rem', color: '#94a3b8', padding: '1rem 0' }}>No public holidays added yet.</div>
+              ) : (
+                <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+                  <thead>
+                    <tr style={{ borderBottom: '1px solid #e2e8f0', backgroundColor: '#f8fafc' }}>
+                      <th style={th}>Date</th>
+                      <th style={th}>Holiday Name</th>
+                      <th style={th}>Action</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {hols.map((h) => (
+                      <tr key={h.id} style={{ borderBottom: '1px solid #f1f5f9' }}>
+                        <td style={{ ...td, fontWeight: 700, fontFamily: 'monospace' }}>{h.date}</td>
+                        <td style={{ ...td, fontWeight: 700, color: '#0f172a' }}>{h.name}</td>
+                        <td style={td}>
+                          <button
+                            type="button"
+                            onClick={() => void callApi({ action: 'delete_holiday', holidayId: h.id }, 'Holiday removed')}
+                            style={{ padding: '4px 10px', borderRadius: '6px', border: '1px solid #fecaca', background: '#fef2f2', color: '#dc2626', fontSize: '0.72rem', fontWeight: 700, cursor: 'pointer' }}
+                          >
+                            Remove
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+            </div>
+          </div>
+        );
+      })()}
 
       {/* TAB 4: MONTHLY SALARY & PAYROLL (AUTO-GENERATED FROM SALARY STRUCTURE) */}
       {tab === 'payroll' && (() => {

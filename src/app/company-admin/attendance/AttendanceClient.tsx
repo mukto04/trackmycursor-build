@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
-import { Download, Printer } from 'lucide-react';
+import Link from 'next/link';
+import { CalendarDays, Download, Printer } from 'lucide-react';
 import { PremiumSelect } from '@/components/ui/PremiumSelect';
 import type { DepartmentItem } from '@/lib/company-departments';
 
@@ -56,6 +57,8 @@ export default function AttendanceClient({
   approvedLeaves,
   defaultWorkStartTime,
   userShiftCutoffs,
+  weekendDays = [0, 6],
+  publicHolidays = [],
 }: {
   companyName: string;
   year: number;
@@ -66,6 +69,8 @@ export default function AttendanceClient({
   approvedLeaves: LeaveSpan[];
   defaultWorkStartTime: string;
   userShiftCutoffs: Record<string, number>;
+  weekendDays?: number[];
+  publicHolidays?: { id: string; date: string; name: string }[];
 }) {
   const [selectedDept, setSelectedDept] = useState<string>('all');
   const [search, setSearch] = useState('');
@@ -77,8 +82,11 @@ export default function AttendanceClient({
   const daysInMonth = useMemo(() => new Date(year, month, 0).getDate(), [year, month]);
   const todayYmd = useMemo(() => toLocalYmd(new Date()), []);
 
+  const weekendSet = useMemo(() => new Set(weekendDays), [weekendDays]);
+  const holidayByDate = useMemo(() => new Map(publicHolidays.map((h) => [h.date, h.name])), [publicHolidays]);
+
   const days = useMemo(() => {
-    const arr: { dayNum: number; ymd: string; shortMonth: string; isWeekend: boolean; isFuture: boolean; isToday: boolean }[] = [];
+    const arr: { dayNum: number; ymd: string; shortMonth: string; isWeekend: boolean; holidayName: string | null; isFuture: boolean; isToday: boolean }[] = [];
     const shortMonth = MONTH_NAMES[month - 1].slice(0, 3);
     for (let d = 1; d <= daysInMonth; d++) {
       const dt = new Date(year, month - 1, d);
@@ -88,13 +96,14 @@ export default function AttendanceClient({
         dayNum: d,
         ymd,
         shortMonth,
-        isWeekend: dow === 0 || dow === 6,
+        isWeekend: weekendSet.has(dow),
+        holidayName: holidayByDate.get(ymd) || null,
         isFuture: ymd > todayYmd,
         isToday: ymd === todayYmd,
       });
     }
     return arr;
-  }, [year, month, daysInMonth, todayYmd]);
+  }, [year, month, daysInMonth, todayYmd, weekendSet, holidayByDate]);
 
   const [defH, defM] = String(defaultWorkStartTime || '09:30').split(':').map(Number);
   const defaultCutoffMins = (Number.isFinite(defH) ? defH : 9) * 60 + (Number.isFinite(defM) ? defM : 30) + 15;
@@ -191,6 +200,9 @@ export default function AttendanceClient({
           onLeave += 1;
           return { kind: 'LEAVE' as const };
         }
+        if (day.holidayName) {
+          return { kind: 'HOLIDAY' as const, holidayName: day.holidayName };
+        }
         if (day.isWeekend) {
           return { kind: 'WEEKEND' as const };
         }
@@ -264,7 +276,13 @@ export default function AttendanceClient({
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 flex-wrap">
+          <Link
+            href="/company-admin/workforce?tab=holidays"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-bold text-slate-700 no-underline"
+          >
+            <CalendarDays className="w-3.5 h-3.5 text-emerald-600" /> Weekends &amp; Holidays
+          </Link>
           <button
             type="button"
             onClick={exportCsv}
@@ -339,9 +357,10 @@ export default function AttendanceClient({
         </div>
 
         {/* Legend */}
-        <div className="flex items-center gap-3 text-[11px] font-semibold text-slate-500 pt-1">
+        <div className="flex items-center gap-3 text-[11px] font-semibold text-slate-500 pt-1 flex-wrap">
           <span className="inline-flex items-center gap-1"><span className="w-2.5 h-2.5 rounded bg-amber-200 border border-amber-300" /> Late</span>
           <span className="inline-flex items-center gap-1"><span className="w-2.5 h-2.5 rounded bg-sky-100 border border-sky-200" /> Weekend (W)</span>
+          <span className="inline-flex items-center gap-1"><span className="w-2.5 h-2.5 rounded bg-teal-100 border border-teal-200" /> Holiday (H)</span>
           <span className="inline-flex items-center gap-1"><span className="text-rose-600 font-extrabold">A</span> Absent</span>
           <span className="inline-flex items-center gap-1"><span className="text-violet-600 font-extrabold">L</span> Leave</span>
         </div>
@@ -411,6 +430,17 @@ export default function AttendanceClient({
                             <div className={`text-[10px] font-semibold leading-tight whitespace-nowrap mt-0.5 ${cell.outLabel === 'Live' ? 'text-emerald-600' : 'text-slate-500'}`}>
                               {cell.outLabel}
                             </div>
+                          </td>
+                        );
+                      }
+                      if (cell.kind === 'HOLIDAY') {
+                        return (
+                          <td
+                            key={day.ymd}
+                            title={`Public Holiday: ${cell.holidayName}`}
+                            className="px-1.5 py-2 text-center border-r border-slate-100 bg-teal-50/80 text-teal-700 text-[11px] font-extrabold"
+                          >
+                            H
                           </td>
                         );
                       }

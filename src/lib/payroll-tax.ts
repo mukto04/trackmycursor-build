@@ -141,3 +141,74 @@ function progressiveMonthly(
   }
   return Math.round(total);
 }
+
+/**
+ * Counts working days in a given YYYY-MM excluding company weekendDays and publicHolidays.
+ */
+export function countWorkingDaysInMonth(
+  monthKey: string,
+  weekendDays: number[] = [0, 6],
+  publicHolidays: Array<{ date: string }> = []
+): number {
+  const [y, m] = monthKey.split('-').map(Number);
+  if (!y || !m) return 22;
+  const daysInMonth = new Date(y, m, 0).getDate();
+  const wkSet = new Set(weekendDays);
+  const holSet = new Set(publicHolidays.map((h) => h.date));
+  let count = 0;
+  for (let d = 1; d <= daysInMonth; d++) {
+    const dt = new Date(y, m - 1, d);
+    const ymd = `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+    if (!wkSet.has(dt.getDay()) && !holSet.has(ymd)) {
+      count += 1;
+    }
+  }
+  return Math.max(1, count);
+}
+
+/**
+ * Computes unpaid/excess leave days for an employee in a specific month (`YYYY-MM`).
+ * - Any APPROVED 'Unpaid Leave' days in that month are counted as unpaid.
+ * - Paid leave types (Casual/Sick/Annual) are accumulated chronologically across the year;
+ *   any days exceeding the yearly total quota that fall in `monthKey` are counted as excess/unpaid.
+ */
+export function computeMonthExcessLeaveDays(
+  leaves: Array<{ userId: string; leaveType: string; startDate: string; endDate: string; status: string }>,
+  quota: { casualDays: number; sickDays: number; annualDays: number },
+  userId: string,
+  monthKey: string
+): number {
+  const yearPrefix = monthKey.slice(0, 4);
+  const [y, m] = monthKey.split('-').map(Number);
+  if (!y || !m) return 0;
+  const monthStart = `${monthKey}-01`;
+  const monthEnd = `${monthKey}-${String(new Date(y, m, 0).getDate()).padStart(2, '0')}`;
+  const totalQuota = Math.max(0, (quota?.casualDays || 0) + (quota?.sickDays || 0) + (quota?.annualDays || 0));
+
+  const userApproved = leaves
+    .filter((l) => l.userId === userId && l.status === 'APPROVED' && l.startDate.startsWith(yearPrefix))
+    .sort((a, b) => a.startDate.localeCompare(b.startDate));
+
+  let paidUsedSoFar = 0;
+  let unpaidInMonth = 0;
+
+  for (const lv of userApproved) {
+    // Expand dates of this leave
+    const s = new Date(`${lv.startDate}T00:00:00Z`);
+    const e = new Date(`${lv.endDate || lv.startDate}T00:00:00Z`);
+    if (Number.isNaN(s.getTime()) || Number.isNaN(e.getTime())) continue;
+    for (let cur = new Date(s); cur <= e; cur.setUTCDate(cur.getUTCDate() + 1)) {
+      const ymd = cur.toISOString().slice(0, 10);
+      const inTargetMonth = ymd >= monthStart && ymd <= monthEnd;
+      if (lv.leaveType === 'Unpaid Leave') {
+        if (inTargetMonth) unpaidInMonth += 1;
+      } else {
+        paidUsedSoFar += 1;
+        if (paidUsedSoFar > totalQuota && inTargetMonth) {
+          unpaidInMonth += 1;
+        }
+      }
+    }
+  }
+  return unpaidInMonth;
+}

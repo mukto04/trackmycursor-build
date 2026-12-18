@@ -16,7 +16,11 @@ import {
   Trash2,
 } from 'lucide-react';
 import type { CompanyWorkforceState } from '@/lib/workforce';
-import { calculateCountryMonthlyTax } from '@/lib/payroll-tax';
+import {
+  calculateCountryMonthlyTax,
+  countWorkingDaysInMonth,
+  computeMonthExcessLeaveDays,
+} from '@/lib/payroll-tax';
 import CountryCurrencyPicker from '@/components/ui/CountryCurrencyPicker';
 import { PremiumSelect } from '@/components/ui/PremiumSelect';
 
@@ -72,7 +76,11 @@ export default function PayrollClient({
   const closedMonths = state.payroll.closedMonths || [];
   const isMonthClosed = closedMonths.includes(monthKey);
 
-  const regularMonthlyHours = dailyTargetHours * 22;
+  const workingDaysInMonth = useMemo(
+    () => countWorkingDaysInMonth(monthKey, state.weekendDays || [0, 6], state.publicHolidays || []),
+    [monthKey, state.weekendDays, state.publicHolidays]
+  );
+  const regularMonthlyHours = dailyTargetHours * workingDaysInMonth;
   const targetMonthlySeconds = Math.round(regularMonthlyHours * 3600);
 
   const callApi = async (payload: Record<string, unknown>, successMsg?: string) => {
@@ -150,7 +158,17 @@ export default function PayrollClient({
         !isExempt && policy.unproductiveDeductionEnabled
           ? Math.round((unprodSec / 3600) * hourlyRateEquiv * policy.unproductiveMultiplier)
           : 0;
-      const policyDeduct = shortageDeduct + unprodDeduct;
+      const excessLeaveDays = computeMonthExcessLeaveDays(
+        state.leaves || [],
+        state.leaveQuota || { casualDays: 10, sickDays: 10, annualDays: 14 },
+        e.id,
+        monthKey
+      );
+      const leaveDeduct =
+        profile.payType === 'MONTHLY' && excessLeaveDays > 0 && profile.amount > 0
+          ? Math.round((profile.amount / workingDaysInMonth) * excessLeaveDays)
+          : 0;
+      const policyDeduct = shortageDeduct + unprodDeduct + leaveDeduct;
 
       const gross = Math.max(0, baseEarned + otPay + periodSal.bonus - policyDeduct);
 
@@ -178,13 +196,15 @@ export default function PayrollClient({
         policyDeduct,
         shortageDeduct,
         unprodDeduct,
+        excessLeaveDays,
+        leaveDeduct,
         gross,
         autoTax,
         taxLabel,
         netPayable,
       };
     });
-  }, [employees, state.payroll, monthKey, profiles, userSeconds, userUnproductiveSeconds, regularMonthlyHours, targetMonthlySeconds, autoTaxOn]);
+  }, [employees, state.payroll, state.leaves, state.leaveQuota, monthKey, profiles, userSeconds, userUnproductiveSeconds, regularMonthlyHours, targetMonthlySeconds, workingDaysInMonth, autoTaxOn]);
 
   const filteredRows = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -771,9 +791,13 @@ export default function PayrollClient({
                       <div className="text-xs font-bold text-rose-600">-{sym}{r.policyDeduct.toLocaleString()}</div>
                       {r.policyDeduct > 0 && (
                         <div className="text-[10px] text-slate-400 font-medium">
-                          {r.shortageDeduct > 0 ? `Short: ${sym}${r.shortageDeduct}` : ''}
-                          {r.shortageDeduct > 0 && r.unprodDeduct > 0 ? ' · ' : ''}
-                          {r.unprodDeduct > 0 ? `Unprod: ${sym}${r.unprodDeduct}` : ''}
+                          {[
+                            r.shortageDeduct > 0 ? `Short: ${sym}${r.shortageDeduct}` : '',
+                            r.unprodDeduct > 0 ? `Unprod: ${sym}${r.unprodDeduct}` : '',
+                            r.leaveDeduct > 0 ? `Extra Leave (${r.excessLeaveDays}d): ${sym}${r.leaveDeduct}` : '',
+                          ]
+                            .filter(Boolean)
+                            .join(' · ')}
                         </div>
                       )}
                     </td>
