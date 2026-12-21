@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useMemo } from 'react';
-import { CheckCircle2, Clock, Printer, ReceiptText } from 'lucide-react';
+import { CheckCircle2, Clock, Download, ReceiptText } from 'lucide-react';
 import type { CompanyWorkforceState } from '@/lib/workforce';
 import {
   calculateCountryMonthlyTax,
@@ -9,6 +9,7 @@ import {
   computeMonthExcessLeaveDays,
 } from '@/lib/payroll-tax';
 import { PremiumSelect } from '@/components/ui/PremiumSelect';
+import { downloadPayslipPDF } from '@/lib/pdfReportGenerator';
 
 function fmtHours(sec: number) {
   const s = Math.max(0, Math.round(sec));
@@ -164,10 +165,35 @@ export default function EmployeePayslipClient({
           </div>
           <button
             type="button"
-            onClick={() => window.print()}
+            onClick={() =>
+              void downloadPayslipPDF({
+                companyName,
+                employeeName,
+                employeeEmail,
+                monthLabel,
+                payType: profile.payType,
+                currencyCode: workforce.payroll.currency || 'USD',
+                status: periodSal.status,
+                workedHours: fmtHours(workedSeconds),
+                targetHours: fmtHours(targetSeconds),
+                productiveHours: fmtHours(productiveSeconds),
+                unproductiveHours: fmtHours(unproductiveSeconds),
+                baseEarned,
+                overtimePay: otPay,
+                bonus: periodSal.bonus,
+                shortageDeduct,
+                unprodDeduct,
+                leaveDeduct,
+                excessLeaveDays,
+                taxAmount: autoTax,
+                taxLabel,
+                otherDeduct: periodSal.deduction,
+                netPayable,
+              })
+            }
             className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold cursor-pointer"
           >
-            <Printer className="w-3.5 h-3.5" /> Print / PDF
+            <Download className="w-3.5 h-3.5" /> Download PDF
           </button>
         </div>
       </div>

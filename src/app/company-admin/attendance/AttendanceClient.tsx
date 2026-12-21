@@ -2,8 +2,9 @@
 
 import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
-import { CalendarDays, Download, Printer } from 'lucide-react';
+import { CalendarDays, Download } from 'lucide-react';
 import { PremiumSelect } from '@/components/ui/PremiumSelect';
+import { downloadAttendanceReportPDF } from '@/lib/pdfReportGenerator';
 import type { DepartmentItem } from '@/lib/company-departments';
 
 type Emp = {
@@ -292,10 +293,24 @@ export default function AttendanceClient({
           </button>
           <button
             type="button"
-            onClick={() => window.print()}
+            onClick={() =>
+              void downloadAttendanceReportPDF({
+                companyName,
+                monthLabel: `${MONTH_NAMES[month - 1]} ${year}`,
+                rows: matrixRows.map((r) => ({
+                  name: r.emp.name || r.emp.email,
+                  department: r.emp.departmentName || 'Unassigned',
+                  present: r.present,
+                  late: r.late,
+                  absent: r.absent,
+                  onLeave: r.onLeave,
+                  avgHours: fmtHoursShort(r.avgSec),
+                })),
+              })
+            }
             className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold cursor-pointer shadow-xs"
           >
-            <Printer className="w-3.5 h-3.5" /> Print / Save PDF
+            <Download className="w-3.5 h-3.5" /> Download PDF
           </button>
         </div>
       </div>
