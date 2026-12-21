@@ -1,4 +1,6 @@
 import React from 'react';
+import { getCompanyPerformanceAwards } from '@/lib/awards';
+import { PerformanceAwardsCard } from '@/components/ui/PerformanceAwardsCard';
 import { prisma } from '@/lib/prisma';
 import Link from 'next/link';
 import { requireAdminCompany } from '@/lib/company-admin';
@@ -250,8 +252,13 @@ export default async function CompanyAdminDashboard({
       ? 'Moderate'
       : 'Low Activity';
 
+  const awards = await getCompanyPerformanceAwards(companyContext.companyId, companyName);
+
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '1.35rem' }}>
+      {/* PERFORMANCE AWARDS & SOCIAL SHARE */}
+      <PerformanceAwardsCard awards={awards} />
+
       {/* HERO HEADER */}
       <div
         style={{

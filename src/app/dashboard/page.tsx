@@ -1,5 +1,7 @@
 import React from 'react';
 import { LocalTime } from '@/components/ui/LocalTime';
+import { getCompanyPerformanceAwards } from '@/lib/awards';
+import { PerformanceAwardsCard } from '@/components/ui/PerformanceAwardsCard';
 import { prisma } from '@/lib/prisma';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
@@ -1139,6 +1141,14 @@ export default async function EmployeeDashboardPage() {
           </div>
         </div>
       </div>
+
+      {/* PERFORMANCE AWARDS & RECOGNITION */}
+      {user.companyId && (
+        <PerformanceAwardsCard
+          awards={await getCompanyPerformanceAwards(user.companyId, user.company?.name || 'Company')}
+          currentUserId={user.id}
+        />
+      )}
     </div>
   );
 }

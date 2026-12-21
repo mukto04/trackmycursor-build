@@ -1,5 +1,5 @@
 import { prisma } from '@/lib/prisma';
-import { sendDailyTargetMissedAlertEmail } from '@/lib/email';
+import { sendDailyTargetMissedAlertEmail, sendCompanyOwnerDailyDigestEmail } from '@/lib/email';
 import { totalTrackedSeconds } from '@/lib/tracker-metrics';
 import { getCompanyAlertSchedule, markCompanyAlertSent } from '@/lib/target-alert-schedule';
 
@@ -40,8 +40,8 @@ export async function processDailyTargetAlerts({
       name: true,
       dailyTargetHours: true,
       users: {
-        where: { role: 'EMPLOYEE' },
-        select: { id: true, name: true, email: true },
+        where: { role: { in: ['EMPLOYEE', 'ADMIN'] } },
+        select: { id: true, name: true, email: true, role: true },
       },
     },
   });
@@ -107,8 +107,11 @@ export async function processDailyTargetAlerts({
 
     const targetHours = comp.dailyTargetHours || 8.0;
     const targetSeconds = Math.round(targetHours * 3600);
+    const employeeUsers = comp.users.filter((u) => u.role === 'EMPLOYEE');
+    const adminUsers = comp.users.filter((u) => u.role === 'ADMIN');
+    const perfList: Array<{ name: string; loggedSeconds: number }> = [];
 
-    for (const emp of comp.users) {
+    for (const emp of employeeUsers) {
       const entries = await prisma.timeEntry.findMany({
         where: {
           userId: emp.id,
@@ -124,6 +127,7 @@ export async function processDailyTargetAlerts({
 
       const loggedSeconds = totalTrackedSeconds(entries, startOfDay, endOfDay);
       const shortfallSeconds = Math.max(0, targetSeconds - loggedSeconds);
+      perfList.push({ name: emp.name || emp.email.split('@')[0], loggedSeconds });
 
       if (shortfallSeconds > 0 || testMode) {
         const destEmail = recipientEmail || emp.email;
@@ -167,6 +171,37 @@ export async function processDailyTargetAlerts({
           shortfallSeconds: 0,
           sent: false,
           reason: 'Target achieved or exceeded',
+        });
+      }
+    }
+
+    if (!testMode && adminUsers.length > 0 && employeeUsers.length > 0) {
+      const sortedDesc = [...perfList].sort((a, b) => b.loggedSeconds - a.loggedSeconds);
+      const sortedAsc = [...perfList].sort((a, b) => a.loggedSeconds - b.loggedSeconds);
+      const totalTargetSec = employeeUsers.length * targetSeconds;
+      const totalCompletedSec = perfList.reduce((s, p) => s + p.loggedSeconds, 0);
+      const overallPct = totalTargetSec > 0 ? Math.min(100, Math.round((totalCompletedSec / totalTargetSec) * 100)) : 0;
+      const toRow = (p: { name: string; loggedSeconds: number }) => ({
+        name: p.name,
+        hours: formatHoursAndMinutes(p.loggedSeconds),
+        percent: targetSeconds > 0 ? Math.min(100, Math.round((p.loggedSeconds / targetSeconds) * 100)) : 0,
+      });
+      const top3 = sortedDesc.slice(0, 3).map(toRow);
+      const lowest3 = sortedAsc.slice(0, 3).map(toRow);
+
+      for (const adm of adminUsers) {
+        await sendCompanyOwnerDailyDigestEmail({
+          to: adm.email,
+          ownerName: adm.name || adm.email.split('@')[0],
+          companyName: comp.name,
+          dateFormatted,
+          totalTargetFormatted: formatHoursAndMinutes(totalTargetSec),
+          totalCompletedFormatted: formatHoursAndMinutes(totalCompletedSec),
+          overallPercent: overallPct,
+          teamSize: employeeUsers.length,
+          top3,
+          lowest3,
+          loginUrl,
         });
       }
     }

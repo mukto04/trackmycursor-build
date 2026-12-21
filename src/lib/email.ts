@@ -835,9 +835,22 @@ export async function sendDailyTargetMissedAlertEmail({
       from,
       fromName: `${companyName} via TrackMyCursor`,
       subject: `🎯 Daily Target Alert: ${dateFormatted} (${loggedHoursFormatted} of ${targetHoursFormatted} target)`,
-      html: `
-        <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; max-width: 580px; margin: 0 auto; background: #f8fafc; padding: 32px 16px; color: #0f172a;">
-          <div style="background: #ffffff; border-radius: 18px; padding: 36px 32px; box-shadow: 0 4px 20px rgba(0,0,0,0.05); border: 1px solid #e2e8f0;">
+      html: `<!DOCTYPE html>
+      <html>
+      <head>
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <style>
+          @media only screen and (max-width: 600px) {
+            .tmc-wrap { padding: 12px 8px !important; }
+            .tmc-card { padding: 22px 16px !important; border-radius: 14px !important; }
+            .tmc-inner { padding: 14px !important; }
+            .tmc-btn { display: block !important; width: 100% !important; box-sizing: border-box !important; padding: 13px 16px !important; }
+          }
+        </style>
+      </head>
+      <body style="margin: 0; padding: 0; background: #f8fafc;">
+        <div class="tmc-wrap" style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; width: 100%; max-width: 580px; margin: 0 auto; background: #f8fafc; padding: 28px 14px; color: #0f172a; box-sizing: border-box;">
+          <div class="tmc-card" style="background: #ffffff; border-radius: 18px; padding: 32px 28px; box-shadow: 0 4px 20px rgba(0,0,0,0.05); border: 1px solid #e2e8f0;">
             
             <div style="text-align: center; margin-bottom: 24px;">
               <div style="display: inline-block; background: #fef3c7; border: 2px solid #fde68a; border-radius: 20px; padding: 16px 24px; box-shadow: 0 4px 12px rgba(245, 158, 11, 0.12);">
@@ -855,7 +868,7 @@ export async function sendDailyTargetMissedAlertEmail({
               This is an automated performance update from <strong>${companyName}</strong> for <strong>${dateFormatted}</strong>. You logged <strong>${loggedHoursFormatted}</strong> out of your required <strong>${targetHoursFormatted}</strong> daily goal.
             </p>
 
-            <div style="background: #f8fafc; border-radius: 14px; padding: 22px; border: 1px solid #e2e8f0; margin-bottom: 24px;">
+            <div class="tmc-inner" style="background: #f8fafc; border-radius: 14px; padding: 20px; border: 1px solid #e2e8f0; margin-bottom: 22px;">
               <table style="width: 100%; border-collapse: collapse; margin-bottom: 8px;">
                 <tr>
                   <td style="font-size: 12px; font-weight: 700; color: #64748b; text-transform: uppercase; letter-spacing: 0.05em; text-align: left; padding: 0;">
@@ -902,12 +915,12 @@ export async function sendDailyTargetMissedAlertEmail({
             </div>
 
             <div style="text-align: center; margin-bottom: 8px;">
-              <a href="${loginUrl}/dashboard/timesheets" style="display: inline-block; background: #14b268; color: #ffffff; padding: 14px 32px; border-radius: 10px; font-weight: 700; font-size: 15px; text-decoration: none; box-shadow: 0 4px 12px rgba(20, 178, 104, 0.28);">
+              <a class="tmc-btn" href="${loginUrl}/dashboard/timesheets" style="display: inline-block; background: #14b268; color: #ffffff; padding: 14px 32px; border-radius: 10px; font-weight: 700; font-size: 15px; text-decoration: none; box-shadow: 0 4px 12px rgba(20, 178, 104, 0.28);">
                 View Timesheet & Logs →
               </a>
             </div>
 
-            <div style="margin-top: 32px; padding-top: 20px; border-top: 1px solid #f1f5f9; text-align: center; font-size: 12px; color: #94a3b8; line-height: 1.5;">
+            <div style="margin-top: 28px; padding-top: 18px; border-top: 1px solid #f1f5f9; text-align: center; font-size: 12px; color: #94a3b8; line-height: 1.5;">
               <p style="margin: 0 0 4px;">
                 Sent on behalf of <strong>${companyName}</strong> by <strong>TrackMyCursor</strong>.
               </p>
@@ -918,12 +931,144 @@ export async function sendDailyTargetMissedAlertEmail({
 
           </div>
         </div>
+      </body>
+      </html>
       `,
     });
     if (!delivered) return { success: false, error: 'Email delivery is not configured.' };
     return { success: true };
   } catch (error) {
     console.error('Failed to send daily target missed alert email:', error);
+    return { success: false, error: String(error) };
+  }
+}
+
+export async function sendCompanyOwnerDailyDigestEmail({
+  to,
+  ownerName,
+  companyName,
+  dateFormatted,
+  totalTargetFormatted,
+  totalCompletedFormatted,
+  overallPercent,
+  teamSize,
+  top3,
+  lowest3,
+  loginUrl,
+}: {
+  to: string;
+  ownerName: string;
+  companyName: string;
+  dateFormatted: string;
+  totalTargetFormatted: string;
+  totalCompletedFormatted: string;
+  overallPercent: number;
+  teamSize: number;
+  top3: Array<{ name: string; hours: string; percent: number }>;
+  lowest3: Array<{ name: string; hours: string; percent: number }>;
+  loginUrl: string;
+}) {
+  try {
+    const { from } = await getEmailConfig();
+    const renderRows = (list: Array<{ name: string; hours: string; percent: number }>, accent: string, bg: string) =>
+      list.length === 0
+        ? `<p style="margin: 0; font-size: 12px; color: #94a3b8;">No employee data recorded.</p>`
+        : list
+            .map(
+              (item, idx) => `
+              <table style="width: 100%; border-collapse: collapse; margin-bottom: ${idx === list.length - 1 ? '0' : '8px'};">
+                <tr>
+                  <td style="padding: 8px 10px; background: ${bg}; border-radius: 8px; font-size: 13px; font-weight: 700; color: #0f172a;">
+                    ${idx + 1}. ${item.name}
+                  </td>
+                  <td style="padding: 8px 10px; background: ${bg}; border-radius: 8px; text-align: right; font-size: 12px; font-weight: 800; color: ${accent}; white-space: nowrap;">
+                    ${item.hours} (${item.percent}%)
+                  </td>
+                </tr>
+              </table>`
+            )
+            .join('');
+
+    const delivered = await sendEmailViaApi({
+      to,
+      from,
+      fromName: `TrackMyCursor Daily Digest`,
+      subject: `📊 ${companyName} Daily Summary (${dateFormatted}): ${totalCompletedFormatted} / ${totalTargetFormatted}`,
+      html: `<!DOCTYPE html>
+      <html>
+      <head>
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <style>
+          @media only screen and (max-width: 600px) {
+            .tmc-wrap { padding: 12px 8px !important; }
+            .tmc-card { padding: 20px 14px !important; border-radius: 14px !important; }
+            .tmc-kpi-cell { display: block !important; width: 100% !important; box-sizing: border-box !important; margin-bottom: 10px !important; }
+            .tmc-btn { display: block !important; width: 100% !important; box-sizing: border-box !important; padding: 13px 16px !important; }
+          }
+        </style>
+      </head>
+      <body style="margin: 0; padding: 0; background: #f8fafc;">
+        <div class="tmc-wrap" style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; width: 100%; max-width: 600px; margin: 0 auto; background: #f8fafc; padding: 28px 14px; color: #0f172a; box-sizing: border-box;">
+          <div class="tmc-card" style="background: #ffffff; border-radius: 18px; padding: 30px 26px; box-shadow: 0 4px 20px rgba(0,0,0,0.05); border: 1px solid #e2e8f0;">
+            <div style="border-bottom: 2px solid #10b981; padding-bottom: 14px; margin-bottom: 20px;">
+              <div style="font-size: 11px; font-weight: 800; color: #059669; text-transform: uppercase; letter-spacing: 0.06em;">
+                Executive Daily Digest · ${dateFormatted}
+              </div>
+              <h1 style="margin: 4px 0 0; font-size: 20px; font-weight: 800; color: #0f172a;">
+                ${companyName} — Team Performance
+              </h1>
+              <p style="margin: 4px 0 0; font-size: 13px; color: #64748b;">
+                Hi ${ownerName}, here is your short daily summary across ${teamSize} team member(s).
+              </p>
+            </div>
+
+            <!-- KPI Summary -->
+            <table style="width: 100%; border-collapse: separate; border-spacing: 8px 0; margin: 0 -8px 18px;">
+              <tr>
+                <td class="tmc-kpi-cell" style="width: 50%; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 14px;">
+                  <div style="font-size: 10px; font-weight: 800; color: #64748b; text-transform: uppercase;">Total Target Hours</div>
+                  <div style="font-size: 20px; font-weight: 800; color: #0f172a; margin-top: 4px;">${totalTargetFormatted}</div>
+                </td>
+                <td class="tmc-kpi-cell" style="width: 50%; background: #ecfdf5; border: 1px solid #a7f3d0; border-radius: 12px; padding: 14px;">
+                  <div style="font-size: 10px; font-weight: 800; color: #047857; text-transform: uppercase;">Total Completed (${overallPercent}%)</div>
+                  <div style="font-size: 20px; font-weight: 800; color: #059669; margin-top: 4px;">${totalCompletedFormatted}</div>
+                </td>
+              </tr>
+            </table>
+
+            <!-- Top 3 Employees -->
+            <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 16px; margin-bottom: 14px;">
+              <div style="font-size: 12px; font-weight: 800; color: #047857; text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 10px;">
+                🏆 Top 3 Performers
+              </div>
+              ${renderRows(top3, '#059669', '#ecfdf5')}
+            </div>
+
+            <!-- Lowest 3 Employees -->
+            <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 16px; margin-bottom: 24px;">
+              <div style="font-size: 12px; font-weight: 800; color: #dc2626; text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 10px;">
+                ⚠️ Lowest 3 Performers
+              </div>
+              ${renderRows(lowest3, '#dc2626', '#fef2f2')}
+            </div>
+
+            <div style="text-align: center;">
+              <a class="tmc-btn" href="${loginUrl}/company-admin/reports" style="display: inline-block; background: #0f172a; color: #ffffff; padding: 13px 28px; border-radius: 10px; font-weight: 700; font-size: 14px; text-decoration: none;">
+                Open Full Team Report →
+              </a>
+            </div>
+
+            <div style="margin-top: 24px; padding-top: 16px; border-top: 1px solid #f1f5f9; text-align: center; font-size: 11px; color: #94a3b8;">
+              Sent automatically by <strong>TrackMyCursor</strong> · ${companyName}
+            </div>
+          </div>
+        </div>
+      </body>
+      </html>`,
+    });
+    return { success: delivered };
+  } catch (error) {
+    console.error('Failed to send company owner daily digest email:', error);
     return { success: false, error: String(error) };
   }
 }

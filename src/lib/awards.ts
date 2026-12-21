@@ -1,0 +1,153 @@
+import { prisma } from '@/lib/prisma';
+import { totalTrackedSeconds } from '@/lib/tracker-metrics';
+
+export interface AwardWinner {
+  period: 'day' | 'week' | 'month';
+  rank: number;
+  rankLabel: string; // '1st', '2nd', '3rd', '4th', '5th', etc.
+  title: string;
+  periodLabel: string;
+  userId: string;
+  name: string;
+  email: string;
+  avatarUrl: string | null;
+  totalSeconds: number;
+  hoursFormatted: string;
+  activityPercent: number;
+}
+
+export interface CompanyAwardsData {
+  companyName: string;
+  companyLogoUrl: string | null;
+  day: AwardWinner | null;
+  dayRankings: AwardWinner[];
+  weekTop3: AwardWinner[];
+  monthTop5: AwardWinner[];
+}
+
+function fmtHours(sec: number) {
+  const h = Math.floor(sec / 3600);
+  const m = Math.floor((sec % 3600) / 60);
+  return `${h}h ${String(m).padStart(2, '0')}m`;
+}
+
+function ordinal(n: number) {
+  if (n === 1) return '1st';
+  if (n === 2) return '2nd';
+  if (n === 3) return '3rd';
+  return `${n}th`;
+}
+
+export async function getCompanyPerformanceAwards(companyId: string, companyName: string): Promise<CompanyAwardsData> {
+  const now = new Date();
+  const dayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0);
+  const dayEnd = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59, 999);
+
+  // Monday-start week
+  const dow = (now.getDay() + 6) % 7;
+  const weekStart = new Date(now.getFullYear(), now.getMonth(), now.getDate() - dow, 0, 0, 0, 0);
+  const monthStart = new Date(now.getFullYear(), now.getMonth(), 1, 0, 0, 0, 0);
+
+  const userScope = { companyId, role: { in: ['EMPLOYEE', 'ADMIN'] } };
+
+  const [companyRec, users, entries, activities] = await Promise.all([
+    prisma.company.findUnique({
+      where: { id: companyId },
+      select: { logoUrl: true },
+    }),
+    prisma.user.findMany({
+      where: userScope,
+      select: { id: true, name: true, email: true, avatarUrl: true },
+      take: 200,
+    }),
+    prisma.timeEntry.findMany({
+      where: {
+        user: userScope,
+        startTime: { lte: dayEnd },
+        OR: [{ endTime: null }, { endTime: { gte: monthStart } }],
+      },
+      select: { userId: true, startTime: true, endTime: true, duration: true },
+      take: 4000,
+    }),
+    prisma.activityLog.findMany({
+      where: {
+        user: userScope,
+        createdAt: { gte: monthStart, lte: dayEnd },
+      },
+      select: { userId: true, productivityScore: true, createdAt: true },
+      take: 8000,
+    }),
+  ]);
+
+  const rankUsers = (
+    period: 'day' | 'week' | 'month',
+    title: string,
+    periodLabel: string,
+    start: Date,
+    end: Date
+  ): AwardWinner[] => {
+    const scored: Array<AwardWinner & { _score: number }> = [];
+    for (const u of users) {
+      const uEntries = entries.filter((e) => e.userId === u.id);
+      const sec = totalTrackedSeconds(uEntries, start, end);
+      if (sec <= 0) continue;
+
+      const uActs = activities.filter((a) => a.userId === u.id && a.createdAt >= start && a.createdAt <= end);
+      const avgAct =
+        uActs.length > 0
+          ? Math.round(uActs.reduce((s, a) => s + (a.productivityScore ?? 0), 0) / uActs.length)
+          : 75;
+
+      const score = sec * (0.85 + (avgAct / 100) * 0.15);
+      scored.push({
+        period,
+        rank: 0,
+        rankLabel: '',
+        title,
+        periodLabel,
+        userId: u.id,
+        name: u.name || u.email.split('@')[0],
+        email: u.email,
+        avatarUrl: u.avatarUrl,
+        totalSeconds: sec,
+        hoursFormatted: fmtHours(sec),
+        activityPercent: avgAct,
+        _score: score,
+      });
+    }
+    scored.sort((a, b) => b._score - a._score);
+    return scored.map((item, idx) => {
+      const rank = idx + 1;
+      return {
+        period: item.period,
+        rank,
+        rankLabel: ordinal(rank),
+        title: item.title,
+        periodLabel: item.periodLabel,
+        userId: item.userId,
+        name: item.name,
+        email: item.email,
+        avatarUrl: item.avatarUrl,
+        totalSeconds: item.totalSeconds,
+        hoursFormatted: item.hoursFormatted,
+        activityPercent: item.activityPercent,
+      };
+    });
+  };
+
+  const todayLabel = now.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+  const monthLabel = now.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+
+  const dayRankings = rankUsers('day', 'Employee of the Day', todayLabel, dayStart, dayEnd);
+  const weekTop3 = rankUsers('week', 'Employee of the Week', 'This Week', weekStart, dayEnd).slice(0, 3);
+  const monthTop5 = rankUsers('month', 'Employee of the Month', monthLabel, monthStart, dayEnd).slice(0, 5);
+
+  return {
+    companyName,
+    companyLogoUrl: companyRec?.logoUrl || null,
+    day: dayRankings[0] || null,
+    dayRankings,
+    weekTop3,
+    monthTop5,
+  };
+}
