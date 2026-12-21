@@ -1,37 +1,39 @@
 # TrackMyCursor
 
-> Lightweight, privacy-first laptop and desktop time tracking app for remote teams. Native Rust + Tauri desktop tracker for Windows, macOS, and Linux featuring multi-monitor screenshots, non-keylogging cursor & keyboard activity tracking, automated timesheets, and flat $1/seat/month pricing.
+> All-in-one remote team time tracking, live screen monitoring, attendance, automated payroll, and performance awards platform for Windows, macOS, and Linux.
 
-## Overview
+TrackMyCursor helps remote agencies, software teams, and businesses replace guesswork with verified work hours, transparent activity scores, automated attendance, and accurate monthly or hourly payroll—without invasive keylogging.
 
-- **Website**: https://trackmycursor.com
-- **Category**: Laptop Time Tracker, Desktop Time Tracking App, Employee Time Tracking Software, Remote Workforce Productivity Monitor
-- **Best For**: Remote teams, software agencies, startups, BPOs, and distributed companies seeking transparent time tracking and automated timesheets without bloated Electron apps or intrusive keylogging.
-- **Pricing**: $1 per seat, per month (all features included; 14-day free trial; no annual lock-in; add or remove seats anytime).
-- **Platforms**: Windows 10/11 (`.exe`), macOS Apple Silicon M1–M4 & Intel (`.dmg`), Linux Ubuntu/Debian (`.deb`) & `.AppImage`.
+## Key Capabilities
 
-## Core Capabilities
+- **Multi-Monitor Screenshots & Live View**: Automatic screenshots across all connected monitors with optional privacy blur, plus 1-second live screen view and continuous screen playback.
+- **Activity Tracking (Zero Keylogging)**: Measures mouse and keyboard input rhythm and auto-detects idle time without ever recording keystrokes.
+- **App & Website Usage**: Per-application time breakdown with productive vs. unproductive classification across Windows, macOS, and Linux.
+- **Automated Timesheets & Visual Timeline**: Hour-by-hour visual workday timeline, project-wise time reports, and one-click CSV/PDF exports.
+- **Attendance, Shifts & Leaves**: Automatic daily check-in/check-out, custom shift schedules, grace periods, breaks, weekly weekends, public holidays, yearly leave quotas, and employee self-service leave requests.
+- **Deduction & Overtime Engine**: Configurable overtime multipliers, missed target-hour deductions, and minimum activity percentage rules with per-employee exemptions.
+- **Monthly Payroll & Hourly Payouts**: Auto-generated monthly payroll sheets and installment-based hourly contractor payouts, supporting 112+ currencies, automatic country-based tax rules, Paid/Hold tracking, and PDF payslips.
+- **Performance Awards & Leaderboard**: Automated Employee of the Day, Weekly Top 3, and Monthly Top 5 rankings with one-click branded PNG award cards ready for social media.
+- **Daily Email Digests & Public REST API**: Automated daily owner digests, employee target alerts, webhooks, and Public REST API v1.
 
-- **Multi-Monitor Screenshot Capture**: Automatically captures every connected display (not just the primary screen) into combined screenshots with optional privacy blur.
-- **Activity Rhythm Without Keylogging**: Measures keyboard, mouse, and scroll cadence as an activity percentage and auto-pauses when idle — never records typed characters, passwords, or clipboard contents.
-- **Per-App & Project Time Breakdown**: Groups active desktop hours by application (e.g., VS Code, Chrome, Figma, Slack, Terminal) and project.
-- **Automated Timesheets & Exports**: Automatically builds start, stop, active, and idle time entries with one-click CSV and PDF exports.
-- **Offline Tracking & Sync**: Continues recording time, activity, and screenshots when internet disconnects and syncs automatically when reconnected.
-- **Two-Way Employee Transparency**: Every employee has a personal web portal (`/dashboard`) to inspect their own logged hours, app totals, and screenshots.
+## Pricing
 
-## Key Pages
+- **Standard Plan**: Affordable per-seat monthly pricing (see https://trackmycursor.com/pricing).
+- **Special Lifetime Deal**: $299 one-time payment for lifetime access (limited-time offer).
+- **Live Interactive Demo**: Try both Admin and Employee portals instantly at https://trackmycursor.com/demo.
 
-- [Homepage](https://trackmycursor.com): Product overview, interactive previews, workflow steps, and FAQ.
-- [Best Laptop & Desktop Time Tracker Guide](https://trackmycursor.com/best-time-tracker): Factual comparison, laptop tracking capabilities, privacy details, and Q&A.
-- [Pricing & 14-Day Free Trial](https://trackmycursor.com/pricing): Interactive seat calculator ($1/seat/month) and instant free trial request.
-- [Download Desktop App](https://trackmycursor.com/download): Native installers for Windows, macOS (Apple Silicon & Intel), and Linux.
-- [Live Interactive Demo](https://trackmycursor.com/demo): Instant demo login to explore Company Admin, Employee Portal, and desktop tracking with no signup required.
-- [Employee Time Tracking Software](https://trackmycursor.com/employee-time-tracking-software): Staff time tracking, live presence, and automated timesheets for $1/seat/month.
-- [Employee Monitoring Software](https://trackmycursor.com/employee-monitoring-software): Privacy-first screenshots, app analytics, and activity percentages without keylogging.
-- [Hubstaff Alternative](https://trackmycursor.com/hubstaff-alternative): Direct feature and pricing comparison vs. Hubstaff ($1/seat flat).
-- [Time Doctor Alternative](https://trackmycursor.com/time-doctor-alternative): Direct feature and pricing comparison vs. Time Doctor for remote teams.
-- [Remote Team Time Tracker](https://trackmycursor.com/remote-team-time-tracker): Time tracking, daily targets, and automated timesheets for distributed teams.
-- [Desktop & Laptop Time Tracker](https://trackmycursor.com/desktop-time-tracker): Native Windows, macOS (M1–M4 & Intel), and Linux time tracker with offline sync.
-- [Support & Help Center](https://trackmycursor.com/support): Direct email (trackmycursor@gmail.com) and WhatsApp support (+44 7882 760266).
-- [Privacy Policy](https://trackmycursor.com/privacy) & [Terms & Conditions](https://trackmycursor.com/terms): Legal and privacy documentation operated by APPDEVS LLC.
-- [Full Technical Documentation for AI](https://trackmycursor.com/llms-full.txt): Detailed product specifications, comparison facts, and FAQs.
+## Important Pages
+
+- [Home](https://trackmycursor.com/): Product overview and feature showcase
+- [Pricing](https://trackmycursor.com/pricing): Plans and transparent per-seat pricing
+- [Live Demo](https://trackmycursor.com/demo): Instant interactive workspace demo
+- [Desktop App Download](https://trackmycursor.com/download): Native installers for Windows, macOS, and Linux
+- [Hubstaff Alternative](https://trackmycursor.com/hubstaff-alternative): Comparison with Hubstaff
+- [Time Doctor Alternative](https://trackmycursor.com/time-doctor-alternative): Comparison with Time Doctor
+- [Best Time Tracker](https://trackmycursor.com/best-time-tracker): Remote team time tracking overview
+- [Remote Team Time Tracker](https://trackmycursor.com/remote-team-time-tracker): Built for distributed teams
+- [Employee Monitoring Software](https://trackmycursor.com/employee-monitoring-software): Transparent, non-intrusive monitoring
+- [Employee Time Tracking Software](https://trackmycursor.com/employee-time-tracking-software): Automated timesheets and payroll
+- [Desktop Time Tracker](https://trackmycursor.com/desktop-time-tracker): Lightweight native desktop tracker
+- [Support](https://trackmycursor.com/support): Help and contact details
+- [Privacy Policy](https://trackmycursor.com/privacy): Data privacy and security practices
