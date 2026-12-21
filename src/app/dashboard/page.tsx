@@ -1,4 +1,5 @@
 import React from 'react';
+import { LocalTime } from '@/components/ui/LocalTime';
 import { prisma } from '@/lib/prisma';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
@@ -938,7 +939,7 @@ export default async function EmployeeDashboardPage() {
                         fontWeight: 600,
                       }}
                     >
-                      {formatClockTime(shot.createdAt)}
+                      <LocalTime iso={new Date(shot.createdAt).toISOString()} fallback={formatClockTime(shot.createdAt)} />
                     </div>
                   </Link>
                 ))}
