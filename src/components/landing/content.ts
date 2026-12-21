@@ -38,7 +38,21 @@ export type PreviewTab = {
   image?: PreviewImage;
 };
 
-export type FeatureId = 'capture' | 'liveView' | 'timeline' | 'activity' | 'apps' | 'timesheets';
+export type FeatureId =
+  | 'capture'
+  | 'liveView'
+  | 'timeline'
+  | 'activity'
+  | 'apps'
+  | 'timesheets'
+  | 'attendance'
+  | 'shifts'
+  | 'leaves'
+  | 'salaryStructure'
+  | 'deductionOvertime'
+  | 'monthlyPayroll'
+  | 'hourlyPayouts'
+  | 'awards';
 
 export type Feature = {
   id: FeatureId;
@@ -228,7 +242,22 @@ const previewImages: Partial<Record<PreviewTabId, Omit<PreviewImage, 'alt'>>> = 
   apps: tabletImage('app-usage'),
 };
 
-const featureIds: FeatureId[] = ['capture', 'liveView', 'timeline', 'activity', 'apps', 'timesheets'];
+const featureIds: FeatureId[] = [
+  'capture',
+  'liveView',
+  'timeline',
+  'activity',
+  'apps',
+  'timesheets',
+  'attendance',
+  'shifts',
+  'leaves',
+  'salaryStructure',
+  'deductionOvertime',
+  'monthlyPayroll',
+  'hourlyPayouts',
+  'awards',
+];
 
 const warningIds: DesktopWarningId[] = ['browser', 'smartscreen', 'macos', 'linux'];
 

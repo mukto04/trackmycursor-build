@@ -23,6 +23,14 @@ const shots: Record<FeatureId, { src: string; photo?: boolean; cutout?: boolean 
   activity: { src: "/images/features/activity-tablet.webp", photo: true },
   apps: { src: "/images/features/apps-tablet.webp", photo: true },
   timesheets: { src: "/images/features/timesheets-tablet.webp", photo: true },
+  attendance: { src: "/images/features/attendance-tablet.webp", photo: true },
+  shifts: { src: "/images/features/shifts-tablet.webp", photo: true },
+  leaves: { src: "/images/features/leaves-tablet.webp", photo: true },
+  salaryStructure: { src: "/images/features/salary-structure-tablet.webp", photo: true },
+  deductionOvertime: { src: "/images/features/deduction-overtime-tablet.webp", photo: true },
+  monthlyPayroll: { src: "/images/features/monthly-payroll-tablet.webp", photo: true },
+  hourlyPayouts: { src: "/images/features/hourly-payouts-tablet.webp", photo: true },
+  awards: { src: "/images/features/awards-tablet.webp", photo: true },
 };
 
 /** Panel tones, back to front: white, ink, mint wash, mint. Text on mint is ink.
@@ -60,7 +68,7 @@ const tones = [
 ] as const;
 
 /** How far each panel sits right of the one beneath it (the visible overlap strip). */
-const STACK_OFFSET_REM = 3.5;
+const STACK_OFFSET_REM = 1.4;
 
 /** Scroll distance (svh) per panel hand-off, and the share of it spent moving. */
 const SEGMENT_SVH = 80;

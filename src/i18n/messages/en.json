@@ -138,6 +138,70 @@
             "No manual entry",
             "CSV export"
           ]
+        },
+        "attendance": {
+          "title": "Attendance that tracks itself",
+          "description": "Daily check-in, check-out, late arrivals, weekends, and public holidays—all logged automatically from tracker activity.",
+          "facts": [
+            "Auto in/out times",
+            "Weekends & holidays"
+          ]
+        },
+        "shifts": {
+          "title": "Flexible shift management",
+          "description": "Define custom office hours, grace periods, and break policies so late arrivals and absences are calculated accurately.",
+          "facts": [
+            "Custom shift rules",
+            "Grace period & breaks"
+          ]
+        },
+        "leaves": {
+          "title": "Leave quotas & approvals",
+          "description": "Set yearly casual, sick, and annual leave allowances. Employees apply from their portal and extra leaves are flagged automatically.",
+          "facts": [
+            "Employee self-apply",
+            "Auto excess-leave alerts"
+          ]
+        },
+        "salaryStructure": {
+          "title": "Flexible salary structures",
+          "description": "Configure each team member as Monthly or Hourly once, with 112+ country currencies and automatic country-based tax rules.",
+          "facts": [
+            "Monthly & hourly profiles",
+            "112+ currencies & auto tax"
+          ]
+        },
+        "deductionOvertime": {
+          "title": "Smart deduction & overtime rules",
+          "description": "Reward overtime, deduct missed target hours, and enforce a minimum activity percentage—with per-employee exemptions.",
+          "facts": [
+            "Min activity % policy",
+            "Per-employee exemptions"
+          ]
+        },
+        "monthlyPayroll": {
+          "title": "Automated monthly payroll",
+          "description": "Monthly payout sheets generate automatically from tracked hours, leave limits, and tax rules—with Paid/Hold tracking and PDF payslips.",
+          "facts": [
+            "Auto-generated sheets",
+            "PDF payslips & CSV export"
+          ]
+        },
+        "hourlyPayouts": {
+          "title": "Hourly & contractor payouts",
+          "description": "Pay part-time developers and hourly contractors in installments, track remaining balances, and keep full statement history.",
+          "facts": [
+            "Partial installment payouts",
+            "Full statement history"
+          ]
+        },
+        "awards": {
+          "title": "Performance awards & leaderboard",
+          "description": "Celebrate top performers with Employee of the Day, Weekly Top 3, and Monthly Top 5 badges—exportable as branded social PNG cards.",
+          "facts": [
+            "Daily, weekly & monthly ranks",
+            "Social-ready PNG cards"
+          ]
         }
       }
     },
