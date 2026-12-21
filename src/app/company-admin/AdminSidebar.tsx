@@ -258,16 +258,30 @@ export function AdminSidebar({
           .admin-sidebar {
             width: 260px;
             height: 100vh;
+            max-height: 100vh;
             position: sticky;
             top: 0;
+            overflow: hidden;
           }
         }
         .admin-nav {
           display: none;
-          padding: 1rem 0.85rem;
+          padding: 0.75rem 0.85rem;
           flex-direction: column;
-          gap: 0.35rem;
+          gap: 0.25rem;
           flex: 1;
+          min-height: 0;
+          overflow-y: auto;
+          overscroll-behavior: contain;
+          scrollbar-width: thin;
+          scrollbar-color: #1f3d30 transparent;
+        }
+        .admin-nav::-webkit-scrollbar {
+          width: 5px;
+        }
+        .admin-nav::-webkit-scrollbar-thumb {
+          background-color: #1f3d30;
+          border-radius: 999px;
         }
         .admin-nav.open {
           display: flex;

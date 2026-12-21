@@ -4,6 +4,7 @@ import React, { useEffect, useState } from 'react';
 import type { CompanyWorkforceState } from '@/lib/workforce';
 import { calculateCountryMonthlyTax } from '@/lib/payroll-tax';
 import CountryCurrencyPicker from '@/components/ui/CountryCurrencyPicker';
+import { PremiumSelect } from '@/components/ui/PremiumSelect';
 
 type Emp = { id: string; name: string | null; email: string };
 type Proj = { id: string; name: string };
@@ -338,18 +339,23 @@ export default function WorkforceClient({
                       <div style={{ fontSize: '0.73rem', color: '#64748b' }}>{e.email}</div>
                     </td>
                     <td style={td}>
-                      <select
-                        value={state.shiftAssignments[e.id] || ''}
-                        onChange={(ev) => void callApi({ action: 'assign_shift', userId: e.id, shiftId: ev.target.value }, 'Shift updated!')}
-                        style={inp}
-                      >
-                        <option value="">Company Default</option>
-                        {state.shifts.map((s) => (
-                          <option key={s.id} value={s.id}>
-                            {s.name} ({s.startTime} – {s.endTime})
-                          </option>
-                        ))}
-                      </select>
+                      <div style={{ minWidth: '210px', maxWidth: '280px' }}>
+                        <PremiumSelect
+                          theme="light"
+                          size="sm"
+                          fullWidth
+                          searchable={false}
+                          value={state.shiftAssignments[e.id] || ''}
+                          onChange={(val) => void callApi({ action: 'assign_shift', userId: e.id, shiftId: val }, 'Shift updated!')}
+                          options={[
+                            { value: '', label: 'Company Default' },
+                            ...state.shifts.map((s) => ({
+                              value: s.id,
+                              label: `${s.name} (${s.startTime} – ${s.endTime})`,
+                            })),
+                          ]}
+                        />
+                      </div>
                     </td>
                   </tr>
                 ))}
@@ -437,21 +443,33 @@ export default function WorkforceClient({
             <div style={cardStyle}>
               <h2 style={secTitle}>Log &amp; Review Breaks</h2>
               <div style={{ display: 'flex', gap: '0.65rem', flexWrap: 'wrap', alignItems: 'flex-end', marginTop: '0.75rem' }}>
-                <div>
+                <div style={{ minWidth: '190px' }}>
                   <label style={lbl}>Employee</label>
-                  <select value={brkEmpId} onChange={(e) => setBrkEmpId(e.target.value)} style={inp}>
-                    {employees.map((e) => (
-                      <option key={e.id} value={e.id}>{e.name || e.email}</option>
-                    ))}
-                  </select>
+                  <PremiumSelect
+                    theme="light"
+                    size="sm"
+                    fullWidth
+                    searchable={employees.length >= 6}
+                    value={brkEmpId}
+                    onChange={setBrkEmpId}
+                    options={employees.map((e) => ({ value: e.id, label: e.name || e.email }))}
+                  />
                 </div>
-                <div>
+                <div style={{ minWidth: '155px' }}>
                   <label style={lbl}>Break Type</label>
-                  <select value={brkType} onChange={(e) => setBrkType(e.target.value as any)} style={inp}>
-                    <option value="Lunch">Lunch</option>
-                    <option value="Tea / Coffee">Tea / Coffee</option>
-                    <option value="Personal">Personal</option>
-                  </select>
+                  <PremiumSelect
+                    theme="light"
+                    size="sm"
+                    fullWidth
+                    searchable={false}
+                    value={brkType}
+                    onChange={(val) => setBrkType(val as 'Lunch' | 'Tea / Coffee' | 'Personal')}
+                    options={[
+                      { value: 'Lunch', label: 'Lunch' },
+                      { value: 'Tea / Coffee', label: 'Tea / Coffee' },
+                      { value: 'Personal', label: 'Personal' },
+                    ]}
+                  />
                 </div>
                 <div>
                   <label style={lbl}>Duration (min)</label>
@@ -618,22 +636,34 @@ export default function WorkforceClient({
             <h2 style={secTitle}>Record / Approve Employee Leave</h2>
             <p style={secSub}>Approved leaves automatically mark employees as &quot;On Leave&quot; instead of &quot;Absent&quot; on Timesheets.</p>
             <div style={{ display: 'flex', gap: '0.65rem', flexWrap: 'wrap', alignItems: 'flex-end', marginTop: '0.8rem' }}>
-              <div>
+              <div style={{ minWidth: '190px' }}>
                 <label style={lbl}>Employee</label>
-                <select value={lvEmpId} onChange={(e) => setLvEmpId(e.target.value)} style={inp}>
-                  {employees.map((e) => (
-                    <option key={e.id} value={e.id}>{e.name || e.email}</option>
-                  ))}
-                </select>
+                <PremiumSelect
+                  theme="light"
+                  size="sm"
+                  fullWidth
+                  searchable={employees.length >= 6}
+                  value={lvEmpId}
+                  onChange={setLvEmpId}
+                  options={employees.map((e) => ({ value: e.id, label: e.name || e.email }))}
+                />
               </div>
-              <div>
+              <div style={{ minWidth: '160px' }}>
                 <label style={lbl}>Leave Type</label>
-                <select value={lvType} onChange={(e) => setLvType(e.target.value as any)} style={inp}>
-                  <option value="Casual Leave">Casual Leave</option>
-                  <option value="Sick Leave">Sick Leave</option>
-                  <option value="Annual Leave">Annual Leave</option>
-                  <option value="Unpaid Leave">Unpaid Leave</option>
-                </select>
+                <PremiumSelect
+                  theme="light"
+                  size="sm"
+                  fullWidth
+                  searchable={false}
+                  value={lvType}
+                  onChange={(val) => setLvType(val as 'Sick Leave' | 'Casual Leave' | 'Annual Leave' | 'Unpaid Leave')}
+                  options={[
+                    { value: 'Casual Leave', label: 'Casual Leave' },
+                    { value: 'Sick Leave', label: 'Sick Leave' },
+                    { value: 'Annual Leave', label: 'Annual Leave' },
+                    { value: 'Unpaid Leave', label: 'Unpaid Leave' },
+                  ]}
+                />
               </div>
               <div>
                 <label style={lbl}>From</label>

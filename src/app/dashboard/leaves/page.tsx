@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import type { LeaveQuotaConfig, LeaveRequestItem } from '@/lib/workforce';
+import { PremiumSelect } from '@/components/ui/PremiumSelect';
 
 export default function EmployeeLeavesPage() {
   const [quota, setQuota] = useState<LeaveQuotaConfig>({ casualDays: 10, sickDays: 10, annualDays: 14 });
@@ -101,12 +102,20 @@ export default function EmployeeLeavesPage() {
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '0.75rem' }}>
           <div>
             <label style={lbl}>Leave Type</label>
-            <select value={leaveType} onChange={(e) => setLeaveType(e.target.value as any)} style={inp}>
-              <option value="Casual Leave">Casual Leave</option>
-              <option value="Sick Leave">Sick Leave</option>
-              <option value="Annual Leave">Annual Leave</option>
-              <option value="Unpaid Leave">Unpaid Leave</option>
-            </select>
+            <PremiumSelect
+              theme="light"
+              size="md"
+              fullWidth
+              searchable={false}
+              value={leaveType}
+              onChange={(val) => setLeaveType(val as 'Casual Leave' | 'Sick Leave' | 'Annual Leave' | 'Unpaid Leave')}
+              options={[
+                { value: 'Casual Leave', label: 'Casual Leave' },
+                { value: 'Sick Leave', label: 'Sick Leave' },
+                { value: 'Annual Leave', label: 'Annual Leave' },
+                { value: 'Unpaid Leave', label: 'Unpaid Leave' },
+              ]}
+            />
           </div>
           <div>
             <label style={lbl}>From Date</label>
