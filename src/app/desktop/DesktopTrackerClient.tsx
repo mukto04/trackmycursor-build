@@ -1286,6 +1286,30 @@ export default function DesktopTracker() {
     }
   };
 
+  // Remind the user every 10 minutes if they started tracking today and then paused
+  const hasTrackedTodayRef = React.useRef(false);
+  useEffect(() => {
+    if (trackingState === 'TRACKING') {
+      hasTrackedTodayRef.current = true;
+    }
+  }, [trackingState]);
+
+  useEffect(() => {
+    if (!realUserId || trackingState === 'TRACKING' || !hasTrackedTodayRef.current) return;
+
+    const REMINDER_INTERVAL_MS = 10 * 60 * 1000; // 10 minutes
+    const timerId = setInterval(() => {
+      if (trackingStateRef.current !== 'TRACKING' && hasTrackedTodayRef.current) {
+        void notify(
+          '⏸️ Tracker is Paused',
+          'Your TrackMyCursor timer is currently paused. Click Resume in the app when you are back at work!'
+        );
+      }
+    }, REMINDER_INTERVAL_MS);
+
+    return () => clearInterval(timerId);
+  }, [trackingState, realUserId]);
+
   const getLocalDateStr = (date = new Date()) => {
     return date.getFullYear() + '-' + String(date.getMonth() + 1).padStart(2, '0') + '-' + String(date.getDate()).padStart(2, '0');
   };

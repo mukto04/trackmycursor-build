@@ -2,6 +2,8 @@ import { prisma } from '@/lib/prisma';
 import { sendDailyTargetMissedAlertEmail, sendCompanyOwnerDailyDigestEmail } from '@/lib/email';
 import { totalTrackedSeconds } from '@/lib/tracker-metrics';
 import { getCompanyAlertSchedule, markCompanyAlertSent } from '@/lib/target-alert-schedule';
+import { cleanupStaleCompanySessions } from '@/lib/tracker-api';
+import { getCompanyWorkforce } from '@/lib/workforce';
 
 function formatHoursAndMinutes(seconds: number): string {
   const h = Math.floor(seconds / 3600);
@@ -80,6 +82,12 @@ export async function processDailyTargetAlerts({
       }
     }
 
+    // Close any stale/unclosed tracker sessions before calculating logged hours so
+    // email totals match the Reports page 100% and never inflate hours with endTime: null.
+    await cleanupStaleCompanySessions(comp.id).catch((err) => {
+      console.error('Failed to cleanup stale sessions before daily alerts:', err);
+    });
+
     // Afternoon/evening schedule (>= 12:00) evaluates TODAY; morning (< 12:00) evaluates YESTERDAY
     const evalLocalDate = targetDate
       ? new Date(targetDate.getTime() + tzOffsetMs)
@@ -105,6 +113,26 @@ export async function processDailyTargetAlerts({
     });
     lastDateFormatted = dateFormatted;
 
+    const evalDateStr = `${evalLocalDate.getUTCFullYear()}-${String(evalLocalDate.getUTCMonth() + 1).padStart(2, '0')}-${String(evalLocalDate.getUTCDate()).padStart(2, '0')}`;
+    const evalDayOfWeek = evalLocalDate.getUTCDay();
+    const workforce = await getCompanyWorkforce(comp.id).catch(() => null);
+    const weekendDays = workforce?.weekendDays ?? [0, 6];
+    const isWeekend = weekendDays.includes(evalDayOfWeek);
+    const isHoliday = Boolean(workforce?.publicHolidays?.some((h) => h.date === evalDateStr));
+
+    if (!testMode && (isWeekend || isHoliday)) {
+      if (scheduledOnly) {
+        await markCompanyAlertSent(comp.id, localDateStr);
+      }
+      continue;
+    }
+
+    const approvedLeaveUserIds = new Set(
+      (workforce?.leaves ?? [])
+        .filter((lv) => lv.status === 'APPROVED' && lv.startDate <= evalDateStr && lv.endDate >= evalDateStr)
+        .map((lv) => lv.userId)
+    );
+
     const targetHours = comp.dailyTargetHours || 8.0;
     const targetSeconds = Math.round(targetHours * 3600);
     const employeeUsers = comp.users.filter((u) => u.role === 'EMPLOYEE');
@@ -128,6 +156,20 @@ export async function processDailyTargetAlerts({
       const loggedSeconds = totalTrackedSeconds(entries, startOfDay, endOfDay);
       const shortfallSeconds = Math.max(0, targetSeconds - loggedSeconds);
       perfList.push({ name: emp.name || emp.email.split('@')[0], loggedSeconds });
+
+      if (!testMode && approvedLeaveUserIds.has(emp.id)) {
+        results.push({
+          employeeName: emp.name || emp.email,
+          email: emp.email,
+          companyName: comp.name,
+          targetSeconds,
+          loggedSeconds,
+          shortfallSeconds: 0,
+          sent: false,
+          reason: 'On approved leave',
+        });
+        continue;
+      }
 
       if (shortfallSeconds > 0 || testMode) {
         const destEmail = recipientEmail || emp.email;
@@ -161,6 +203,8 @@ export async function processDailyTargetAlerts({
         if (testMode) {
           break;
         }
+        // Respect provider rate limits (e.g., Resend 2 req/sec) when sending to multiple employees
+        await new Promise((r) => setTimeout(r, 550));
       } else {
         results.push({
           employeeName: emp.name || emp.email,
@@ -190,19 +234,24 @@ export async function processDailyTargetAlerts({
       const lowest3 = sortedAsc.slice(0, 3).map(toRow);
 
       for (const adm of adminUsers) {
-        await sendCompanyOwnerDailyDigestEmail({
-          to: adm.email,
-          ownerName: adm.name || adm.email.split('@')[0],
-          companyName: comp.name,
-          dateFormatted,
-          totalTargetFormatted: formatHoursAndMinutes(totalTargetSec),
-          totalCompletedFormatted: formatHoursAndMinutes(totalCompletedSec),
-          overallPercent: overallPct,
-          teamSize: employeeUsers.length,
-          top3,
-          lowest3,
-          loginUrl,
-        });
+        try {
+          await sendCompanyOwnerDailyDigestEmail({
+            to: adm.email,
+            ownerName: adm.name || adm.email.split('@')[0],
+            companyName: comp.name,
+            dateFormatted,
+            totalTargetFormatted: formatHoursAndMinutes(totalTargetSec),
+            totalCompletedFormatted: formatHoursAndMinutes(totalCompletedSec),
+            overallPercent: overallPct,
+            teamSize: employeeUsers.length,
+            top3,
+            lowest3,
+            loginUrl,
+          });
+          await new Promise((r) => setTimeout(r, 550));
+        } catch (err) {
+          console.error('Failed to send owner daily digest to', adm.email, err);
+        }
       }
     }
 

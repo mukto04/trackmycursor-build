@@ -43,7 +43,7 @@ export async function POST(req: Request) {
     const summary = await processDailyTargetAlerts({
       companyId: (session.user as any).companyId,
       testMode: isTest,
-      recipientEmail: recipientEmail?.trim() || session.user.email,
+      recipientEmail: isTest ? (recipientEmail?.trim() || session.user.email) : undefined,
     });
 
     return NextResponse.json(summary);
