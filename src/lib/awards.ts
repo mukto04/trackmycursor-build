@@ -22,7 +22,9 @@ export interface CompanyAwardsData {
   day: AwardWinner | null;
   dayRankings: AwardWinner[];
   weekTop3: AwardWinner[];
+  weekRankings: AwardWinner[];
   monthTop5: AwardWinner[];
+  monthRankings: AwardWinner[];
 }
 
 function fmtHours(sec: number) {
@@ -139,15 +141,17 @@ export async function getCompanyPerformanceAwards(companyId: string, companyName
   const monthLabel = now.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
 
   const dayRankings = rankUsers('day', 'Employee of the Day', todayLabel, dayStart, dayEnd);
-  const weekTop3 = rankUsers('week', 'Employee of the Week', 'This Week', weekStart, dayEnd).slice(0, 3);
-  const monthTop5 = rankUsers('month', 'Employee of the Month', monthLabel, monthStart, dayEnd).slice(0, 5);
+  const weekRankings = rankUsers('week', 'Employee of the Week', 'This Week', weekStart, dayEnd);
+  const monthRankings = rankUsers('month', 'Employee of the Month', monthLabel, monthStart, dayEnd);
 
   return {
     companyName,
     companyLogoUrl: companyRec?.logoUrl || null,
     day: dayRankings[0] || null,
     dayRankings,
-    weekTop3,
-    monthTop5,
+    weekTop3: weekRankings.slice(0, 3),
+    weekRankings,
+    monthTop5: monthRankings.slice(0, 5),
+    monthRankings,
   };
 }

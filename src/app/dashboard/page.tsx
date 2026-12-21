@@ -309,8 +309,13 @@ export default async function EmployeeDashboardPage() {
 
   const employeeName = user.name || user.email.split('@')[0];
 
+  const awards = user.companyId
+    ? await getCompanyPerformanceAwards(user.companyId, user.company?.name || 'Company')
+    : null;
+
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '1.35rem', width: '100%', paddingBottom: '3rem' }}>
+      {awards && <PerformanceAwardsCard awards={awards} currentUserId={user.id} />}
       <style
         dangerouslySetInnerHTML={{
           __html: `
@@ -1141,14 +1146,6 @@ export default async function EmployeeDashboardPage() {
           </div>
         </div>
       </div>
-
-      {/* PERFORMANCE AWARDS & RECOGNITION */}
-      {user.companyId && (
-        <PerformanceAwardsCard
-          awards={await getCompanyPerformanceAwards(user.companyId, user.company?.name || 'Company')}
-          currentUserId={user.id}
-        />
-      )}
     </div>
   );
 }
