@@ -41,28 +41,32 @@ export async function POST(req: Request) {
       }
     });
 
-    // 3. Roll back TimeEntry end time to the moment user went idle
+    // 3. Roll back any open TimeEntry (and specific timeEntryId if given) to the moment user went idle
     let rolledBackEntry = null;
-    if (body.timeEntryId) {
-      const entry = await prisma.timeEntry.findUnique({
-        where: { id: body.timeEntryId }
-      });
+    const openEntries = await prisma.timeEntry.findMany({
+      where: {
+        userId: user.id,
+        OR: [
+          { endTime: null },
+          ...(body.timeEntryId ? [{ id: body.timeEntryId }] : []),
+        ],
+      },
+    });
 
-      if (entry && entry.userId === user.id) {
-        const rawDuration = Math.floor((idleStart.getTime() - entry.startTime.getTime()) / 1000);
-        const validDuration = Math.max(0, rawDuration);
+    for (const entry of openEntries) {
+      const rawDuration = Math.floor((idleStart.getTime() - entry.startTime.getTime()) / 1000);
+      const validDuration = Math.max(0, rawDuration);
 
-        if (validDuration <= 0) {
-          await prisma.timeEntry.delete({ where: { id: entry.id } });
-        } else {
-          rolledBackEntry = await prisma.timeEntry.update({
-            where: { id: entry.id },
-            data: {
-              endTime: idleStart,
-              duration: validDuration
-            }
-          });
-        }
+      if (validDuration <= 0) {
+        await prisma.timeEntry.delete({ where: { id: entry.id } });
+      } else if (!entry.endTime || entry.endTime.getTime() > idleStart.getTime()) {
+        rolledBackEntry = await prisma.timeEntry.update({
+          where: { id: entry.id },
+          data: {
+            endTime: idleStart,
+            duration: validDuration,
+          },
+        });
       }
     }
 

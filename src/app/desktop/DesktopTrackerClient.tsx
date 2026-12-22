@@ -630,6 +630,9 @@ export default function DesktopTracker() {
     });
   };
 
+  const hasRehydratedActiveEntryRef = React.useRef(false);
+  const autoPauseNotifiedRef = React.useRef(false);
+
   const applySummaryData = (data: any, options?: { isFromCache?: boolean }) => {
     if (!data) return;
     setSummaryData(data);
@@ -659,8 +662,9 @@ export default function DesktopTracker() {
       setIdleLimit(data.idleTimeoutMinutes);
     }
 
-    // Rehydrate active time entry if running on server (persists across page reloads)
-    if (data.activeTimeEntry) {
+    // Rehydrate active time entry ONCE on initial load (never flip AUTO_PAUSED or manual STOPPED back to TRACKING)
+    if (data.activeTimeEntry && !hasRehydratedActiveEntryRef.current && trackingStateRef.current !== 'AUTO_PAUSED') {
+      hasRehydratedActiveEntryRef.current = true;
       const active = data.activeTimeEntry;
       setTimeEntryId(active.id);
       setTrackingState('TRACKING');
@@ -1421,6 +1425,8 @@ export default function DesktopTracker() {
 
   const startTrackingLogic = async (isResume = false, overrideProjectId?: string | null) => {
     if (!realUserId) return; // Prevent starting without user
+    hasRehydratedActiveEntryRef.current = true;
+    autoPauseNotifiedRef.current = false;
 
     const targetProjectId =
       overrideProjectId !== undefined ? overrideProjectId : selectedProjectIdRef.current;
@@ -1563,6 +1569,17 @@ export default function DesktopTracker() {
   };
 
   const stopTrackingLogic = async (isAutoPause = false, idleSecondsToDeduct = 0) => {
+    // Prevent duplicate auto-pause executions or duplicate notifications while hidden/throttled
+    if (isAutoPause && (trackingStateRef.current !== 'TRACKING' || autoPauseNotifiedRef.current)) {
+      return;
+    }
+    if (!isAutoPause && trackingStateRef.current === 'STOPPED') {
+      return;
+    }
+    if (isAutoPause) {
+      autoPauseNotifiedRef.current = true;
+    }
+    hasRehydratedActiveEntryRef.current = true;
     const nextState = isAutoPause ? 'AUTO_PAUSED' : 'STOPPED';
     setTrackingState(nextState);
     trackingStateRef.current = nextState;
@@ -1624,56 +1641,56 @@ export default function DesktopTracker() {
 
   // Idle check & Automatic Auto-Pause / Auto-Resume logic
   useEffect(() => {
-    let idleCheckInterval: NodeJS.Timeout;
-    
-    idleCheckInterval = setInterval(async () => {
-      let systemIdleTimeSecs = 0;
-      if (typeof window !== 'undefined' && (window as any).electronAPI?.getSystemIdleTime) {
-        try {
-          systemIdleTimeSecs = await (window as any).electronAPI.getSystemIdleTime();
-        } catch {
+    let checkingIdle = false;
+
+    const idleCheckInterval = setInterval(async () => {
+      if (checkingIdle) return;
+      checkingIdle = true;
+      try {
+        let systemIdleTimeSecs = 0;
+        if (typeof window !== 'undefined' && (window as any).electronAPI?.getSystemIdleTime) {
+          try {
+            systemIdleTimeSecs = await (window as any).electronAPI.getSystemIdleTime();
+          } catch {
+            systemIdleTimeSecs = Math.floor((Date.now() - lastBrowserActivityRef.current) / 1000);
+          }
+        } else {
           systemIdleTimeSecs = Math.floor((Date.now() - lastBrowserActivityRef.current) / 1000);
         }
-      } else {
-        systemIdleTimeSecs = Math.floor((Date.now() - lastBrowserActivityRef.current) / 1000);
-      }
-        
-      // AUTO PAUSE: Inactivity reached company idleLimit (e.g. 1 min)
-      if (trackingState === 'TRACKING' && idleLimit > 0) {
-        if (systemIdleTimeSecs >= (idleLimit * 60)) {
-          console.log(`Idle limit reached (${idleLimit}m). Auto-pausing tracker and deducting idle time.`);
-          const idleStartTimeMs = Date.now() - (idleLimit * 60 * 1000);
-          idleStartedAtRef.current = idleStartTimeMs;
-          playChime('pause');
-          stopTrackingLogic(true, idleLimit * 60);
 
-          // Proactively prune idle screenshots and truncate session on server
-          if (realUserIdRef.current && timeEntryId) {
-            const purgedEntryId = timeEntryId;
-            // Server idle-purge closes this timeEntry at idleStart, so clear local
-            // timeEntryId so auto-resume creates a fresh timeEntry on /api/tracker/start.
-            setTimeEntryId(null);
-            fetchWithOfflineQueue('/api/tracker/idle-purge', 'POST', {
-              userId: realUserIdRef.current,
-              timeEntryId: purgedEntryId,
-              idleStartedAt: new Date(idleStartTimeMs).toISOString(),
-            }).catch((e) => console.error('Error auto-purging idle time:', e));
+        // AUTO PAUSE: Inactivity reached company idleLimit (check live ref so hidden windows never loop!)
+        if (trackingStateRef.current === 'TRACKING' && idleLimit > 0 && !autoPauseNotifiedRef.current) {
+          if (systemIdleTimeSecs >= (idleLimit * 60)) {
+            console.log(`Idle limit reached (${idleLimit}m). Auto-pausing tracker and deducting idle time.`);
+            const idleStartTimeMs = Date.now() - (idleLimit * 60 * 1000);
+            idleStartedAtRef.current = idleStartTimeMs;
+            playChime('pause');
+            await stopTrackingLogic(true, idleLimit * 60);
+
+            // Proactively prune idle screenshots and truncate session on server
+            if (realUserIdRef.current) {
+              const purgedEntryId = timeEntryId;
+              setTimeEntryId(null);
+              fetchWithOfflineQueue('/api/tracker/idle-purge', 'POST', {
+                userId: realUserIdRef.current,
+                timeEntryId: purgedEntryId,
+                idleStartedAt: new Date(idleStartTimeMs).toISOString(),
+              }).catch((e) => console.error('Error auto-purging idle time:', e));
+            }
+          }
+        } else if (trackingStateRef.current === 'AUTO_PAUSED') {
+          // AUTO RESUME: Activity detected on laptop! Automatically resume without any prompt!
+          if (systemIdleTimeSecs < 2 && !isStartingRef.current) {
+            console.log('Activity detected on laptop! Auto-resuming tracking immediately.');
+            playChime('resume');
+            await startTrackingLogic(true);
           }
         }
-      }
-        
-      // AUTO RESUME: Activity detected on laptop! Automatically resume without any prompt!
-      if (trackingState === 'AUTO_PAUSED') {
-        // If idle drops to near 0, user moved mouse or keyboard!
-        if (systemIdleTimeSecs < 2) {
-          console.log('Activity detected on laptop! Auto-resuming tracking immediately.');
-          playChime('resume');
-          startTrackingLogic(true);
-          notify('Tracking Auto-Resumed', 'Activity detected on laptop. Timer resumed automatically.');
-        }
+      } finally {
+        checkingIdle = false;
       }
     }, 1500); // Check every 1.5 seconds for instant responsiveness
-    
+
     return () => clearInterval(idleCheckInterval);
   }, [trackingState, idleLimit, timeEntryId]);
 

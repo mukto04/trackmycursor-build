@@ -19,9 +19,11 @@ export function TauriUpdateNotification() {
   const [availableUpdate, setAvailableUpdate] = useState<any>(null);
   const [targetVersion, setTargetVersion] = useState<string>('');
   const [currentVersion, setCurrentVersion] = useState<string>('1.0.0');
+  const [releaseNotes, setReleaseNotes] = useState<string>('');
   const [status, setStatus] = useState<string>('');
+  const [progressPct, setProgressPct] = useState<number>(0);
   const [updating, setUpdating] = useState(false);
-  const [dismissed, setDismissed] = useState(false);
+  const [minimized, setMinimized] = useState(false);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -59,7 +61,10 @@ export function TauriUpdateNotification() {
           }
           setAvailableUpdate(update);
           setTargetVersion(update.version);
-          setStatus(`New version ${update.version} is ready.`);
+          if (update.body) {
+            setReleaseNotes(String(update.body).trim());
+          }
+          setStatus('');
           return;
         }
       } catch (e) {
@@ -72,6 +77,7 @@ export function TauriUpdateNotification() {
         if (!res.ok) return;
         const manifest = (await res.json()) as {
           version?: string;
+          notes?: string;
           platforms?: Record<string, { url?: string }>;
         };
         const ua = (navigator.userAgent || '').toLowerCase();
@@ -89,7 +95,8 @@ export function TauriUpdateNotification() {
 
         if (mounted && hasPlatformBuild && manifest?.version && isVersionOlder(curVer, manifest.version)) {
           setTargetVersion(manifest.version);
-          setStatus(`New version ${manifest.version} is ready.`);
+          if (manifest.notes) setReleaseNotes(manifest.notes);
+          setStatus('');
         }
       } catch {
         // ignore
@@ -106,7 +113,7 @@ export function TauriUpdateNotification() {
     };
   }, []);
 
-  if ((!availableUpdate && !targetVersion) || dismissed) return null;
+  if (!availableUpdate && !targetVersion) return null;
 
   const openInstallerDownload = async () => {
     const win = window as any;
@@ -130,6 +137,7 @@ export function TauriUpdateNotification() {
   const handleUpdate = async () => {
     if (updating) return;
     setUpdating(true);
+    setProgressPct(8);
 
     // Only fall back to browser download if native Tauri updater object is unavailable
     if (!availableUpdate) {
@@ -139,10 +147,26 @@ export function TauriUpdateNotification() {
     }
 
     setStatus('Downloading update...');
+    let downloadedBytes = 0;
+    let totalBytes = 0;
+
     try {
       await availableUpdate.downloadAndInstall((event: any) => {
-        if (event.event === 'Started') setStatus('Downloading update...');
-        if (event.event === 'Finished') setStatus('Restarting app...');
+        if (event.event === 'Started') {
+          totalBytes = Number(event.data?.contentLength) || 0;
+          setStatus('Downloading update...');
+          setProgressPct(12);
+        } else if (event.event === 'Progress') {
+          downloadedBytes += Number(event.data?.chunkLength) || 0;
+          if (totalBytes > 0) {
+            const pct = Math.min(95, Math.max(12, Math.round((downloadedBytes / totalBytes) * 100)));
+            setProgressPct(pct);
+            setStatus(`Downloading update... ${pct}%`);
+          }
+        } else if (event.event === 'Finished') {
+          setProgressPct(100);
+          setStatus('Installing & restarting...');
+        }
       });
 
       const win = window as any;
@@ -157,70 +181,224 @@ export function TauriUpdateNotification() {
     }
   };
 
+  // Non-blocking compact badge in bottom-right corner if user clicked "Later"
+  if (minimized) {
+    return (
+      <button
+        type="button"
+        onClick={() => setMinimized(false)}
+        title={`Update v${targetVersion} ready — click to open`}
+        style={{
+          position: 'fixed',
+          bottom: '12px',
+          right: '14px',
+          zIndex: 999998,
+          display: 'inline-flex',
+          alignItems: 'center',
+          gap: '6px',
+          padding: '5px 11px',
+          background: 'rgba(6, 78, 59, 0.92)',
+          color: '#ecfdf5',
+          border: '1px solid rgba(16, 185, 129, 0.65)',
+          borderRadius: '9999px',
+          boxShadow: '0 6px 18px rgba(0, 0, 0, 0.45)',
+          fontSize: '11.5px',
+          fontWeight: 700,
+          fontFamily: 'var(--font-outfit), sans-serif',
+          cursor: 'pointer',
+          WebkitAppRegion: 'no-drag',
+        } as any}
+      >
+        <span style={{ width: '7px', height: '7px', borderRadius: '50%', background: '#34d399', display: 'inline-block' }} />
+        Update v{targetVersion}
+      </button>
+    );
+  }
+
   return (
     <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="tmc-update-modal-title"
       style={{
         position: 'fixed',
-        top: '10px',
-        left: '50%',
-        transform: 'translateX(-50%)',
+        inset: 0,
         zIndex: 999999,
         display: 'flex',
         alignItems: 'center',
-        gap: '10px',
-        padding: '7px 14px',
-        background: '#064e3b',
-        color: '#ecfdf5',
-        border: '1px solid #10b981',
-        borderRadius: '9999px',
-        boxShadow: '0 10px 25px -5px rgba(0, 0, 0, 0.45)',
-        fontSize: '12.5px',
-        fontWeight: 600,
-        fontFamily: 'var(--font-outfit), sans-serif',
-        maxWidth: '92vw',
+        justifyContent: 'center',
+        padding: '16px',
+        background: 'rgba(2, 10, 8, 0.72)',
+        backdropFilter: 'blur(6px)',
+        WebkitBackdropFilter: 'blur(6px)',
+        fontFamily: 'var(--font-outfit), -apple-system, BlinkMacSystemFont, sans-serif',
         WebkitAppRegion: 'no-drag',
       } as any}
     >
-      <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-        <span style={{ width: '8px', height: '8px', borderRadius: '50%', background: '#34d399', display: 'inline-block', flexShrink: 0 }} />
-        {status || `Update v${targetVersion} available`}
-      </span>
-      <button
-        onClick={handleUpdate}
-        disabled={updating}
+      <div
         style={{
-          padding: '4px 12px',
-          borderRadius: '9999px',
-          background: '#10b981',
-          color: '#ffffff',
-          border: 'none',
-          fontSize: '12px',
-          fontWeight: 700,
-          cursor: updating ? 'not-allowed' : 'pointer',
-          opacity: updating ? 0.7 : 1,
-          whiteSpace: 'nowrap',
-          flexShrink: 0,
+          width: '100%',
+          maxWidth: '370px',
+          background: 'linear-gradient(180deg, #0d1b17 0%, #091210 100%)',
+          border: '1px solid rgba(16, 185, 129, 0.35)',
+          borderRadius: '18px',
+          padding: '22px 22px 18px',
+          boxShadow: '0 24px 60px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(52, 211, 153, 0.08) inset',
+          color: '#f8fafc',
+          position: 'relative',
         }}
       >
-        {updating ? 'Updating...' : 'Update now'}
-      </button>
-      <button
-        type="button"
-        onClick={() => setDismissed(true)}
-        title="Dismiss"
-        style={{
-          background: 'transparent',
-          border: 'none',
-          color: 'rgba(236, 253, 245, 0.75)',
-          fontSize: '13px',
-          cursor: 'pointer',
-          padding: '0 2px',
-          lineHeight: 1,
-          flexShrink: 0,
-        }}
-      >
-        ✕
-      </button>
+        {/* Top Header Badge & Close */}
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '14px' }}>
+          <div
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '7px',
+              padding: '4px 10px',
+              borderRadius: '9999px',
+              background: 'rgba(16, 185, 129, 0.14)',
+              border: '1px solid rgba(16, 185, 129, 0.35)',
+              color: '#34d399',
+              fontSize: '11.5px',
+              fontWeight: 700,
+              letterSpacing: '0.02em',
+            }}
+          >
+            <span style={{ width: '7px', height: '7px', borderRadius: '50%', background: '#34d399' }} />
+            NEW UPDATE AVAILABLE
+          </div>
+          {!updating && (
+            <button
+              type="button"
+              onClick={() => setMinimized(true)}
+              aria-label="Minimize update prompt"
+              style={{
+                background: 'rgba(255, 255, 255, 0.05)',
+                border: '1px solid rgba(255, 255, 255, 0.08)',
+                color: '#94a3b8',
+                width: '26px',
+                height: '26px',
+                borderRadius: '8px',
+                fontSize: '13px',
+                cursor: 'pointer',
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              ✕
+            </button>
+          )}
+        </div>
+
+        {/* Title & Version Pill */}
+        <h3
+          id="tmc-update-modal-title"
+          style={{
+            margin: '0 0 6px',
+            fontSize: '18px',
+            fontWeight: 700,
+            color: '#ffffff',
+            letterSpacing: '-0.01em',
+          }}
+        >
+          TrackMyCursor v{targetVersion} is Ready
+        </h3>
+        <p style={{ margin: '0 0 14px', fontSize: '12.5px', color: '#94a3b8', lineHeight: 1.5 }}>
+          You are currently on <strong style={{ color: '#cbd5e1' }}>v{currentVersion}</strong>. Update seamlessly in one click — your tracked hours stay safe.
+        </p>
+
+        {/* Release Notes Box */}
+        {releaseNotes && (
+          <div
+            style={{
+              background: 'rgba(15, 28, 24, 0.85)',
+              border: '1px solid rgba(255, 255, 255, 0.07)',
+              borderRadius: '11px',
+              padding: '10px 12px',
+              marginBottom: '16px',
+              fontSize: '12px',
+              color: '#cbd5e1',
+              lineHeight: 1.5,
+              maxHeight: '88px',
+              overflowY: 'auto',
+            }}
+          >
+            {releaseNotes}
+          </div>
+        )}
+
+        {/* Live Progress Bar while updating */}
+        {updating && (
+          <div style={{ marginBottom: '16px' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '11.5px', color: '#6ee7b7', fontWeight: 600, marginBottom: '6px' }}>
+              <span>{status || 'Downloading update...'}</span>
+              <span>{progressPct}%</span>
+            </div>
+            <div style={{ width: '100%', height: '6px', borderRadius: '999px', background: 'rgba(255,255,255,0.08)', overflow: 'hidden' }}>
+              <div
+                style={{
+                  width: `${progressPct}%`,
+                  height: '100%',
+                  background: 'linear-gradient(90deg, #10b981, #34d399)',
+                  borderRadius: '999px',
+                  transition: 'width 0.25s ease',
+                }}
+              />
+            </div>
+          </div>
+        )}
+
+        {!updating && status && (
+          <div style={{ marginBottom: '12px', fontSize: '12px', color: '#fbbf24', fontWeight: 500 }}>
+            {status}
+          </div>
+        )}
+
+        {/* Action Buttons */}
+        <div style={{ display: 'flex', gap: '10px', marginTop: '4px' }}>
+          {!updating && (
+            <button
+              type="button"
+              onClick={() => setMinimized(true)}
+              style={{
+                flex: 1,
+                padding: '10px 12px',
+                borderRadius: '10px',
+                background: 'rgba(255, 255, 255, 0.05)',
+                border: '1px solid rgba(255, 255, 255, 0.1)',
+                color: '#cbd5e1',
+                fontSize: '13px',
+                fontWeight: 600,
+                cursor: 'pointer',
+              }}
+            >
+              Later
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={handleUpdate}
+            disabled={updating}
+            style={{
+              flex: updating ? 1 : 1.5,
+              padding: '10px 14px',
+              borderRadius: '10px',
+              background: 'linear-gradient(135deg, #10b981 0%, #059669 100%)',
+              border: 'none',
+              color: '#ffffff',
+              fontSize: '13px',
+              fontWeight: 700,
+              cursor: updating ? 'not-allowed' : 'pointer',
+              opacity: updating ? 0.85 : 1,
+              boxShadow: '0 6px 16px rgba(16, 185, 129, 0.3)',
+            }}
+          >
+            {updating ? 'Updating...' : 'Update & Restart'}
+          </button>
+        </div>
+      </div>
     </div>
   );
 }
