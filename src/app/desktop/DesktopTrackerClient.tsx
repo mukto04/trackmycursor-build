@@ -1254,7 +1254,7 @@ export default function DesktopTracker() {
 
     const intervalId = setInterval(() => {
       void tick();
-    }, 2000);
+    }, 1000);
     void tick();
 
     return () => {
@@ -1309,6 +1309,15 @@ export default function DesktopTracker() {
 
     return () => clearInterval(timerId);
   }, [trackingState, realUserId]);
+
+  // Sync live timer to macOS Menu Bar title & Windows/Linux System Tray tooltip
+  useEffect(() => {
+    const tauriCore = (window as any).__TAURI__?.core;
+    if (!tauriCore?.invoke) return;
+    const isTrackingNow = trackingState === 'TRACKING';
+    const timerText = formatTime(secondsElapsed);
+    tauriCore.invoke('update_tray_timer', { isTracking: isTrackingNow, timerText }).catch(() => {});
+  }, [trackingState, secondsElapsed]);
 
   const getLocalDateStr = (date = new Date()) => {
     return date.getFullYear() + '-' + String(date.getMonth() + 1).padStart(2, '0') + '-' + String(date.getDate()).padStart(2, '0');

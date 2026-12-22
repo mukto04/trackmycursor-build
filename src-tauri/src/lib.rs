@@ -587,6 +587,30 @@ mod commands {
         let b64 = BASE64_STANDARD.encode(&jpeg_bytes);
         Ok(Some(format!("data:image/jpeg;base64,{}", b64)))
     }
+
+    #[tauri::command]
+    pub fn update_tray_timer(
+        app: AppHandle,
+        state: State<'_, TrackerState>,
+        is_tracking: bool,
+        timer_text: String,
+    ) {
+        state.is_tracking.store(is_tracking, Ordering::Relaxed);
+        if let Some(tray) = app.tray_by_id("main-tray") {
+            let title = if is_tracking {
+                format!(" {}", timer_text)
+            } else {
+                String::new()
+            };
+            let _ = tray.set_title(Some(&title));
+            let tooltip = if is_tracking {
+                format!("TrackMyCursor — Tracking ({})", timer_text)
+            } else {
+                "TrackMyCursor — Paused".to_string()
+            };
+            let _ = tray.set_tooltip(Some(&tooltip));
+        }
+    }
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -595,12 +619,14 @@ pub fn run() {
         .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_autostart::init(
-            tauri_plugin_autostart::MacosLauncher::LaunchAgent,
+            tauri_plugin_autostart::MacosLauncher::AppleScript,
             None,
         ))
         .manage(TrackerState::default())
         .setup(|app| {
             use tauri::Manager;
+            use tauri::menu::{Menu, MenuItem};
+            use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
             use tauri_plugin_autostart::ManagerExt;
             // Enable auto-launch on OS startup by default in release builds
             if !cfg!(debug_assertions) {
@@ -609,6 +635,52 @@ pub fn run() {
                     let _ = autolaunch.enable();
                 }
             }
+
+            // System tray / macOS Menu Bar icon with live timer & quick open/quit menu
+            if let Ok(open_i) = MenuItem::with_id(app, "open", "Open TrackMyCursor", true, None::<&str>) {
+                if let Ok(quit_i) = MenuItem::with_id(app, "quit", "Quit TrackMyCursor", true, None::<&str>) {
+                    if let Ok(menu) = Menu::with_items(app, &[&open_i, &quit_i]) {
+                        let mut builder = TrayIconBuilder::with_id("main-tray")
+                            .menu(&menu)
+                            .tooltip("TrackMyCursor")
+                            .on_menu_event(|app, event| match event.id.as_ref() {
+                                "open" => {
+                                    if let Some(w) = app.get_webview_window("main") {
+                                        let _ = w.unminimize();
+                                        let _ = w.show();
+                                        let _ = w.set_focus();
+                                    }
+                                }
+                                "quit" => {
+                                    let state = app.state::<TrackerState>();
+                                    state.is_tracking.store(false, Ordering::Relaxed);
+                                    app.exit(0);
+                                }
+                                _ => {}
+                            })
+                            .on_tray_icon_event(|tray, event| {
+                                if let TrayIconEvent::Click {
+                                    button: MouseButton::Left,
+                                    button_state: MouseButtonState::Up,
+                                    ..
+                                } = event
+                                {
+                                    let app = tray.app_handle();
+                                    if let Some(w) = app.get_webview_window("main") {
+                                        let _ = w.unminimize();
+                                        let _ = w.show();
+                                        let _ = w.set_focus();
+                                    }
+                                }
+                            });
+                        if let Some(icon) = app.default_window_icon() {
+                            builder = builder.icon(icon.clone());
+                        }
+                        let _ = builder.build(app);
+                    }
+                }
+            }
+
             if let Some(window) = app.get_webview_window("main") {
                 let _ = window.set_size(tauri::Size::Logical(tauri::LogicalSize { width: 740.0, height: 480.0 }));
                 let _ = window.center();
@@ -624,6 +696,17 @@ pub fn run() {
             }
             Ok(())
         })
+        .on_window_event(|window, event| {
+            if let tauri::WindowEvent::CloseRequested { api, .. } = event {
+                use tauri::Manager;
+                let state = window.app_handle().state::<TrackerState>();
+                if state.is_tracking.load(Ordering::Relaxed) {
+                    // Keep tracking silently in the background (System Tray / macOS Menu Bar)
+                    api.prevent_close();
+                    let _ = window.hide();
+                }
+            }
+        })
         .invoke_handler(tauri::generate_handler![
             commands::get_system_idle_time,
             commands::get_activity_stats,
@@ -635,6 +718,7 @@ pub fn run() {
             commands::get_autostart,
             commands::set_autostart,
             commands::capture_live_frame,
+            commands::update_tray_timer,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

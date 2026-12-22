@@ -84,7 +84,7 @@ export default function RecordingsClient({ companyName }: { companyName: string 
 
   useEffect(() => {
     if (!isPlaying || frames.length <= 1) return;
-    const ms = Math.max(150, Math.round(1200 / speed));
+    const ms = Math.max(100, Math.round(1000 / speed));
     const timer = setInterval(() => {
       setCurrentIndex((prev) => {
         if (prev + 1 >= frames.length) {
@@ -97,13 +97,70 @@ export default function RecordingsClient({ companyName }: { companyName: string 
     return () => clearInterval(timer);
   }, [isPlaying, speed, frames.length]);
 
+  // Preload next 15 frames into browser cache for smooth, zero-flicker video-like playback
+  useEffect(() => {
+    if (frames.length === 0) return;
+    const end = Math.min(frames.length, currentIndex + 16);
+    for (let i = currentIndex + 1; i < end; i++) {
+      const preload = new window.Image();
+      preload.src = frames[i].imageUrl;
+    }
+  }, [currentIndex, frames]);
+
+  // Double-buffered display URL so the player never flashes blank while decoding the next frame
+  const [displayedUrl, setDisplayedUrl] = useState<string>('');
+  const currentFrame = frames[currentIndex] || null;
+
+  useEffect(() => {
+    if (!currentFrame?.imageUrl) {
+      setDisplayedUrl('');
+      return;
+    }
+    let cancelled = false;
+    const img = new window.Image();
+    img.onload = () => {
+      if (!cancelled) setDisplayedUrl(currentFrame.imageUrl);
+    };
+    img.onerror = () => {
+      if (!cancelled) setDisplayedUrl(currentFrame.imageUrl);
+    };
+    img.src = currentFrame.imageUrl;
+    if (img.complete) {
+      setDisplayedUrl(currentFrame.imageUrl);
+    }
+    return () => {
+      cancelled = true;
+    };
+  }, [currentFrame?.imageUrl]);
+
+  // Live DVR auto-sync: when viewing today, silently append newly recorded frames every 5 seconds
+  useEffect(() => {
+    if (!selectedUserId) return;
+    const todayStr = new Date().toISOString().slice(0, 10);
+    if (selectedDate !== todayStr) return;
+    let active = true;
+    const poll = setInterval(() => {
+      fetch(`/api/company-admin/recordings?userId=${encodeURIComponent(selectedUserId)}&date=${encodeURIComponent(selectedDate)}`, {
+        cache: 'no-store',
+      })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((data) => {
+          if (!active || !data?.frames) return;
+          setFrames((prev) => (data.frames.length > prev.length ? data.frames : prev));
+        })
+        .catch(() => {});
+    }, 5000);
+    return () => {
+      active = false;
+      clearInterval(poll);
+    };
+  }, [selectedUserId, selectedDate]);
+
   const filteredEmployees = useMemo(() => {
     if (selectedDeptId === 'all') return employees;
     if (selectedDeptId === 'unassigned') return employees.filter((e) => !e.departmentId);
     return employees.filter((e) => e.departmentId === selectedDeptId);
   }, [employees, selectedDeptId]);
-
-  const currentFrame = frames[currentIndex] || null;
 
   const toggleFullscreen = () => {
     if (!playerRef.current) return;
@@ -270,7 +327,7 @@ export default function RecordingsClient({ companyName }: { companyName: string 
             ) : currentFrame ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img
-                src={currentFrame.imageUrl}
+                src={displayedUrl || currentFrame.imageUrl}
                 alt="Screen playback frame"
                 style={{
                   width: '100%',

@@ -1,8 +1,8 @@
 [package]
-name = "app"
-version = "1.0.2"
-description = "A Tauri App"
-authors = ["you"]
+name = "trackmycursor"
+version = "1.1.0"
+description = "TrackMyCursor — Remote Team Time Tracker"
+authors = ["TrackMyCursor"]
 license = ""
 repository = ""
 edition = "2021"
@@ -21,7 +21,7 @@ tauri-build = { version = "2.6.3", features = [] }
 serde_json = "1.0"
 serde = { version = "1.0", features = ["derive"] }
 log = "0.4"
-tauri = { version = "2.11.3", features = [] }
+tauri = { version = "2.11.3", features = ["tray-icon"] }
 tauri-plugin-log = "2"
 base64 = "0.22"
 image = { version = "0.25", default-features = false, features = ["jpeg"] }
