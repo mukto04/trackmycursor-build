@@ -28,7 +28,7 @@ trap cleanup EXIT
 
 # Tauri signs and staples the app inside the image and signs the image itself.
 APPLE_SIGNING_IDENTITY='Developer ID Application:' CI=true \
-  npm run tauri -- build --target "$target" --bundles dmg -- --locked
+  npm run tauri -- build --target "$target" --bundles dmg
 
 images=("${CARGO_TARGET_DIR:-src-tauri/target}/$target/release/bundle/dmg/"*.dmg)
 if [[ ${#images[@]} -ne 1 || ! -f "${images[0]}" ]]; then
