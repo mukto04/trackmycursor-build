@@ -277,15 +277,7 @@ export type DesktopVariant = {
  * WhatsApp" instead. Do not point at a private repo (404 for visitors).
  */
 const desktopDownloads: { id: DesktopPlatformId; variants: DesktopVariant[] }[] = [
-  {
-    id: 'windows',
-    variants: [
-      {
-        id: 'exe',
-        href: 'https://github.com/mukto04/trackmycursor-build/releases/download/v1.1.0/TrackMyCursor_1.1.0_x64-setup.exe',
-      },
-    ],
-  },
+  { id: 'windows', variants: [{ id: 'exe', href: '/TrackMyCursor-setup.exe' }] },
   {
     id: 'macos',
     variants: [
@@ -296,16 +288,8 @@ const desktopDownloads: { id: DesktopPlatformId; variants: DesktopVariant[] }[] 
   {
     id: 'linux',
     variants: [
-      {
-        id: 'deb',
-        label: '.deb',
-        href: 'https://github.com/mukto04/trackmycursor-build/releases/download/v1.1.0/TrackMyCursor_1.1.0_amd64.deb',
-      },
-      {
-        id: 'rpm',
-        label: '.rpm',
-        href: 'https://github.com/mukto04/trackmycursor-build/releases/download/v1.1.0/TrackMyCursor-1.1.0-1.x86_64.rpm',
-      },
+      { id: 'deb', label: '.deb', href: '/TrackMyCursor.deb' },
+      { id: 'rpm', label: '.rpm', href: '/TrackMyCursor.rpm' },
     ],
   },
 ];

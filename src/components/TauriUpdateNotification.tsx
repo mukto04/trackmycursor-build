@@ -42,6 +42,9 @@ export function TauriUpdateNotification() {
         if (typeof win.__TAURI__?.app?.getVersion === 'function') {
           curVer = String(await win.__TAURI__.app.getVersion()).trim();
           if (mounted) setCurrentVersion(curVer);
+        } else if (typeof win.__TAURI__?.core?.invoke === 'function') {
+          curVer = String(await win.__TAURI__.core.invoke('plugin:app|version')).trim();
+          if (mounted) setCurrentVersion(curVer);
         }
       } catch {
         // fallback to 1.0.0
@@ -51,6 +54,9 @@ export function TauriUpdateNotification() {
         const { check } = await import('@tauri-apps/plugin-updater');
         const update = await check();
         if (mounted && update) {
+          if (update.currentVersion) {
+            setCurrentVersion(String(update.currentVersion).trim());
+          }
           setAvailableUpdate(update);
           setTargetVersion(update.version);
           setStatus(`New version ${update.version} is ready.`);
@@ -125,8 +131,8 @@ export function TauriUpdateNotification() {
     if (updating) return;
     setUpdating(true);
 
-    // Clients prior to 1.0.2 have the old updater key; open the signed v1.0.2 installer directly without failing
-    if (!availableUpdate || isVersionOlder(currentVersion, '1.0.2')) {
+    // Only fall back to browser download if native Tauri updater object is unavailable
+    if (!availableUpdate) {
       setStatus('Starting installer download...');
       await openInstallerDownload();
       return;
