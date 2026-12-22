@@ -64,8 +64,24 @@ export function TauriUpdateNotification() {
       try {
         const res = await fetch('/updater/latest.json', { cache: 'no-store' });
         if (!res.ok) return;
-        const manifest = (await res.json()) as { version?: string };
-        if (mounted && manifest?.version && isVersionOlder(curVer, manifest.version)) {
+        const manifest = (await res.json()) as {
+          version?: string;
+          platforms?: Record<string, { url?: string }>;
+        };
+        const ua = (navigator.userAgent || '').toLowerCase();
+        const isMac = ua.includes('mac os') || ua.includes('macintosh');
+        const isLinux = ua.includes('linux') && !ua.includes('android');
+        const isWin = ua.includes('windows');
+        const platforms = manifest?.platforms || {};
+        const hasPlatformBuild = isMac
+          ? Boolean(platforms['darwin-aarch64'] || platforms['darwin-x86_64'])
+          : isLinux
+          ? Boolean(platforms['linux-x86_64'])
+          : isWin
+          ? Boolean(platforms['windows-x86_64'])
+          : false;
+
+        if (mounted && hasPlatformBuild && manifest?.version && isVersionOlder(curVer, manifest.version)) {
           setTargetVersion(manifest.version);
           setStatus(`New version ${manifest.version} is ready.`);
         }
