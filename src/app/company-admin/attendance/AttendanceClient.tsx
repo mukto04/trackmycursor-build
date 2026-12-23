@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { CalendarDays, Download } from 'lucide-react';
 import { PremiumSelect } from '@/components/ui/PremiumSelect';
@@ -75,6 +75,32 @@ export default function AttendanceClient({
 }) {
   const [selectedDept, setSelectedDept] = useState<string>('all');
   const [search, setSearch] = useState('');
+  const tableScrollRef = useRef<HTMLDivElement>(null);
+  const dragStateRef = useRef({ active: false, startX: 0, scrollLeft: 0 });
+  const [isDraggingTable, setIsDraggingTable] = useState(false);
+
+  const handleTableMouseDown = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (e.button !== 0) return;
+    const el = tableScrollRef.current;
+    if (!el) return;
+    dragStateRef.current = { active: true, startX: e.pageX, scrollLeft: el.scrollLeft };
+    setIsDraggingTable(true);
+  };
+
+  const handleTableMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (!dragStateRef.current.active) return;
+    const el = tableScrollRef.current;
+    if (!el) return;
+    e.preventDefault();
+    const walk = (e.pageX - dragStateRef.current.startX) * 1.25;
+    el.scrollLeft = dragStateRef.current.scrollLeft - walk;
+  };
+
+  const stopTableDrag = () => {
+    if (!dragStateRef.current.active) return;
+    dragStateRef.current.active = false;
+    setIsDraggingTable(false);
+  };
 
   const navigate = (nextYear: number, nextMonth: number) => {
     window.location.href = `/company-admin/attendance?year=${nextYear}&month=${nextMonth}`;
@@ -383,7 +409,15 @@ export default function AttendanceClient({
 
       {/* MATRIX TABLE */}
       <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
-        <div className="overflow-x-auto">
+        <div
+          ref={tableScrollRef}
+          onMouseDown={handleTableMouseDown}
+          onMouseMove={handleTableMouseMove}
+          onMouseUp={stopTableDrag}
+          onMouseLeave={stopTableDrag}
+          title="Click and drag left/right to scroll dates"
+          className={`overflow-x-auto ${isDraggingTable ? 'cursor-grabbing select-none' : 'cursor-grab'}`}
+        >
           <table className="w-full border-collapse">
             <thead>
               <tr className="border-b border-slate-200 bg-slate-50/90 text-slate-600">

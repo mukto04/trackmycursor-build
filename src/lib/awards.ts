@@ -20,6 +20,9 @@ export interface AwardWinner {
 export interface CompanyAwardsData {
   companyName: string;
   companyLogoUrl: string | null;
+  dayLabel: string;
+  weekLabel: string;
+  monthLabel: string;
   day: AwardWinner | null;
   dayRankings: AwardWinner[];
   weekTop3: AwardWinner[];
@@ -159,15 +162,22 @@ export async function getCompanyPerformanceAwards(companyId: string, companyName
   };
 
   const todayLabel = now.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+  const weekEndDate = new Date(weekStart.getFullYear(), weekStart.getMonth(), weekStart.getDate() + 6);
+  const weekStartStr = weekStart.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  const weekEndStr = weekEndDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+  const weekLabel = `${weekStartStr} – ${weekEndStr}`;
   const monthLabel = now.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
 
   const dayRankings = rankUsers('day', 'Employee of the Day', todayLabel, dayStart, dayEnd, dayActMap);
-  const weekRankings = rankUsers('week', 'Employee of the Week', 'This Week', weekStart, dayEnd, weekActMap);
+  const weekRankings = rankUsers('week', 'Employee of the Week', weekLabel, weekStart, dayEnd, weekActMap);
   const monthRankings = rankUsers('month', 'Employee of the Month', monthLabel, monthStart, dayEnd, monthActMap);
 
   return {
     companyName,
     companyLogoUrl: companyRec?.logoUrl || null,
+    dayLabel: todayLabel,
+    weekLabel,
+    monthLabel,
     day: dayRankings[0] || null,
     dayRankings,
     weekTop3: weekRankings.slice(0, 3),

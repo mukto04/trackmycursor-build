@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { requireAdminCompany } from '@/lib/company-admin';
 import { prisma } from '@/lib/prisma';
+import { activityMetrics } from '@/lib/tracker-metrics';
 import { getCompanyDepartments } from '@/lib/company-departments';
 
 export const dynamic = 'force-dynamic';
@@ -122,7 +123,7 @@ export async function GET(req: Request) {
           createdAt: { gte: dayStart, lte: dayEnd },
         },
         orderBy: { createdAt: 'asc' },
-        take: 1000,
+        take: 10000,
       }),
     ]);
 
@@ -224,15 +225,16 @@ export async function GET(req: Request) {
           : 0,
     }));
 
-    const avgActivity =
-      activityLogs.length > 0
-        ? Math.round(
-            activityLogs.reduce((sum, l) => sum + (l.productivityScore ?? 0), 0) /
-              activityLogs.length
-          )
-        : 0;
-
-    const activeSeconds = Math.round((totalSeconds * avgActivity) / 100);
+    const metrics = activityMetrics(
+      activityLogs.map((l) => ({
+        createdAt: l.createdAt,
+        productivityScore: l.productivityScore ?? 0,
+        activeApps: l.activeApps || '[]',
+      })),
+      totalSeconds
+    );
+    const avgActivity = metrics.averageScore;
+    const activeSeconds = metrics.activeSeconds;
     const idleSeconds = Math.max(0, totalSeconds - activeSeconds);
 
     let topApp = '—';

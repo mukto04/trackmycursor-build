@@ -216,12 +216,14 @@ export function PerformanceAwardsCard({
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 items-start">
         {/* 1. EMPLOYEE OF THE DAY + FULL SERIAL RANKING */}
         <div className="rounded-xl border border-emerald-200/80 bg-slate-50/50 p-4 space-y-3">
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center justify-between gap-2 flex-wrap">
             <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-emerald-50 text-emerald-700">
               <Award className="w-4 h-4 text-emerald-600" />
               Employee of the Day
             </span>
-            <span className="text-[10px] font-bold text-slate-400">Live Serial</span>
+            <span className="inline-flex items-center gap-1.5 text-[10.5px] font-bold text-slate-500 bg-white border border-slate-200/80 px-2 py-0.5 rounded-md">
+              {awards.dayLabel}
+            </span>
           </div>
 
           {awards.day ? (
@@ -277,12 +279,14 @@ export function PerformanceAwardsCard({
 
         {/* 2. EMPLOYEE OF THE WEEK (TOP 3 BADGES) */}
         <div className="rounded-xl border border-sky-200/80 bg-slate-50/50 p-4 space-y-3">
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center justify-between gap-2 flex-wrap">
             <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-sky-50 text-sky-700">
               <Medal className="w-4 h-4 text-sky-600" />
               Employee of the Week
             </span>
-            <span className="text-[10px] font-bold text-sky-600">Top 3 Badges</span>
+            <span className="inline-flex items-center gap-1.5 text-[10.5px] font-bold text-sky-700 bg-white border border-sky-200/80 px-2 py-0.5 rounded-md">
+              {awards.weekLabel}
+            </span>
           </div>
 
           {awards.weekTop3.length === 0 ? (
@@ -341,12 +345,14 @@ export function PerformanceAwardsCard({
 
         {/* 3. EMPLOYEE OF THE MONTH (TOP 5 BADGES) */}
         <div className="rounded-xl border border-amber-200/80 bg-slate-50/50 p-4 space-y-3">
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center justify-between gap-2 flex-wrap">
             <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-amber-50 text-amber-700">
               <Crown className="w-4 h-4 text-amber-600" />
               Employee of the Month
             </span>
-            <span className="text-[10px] font-bold text-amber-600">Top 5 Badges</span>
+            <span className="inline-flex items-center gap-1.5 text-[10.5px] font-bold text-amber-700 bg-white border border-amber-200/80 px-2 py-0.5 rounded-md">
+              {awards.monthLabel}
+            </span>
           </div>
 
           {awards.monthTop5.length === 0 ? (
