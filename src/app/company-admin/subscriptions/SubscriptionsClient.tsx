@@ -1,5 +1,7 @@
 'use client';
 
+import { getClientAttributionPayload, trackMetaBrowserEvent } from '@/lib/meta-client';
+
 import { useEffect, useState } from 'react';
 import BillingActions from '../settings/BillingActions';
 
@@ -1108,10 +1110,17 @@ function FreeWorkspaceSubscribeView({
     setLoading(true);
     setCheckoutError('');
     try {
+      const icEventId = `ic_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+      const attribution = { ...getClientAttributionPayload(), eventId: icEventId };
+      trackMetaBrowserEvent(
+        'InitiateCheckout',
+        { value: totalMonthly, currency: 'USD', num_items: seats, content_type: 'product' },
+        icEventId
+      );
       const res = await fetch('/api/billing/checkout', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ requestedSeats: seats }),
+        body: JSON.stringify({ requestedSeats: seats, attribution }),
       });
       const result = (await res.json()) as { url?: string; error?: string };
       if (!res.ok || !result.url) {

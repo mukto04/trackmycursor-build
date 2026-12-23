@@ -3,6 +3,7 @@ import { getSettings } from './actions';
 import { BrandingForm, SecurityForm, StripeForm, EmailGatewayForm } from './SettingsForms';
 import { GlobalStorageRetentionForm } from './GlobalStorageRetentionForm';
 import { DemoWorkspaceCard } from './DemoWorkspaceCard';
+import { MetaSettingsCard } from './MetaSettingsCard';
 
 export const dynamic = 'force-dynamic';
 
@@ -199,6 +200,24 @@ export default async function SettingsPage() {
             <div style={{ color: '#10b981' }}>✨ Always Ready for Clients</div>
             <div style={{ fontSize: '0.875rem', color: '#94a3b8', lineHeight: 1.5 }}>
               Any time a client tests the demo account, click <strong>Reset &amp; Seed Demo Data</strong> to refresh 7 days of live team metrics, active presence, app analytics, and crisp screenshots—without touching any other company.
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* META PIXEL & CONVERSIONS API */}
+      <div style={styles.section}>
+        <div style={styles.sectionHeader}>
+          <span style={{ color: '#38bdf8' }}>📊</span> Meta Pixel, Conversions API &amp; Attribution
+        </div>
+        <div style={styles.cardRow}>
+          <div style={styles.cardMain}>
+            <MetaSettingsCard />
+          </div>
+          <div style={styles.cardSide}>
+            <div style={{ color: '#38bdf8' }}>🔒 Consent &amp; Deduplication</div>
+            <div style={{ fontSize: '0.875rem', color: '#94a3b8', lineHeight: 1.5 }}>
+              Configure <strong>META_PIXEL_ID</strong>, server-side <strong>META_CAPI_ACCESS_TOKEN</strong>, and <strong>META_TEST_EVENT_CODE</strong> here or via Cloudflare Secrets. Purchase events fire once per first confirmed paid Stripe transaction.
             </div>
           </div>
         </div>

@@ -73,6 +73,15 @@ export function SiteFooter() {
                   <FooterAnchor link={link} />
                 </li>
               ))}
+              <li>
+                <button
+                  type="button"
+                  onClick={() => window.dispatchEvent(new Event('tmc:open-cookie-prefs'))}
+                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-3.5 py-1.5 text-caption font-medium text-white/80 transition-colors duration-150 hover:border-primary/50 hover:bg-white/10 hover:text-white"
+                >
+                  Cookie Preferences
+                </button>
+              </li>
             </ul>
           </nav>
 

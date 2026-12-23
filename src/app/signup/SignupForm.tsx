@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
+import { getClientAttributionPayload, trackMetaBrowserEvent } from '@/lib/meta-client';
 import { useRouter } from 'next/navigation';
 import { ArrowLeft, ArrowUpRight } from 'lucide-react';
 import { useAuthMessages } from '@/components/auth/auth-i18n';
@@ -106,10 +107,12 @@ export function SignupForm() {
     setLoading(true);
 
     try {
+      const regEventId = `reg_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+      const attribution = { ...getClientAttributionPayload(), eventId: regEventId };
       const response = await fetch('/api/signup', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(form),
+        body: JSON.stringify({ ...form, attribution }),
       });
       const data = (await response.json()) as { error?: string; redirectTo?: string };
 
@@ -119,6 +122,7 @@ export function SignupForm() {
         return;
       }
 
+      trackMetaBrowserEvent('CompleteRegistration', { content_name: 'TrackMyCursor Workspace' }, regEventId);
       router.push(data.redirectTo || '/company-admin');
       router.refresh();
     } catch {

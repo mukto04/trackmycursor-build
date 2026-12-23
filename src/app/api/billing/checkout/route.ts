@@ -2,6 +2,8 @@ import { NextResponse } from 'next/server';
 import { getSession } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { getStripeSecretKey, isStripeConfigured } from '@/lib/stripe-settings';
+import { getClientIp } from '@/lib/rate-limit';
+import { sanitizeAttribution, saveAttributionRecord, sendMetaCapiEvent, type MetaAttributionInput } from '@/lib/meta-capi';
 
 function getPaymentKind(metadata: string | null) {
   try {
@@ -18,7 +20,7 @@ export async function POST(req: Request) {
   const user = await prisma.user.findUnique({ where: { id: session.user.id }, select: { companyId: true, role: true, email: true } });
   if (!user?.companyId || !['ADMIN', 'SUPERADMIN'].includes(user.role)) return NextResponse.json({ error: 'Unauthorized' }, { status: 403 });
 
-  const body = (await req.json().catch(() => ({}))) as { requestedSeats?: number };
+  const body = (await req.json().catch(() => ({}))) as { requestedSeats?: number; attribution?: MetaAttributionInput };
 
   // Guard: Verify Stripe is configured BEFORE touching database or creating pending records
   const stripeKey = await getStripeSecretKey();
@@ -110,5 +112,37 @@ export async function POST(req: Request) {
   if (!response.ok || !data.url || !data.id) return NextResponse.json({ error: data.error?.message || 'Unable to start secure checkout.' }, { status: 502 });
 
   await prisma.payment.update({ where: { id: payment.id }, data: { stripeCheckoutSessionId: data.id } });
+
+  try {
+    if (body.attribution) {
+      const attr = sanitizeAttribution(body.attribution, {
+        ip: getClientIp(req.headers),
+        userAgent: req.headers.get('user-agent'),
+      });
+      await saveAttributionRecord({
+        companyId: user.companyId,
+        email: user.email,
+        checkoutSessionId: data.id,
+        attribution: attr,
+      });
+      if (attr.advertisingConsent) {
+        await sendMetaCapiEvent({
+          eventName: 'InitiateCheckout',
+          eventId: body.attribution.eventId || `ic_${data.id}`,
+          eventSourceUrl: attr.landingUrl || `${origin}/company-admin/subscriptions`,
+          email: user.email,
+          companyId: user.companyId,
+          value: (payment.amount || 0) / 100,
+          currency: subscription.currency || 'usd',
+          numItems: subscription.seatCount,
+          attribution: attr,
+          requireConsent: true,
+        });
+      }
+    }
+  } catch (metaErr) {
+    console.warn('Meta billing checkout attribution/CAPI warning:', metaErr);
+  }
+
   return NextResponse.json({ url: data.url });
 }

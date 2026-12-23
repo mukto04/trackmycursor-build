@@ -6,6 +6,7 @@ import { getTrialDaysSetting } from '@/lib/subscription-status';
 import { getSeatPriceCents } from '@/lib/pricing-settings';
 import { checkRateLimit, getClientIp } from '@/lib/rate-limit';
 import { shouldUseSecureCookies } from '@/lib/request-security';
+import { sanitizeAttribution, saveAttributionRecord, sendMetaCapiEvent, type MetaAttributionInput } from '@/lib/meta-capi';
 
 
 export async function POST(req: Request) {
@@ -19,6 +20,7 @@ export async function POST(req: Request) {
       whatsappNumber?: string;
       password?: string;
       otpCode?: string;
+      attribution?: MetaAttributionInput;
     };
 
     let companyName = String(body.companyName || '').trim();
@@ -119,6 +121,30 @@ export async function POST(req: Request) {
       },
       include: { users: true },
     });
+
+    // Persist validated server-side Meta/UTM attribution & fire CompleteRegistration (consent-gated)
+    try {
+      const attr = sanitizeAttribution(body.attribution, {
+        ip: getClientIp(req.headers),
+        userAgent: req.headers.get('user-agent'),
+      });
+      await saveAttributionRecord({ companyId: company.id, email, attribution: attr });
+      if (attr.advertisingConsent) {
+        const regEventId = body.attribution?.eventId || `reg_${company.id}`;
+        await sendMetaCapiEvent({
+          eventName: 'CompleteRegistration',
+          eventId: regEventId,
+          eventSourceUrl: attr.landingUrl || `${process.env.NEXTAUTH_URL || new URL(req.url).origin}/signup`,
+          email,
+          phone: whatsappNumber || null,
+          companyId: company.id,
+          attribution: attr,
+          requireConsent: true,
+        });
+      }
+    } catch (metaErr) {
+      console.warn('Meta signup attribution/CAPI warning:', metaErr);
+    }
 
     const admin = company.users[0];
     const token = await createSessionToken({

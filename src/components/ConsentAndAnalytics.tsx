@@ -4,9 +4,15 @@ import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import Script from 'next/script';
-
-const CONSENT_KEY = 'tmc-cookie-consent';
-type ConsentValue = 'accepted' | 'rejected';
+import {
+  CONSENT_STORAGE_KEY_V2,
+  LEGACY_CONSENT_KEY,
+  captureUrlAttributionIfConsented,
+  clearAdvertisingAttribution,
+  readStoredConsent,
+  trackMetaBrowserEvent,
+  type CookieConsentState,
+} from '@/lib/meta-client';
 
 declare global {
   interface Window {
@@ -16,82 +22,158 @@ declare global {
 }
 
 const PRIVATE_PREFIXES = ['/desktop', '/company-admin', '/dashboard', '/superadmin'];
+const VIEW_CONTENT_PATHS = new Set(['/', '/pricing', '/demo', '/download']);
 
-export function ConsentAndAnalytics({ gaId, clarityId }: { gaId?: string; clarityId?: string }) {
+export function ConsentAndAnalytics({
+  gaId,
+  clarityId,
+  metaPixelId,
+}: {
+  gaId?: string;
+  clarityId?: string;
+  metaPixelId?: string;
+}) {
   const pathname = usePathname() || '/';
-  const [consent, setConsent] = useState<ConsentValue | null>(null);
+  const [consent, setConsent] = useState<CookieConsentState | null>(null);
   const [mounted, setMounted] = useState(false);
+  const [showBanner, setShowBanner] = useState(false);
   const [showPrefs, setShowPrefs] = useState(false);
   const [analyticsEnabled, setAnalyticsEnabled] = useState(true);
+  const [advertisingEnabled, setAdvertisingEnabled] = useState(true);
   const [gaReady, setGaReady] = useState(false);
-  const lastTrackedPath = useRef<string | null>(null);
+  const [metaReady, setMetaReady] = useState(false);
+  const lastTrackedGaPath = useRef<string | null>(null);
+  const lastTrackedMetaPath = useRef<string | null>(null);
 
   const isPrivateArea = PRIVATE_PREFIXES.some((prefix) => pathname.startsWith(prefix));
   const validGaId = gaId && /^G-[A-Z0-9]+$/i.test(gaId.trim()) ? gaId.trim() : '';
   const validClarityId = clarityId && /^[a-z0-9]+$/i.test(clarityId.trim()) ? clarityId.trim() : '';
+  const validMetaPixelId = metaPixelId && /^\d{5,25}$/.test(metaPixelId.trim()) ? metaPixelId.trim() : '';
 
   useEffect(() => {
-    try {
-      const saved = window.localStorage.getItem(CONSENT_KEY);
-      if (saved === 'accepted' || saved === 'rejected') {
-        setConsent(saved);
-        setAnalyticsEnabled(saved === 'accepted');
+    const stored = readStoredConsent();
+    if (stored) {
+      setConsent(stored);
+      setAnalyticsEnabled(stored.analytics);
+      setAdvertisingEnabled(stored.advertising);
+      setShowBanner(false);
+      if (stored.advertising) {
+        captureUrlAttributionIfConsented();
       }
-    } catch {
-      // Storage unavailable
+    } else {
+      setShowBanner(true);
     }
     setMounted(true);
+
+    const openHandler = () => {
+      setShowPrefs(true);
+      setShowBanner(true);
+    };
+    window.addEventListener('tmc:open-cookie-prefs', openHandler);
+    return () => window.removeEventListener('tmc:open-cookie-prefs', openHandler);
   }, []);
 
+  // Capture attribution on navigation whenever advertising consent is granted
   useEffect(() => {
-    if (!validGaId || consent !== 'accepted' || !gaReady || typeof window.gtag !== 'function') return;
-    if (lastTrackedPath.current === pathname) return;
-    lastTrackedPath.current = pathname;
+    if (consent?.advertising) {
+      captureUrlAttributionIfConsented();
+    }
+  }, [pathname, consent?.advertising]);
+
+  // GA4 PageView
+  useEffect(() => {
+    if (!validGaId || !consent?.analytics || !gaReady || typeof window.gtag !== 'function') return;
+    if (lastTrackedGaPath.current === pathname) return;
+    lastTrackedGaPath.current = pathname;
     window.gtag('event', 'page_view', {
       page_path: pathname,
       page_location: window.location.href,
       page_title: document.title,
     });
-  }, [pathname, consent, gaReady, validGaId]);
+  }, [pathname, consent?.analytics, gaReady, validGaId]);
 
-  const saveConsent = (value: ConsentValue) => {
-    setConsent(value);
-    setAnalyticsEnabled(value === 'accepted');
+  // Meta Pixel PageView & ViewContent (strictly gated on explicit advertising consent)
+  useEffect(() => {
+    if (!validMetaPixelId || !consent?.advertising || !metaReady || isPrivateArea) return;
+    if (lastTrackedMetaPath.current === pathname) return;
+    lastTrackedMetaPath.current = pathname;
+    trackMetaBrowserEvent('PageView');
+    if (VIEW_CONTENT_PATHS.has(pathname)) {
+      trackMetaBrowserEvent('ViewContent', {
+        content_name: pathname === '/' ? 'TrackMyCursor Home' : `TrackMyCursor ${pathname.slice(1)}`,
+        content_category: 'SaaS',
+      });
+    }
+  }, [pathname, consent?.advertising, metaReady, validMetaPixelId, isPrivateArea]);
+
+  const saveConsent = (nextAnalytics: boolean, nextAdvertising: boolean) => {
+    const nextState: CookieConsentState = {
+      essential: true,
+      analytics: nextAnalytics,
+      advertising: nextAdvertising,
+      updatedAt: new Date().toISOString(),
+    };
+    setConsent(nextState);
+    setAnalyticsEnabled(nextAnalytics);
+    setAdvertisingEnabled(nextAdvertising);
     setShowPrefs(false);
+    setShowBanner(false);
+
     try {
-      window.localStorage.setItem(CONSENT_KEY, value);
+      window.localStorage.setItem(CONSENT_STORAGE_KEY_V2, JSON.stringify(nextState));
+      window.localStorage.setItem(LEGACY_CONSENT_KEY, nextAnalytics ? 'accepted' : 'rejected');
     } catch {
       // Ignore storage errors
+    }
+
+    if (nextAdvertising) {
+      if (typeof window.fbq === 'function') {
+        try {
+          window.fbq('consent', 'grant');
+        } catch {}
+      }
+      captureUrlAttributionIfConsented();
+    } else {
+      clearAdvertisingAttribution();
     }
   };
 
   return (
     <>
-      {validGaId && consent === 'accepted' && (
-        <>
-          <Script
-            src={`https://www.googletagmanager.com/gtag/js?id=${validGaId}`}
-            strategy="afterInteractive"
-            onLoad={() => {
-              window.dataLayer = window.dataLayer || [];
-              window.gtag = function gtag(...args: unknown[]) {
-                window.dataLayer?.push(args);
-              };
-              window.gtag('js', new Date());
-              window.gtag('config', validGaId, { send_page_view: false, anonymize_ip: true });
-              setGaReady(true);
-            }}
-          />
-        </>
+      {validGaId && consent?.analytics && (
+        <Script
+          src={`https://www.googletagmanager.com/gtag/js?id=${validGaId}`}
+          strategy="afterInteractive"
+          onLoad={() => {
+            window.dataLayer = window.dataLayer || [];
+            window.gtag = function gtag(...args: unknown[]) {
+              window.dataLayer?.push(args);
+            };
+            window.gtag('js', new Date());
+            window.gtag('config', validGaId, { send_page_view: false, anonymize_ip: true });
+            setGaReady(true);
+          }}
+        />
       )}
 
-      {validClarityId && consent === 'accepted' && !isPrivateArea && (
+      {validClarityId && consent?.analytics && !isPrivateArea && (
         <Script id="ms-clarity" strategy="afterInteractive">
           {`(function(c,l,a,r,i,t,y){c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);})(window, document, "clarity", "script", "${validClarityId}");`}
         </Script>
       )}
 
-      {mounted && consent === null && !isPrivateArea && (
+      {validMetaPixelId && consent?.advertising && !isPrivateArea && (
+        <Script
+          id="meta-pixel-base"
+          strategy="afterInteractive"
+          onLoad={() => setMetaReady(true)}
+          onReady={() => setMetaReady(true)}
+        >
+          {`!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');fbq('consent','grant');fbq('init','${validMetaPixelId}');`}
+        </Script>
+      )}
+
+      {mounted && showBanner && !isPrivateArea && (
         <aside
           role="dialog"
           aria-label="Cookie preferences"
@@ -101,7 +183,7 @@ export function ConsentAndAnalytics({ gaId, clarityId }: { gaId?: string; clarit
             <div className="text-sm leading-relaxed text-white/85">
               <p className="font-semibold text-white">We respect your privacy</p>
               <p className="mt-1 text-xs text-white/75">
-                We use essential cookies for authentication and preferences. Optional analytics cookies stay off until you accept. Read our{' '}
+                We use essential cookies for authentication and preferences. Optional analytics and advertising cookies stay off until you accept. Read our{' '}
                 <Link href="/privacy" className="text-emerald-400 underline underline-offset-2 hover:text-emerald-300">
                   Privacy Policy
                 </Link>
@@ -110,7 +192,7 @@ export function ConsentAndAnalytics({ gaId, clarityId }: { gaId?: string; clarit
             </div>
 
             {showPrefs && (
-              <div className="space-y-2 rounded-xl border border-white/10 bg-white/5 p-3 text-xs">
+              <div className="space-y-2.5 rounded-xl border border-white/10 bg-white/5 p-3 text-xs">
                 <div className="flex items-center justify-between">
                   <div>
                     <p className="font-semibold text-white">Essential Cookies</p>
@@ -132,6 +214,18 @@ export function ConsentAndAnalytics({ gaId, clarityId }: { gaId?: string; clarit
                     className="h-4 w-4 accent-emerald-500"
                   />
                 </label>
+                <label className="flex cursor-pointer items-center justify-between border-t border-white/10 pt-2">
+                  <div>
+                    <p className="font-semibold text-white">Advertising Cookies (Meta Pixel)</p>
+                    <p className="text-white/65">Measures campaign attribution and conversion performance.</p>
+                  </div>
+                  <input
+                    type="checkbox"
+                    checked={advertisingEnabled}
+                    onChange={(e) => setAdvertisingEnabled(e.target.checked)}
+                    className="h-4 w-4 accent-emerald-500"
+                  />
+                </label>
               </div>
             )}
 
@@ -145,17 +239,17 @@ export function ConsentAndAnalytics({ gaId, clarityId }: { gaId?: string; clarit
               </button>
               <button
                 type="button"
-                onClick={() => saveConsent('rejected')}
+                onClick={() => saveConsent(false, false)}
                 className="cursor-pointer rounded-lg border border-white/20 px-3.5 py-1.5 text-xs font-semibold text-white transition hover:bg-white/10"
               >
-                Reject
+                Reject all
               </button>
               <button
                 type="button"
-                onClick={() => saveConsent(showPrefs ? (analyticsEnabled ? 'accepted' : 'rejected') : 'accepted')}
+                onClick={() => saveConsent(showPrefs ? analyticsEnabled : true, showPrefs ? advertisingEnabled : true)}
                 className="cursor-pointer rounded-lg bg-emerald-500 px-4 py-1.5 text-xs font-semibold text-[#08120e] transition hover:bg-emerald-400"
               >
-                {showPrefs ? 'Save preferences' : 'Accept'}
+                {showPrefs ? 'Save preferences' : 'Accept all'}
               </button>
             </div>
           </div>

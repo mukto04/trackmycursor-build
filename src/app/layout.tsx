@@ -115,6 +115,7 @@ export default function RootLayout({
           <ConsentAndAnalytics
             gaId={process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID || 'G-2NRSGRWCY6'}
             clarityId={process.env.NEXT_PUBLIC_CLARITY_PROJECT_ID || 'zno0qkd41j'}
+            metaPixelId={process.env.NEXT_PUBLIC_META_PIXEL_ID || process.env.META_PIXEL_ID || ''}
           />
         </div>
       </body>

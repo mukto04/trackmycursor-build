@@ -4,6 +4,7 @@ import { prisma } from '@/lib/prisma';
 import { getSeatPriceCents } from '@/lib/pricing-settings';
 import { getTrialDaysSetting } from '@/lib/subscription-status';
 import { checkRateLimit, getClientIp } from '@/lib/rate-limit';
+import { sanitizeAttribution, saveAttributionRecord, sendMetaCapiEvent, type MetaAttributionInput } from '@/lib/meta-capi';
 
 
 export async function POST(req: Request) {
@@ -16,6 +17,7 @@ export async function POST(req: Request) {
       email?: string;
       whatsappNumber?: string;
       isTrial?: boolean;
+      attribution?: MetaAttributionInput;
     };
     const employees = Math.max(1, Math.min(1000, Number(body.employees || 1)));
     const companyName = String(body.companyName || '').trim();
@@ -85,9 +87,39 @@ export async function POST(req: Request) {
       body: params,
     });
 
-    const data = await response.json() as { url?: string; error?: { message?: string } };
+    const data = await response.json() as { id?: string; url?: string; error?: { message?: string } };
     if (!response.ok || !data.url) {
       return NextResponse.json({ error: data.error?.message || 'Failed to create checkout session' }, { status: 502 });
+    }
+
+    // Persist validated server-side attribution & fire consent-gated InitiateCheckout
+    try {
+      const attr = sanitizeAttribution(body.attribution, {
+        ip: getClientIp(req.headers),
+        userAgent: req.headers.get('user-agent'),
+      });
+      await saveAttributionRecord({
+        email,
+        checkoutSessionId: data.id || null,
+        attribution: attr,
+      });
+      if (attr.advertisingConsent) {
+        const icEventId = body.attribution?.eventId || `ic_${data.id || crypto.randomUUID()}`;
+        await sendMetaCapiEvent({
+          eventName: 'InitiateCheckout',
+          eventId: icEventId,
+          eventSourceUrl: attr.landingUrl || `${process.env.NEXTAUTH_URL || origin}/pricing`,
+          email,
+          phone: whatsappNumber || null,
+          value: isTrial ? 0 : (employees * seatPriceCents) / 100,
+          currency: 'usd',
+          numItems: employees,
+          attribution: attr,
+          requireConsent: true,
+        });
+      }
+    } catch (metaErr) {
+      console.warn('Meta checkout attribution/CAPI warning:', metaErr);
     }
 
     return NextResponse.json({ url: data.url });
