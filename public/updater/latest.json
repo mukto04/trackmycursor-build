@@ -1,23 +1,15 @@
 {
-    "version":  "1.1.0",
-    "notes":  "TrackMyCursor v1.1.0: Proper TrackMyCursor branding, macOS Menu Bar live timer, minimize-to-tray while tracking, 1-second smooth screen playback, and 10-minute paused reminder.",
-    "pub_date":  "2026-12-22T07:36:03.007Z",
+    "version":  "1.1.1",
+    "notes":  "TrackMyCursor v1.1.1: Automatic startup \u0026 shutdown tracking, plus optional company-level Silent Background Operation.",
+    "pub_date":  "2026-12-23T04:40:53.238Z",
     "platforms":  {
                       "windows-x86_64":  {
-                                             "signature":  "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTUnV6aFZ1bUZoSXh2RU1jbkN1dGc3ZkJzcVl2YnVleG9ibFFrZTJ3UExZcmJraGYxaGdUL1JWZmFpZGVnK3lrYnZIMlR1T3RoaU0rOWJwdXJ0bzc2dmVEOVZ0WnlaZUFjPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3OTE5MTQ2CWZpbGU6VHJhY2tNeUN1cnNvci1zZXR1cC5leGUKUzBpOUQ2SG1xb2dDZzlHcjhlSGRtSHJoSGNJMDdjWURwVHJOaFFPdHdUV1Zod1NUOHNsbGVFQ1Y5dlVpK3VGZUJ6UEtrT3hySkNVYUxUcnA0V09qRGc9PQo=",
+                                             "signature":  "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTUnV6aFZ1bUZoSXplTG9jMmFvbVFjekZCZlhCckpTUkxNQmdXQ2ttdUI1UDM3bE5aeFJvenplNy96WkgvclgyZHc0b0lpeVBEOEV5cHlWVXFTVUVaYlh1K3M4ZVltbkFJPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4MDAwODUzCWZpbGU6VHJhY2tNeUN1cnNvci1zZXR1cC5leGUKU2JqbWc2ZGovUnFsZkZKek1HTEcwNFZSVUh1OGxwdllPTFRXOUpaTTUzVnh1cHVVdUlwTzR6RE1mWnpoSG11UW9YLzIzL0h5OXJUTG41Z0ppWmk4Q1E9PQo=",
                                              "url":  "https://trackmycursor.com/TrackMyCursor-setup.exe"
                                          },
-                      "darwin-aarch64":  {
-                                             "signature":  "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTUnV6aFZ1bUZoSTJFOWRmb1JFVGQrRHNtYzR6OVhWM1pJakVGYzNMQStlR051YU94d3dBQjJOUGM0TDRtWGVqbXdOYklZSndKSkRvZGFHWnM0b0JHTmc0YWlWVXVDYlE0PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3OTI0OTU4CWZpbGU6VHJhY2tNeUN1cnNvci1hcm02NC5hcHAudGFyLmd6CmZHZ01PL0dVN3I4WGxNUVd5QmIxOGU4ZWZHeHhDUndDeEt0M0hIWHNVVU1NTGNFbzBJWFhxS0lZd3VFU3BJbm0zVytVU2JSOFRJb0dZTml5b0VRNkNnPT0K",
-                                             "url":  "https://trackmycursor.com/updater/TrackMyCursor-arm64.app.tar.gz"
-                                         },
-                      "darwin-x86_64":  {
-                                            "signature":  "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTUnV6aFZ1bUZoSTdZUEQvbDJOZ1RyNGJHb3R6Y0tPZFY1a2Q1MVQ4azlVcDJBSklZY0MxeUN4SkhBQ1dXSUtlUDhTa1V0YTV3RFpWTStuQ3NxSE1Ba2JYcmJaZUluSEF3PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3OTI0OTYyCWZpbGU6VHJhY2tNeUN1cnNvci14NjQuYXBwLnRhci5negpuU2ExMGFUaGZSeFRBdXZsbHlSOUFRUUU3RFNGZDFJS214OEl0b01LT2o5dDJPbnRVekRJSDVZRG1aRXV4dkN6b056N1VmMjE4QjQ0eWE1dDQ3a3hEUT09Cg==",
-                                            "url":  "https://trackmycursor.com/updater/TrackMyCursor-x64.app.tar.gz"
-                                        },
                       "linux-x86_64":  {
-                                           "signature":  "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTUnV6aFZ1bUZoSXpVRHlSdTRkMExjblRnMWNmRXh5ZG1KSHBmWGFQMEQ2eDhjS3l6cWZzbkR1eXJJV3hRZ1lQQW43eWtBL1UrdmhSYS9OQ2RhdFRObDNoZWVmSnhCWVFjPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3OTE5MTQ4CWZpbGU6VHJhY2tNeUN1cnNvcl8xLjEuMF9hbWQ2NC5BcHBJbWFnZQpXYXVBeGpzRGpiVTY1VTU5bFV0WGlIc1hPMm5tWHZVVVVyN0FNY0w0Tm03RHBSUXlsaWM0cFI3eW9CNTkzeVcwSDBYcUlCQlBhQjZDaXI2ZjJVODFBZz09Cg==",
-                                           "url":  "https://github.com/mukto04/trackmycursor-build/releases/download/v1.1.0/TrackMyCursor_1.1.0_amd64.AppImage"
+                                           "signature":  "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTUnV6aFZ1bUZoSXpMUlArWExOd25xbnV2YkZYRzZ6cUtadEJnbGpqRXIrNnVvcXVuWko5VjVIQ284aGZQUlpNczJsRVJCbENLR2ZIWkJSN3prQUllS0xWMlVub055QUEwPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4MDAwODI0CWZpbGU6VHJhY2tNeUN1cnNvcl8xLjEuMV9hbWQ2NC5BcHBJbWFnZQpJcEYwRnNpejhWdVJ1Y2l1L1B1K05GVTNxazkzVnJvYzMrQUpYYUVKUzBTRmtBQ1VTNk5UVnZWeHcveFY0ZlZ0Y1UxS3NMSzhQTG9PQVEySHBJb3BCdz09Cg==",
+                                           "url":  "https://github.com/mukto04/trackmycursor-build/releases/download/v1.1.1/TrackMyCursor_1.1.1_amd64.AppImage"
                                        }
                   }
 }

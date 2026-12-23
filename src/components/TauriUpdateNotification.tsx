@@ -81,9 +81,10 @@ export function TauriUpdateNotification() {
           platforms?: Record<string, { url?: string }>;
         };
         const ua = (navigator.userAgent || '').toLowerCase();
-        const isMac = ua.includes('mac os') || ua.includes('macintosh');
-        const isLinux = ua.includes('linux') && !ua.includes('android');
-        const isWin = ua.includes('windows');
+        const plat = (navigator.platform || '').toLowerCase();
+        const isMac = ua.includes('mac os') || ua.includes('macintosh') || plat.includes('mac');
+        const isLinux = (ua.includes('linux') || plat.includes('linux')) && !ua.includes('android');
+        const isWin = ua.includes('windows') || plat.includes('win');
         const platforms = manifest?.platforms || {};
         const hasPlatformBuild = isMac
           ? Boolean(platforms['darwin-aarch64'] || platforms['darwin-x86_64'])
