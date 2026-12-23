@@ -1,5 +1,6 @@
 import { prisma } from '@/lib/prisma';
 import { totalTrackedSeconds } from '@/lib/tracker-metrics';
+import { cleanupStaleCompanySessions } from '@/lib/tracker-api';
 
 export interface AwardWinner {
   period: 'day' | 'week' | 'month';
@@ -52,7 +53,9 @@ export async function getCompanyPerformanceAwards(companyId: string, companyName
 
   const userScope = { companyId, role: { in: ['EMPLOYEE', 'ADMIN'] } };
 
-  const [companyRec, users, entries, activities] = await Promise.all([
+  await cleanupStaleCompanySessions(companyId).catch(() => {});
+
+  const [companyRec, users, entries, dayActAvg, weekActAvg, monthActAvg] = await Promise.all([
     prisma.company.findUnique({
       where: { id: companyId },
       select: { logoUrl: true },
@@ -69,24 +72,46 @@ export async function getCompanyPerformanceAwards(companyId: string, companyName
         OR: [{ endTime: null }, { endTime: { gte: monthStart } }],
       },
       select: { userId: true, startTime: true, endTime: true, duration: true },
-      take: 4000,
+      take: 10000,
     }),
-    prisma.activityLog.findMany({
-      where: {
-        user: userScope,
-        createdAt: { gte: monthStart, lte: dayEnd },
-      },
-      select: { userId: true, productivityScore: true, createdAt: true },
-      take: 8000,
+    prisma.activityLog.groupBy({
+      by: ['userId'],
+      where: { user: userScope, createdAt: { gte: dayStart, lte: dayEnd } },
+      _avg: { productivityScore: true },
+    }),
+    prisma.activityLog.groupBy({
+      by: ['userId'],
+      where: { user: userScope, createdAt: { gte: weekStart, lte: dayEnd } },
+      _avg: { productivityScore: true },
+    }),
+    prisma.activityLog.groupBy({
+      by: ['userId'],
+      where: { user: userScope, createdAt: { gte: monthStart, lte: dayEnd } },
+      _avg: { productivityScore: true },
     }),
   ]);
+
+  const toAvgMap = (rows: Array<{ userId: string; _avg: { productivityScore: number | null } }>) => {
+    const m = new Map<string, number>();
+    for (const r of rows) {
+      if (typeof r._avg.productivityScore === 'number') {
+        m.set(r.userId, Math.max(0, Math.min(100, Math.round(r._avg.productivityScore))));
+      }
+    }
+    return m;
+  };
+
+  const dayActMap = toAvgMap(dayActAvg);
+  const weekActMap = toAvgMap(weekActAvg);
+  const monthActMap = toAvgMap(monthActAvg);
 
   const rankUsers = (
     period: 'day' | 'week' | 'month',
     title: string,
     periodLabel: string,
     start: Date,
-    end: Date
+    end: Date,
+    actMap: Map<string, number>
   ): AwardWinner[] => {
     const scored: Array<AwardWinner & { _score: number }> = [];
     for (const u of users) {
@@ -94,11 +119,7 @@ export async function getCompanyPerformanceAwards(companyId: string, companyName
       const sec = totalTrackedSeconds(uEntries, start, end);
       if (sec <= 0) continue;
 
-      const uActs = activities.filter((a) => a.userId === u.id && a.createdAt >= start && a.createdAt <= end);
-      const avgAct =
-        uActs.length > 0
-          ? Math.round(uActs.reduce((s, a) => s + (a.productivityScore ?? 0), 0) / uActs.length)
-          : 75;
+      const avgAct = actMap.get(u.id) ?? 0;
 
       const score = sec * (0.85 + (avgAct / 100) * 0.15);
       scored.push({
@@ -140,9 +161,9 @@ export async function getCompanyPerformanceAwards(companyId: string, companyName
   const todayLabel = now.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
   const monthLabel = now.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
 
-  const dayRankings = rankUsers('day', 'Employee of the Day', todayLabel, dayStart, dayEnd);
-  const weekRankings = rankUsers('week', 'Employee of the Week', 'This Week', weekStart, dayEnd);
-  const monthRankings = rankUsers('month', 'Employee of the Month', monthLabel, monthStart, dayEnd);
+  const dayRankings = rankUsers('day', 'Employee of the Day', todayLabel, dayStart, dayEnd, dayActMap);
+  const weekRankings = rankUsers('week', 'Employee of the Week', 'This Week', weekStart, dayEnd, weekActMap);
+  const monthRankings = rankUsers('month', 'Employee of the Month', monthLabel, monthStart, dayEnd, monthActMap);
 
   return {
     companyName,
