@@ -114,6 +114,7 @@ export function TauriUpdateNotification() {
   }, []);
 
   if (!availableUpdate && !targetVersion) return null;
+  if (typeof window !== 'undefined' && localStorage.getItem('tracker_silent_mode') === 'true') return null;
 
   const openInstallerDownload = async () => {
     const win = window as any;

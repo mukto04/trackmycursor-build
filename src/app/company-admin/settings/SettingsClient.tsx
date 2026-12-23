@@ -181,6 +181,7 @@ export default function SettingsClient() {
               </div>
             </div>
             <IdleTimeoutForm companyId={company.id} initialValue={company.idleTimeoutMinutes} />
+            <SilentModeToggleCard />
             <div
               style={{
                 marginTop: '1rem',
@@ -505,6 +506,110 @@ export default function SettingsClient() {
         onCancel={() => setDeletingProject(null)}
       />
 
+    </div>
+  );
+}
+
+function SilentModeToggleCard() {
+  const [silentMode, setSilentMode] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    fetch('/api/company-admin/settings/silent-mode', { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d && typeof d.silentMode === 'boolean') setSilentMode(d.silentMode);
+      })
+      .catch(() => {})
+      .finally(() => setLoading(false));
+  }, []);
+
+  const handleToggle = async () => {
+    if (saving || loading) return;
+    const next = !silentMode;
+    setSilentMode(next);
+    setSaving(true);
+    try {
+      const res = await fetch('/api/company-admin/settings/silent-mode', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ silentMode: next }),
+      });
+      if (!res.ok) setSilentMode(!next);
+    } catch {
+      setSilentMode(!next);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div
+      style={{
+        marginTop: '1rem',
+        padding: '0.9rem 1rem',
+        borderRadius: '11px',
+        backgroundColor: silentMode ? '#f0fdf4' : '#f8fafc',
+        border: `1px solid ${silentMode ? '#86efac' : '#e2e8f0'}`,
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        gap: '1rem',
+      }}
+    >
+      <div style={{ minWidth: 0 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', fontSize: '0.88rem', fontWeight: 700, color: '#0f172a' }}>
+          <span>🔇 Silent Background Operation</span>
+          <span
+            style={{
+              fontSize: '0.68rem',
+              fontWeight: 700,
+              padding: '0.12rem 0.45rem',
+              borderRadius: '999px',
+              backgroundColor: silentMode ? '#dcfce7' : '#e2e8f0',
+              color: silentMode ? '#166534' : '#475569',
+            }}
+          >
+            {silentMode ? 'ON' : 'OFF'}
+          </span>
+        </div>
+        <p style={{ margin: '0.25rem 0 0', fontSize: '0.78rem', color: '#64748b', lineHeight: 1.45 }}>
+          When enabled, the desktop app automatically hides to the background right after employee login, starts tracking on computer boot, stops on shutdown, and suppresses all pop-ups &amp; notifications.
+        </p>
+      </div>
+      <button
+        type="button"
+        role="switch"
+        aria-checked={silentMode}
+        disabled={loading || saving}
+        onClick={handleToggle}
+        style={{
+          width: '46px',
+          height: '26px',
+          borderRadius: '999px',
+          border: 'none',
+          backgroundColor: silentMode ? '#10b981' : '#cbd5e1',
+          position: 'relative',
+          cursor: loading || saving ? 'not-allowed' : 'pointer',
+          transition: 'background-color 0.2s ease',
+          flexShrink: 0,
+        }}
+      >
+        <span
+          style={{
+            position: 'absolute',
+            top: '3px',
+            left: silentMode ? '23px' : '3px',
+            width: '20px',
+            height: '20px',
+            borderRadius: '50%',
+            backgroundColor: '#ffffff',
+            boxShadow: '0 1px 3px rgba(0,0,0,0.2)',
+            transition: 'left 0.2s ease',
+          }}
+        />
+      </button>
     </div>
   );
 }

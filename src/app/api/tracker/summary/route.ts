@@ -91,6 +91,11 @@ export async function GET(req: Request) {
       }),
     ]);
 
+    const silentModeSetting = user?.companyId
+      ? await prisma.setting.findUnique({ where: { key: `company_silent_mode_${user.companyId}` } }).catch(() => null)
+      : null;
+    const silentMode = silentModeSetting?.value === 'true';
+
     const dailyTargetHours = user?.company?.dailyTargetHours ?? (
       targetSetting?.value ? Math.max(1, Math.min(24, Number(targetSetting.value) || 8)) : 8
     );
@@ -330,6 +335,7 @@ export async function GET(req: Request) {
         screenshotsEnabled: user?.screenshotsEnabled !== false,
         captureIntervalMinutes,
         idleTimeoutMinutes: effectiveTracker.idleTimeoutMinutes,
+        silentMode,
       }
     });
 

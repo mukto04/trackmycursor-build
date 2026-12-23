@@ -1,6 +1,6 @@
 [package]
 name = "trackmycursor"
-version = "1.1.0"
+version = "1.1.1"
 description = "TrackMyCursor — Remote Team Time Tracker"
 authors = ["TrackMyCursor"]
 license = ""

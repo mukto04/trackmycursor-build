@@ -333,6 +333,7 @@ export default function DesktopTracker() {
   const playChime = (type: 'pause' | 'resume') => {
     try {
       if (typeof window === 'undefined') return;
+      if (silentModeRef.current) return;
       const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
       if (!AudioCtx) return;
       const ctx = new AudioCtx();
@@ -632,6 +633,14 @@ export default function DesktopTracker() {
 
   const hasRehydratedActiveEntryRef = React.useRef(false);
   const autoPauseNotifiedRef = React.useRef(false);
+  const hasAutoStartedOnBootRef = React.useRef(false);
+  const silentModeRef = React.useRef<boolean>(
+    typeof window !== 'undefined' && localStorage.getItem('tracker_silent_mode') === 'true'
+  );
+  const timeEntryIdRef = React.useRef<string | null>(null);
+  useEffect(() => {
+    timeEntryIdRef.current = timeEntryId;
+  }, [timeEntryId]);
 
   const applySummaryData = (data: any, options?: { isFromCache?: boolean }) => {
     if (!data) return;
@@ -660,6 +669,15 @@ export default function DesktopTracker() {
     }
     if (typeof data.idleTimeoutMinutes === 'number') {
       setIdleLimit(data.idleTimeoutMinutes);
+    }
+    if (typeof data.silentMode === 'boolean') {
+      silentModeRef.current = data.silentMode;
+      try {
+        localStorage.setItem('tracker_silent_mode', data.silentMode ? 'true' : 'false');
+      } catch {}
+      if (data.silentMode && typeof window !== 'undefined' && (window as any).__TAURI__?.core?.invoke) {
+        (window as any).__TAURI__.core.invoke('hide_main_window').catch(() => {});
+      }
     }
 
     // Rehydrate active time entry ONCE on initial load (never flip AUTO_PAUSED or manual STOPPED back to TRACKING)
@@ -1269,6 +1287,7 @@ export default function DesktopTracker() {
 
   const notify = async (title: string, body: string) => {
     if (typeof window === 'undefined') return;
+    if (silentModeRef.current) return;
     const win = window as any;
     if (win.electronAPI?.showNotification) {
       win.electronAPI.showNotification(title, body);
@@ -1314,12 +1333,78 @@ export default function DesktopTracker() {
     return () => clearInterval(timerId);
   }, [trackingState, realUserId]);
 
+  // Feature 1 (All users): Auto-start tracking automatically on desktop app launch / computer startup
+  useEffect(() => {
+    // If already logged in with Silent Mode cached from previous session, hide immediately on boot to avoid window flash
+    if (typeof window !== 'undefined') {
+      const win = window as any;
+      if (
+        win?.__TAURI__?.core?.invoke &&
+        localStorage.getItem('tracker_silent_mode') === 'true' &&
+        localStorage.getItem('tracker_cached_user')
+      ) {
+        win.__TAURI__.core.invoke('hide_main_window').catch(() => {});
+      }
+    }
+  }, []);
+
+  useEffect(() => {
+    if (authStatus !== 'logged_in' || !realUserId || hasAutoStartedOnBootRef.current) return;
+    const win = typeof window !== 'undefined' ? (window as any) : null;
+    if (!win?.__TAURI__ && !win?.electronAPI) return;
+
+    const timer = setTimeout(() => {
+      if (hasAutoStartedOnBootRef.current) return;
+      hasAutoStartedOnBootRef.current = true;
+      if (trackingStateRef.current === 'STOPPED' && !isStartingRef.current) {
+        void startTrackingLogic(false);
+      }
+      if (silentModeRef.current && win?.__TAURI__?.core?.invoke) {
+        win.__TAURI__.core.invoke('hide_main_window').catch(() => {});
+      }
+    }, 1800);
+
+    return () => clearTimeout(timer);
+  }, [authStatus, realUserId]);
+
+  // Feature 1 (All users): Stop tracking cleanly when computer shuts down or app exits
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const handleShutdown = () => {
+      if (trackingStateRef.current === 'TRACKING' && timeEntryIdRef.current) {
+        const payload = JSON.stringify({
+          timeEntryId: timeEntryIdRef.current,
+          offlineEndTime: new Date().toISOString(),
+        });
+        try {
+          const token = localStorage.getItem('tracker_auth_token');
+          fetch('/api/tracker/stop', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              ...(token ? { Authorization: `Bearer ${token}` } : {}),
+            },
+            credentials: 'include',
+            body: payload,
+            keepalive: true,
+          }).catch(() => {});
+        } catch {}
+      }
+    };
+    window.addEventListener('beforeunload', handleShutdown);
+    window.addEventListener('pagehide', handleShutdown);
+    return () => {
+      window.removeEventListener('beforeunload', handleShutdown);
+      window.removeEventListener('pagehide', handleShutdown);
+    };
+  }, []);
+
   // Sync live timer to macOS Menu Bar title & Windows/Linux System Tray tooltip
   useEffect(() => {
     const tauriCore = (window as any).__TAURI__?.core;
     if (!tauriCore?.invoke) return;
     const isTrackingNow = trackingState === 'TRACKING';
-    const timerText = formatTime(secondsElapsed);
+    const timerText = silentModeRef.current ? '' : formatTime(secondsElapsed);
     tauriCore.invoke('update_tray_timer', { isTracking: isTrackingNow, timerText }).catch(() => {});
   }, [trackingState, secondsElapsed]);
 

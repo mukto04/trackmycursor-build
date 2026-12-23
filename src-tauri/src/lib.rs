@@ -589,6 +589,14 @@ mod commands {
     }
 
     #[tauri::command]
+    pub fn hide_main_window(app: AppHandle) {
+        use tauri::Manager;
+        if let Some(w) = app.get_webview_window("main") {
+            let _ = w.hide();
+        }
+    }
+
+    #[tauri::command]
     pub fn update_tray_timer(
         app: AppHandle,
         state: State<'_, TrackerState>,
@@ -718,6 +726,7 @@ pub fn run() {
             commands::get_autostart,
             commands::set_autostart,
             commands::capture_live_frame,
+            commands::hide_main_window,
             commands::update_tray_timer,
         ])
         .run(tauri::generate_context!())
