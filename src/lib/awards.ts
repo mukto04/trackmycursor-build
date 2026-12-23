@@ -81,32 +81,44 @@ export async function getCompanyPerformanceAwards(companyId: string, companyName
       by: ['userId'],
       where: { user: userScope, createdAt: { gte: dayStart, lte: dayEnd } },
       _avg: { productivityScore: true },
+      _count: { _all: true },
     }),
     prisma.activityLog.groupBy({
       by: ['userId'],
       where: { user: userScope, createdAt: { gte: weekStart, lte: dayEnd } },
       _avg: { productivityScore: true },
+      _count: { _all: true },
     }),
     prisma.activityLog.groupBy({
       by: ['userId'],
       where: { user: userScope, createdAt: { gte: monthStart, lte: dayEnd } },
       _avg: { productivityScore: true },
+      _count: { _all: true },
     }),
   ]);
 
-  const toAvgMap = (rows: Array<{ userId: string; _avg: { productivityScore: number | null } }>) => {
-    const m = new Map<string, number>();
+  // Each activityLog represents a 30s sample interval (matching tracker-metrics.ts).
+  // True Active Seconds = min(trackedSeconds, logCount * 30 * (avgScore / 100))
+  // True Activity % = round((activeSeconds / trackedSeconds) * 100)
+  // This guarantees a true time-weighted average across days/weeks/months and prevents
+  // unlogged/idle hours inside open sessions from inflating % or winning awards!
+  type ActStats = { avgScore: number; count: number };
+  const toStatsMap = (rows: Array<{ userId: string; _avg: { productivityScore: number | null }; _count: { _all: number } }>) => {
+    const m = new Map<string, ActStats>();
     for (const r of rows) {
-      if (typeof r._avg.productivityScore === 'number') {
-        m.set(r.userId, Math.max(0, Math.min(100, Math.round(r._avg.productivityScore))));
+      if (typeof r._avg.productivityScore === 'number' && r._count._all > 0) {
+        m.set(r.userId, {
+          avgScore: Math.max(0, Math.min(100, r._avg.productivityScore)),
+          count: r._count._all,
+        });
       }
     }
     return m;
   };
 
-  const dayActMap = toAvgMap(dayActAvg);
-  const weekActMap = toAvgMap(weekActAvg);
-  const monthActMap = toAvgMap(monthActAvg);
+  const dayActMap = toStatsMap(dayActAvg);
+  const weekActMap = toStatsMap(weekActAvg);
+  const monthActMap = toStatsMap(monthActAvg);
 
   const rankUsers = (
     period: 'day' | 'week' | 'month',
@@ -114,7 +126,7 @@ export async function getCompanyPerformanceAwards(companyId: string, companyName
     periodLabel: string,
     start: Date,
     end: Date,
-    actMap: Map<string, number>
+    actMap: Map<string, ActStats>
   ): AwardWinner[] => {
     const scored: Array<AwardWinner & { _score: number }> = [];
     for (const u of users) {
@@ -122,9 +134,14 @@ export async function getCompanyPerformanceAwards(companyId: string, companyName
       const sec = totalTrackedSeconds(uEntries, start, end);
       if (sec <= 0) continue;
 
-      const avgAct = actMap.get(u.id) ?? 0;
+      const stats = actMap.get(u.id);
+      const sampledSec = stats ? Math.min(sec, stats.count * 30) : 0;
+      const activeSec = stats ? Math.round(Math.min(sec, sampledSec * (stats.avgScore / 100))) : 0;
+      const trueActPct = sec > 0 ? Math.min(100, Math.max(0, Math.round((activeSec / sec) * 100))) : 0;
 
-      const score = sec * (0.85 + (avgAct / 100) * 0.15);
+      // Fair Performance Score: based on ACTUAL Active Productive Seconds weighted by Focus Quality
+      // (Idle/unlogged hours never boost ranking!)
+      const score = activeSec * (0.5 + 0.5 * (trueActPct / 100));
       scored.push({
         period,
         rank: 0,
@@ -137,7 +154,7 @@ export async function getCompanyPerformanceAwards(companyId: string, companyName
         avatarUrl: u.avatarUrl,
         totalSeconds: sec,
         hoursFormatted: fmtHours(sec),
-        activityPercent: avgAct,
+        activityPercent: trueActPct,
         _score: score,
       });
     }
