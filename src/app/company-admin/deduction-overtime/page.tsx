@@ -58,7 +58,7 @@ export default async function CompanyAdminDeductionOvertimePage({
         createdAt: { gte: monthStart, lte: monthEnd },
       },
       select: { userId: true, productivityScore: true },
-      take: 10000,
+      take: 50000,
     }),
     getCompanyWorkforce(company.companyId),
   ]);
@@ -70,7 +70,10 @@ export default async function CompanyAdminDeductionOvertimePage({
       .filter((a) => a.userId === emp.id)
       .map((a) => Math.max(0, Math.min(100, Math.round(a.productivityScore ?? 0))));
     const workedSeconds = totalTrackedSeconds(entries, monthStart, monthEnd);
-    const avgActivity = scores.length > 0 ? Math.round(scores.reduce((s, v) => s + v, 0) / scores.length) : 0;
+    const rawAvg = scores.length > 0 ? scores.reduce((s, v) => s + v, 0) / scores.length : 0;
+    const sampledSec = Math.min(workedSeconds, scores.length * 30);
+    const activeSec = Math.round(Math.min(workedSeconds, sampledSec * (rawAvg / 100)));
+    const avgActivity = workedSeconds > 0 ? Math.min(100, Math.max(0, Math.round((activeSec / workedSeconds) * 100))) : 0;
     userStats[emp.id] = { workedSeconds, scores, avgActivity };
   }
 

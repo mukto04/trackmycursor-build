@@ -34,7 +34,7 @@ export default async function CompanyAdminPayrollPage({
   const monthEnd = new Date(year, monthIdx + 1, 0, 23, 59, 59, 999);
   const monthLabel = monthStart.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
 
-  const [employees, timeEntries, activities, workforce] = await Promise.all([
+  const [employees, timeEntries, totalActGroups, workforce] = await Promise.all([
     prisma.user.findMany({
       where: { companyId: company.companyId, role: { in: ['EMPLOYEE', 'ADMIN'] } },
       select: { id: true, name: true, email: true },
@@ -48,30 +48,45 @@ export default async function CompanyAdminPayrollPage({
         OR: [{ endTime: null }, { endTime: { gte: monthStart } }],
       },
       select: { userId: true, startTime: true, endTime: true, duration: true },
-      take: 3000,
+      take: 10000,
     }),
-    prisma.activityLog.findMany({
+    prisma.activityLog.groupBy({
+      by: ['userId'],
       where: {
         user: { companyId: company.companyId, role: { in: ['EMPLOYEE', 'ADMIN'] } },
         createdAt: { gte: monthStart, lte: monthEnd },
       },
-      select: { userId: true, productivityScore: true },
-      take: 10000,
+      _count: { _all: true },
     }),
     getCompanyWorkforce(company.companyId),
   ]);
 
   const minActivityPct = workforce.payroll.deductionPolicy?.minActivityPercent ?? 50;
+  const belowActGroups = await prisma.activityLog.groupBy({
+    by: ['userId'],
+    where: {
+      user: { companyId: company.companyId, role: { in: ['EMPLOYEE', 'ADMIN'] } },
+      createdAt: { gte: monthStart, lte: monthEnd },
+      productivityScore: { lt: minActivityPct },
+    },
+    _count: { _all: true },
+  });
+  const totalCountByUser = new Map(totalActGroups.map((g) => [g.userId, g._count._all]));
+  const belowCountByUser = new Map(belowActGroups.map((g) => [g.userId, g._count._all]));
+
   const userSeconds: Record<string, number> = {};
   const userUnproductiveSeconds: Record<string, number> = {};
   for (const emp of employees) {
     const entries = timeEntries.filter((t) => t.userId === emp.id);
-    const empActs = activities.filter((a) => a.userId === emp.id);
     const worked = totalTrackedSeconds(entries, monthStart, monthEnd);
     userSeconds[emp.id] = worked;
-    if (worked > 0 && empActs.length > 0) {
-      const belowCount = empActs.filter((a) => (a.productivityScore ?? 0) < minActivityPct).length;
-      userUnproductiveSeconds[emp.id] = Math.round(worked * (belowCount / empActs.length));
+    const totalCnt = totalCountByUser.get(emp.id) || 0;
+    const belowCnt = belowCountByUser.get(emp.id) || 0;
+    if (worked > 0 && totalCnt > 0) {
+      const sampledSec = Math.min(worked, totalCnt * 30);
+      const unloggedGapSec = Math.max(0, worked - sampledSec);
+      const belowSampledSec = sampledSec * (belowCnt / totalCnt);
+      userUnproductiveSeconds[emp.id] = Math.round(Math.min(worked, unloggedGapSec + belowSampledSec));
     } else {
       userUnproductiveSeconds[emp.id] = 0;
     }

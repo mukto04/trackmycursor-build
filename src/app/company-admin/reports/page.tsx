@@ -38,7 +38,7 @@ export default async function ReportsPage({
   const dailyTargetHours = shell?.user?.company?.dailyTargetHours ?? 8.0;
   const userScope = { companyId: company.companyId, role: { in: ['EMPLOYEE', 'ADMIN'] } };
 
-  const [users, timeEntries, activities, screenshotCounts, deptState, projects] = await Promise.all([
+  const [users, timeEntries, actGroups, screenshotCounts, deptState, projects] = await Promise.all([
     prisma.user.findMany({
       where: userScope,
       select: { id: true, name: true, email: true },
@@ -52,16 +52,16 @@ export default async function ReportsPage({
         OR: [{ endTime: null }, { endTime: { gte: fromDate } }],
       },
       select: { userId: true, projectId: true, startTime: true, endTime: true, duration: true },
-      take: 2000,
+      take: 10000,
     }),
-    prisma.activityLog.findMany({
+    prisma.activityLog.groupBy({
+      by: ['userId'],
       where: {
         user: userScope,
         createdAt: { gte: fromDate, lte: toDate },
       },
-      select: { userId: true, productivityScore: true, createdAt: true, activeApps: true },
-      orderBy: { createdAt: 'desc' },
-      take: 10000,
+      _avg: { productivityScore: true },
+      _count: { _all: true },
     }),
     prisma.screenshot.groupBy({
       by: ['userId'],
@@ -83,7 +83,7 @@ export default async function ReportsPage({
   const deptNameById = new Map(deptState.departments.map((d) => [d.id, d.name]));
 
   const entriesByUser = new Map<string, typeof timeEntries>();
-  const activitiesByUser = new Map<string, typeof activities>();
+  const actStatsByUser = new Map<string, { avg: number; count: number }>();
   const screenshotCountByUser = new Map<string, number>();
 
   for (const entry of timeEntries) {
@@ -91,19 +91,12 @@ export default async function ReportsPage({
     list.push(entry);
     entriesByUser.set(entry.userId, list);
   }
-  for (const activity of activities) {
-    const userEntries = entriesByUser.get(activity.userId) || [];
-    const logTime = new Date(activity.createdAt).getTime();
-    const isValid = userEntries.some((entry) => {
-      if (entry.duration === 0) return false;
-      const entryStart = new Date(entry.startTime).getTime();
-      const entryEnd = entry.endTime ? new Date(entry.endTime).getTime() : Date.now();
-      return logTime >= entryStart - 10000 && logTime <= entryEnd + 10000;
-    });
-    if (isValid) {
-      const list = activitiesByUser.get(activity.userId) || [];
-      list.push(activity);
-      activitiesByUser.set(activity.userId, list);
+  for (const g of actGroups) {
+    if (typeof g._avg.productivityScore === 'number' && g._count._all > 0) {
+      actStatsByUser.set(g.userId, {
+        avg: Math.max(0, Math.min(100, g._avg.productivityScore)),
+        count: g._count._all,
+      });
     }
   }
   for (const group of screenshotCounts) {
@@ -113,8 +106,12 @@ export default async function ReportsPage({
   const rows: ReportRowItem[] = users.map((user) => {
     const userEntries = entriesByUser.get(user.id) || [];
     const totalSeconds = totalTrackedSeconds(userEntries, fromDate, toDate);
-    const userActivities = activitiesByUser.get(user.id) || [];
-    const metrics = activityMetrics(userActivities, totalSeconds);
+    const st = actStatsByUser.get(user.id);
+    const sampledSec = st ? Math.min(totalSeconds, st.count * 30) : 0;
+    const activeSeconds = st ? Math.round(Math.min(totalSeconds, sampledSec * (st.avg / 100))) : 0;
+    const idleSeconds = Math.max(0, totalSeconds - activeSeconds);
+    const averageScore = totalSeconds > 0 ? Math.min(100, Math.max(0, Math.round((activeSeconds / totalSeconds) * 100))) : 0;
+    const metrics = { activeSeconds, idleSeconds, averageScore };
     const screenshotCount = screenshotCountByUser.get(user.id) || 0;
     const isLiveNow = userEntries.some((e) => e.endTime === null);
 

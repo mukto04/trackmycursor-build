@@ -223,7 +223,7 @@ export default async function EmployeeDashboardPage() {
         productivityScore: true,
         createdAt: true,
       },
-      take: 1000,
+      take: 10000,
     }),
     prisma.screenshot.count({
       where: {

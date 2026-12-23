@@ -55,7 +55,7 @@ export default async function CompanyAdminDashboard({
 
   const userScope = { companyId: companyContext.companyId, role: { in: ['EMPLOYEE', 'ADMIN'] } };
 
-  const [loadedCompany, rawWeekEntries, rawActivitiesToday, rawScreenshotsToday, deptState] = await Promise.all([
+  const [loadedCompany, rawWeekEntries, rawActivitiesToday, rawScreenshotsToday, deptState, todayActGroups] = await Promise.all([
     prisma.company.findUnique({
       where: { id: companyContext.companyId },
       select: {
@@ -127,6 +127,15 @@ export default async function CompanyAdminDashboard({
       take: 40,
     }),
     getCompanyDepartments(companyContext.companyId),
+    prisma.activityLog.groupBy({
+      by: ['userId'],
+      where: {
+        user: userScope,
+        createdAt: { gte: todayStart, lte: todayEnd },
+      },
+      _avg: { productivityScore: true },
+      _count: { _all: true },
+    }),
   ]);
 
   const validDeptId =
@@ -164,8 +173,33 @@ export default async function CompanyAdminDashboard({
     (e) => e.startTime >= todayStart || e.endTime === null || (e.endTime && e.endTime >= todayStart)
   );
   const totalSecondsToday = totalTrackedSeconds(timeEntriesToday, todayStart, todayEnd);
-  const todayMetrics = activityMetrics(activitiesToday, totalSecondsToday);
-  const avgActivity = todayMetrics.averageScore;
+
+  // Per-employee time-weighted active seconds (never mix multiple employees' timestamps in one stream!)
+  const todayActByUser = new Map<string, { avg: number; count: number }>();
+  for (const g of todayActGroups) {
+    if (allowedIds && !allowedIds.has(g.userId)) continue;
+    if (typeof g._avg.productivityScore === 'number' && g._count._all > 0) {
+      todayActByUser.set(g.userId, {
+        avg: Math.max(0, Math.min(100, g._avg.productivityScore)),
+        count: g._count._all,
+      });
+    }
+  }
+  let totalActiveSecondsToday = 0;
+  for (const emp of employees) {
+    const empEntries = timeEntriesToday.filter((e) => e.userId === emp.id);
+    const empSec = totalTrackedSeconds(empEntries, todayStart, todayEnd);
+    if (empSec <= 0) continue;
+    const st = todayActByUser.get(emp.id);
+    if (st) {
+      const sampled = Math.min(empSec, st.count * 30);
+      totalActiveSecondsToday += Math.round(Math.min(empSec, sampled * (st.avg / 100)));
+    }
+  }
+  const avgActivity =
+    totalSecondsToday > 0
+      ? Math.min(100, Math.max(0, Math.round((totalActiveSecondsToday / totalSecondsToday) * 100)))
+      : 0;
 
   // 7-day bar chart buckets
   const dayBuckets: { dateStr: string; dayLabel: string; seconds: number; isToday: boolean }[] = [];

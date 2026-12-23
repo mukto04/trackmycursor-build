@@ -105,7 +105,7 @@ export default async function EmployeeReportPage({
       where: { userId: user.id, createdAt: { gte: fromDate, lte: toDate } },
       select: { id: true, createdAt: true, productivityScore: true, activeApps: true },
       orderBy: { createdAt: 'desc' },
-      take: 5000,
+      take: 30000,
     }),
     prisma.screenshot.findMany({
       where: { userId: user.id, createdAt: { gte: fromDate, lte: toDate } },

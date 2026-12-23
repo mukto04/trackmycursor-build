@@ -75,7 +75,7 @@ export default async function EmployeeReportsPage({
         productivityScore: true,
         createdAt: true,
       },
-      take: 2000,
+      take: 30000,
     }),
     prisma.screenshot.findMany({
       where: {

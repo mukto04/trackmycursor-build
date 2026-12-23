@@ -45,7 +45,7 @@ export default async function EmployeePayslipPage({
   const monthEnd = new Date(year, monthIdx + 1, 0, 23, 59, 59, 999);
   const monthLabel = monthStart.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
 
-  const [timeEntries, activities, workforce] = await Promise.all([
+  const [timeEntries, totalActCount, workforce] = await Promise.all([
     prisma.timeEntry.findMany({
       where: {
         userId: user.id,
@@ -53,15 +53,13 @@ export default async function EmployeePayslipPage({
         OR: [{ endTime: null }, { endTime: { gte: monthStart } }],
       },
       select: { startTime: true, endTime: true, duration: true },
-      take: 2000,
+      take: 5000,
     }),
-    prisma.activityLog.findMany({
+    prisma.activityLog.count({
       where: {
         userId: user.id,
         createdAt: { gte: monthStart, lte: monthEnd },
       },
-      select: { productivityScore: true },
-      take: 5000,
     }),
     getCompanyWorkforce(user.companyId),
   ]);
@@ -69,9 +67,18 @@ export default async function EmployeePayslipPage({
   const workedSeconds = totalTrackedSeconds(timeEntries, monthStart, monthEnd);
   const minActivityPct = workforce.payroll.deductionPolicy?.minActivityPercent ?? 50;
   let unproductiveSeconds = 0;
-  if (workedSeconds > 0 && activities.length > 0) {
-    const belowCount = activities.filter((a) => (a.productivityScore ?? 0) < minActivityPct).length;
-    unproductiveSeconds = Math.round(workedSeconds * (belowCount / activities.length));
+  if (workedSeconds > 0 && totalActCount > 0) {
+    const belowCount = await prisma.activityLog.count({
+      where: {
+        userId: user.id,
+        createdAt: { gte: monthStart, lte: monthEnd },
+        productivityScore: { lt: minActivityPct },
+      },
+    });
+    const sampledSec = Math.min(workedSeconds, totalActCount * 30);
+    const unloggedGapSec = Math.max(0, workedSeconds - sampledSec);
+    const belowSampledSec = sampledSec * (belowCount / totalActCount);
+    unproductiveSeconds = Math.round(Math.min(workedSeconds, unloggedGapSec + belowSampledSec));
   }
   const productiveSeconds = Math.max(0, workedSeconds - unproductiveSeconds);
 
