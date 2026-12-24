@@ -25,7 +25,7 @@ export async function POST(request: NextRequest) {
         tokenHash,
         expiresAt: { gt: BigInt(Date.now()) },
       },
-      select: { id: true, userId: true, user: { select: { email: true } } },
+      select: { userId: true, user: { select: { email: true } } },
     });
 
     if (!reset) {
@@ -42,8 +42,8 @@ export async function POST(request: NextRequest) {
         where: { id: reset.userId },
         data: { password: passwordHash },
       }),
-      prisma.passwordResetToken.delete({
-        where: { id: reset.id },
+      prisma.passwordResetToken.deleteMany({
+        where: { userId: reset.userId },
       }),
     ]);
 

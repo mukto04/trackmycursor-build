@@ -4,7 +4,7 @@ import bcrypt from 'bcryptjs';
 import { sendPurchaseAccessEmail } from '@/lib/email';
 import { getStripeSecretKey, getStripeWebhookSecret, isStripeConfigured } from '@/lib/stripe-settings';
 import { getSeatPriceCents } from '@/lib/pricing-settings';
-import { createPasswordSetupUrl } from '@/lib/password-setup';
+import { queueCheckoutAccessEmail } from '@/lib/checkout-access-email';
 import { recordVerifiedMetaPurchase, stripeInvoiceSubscription, type StripePaymentEvent } from '@/lib/meta-purchase';
 
 
@@ -215,7 +215,9 @@ export async function POST(req: Request) {
     const whatsappNumber = metadata?.whatsappNumber ? String(metadata.whatsappNumber).trim() : null;
     const employees = Math.max(1, Math.min(1000, parseInt(metadata?.employees || '1', 10)));
 
-    if (companyName && email) {
+    const checkoutSessionId = sessionObject?.id;
+    if (companyName && email && checkoutSessionId) {
+      const origin = process.env.NEXTAUTH_URL || new URL(req.url).origin;
       const isTrialCheckout = metadata?.isTrial === 'true';
       if (!isTrialCheckout && sessionObject?.payment_status !== 'paid') {
         return NextResponse.json({ received: true, pending: true });
@@ -227,17 +229,21 @@ export async function POST(req: Request) {
         });
         if (existingUser) {
           const subscription = existingUser.company.subscriptions[0];
-          // User already exists and created their password during registration.
-          // Send a clean purchase confirmation receipt with direct login link.
-          const delivery = await sendPurchaseAccessEmail({
-            to: email,
-            companyName: existingUser.company.name,
-            seatCount: subscription?.seatCount || existingUser.company.paidSeats,
-            amountCents: subscription ? subscription.seatCount * subscription.unitAmount : 0,
-            currency: subscription?.currency || 'usd',
+          // A webhook retry after provisioning still needs the original setup email.
+          const provisionedPayment = await prisma.payment.findUnique({
+            where: { stripeCheckoutSessionId: checkoutSessionId },
+            select: { companyId: true },
           });
-          if (!delivery.success) return NextResponse.json({ received: false, error: 'Payment confirmed but receipt email could not be delivered.' }, { status: 500 });
-          return NextResponse.json({ received: true, accessEmail: 'confirmation_sent' });
+          await queueCheckoutAccessEmail({
+            checkoutSessionId,
+            userId: existingUser.id,
+            workspaceSetup: provisionedPayment?.companyId === existingUser.companyId,
+            origin,
+            seatCount: subscription?.seatCount || existingUser.company.paidSeats,
+            amountCents: sessionObject.amount_total ?? (subscription ? subscription.seatCount * subscription.unitAmount : 0),
+            currency: sessionObject.currency || subscription?.currency || 'usd',
+          });
+          return NextResponse.json({ received: true, accessEmail: 'queued' });
         }
 
         const subscriptionId = crypto.randomUUID();
@@ -301,27 +307,16 @@ export async function POST(req: Request) {
           include: { users: true },
         });
 
-        const admin = newCompany.users[0];
-        const actualPaidCents =
-          typeof sessionObject?.amount_total === 'number'
-            ? sessionObject.amount_total
-            : isTrial
-            ? 0
-            : amount;
-        const actualCurrency = sessionObject?.currency || 'usd';
-
-        const setupUrl = await createPasswordSetupUrl(admin.id, process.env.NEXTAUTH_URL || new URL(req.url).origin);
-        const delivery = await sendPurchaseAccessEmail({
-          to: email,
-          companyName,
+        await queueCheckoutAccessEmail({
+          checkoutSessionId,
+          userId: newCompany.users[0].id,
+          workspaceSetup: true,
+          origin,
           seatCount: employees,
-          amountCents: actualPaidCents,
-          currency: actualCurrency,
-          setupUrl,
+          amountCents: sessionObject.amount_total ?? (isTrial ? 0 : amount),
+          currency: sessionObject.currency || 'usd',
         });
-        if (!delivery.success) {
-          return NextResponse.json({ received: false, error: 'Payment completed but the access email could not be delivered.' }, { status: 500 });
-        }
+        return NextResponse.json({ received: true, accessEmail: 'queued' });
       } catch (error) {
         console.error('Error provisioning company from webhook:', error);
         return NextResponse.json({ received: false, error: 'Unable to provision purchased workspace.' }, { status: 500 });

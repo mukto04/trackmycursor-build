@@ -5,21 +5,24 @@ async function hashToken(token: string) {
   return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join('');
 }
 
-export async function createPasswordSetupUrl(userId: string, origin: string) {
+export async function createPasswordSetupUrl(userId: string, origin: string, { preserveExistingTokens = false } = {}) {
   const token = crypto.randomUUID().replaceAll('-', '') + crypto.randomUUID().replaceAll('-', '');
   const tokenHash = await hashToken(token);
 
-  await prisma.$transaction([
-    prisma.passwordResetToken.deleteMany({ where: { userId } }),
-    prisma.passwordResetToken.create({
-      data: {
-        id: crypto.randomUUID(),
-        userId,
-        tokenHash,
-        expiresAt: BigInt(Date.now() + 30 * 60 * 1000),
-      },
-    }),
-  ]);
+  const data = {
+    id: crypto.randomUUID(),
+    userId,
+    tokenHash,
+    expiresAt: BigInt(Date.now() + 30 * 60 * 1000),
+  };
+  if (preserveExistingTokens) {
+    await prisma.passwordResetToken.create({ data });
+  } else {
+    await prisma.$transaction([
+      prisma.passwordResetToken.deleteMany({ where: { userId } }),
+      prisma.passwordResetToken.create({ data }),
+    ]);
+  }
 
   const setupUrl = new URL('/reset-password', origin);
   setupUrl.searchParams.set('token', token);

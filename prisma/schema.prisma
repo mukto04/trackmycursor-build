@@ -151,6 +151,22 @@ model MetaPurchase {
   @@index([status, nextAttemptAt])
 }
 
+model CheckoutAccessEmail {
+  checkoutSessionId String    @id
+  userId            String
+  workspaceSetup    Boolean
+  origin            String
+  seatCount         Int
+  amountCents       Int
+  currency          String
+  status            String    @default("pending")
+  attempts          Int       @default(0)
+  nextAttemptAt     DateTime
+  deliveredAt       DateTime?
+
+  @@index([status, nextAttemptAt])
+}
+
 model Setting {
   key   String @id
   value String
