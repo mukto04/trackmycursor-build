@@ -16,7 +16,13 @@ function getPrisma(): PrismaClient {
   }
 
   if (!globalForPrisma.trackerPrisma) {
-    globalForPrisma.trackerPrisma = new PrismaClient();
+    const localUrl =
+      process.env.DATABASE_URL === 'file:./dev.db' && typeof process !== 'undefined' && typeof process.cwd === 'function'
+        ? `file:${process.cwd().replace(/\\/g, '/')}/prisma/dev.db`
+        : undefined;
+    globalForPrisma.trackerPrisma = localUrl
+      ? new PrismaClient({ datasourceUrl: localUrl })
+      : new PrismaClient();
   }
   return globalForPrisma.trackerPrisma!;
 }

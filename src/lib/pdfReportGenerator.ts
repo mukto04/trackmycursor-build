@@ -1272,6 +1272,7 @@ export interface PayslipPDFData {
   taxLabel: string;
   otherDeduct: number;
   netPayable: number;
+  companyLogoUrl?: string | null;
 }
 
 export async function downloadPayslipPDF(data: PayslipPDFData, filename?: string) {
@@ -1285,66 +1286,145 @@ export async function downloadPayslipPDF(data: PayslipPDFData, filename?: string
   const margin = 14;
   const cur = data.currencyCode || 'USD';
 
+  // Dark executive header banner (ensures white/light company logos look crisp & readable)
+  doc.setFillColor(15, 23, 42);
+  doc.rect(0, 0, pageWidth, 34, 'F');
   doc.setFillColor(16, 185, 129);
-  doc.rect(0, 0, pageWidth, 5, 'F');
+  doc.rect(0, 0, pageWidth, 3.5, 'F');
+
+  let textStartX = margin;
+  if (data.companyLogoUrl) {
+    try {
+      const resp = await fetch(data.companyLogoUrl);
+      if (resp.ok) {
+        const blob = await resp.blob();
+        const dataUrl = await new Promise<string>((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onloadend = () => resolve(String(reader.result || ''));
+          reader.onerror = reject;
+          reader.readAsDataURL(blob);
+        });
+        if (dataUrl) {
+          const fmt = dataUrl.includes('image/jpeg') || dataUrl.includes('image/jpg') ? 'JPEG' : 'PNG';
+          doc.addImage(dataUrl, fmt, margin, 9, 26, 16, undefined, 'FAST');
+          textStartX = margin + 30;
+        }
+      }
+    } catch {
+      // Fallback gracefully to company name text
+    }
+  }
 
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(18);
-  doc.setTextColor(15, 23, 42);
-  doc.text(data.companyName || 'TrackMyCursor', margin, 17);
+  doc.setFontSize(16);
+  doc.setTextColor(255, 255, 255);
+  doc.text(data.companyName || 'TrackMyCursor', textStartX, 17);
 
   doc.setFont('helvetica', 'normal');
-  doc.setFontSize(9);
-  doc.setTextColor(100, 116, 139);
-  doc.text(`OFFICIAL EMPLOYEE PAYSLIP | ${data.monthLabel.toUpperCase()}`, margin, 22);
+  doc.setFontSize(8.5);
+  doc.setTextColor(148, 163, 184);
+  doc.text(`OFFICIAL EMPLOYEE PAYSLIP  |  ${data.monthLabel.toUpperCase()}`, textStartX, 23);
+
+  // Status badge on top-right of dark header
+  const statusUpper = String(data.status || 'UNPAID').toUpperCase();
+  const statusBg: [number, number, number] =
+    statusUpper === 'PAID' ? [16, 185, 129] : statusUpper === 'HOLD' ? [245, 158, 11] : [71, 85, 105];
+  doc.setFillColor(statusBg[0], statusBg[1], statusBg[2]);
+  doc.roundedRect(pageWidth - margin - 26, 10, 26, 7, 2, 2, 'F');
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(8);
+  doc.setTextColor(255, 255, 255);
+  doc.text(statusUpper, pageWidth - margin - 13, 14.8, { align: 'center' });
+
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(8);
+  doc.setTextColor(203, 213, 225);
+  doc.text(`Issued: ${new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}`, pageWidth - margin, 24, { align: 'right' });
+
+  // Employee & Productivity Info Card
+  doc.setFillColor(248, 250, 252);
+  doc.setDrawColor(226, 232, 240);
+  doc.roundedRect(margin, 41, pageWidth - margin * 2, 22, 2.5, 2.5, 'FD');
 
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(11);
-  doc.setTextColor(5, 150, 105);
-  doc.text(`Status: ${data.status}`, pageWidth - margin, 17, { align: 'right' });
+  doc.setFontSize(10);
+  doc.setTextColor(15, 23, 42);
+  doc.text(data.employeeName || 'Employee', margin + 4, 48);
 
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(8.5);
   doc.setTextColor(100, 116, 139);
-  doc.text(`${data.employeeName} (${data.employeeEmail})`, pageWidth - margin, 22, { align: 'right' });
+  doc.text(`${data.employeeEmail}  ·  Pay Basis: ${data.payType}`, margin + 4, 53.5);
 
-  doc.setDrawColor(226, 232, 240);
-  doc.setLineWidth(0.4);
-  doc.line(margin, 26, pageWidth - margin, 26);
-
-  // Productivity & Hours Summary
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(9.5);
+  doc.setFontSize(8.5);
   doc.setTextColor(15, 23, 42);
   doc.text(
     `Worked: ${data.workedHours} / Target: ${data.targetHours}   |   Productive: ${data.productiveHours}   |   Unproductive: ${data.unproductiveHours}`,
-    margin,
-    34
+    margin + 4,
+    59.5
   );
 
+  const grossEarnings = data.baseEarned + data.overtimePay + data.bonus;
+  const totalDeductions = data.shortageDeduct + data.unprodDeduct + data.leaveDeduct + data.taxAmount + data.otherDeduct;
+
   autoTable(doc, {
-    startY: 40,
+    startY: 69,
     margin: { left: margin, right: margin },
-    head: [['Description', 'Type', `Amount (${cur})`]],
+    head: [['Description', 'Category', `Amount (${cur})`]],
     body: [
       [`Base Earned (${data.payType})`, 'Earning', `${cur} ${data.baseEarned.toLocaleString()}`],
       ['Overtime Pay', 'Earning', `+${cur} ${data.overtimePay.toLocaleString()}`],
       ['Bonus', 'Earning', `+${cur} ${data.bonus.toLocaleString()}`],
+      ['Total Gross Earnings', 'Subtotal', `${cur} ${grossEarnings.toLocaleString()}`],
       ['Target Shortage Deduction', 'Deduction', `-${cur} ${data.shortageDeduct.toLocaleString()}`],
       ['Unproductive Hours Deduction', 'Deduction', `-${cur} ${data.unprodDeduct.toLocaleString()}`],
       [`Extra / Unpaid Leave (${data.excessLeaveDays}d)`, 'Deduction', `-${cur} ${data.leaveDeduct.toLocaleString()}`],
       [`Income Tax (${data.taxLabel})`, 'Tax', `-${cur} ${data.taxAmount.toLocaleString()}`],
       ...(data.otherDeduct > 0 ? [['Other Deduction', 'Deduction', `-${cur} ${data.otherDeduct.toLocaleString()}`]] : []),
-      ['NET PAYABLE', 'Total', `${cur} ${data.netPayable.toLocaleString()}`],
+      ['Total Deductions & Tax', 'Subtotal', `-${cur} ${totalDeductions.toLocaleString()}`],
     ],
     styles: { fontSize: 9, cellPadding: 3.5, textColor: [30, 41, 59] },
     headStyles: { fillColor: [15, 23, 42], textColor: [255, 255, 255], fontStyle: 'bold' },
+    columnStyles: {
+      2: { halign: 'right', fontStyle: 'bold' },
+    },
     alternateRowStyles: { fillColor: [248, 250, 252] },
+    didParseCell: (hookData: any) => {
+      if (hookData.section === 'body') {
+        const cat = hookData.row.raw?.[1];
+        if (cat === 'Subtotal') {
+          hookData.cell.styles.fillColor = [241, 245, 249];
+          hookData.cell.styles.fontStyle = 'bold';
+        }
+        if (hookData.column.index === 2) {
+          if (cat === 'Earning') hookData.cell.styles.textColor = [5, 150, 105];
+          if (cat === 'Deduction' || cat === 'Tax') hookData.cell.styles.textColor = [225, 29, 72];
+        }
+      }
+    },
   });
 
-  doc.setFontSize(8);
+  // Highlighted Final Net Payable Banner
+  const finalY = ((doc as any).lastAutoTable?.finalY || 150) + 8;
+  doc.setFillColor(15, 23, 42);
+  doc.roundedRect(margin, finalY, pageWidth - margin * 2, 15, 2.5, 2.5, 'F');
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(9.5);
+  doc.setTextColor(203, 213, 225);
+  doc.text(`FINAL NET PAYABLE (${data.monthLabel.toUpperCase()})`, margin + 5, finalY + 9.2);
+
+  doc.setFontSize(13);
+  doc.setTextColor(52, 211, 153);
+  doc.text(`${cur} ${data.netPayable.toLocaleString()}`, pageWidth - margin - 5, finalY + 9.5, { align: 'right' });
+
+  doc.setDrawColor(226, 232, 240);
+  doc.line(margin, pageHeight - 14, pageWidth - margin, pageHeight - 14);
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(7.5);
   doc.setTextColor(148, 163, 184);
-  doc.text(`Generated by TrackMyCursor | ${data.companyName} | Confidential Payslip`, margin, pageHeight - 8);
+  doc.text(`Generated by TrackMyCursor  ·  ${data.companyName}  ·  Confidential Employee Payslip`, margin, pageHeight - 8);
+  doc.text('System-generated document — no signature required', pageWidth - margin, pageHeight - 8, { align: 'right' });
 
   doc.save(filename || `Payslip_${data.employeeName.replace(/[^a-zA-Z0-9_-]/g, '_')}_${data.monthLabel.replace(/[^a-zA-Z0-9_-]/g, '_')}.pdf`);
 }

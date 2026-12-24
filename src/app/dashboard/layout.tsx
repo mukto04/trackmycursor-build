@@ -1,5 +1,6 @@
 import React from 'react';
 import type { Metadata } from 'next';
+import '../brand.css';
 import { requireEmployee } from '@/lib/employee';
 import { DashboardNav } from './DashboardNav';
 import { DemoWorkspaceBanner } from '@/components/ui/DemoWorkspaceBanner';

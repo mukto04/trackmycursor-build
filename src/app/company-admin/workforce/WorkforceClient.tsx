@@ -1,6 +1,17 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
+import {
+  Clock,
+  Coffee,
+  CalendarDays,
+  Palmtree,
+  Wallet,
+  Receipt,
+  CheckCircle2,
+  AlertCircle,
+  Loader2,
+} from 'lucide-react';
 import type { CompanyWorkforceState } from '@/lib/workforce';
 import { calculateCountryMonthlyTax } from '@/lib/payroll-tax';
 import CountryCurrencyPicker from '@/components/ui/CountryCurrencyPicker';
@@ -50,6 +61,7 @@ export default function WorkforceClient({
   const [state, setState] = useState<CompanyWorkforceState>(initialState);
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  const [errorNotice, setErrorNotice] = useState<string | null>(null);
 
   // Shift form
   const [shiftName, setShiftName] = useState('');
@@ -75,20 +87,27 @@ export default function WorkforceClient({
 
   const callApi = async (payload: Record<string, any>, successMsg?: string) => {
     setSaving(true);
+    setErrorNotice(null);
     try {
       const res = await fetch('/api/company-admin/workforce', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
       });
-      const j = await res.json();
+      const j = await res.json().catch(() => ({}));
       if (res.ok && j.state) {
         setState(j.state);
         if (successMsg) {
           setNotice(successMsg);
-          setTimeout(() => setNotice(null), 3000);
+          setTimeout(() => setNotice(null), 3200);
         }
+      } else {
+        setErrorNotice(j.error || 'Could not save changes. Please try again.');
+        setTimeout(() => setErrorNotice(null), 4500);
       }
+    } catch {
+      setErrorNotice('Network error. Please check your connection and try again.');
+      setTimeout(() => setErrorNotice(null), 4500);
     } finally {
       setSaving(false);
     }
@@ -215,56 +234,106 @@ export default function WorkforceClient({
     URL.revokeObjectURL(url);
   };
 
+  const pendingLeavesCount = state.leaves.filter((l) => l.status === 'PENDING').length;
+
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '1.15rem' }}>
-      {/* Header */}
-      <div style={cardStyle}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem' }}>
-          <div>
-            <h1 style={{ fontSize: '1.25rem', fontWeight: 800, color: '#0f172a', margin: 0 }}>
-              Workforce Management
-            </h1>
-            <p style={{ fontSize: '0.8rem', color: '#64748b', margin: '0.2rem 0 0' }}>
-              Shifts, Breaks, Leaves, Payroll &amp; Client Billing for {companyName}.
-            </p>
+    <div className="flex flex-col gap-5 pb-6">
+      {/* Header & Modern Segmented Tab Bar */}
+      <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-5">
+        <div className="flex justify-between items-start md:items-center flex-wrap gap-4">
+          <div className="flex items-center gap-3.5">
+            <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white flex items-center justify-center shadow-sm shrink-0">
+              <Clock className="w-5 h-5" />
+            </div>
+            <div>
+              <h1 className="text-xl font-extrabold text-slate-900 tracking-tight m-0">
+                Workforce Management
+              </h1>
+              <p className="text-xs text-slate-500 m-0 mt-0.5">
+                Shifts, Breaks, Leaves, Weekends, Salary Structure &amp; Client Billing for <strong className="text-slate-700">{companyName}</strong>.
+              </p>
+            </div>
           </div>
-          {notice && (
-            <span style={{ fontSize: '0.78rem', fontWeight: 700, padding: '0.35rem 0.8rem', borderRadius: '999px', backgroundColor: '#ecfdf5', color: '#047857', border: '1px solid #a7f3d0' }}>
-              ✓ {notice}
-            </span>
-          )}
+
+          <div className="flex items-center gap-2 flex-wrap">
+            {saving && (
+              <span className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200">
+                <Loader2 className="w-3.5 h-3.5 animate-spin text-emerald-600" /> Saving...
+              </span>
+            )}
+            {notice && (
+              <span className="inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+                <CheckCircle2 className="w-3.5 h-3.5" /> {notice}
+              </span>
+            )}
+            {errorNotice && (
+              <span className="inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200">
+                <AlertCircle className="w-3.5 h-3.5" /> {errorNotice}
+              </span>
+            )}
+          </div>
         </div>
 
-        {/* 5 Tabs */}
-        <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap', marginTop: '1rem', borderTop: '1px solid #f1f5f9', paddingTop: '0.85rem' }}>
+        {/* Quick Overview Pills */}
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mt-4">
+          <div className="rounded-xl bg-slate-50/80 border border-slate-200/70 px-3.5 py-2.5">
+            <div className="text-[10.5px] font-bold uppercase tracking-wider text-slate-400">Active Shifts</div>
+            <div className="text-sm font-extrabold text-slate-900 mt-0.5 tabular-nums">{state.shifts.length} configured</div>
+          </div>
+          <div className="rounded-xl bg-slate-50/80 border border-slate-200/70 px-3.5 py-2.5">
+            <div className="text-[10.5px] font-bold uppercase tracking-wider text-slate-400">Break Policy</div>
+            <div className={`text-sm font-extrabold mt-0.5 ${state.breakPolicy.enabled ? 'text-emerald-700' : 'text-slate-500'}`}>
+              {state.breakPolicy.enabled ? `ON · ${state.breakPolicy.dailyLimitMinutes}m/day` : 'Disabled'}
+            </div>
+          </div>
+          <div className="rounded-xl bg-slate-50/80 border border-slate-200/70 px-3.5 py-2.5">
+            <div className="text-[10.5px] font-bold uppercase tracking-wider text-slate-400">Leave Requests</div>
+            <div className={`text-sm font-extrabold mt-0.5 tabular-nums ${pendingLeavesCount > 0 ? 'text-amber-600' : 'text-slate-900'}`}>
+              {pendingLeavesCount > 0 ? `${pendingLeavesCount} pending` : `${state.leaves.length} total`}
+            </div>
+          </div>
+          <div className="rounded-xl bg-slate-50/80 border border-slate-200/70 px-3.5 py-2.5">
+            <div className="text-[10.5px] font-bold uppercase tracking-wider text-slate-400">Currency &amp; Tax</div>
+            <div className="text-sm font-extrabold text-slate-900 mt-0.5">{state.payroll.currency} ({state.payroll.country})</div>
+          </div>
+        </div>
+
+        {/* 6 Tabs */}
+        <div className="flex gap-1.5 flex-wrap mt-4 pt-4 border-t border-slate-100">
           {(
             [
-              { id: 'shifts', label: '🕒 Shifts' },
-              { id: 'breaks', label: '☕ Breaks' },
-              { id: 'leaves', label: '📅 Leaves' },
-              { id: 'holidays', label: '🏖️ Weekends & Holidays' },
-              { id: 'payroll', label: '💵 Salary Structure' },
-              { id: 'billing', label: '🧾 Client Billing' },
+              { id: 'shifts', label: 'Shifts', Icon: Clock },
+              { id: 'breaks', label: 'Breaks', Icon: Coffee },
+              { id: 'leaves', label: 'Leaves', Icon: CalendarDays, badge: pendingLeavesCount },
+              { id: 'holidays', label: 'Weekends & Holidays', Icon: Palmtree },
+              { id: 'payroll', label: 'Salary Structure', Icon: Wallet },
+              { id: 'billing', label: 'Client Billing', Icon: Receipt },
             ] as const
           ).map((t) => {
             const active = tab === t.id;
+            const Icon = t.Icon;
             return (
               <button
                 key={t.id}
                 type="button"
                 onClick={() => setTab(t.id)}
-                style={{
-                  padding: '0.48rem 0.95rem',
-                  borderRadius: '9px',
-                  border: `1px solid ${active ? '#10b981' : '#e2e8f0'}`,
-                  backgroundColor: active ? '#ecfdf5' : '#ffffff',
-                  color: active ? '#047857' : '#475569',
-                  fontSize: '0.8rem',
-                  fontWeight: 700,
-                  cursor: 'pointer',
-                }}
+                className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer border ${
+                  active
+                    ? 'bg-emerald-600 text-white border-emerald-600 shadow-xs'
+                    : 'bg-slate-50/70 text-slate-600 border-slate-200/80 hover:bg-white hover:text-slate-900 hover:border-slate-300'
+                }`}
               >
-                {t.label}
+                <Icon className="w-3.5 h-3.5" />
+                <span>{t.label}</span>
+                {'badge' in t && typeof t.badge === 'number' && t.badge > 0 && (
+                  <span
+                    className={`px-1.5 py-0.5 rounded-full text-[10px] font-extrabold leading-none ${
+                      active ? 'bg-white text-emerald-700' : 'bg-amber-100 text-amber-700'
+                    }`}
+                  >
+                    {t.badge}
+                  </span>
+                )}
               </button>
             );
           })}
@@ -324,43 +393,46 @@ export default function WorkforceClient({
 
           <div style={cardStyle}>
             <h2 style={secTitle}>Assign Shifts to Employees</h2>
-            <table style={{ width: '100%', borderCollapse: 'collapse', marginTop: '0.75rem' }}>
-              <thead>
-                <tr style={{ borderBottom: '1px solid #e2e8f0', backgroundColor: '#f8fafc' }}>
-                  <th style={th}>Employee</th>
-                  <th style={th}>Assigned Shift</th>
-                </tr>
-              </thead>
-              <tbody>
-                {employees.map((e) => (
-                  <tr key={e.id} style={{ borderBottom: '1px solid #f1f5f9' }}>
-                    <td style={td}>
-                      <div style={{ fontWeight: 700, color: '#0f172a' }}>{e.name || e.email.split('@')[0]}</div>
-                      <div style={{ fontSize: '0.73rem', color: '#64748b' }}>{e.email}</div>
-                    </td>
-                    <td style={td}>
-                      <div style={{ minWidth: '210px', maxWidth: '280px' }}>
-                        <PremiumSelect
-                          theme="light"
-                          size="sm"
-                          fullWidth
-                          searchable={false}
-                          value={state.shiftAssignments[e.id] || ''}
-                          onChange={(val) => void callApi({ action: 'assign_shift', userId: e.id, shiftId: val }, 'Shift updated!')}
-                          options={[
-                            { value: '', label: 'Company Default' },
-                            ...state.shifts.map((s) => ({
-                              value: s.id,
-                              label: `${s.name} (${s.startTime} – ${s.endTime})`,
-                            })),
-                          ]}
-                        />
-                      </div>
-                    </td>
+            <p style={secSub}>Changes save automatically and apply immediately to Attendance &amp; Late detection.</p>
+            <div style={{ overflowX: 'auto', marginTop: '0.85rem' }}>
+              <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: '520px' }}>
+                <thead>
+                  <tr style={{ borderBottom: '1px solid #e2e8f0', backgroundColor: '#f8fafc' }}>
+                    <th style={th}>Employee</th>
+                    <th style={th}>Assigned Shift</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {employees.map((e) => (
+                    <tr key={e.id} className="hover:bg-slate-50/70 transition-colors" style={{ borderBottom: '1px solid #f1f5f9' }}>
+                      <td style={td}>
+                        <div style={{ fontWeight: 700, color: '#0f172a' }}>{e.name || e.email.split('@')[0]}</div>
+                        <div style={{ fontSize: '0.73rem', color: '#64748b' }}>{e.email}</div>
+                      </td>
+                      <td style={td}>
+                        <div style={{ minWidth: '210px', maxWidth: '300px' }}>
+                          <PremiumSelect
+                            theme="light"
+                            size="sm"
+                            fullWidth
+                            searchable={false}
+                            value={state.shiftAssignments[e.id] || ''}
+                            onChange={(val) => void callApi({ action: 'assign_shift', userId: e.id, shiftId: val }, 'Shift updated!')}
+                            options={[
+                              { value: '', label: 'Company Default' },
+                              ...state.shifts.map((s) => ({
+                                value: s.id,
+                                label: `${s.name} (${s.startTime} – ${s.endTime})`,
+                              })),
+                            ]}
+                          />
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </div>
         </div>
       )}
@@ -491,11 +563,11 @@ export default function WorkforceClient({
                 </button>
               </div>
 
-              <div style={{ marginTop: '1rem' }}>
+              <div style={{ marginTop: '1rem', overflowX: 'auto' }}>
                 {state.breakLogs.length === 0 ? (
                   <p style={{ fontSize: '0.82rem', color: '#94a3b8' }}>No breaks logged yet.</p>
                 ) : (
-                  <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+                  <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: '560px' }}>
                     <thead>
                       <tr style={{ borderBottom: '1px solid #e2e8f0', backgroundColor: '#f8fafc' }}>
                         <th style={th}>Date</th>
@@ -586,7 +658,8 @@ export default function WorkforceClient({
           {/* Employee Yearly Leave Balance Table */}
           <div style={cardStyle}>
             <h2 style={secTitle}>Employee Leave Balances ({currentYear})</h2>
-            <table style={{ width: '100%', borderCollapse: 'collapse', marginTop: '0.75rem' }}>
+            <div style={{ overflowX: 'auto', marginTop: '0.75rem' }}>
+            <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: '640px' }}>
               <thead>
                 <tr style={{ borderBottom: '1px solid #e2e8f0', backgroundColor: '#f8fafc' }}>
                   <th style={th}>Employee</th>
@@ -630,6 +703,7 @@ export default function WorkforceClient({
                 })}
               </tbody>
             </table>
+            </div>
           </div>
 
           <div style={cardStyle}>
@@ -709,7 +783,8 @@ export default function WorkforceClient({
             {state.leaves.length === 0 ? (
               <p style={{ fontSize: '0.82rem', color: '#94a3b8', marginTop: '0.75rem' }}>No leaves recorded yet.</p>
             ) : (
-              <table style={{ width: '100%', borderCollapse: 'collapse', marginTop: '0.75rem' }}>
+              <div style={{ overflowX: 'auto', marginTop: '0.75rem' }}>
+              <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: '580px' }}>
                 <thead>
                   <tr style={{ borderBottom: '1px solid #e2e8f0', backgroundColor: '#f8fafc' }}>
                     <th style={th}>Employee</th>
@@ -753,6 +828,7 @@ export default function WorkforceClient({
                   ))}
                 </tbody>
               </table>
+              </div>
             )}
           </div>
         </div>
@@ -841,7 +917,8 @@ export default function WorkforceClient({
               {hols.length === 0 ? (
                 <div style={{ fontSize: '0.82rem', color: '#94a3b8', padding: '1rem 0' }}>No public holidays added yet.</div>
               ) : (
-                <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+                <div style={{ overflowX: 'auto' }}>
+                <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: '480px' }}>
                   <thead>
                     <tr style={{ borderBottom: '1px solid #e2e8f0', backgroundColor: '#f8fafc' }}>
                       <th style={th}>Date</th>
@@ -867,6 +944,7 @@ export default function WorkforceClient({
                     ))}
                   </tbody>
                 </table>
+                </div>
               )}
             </div>
           </div>
@@ -1262,7 +1340,8 @@ export default function WorkforceClient({
           {projects.length === 0 ? (
             <p style={{ fontSize: '0.84rem', color: '#64748b' }}>Create a project in Settings first to set client billing rates.</p>
           ) : (
-            <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+            <div style={{ overflowX: 'auto' }}>
+            <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: '680px' }}>
               <thead>
                 <tr style={{ borderBottom: '1px solid #e2e8f0', backgroundColor: '#f8fafc' }}>
                   <th style={th}>Project</th>
@@ -1329,6 +1408,7 @@ export default function WorkforceClient({
                 })}
               </tbody>
             </table>
+            </div>
           )}
         </div>
       )}

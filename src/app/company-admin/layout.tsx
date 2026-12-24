@@ -1,6 +1,7 @@
 import React from 'react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import '../brand.css';
 import { AdminSidebar } from './AdminSidebar';
 import { getAdminShellData, requireAdminCompany } from '@/lib/company-admin';
 import { ImpersonationBanner } from '@/components/ui/ImpersonationBanner';

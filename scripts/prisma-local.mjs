@@ -19,7 +19,6 @@ if (process.env.DATABASE_URL?.startsWith('file:')) {
   writeFileSync(localSchema, `generator client {
   provider            = "prisma-client"
   output              = "../src/generated/prisma"
-  engineType          = "client"
   importFileExtension = "ts"
 }
 

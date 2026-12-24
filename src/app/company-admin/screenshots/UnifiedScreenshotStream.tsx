@@ -202,11 +202,13 @@ export function UnifiedScreenshotStream({
     }
   };
 
+  const screenshotIdsKey = screenshots.map((s) => s.id).join(',');
+
   useEffect(() => {
     // Let the browser lazily request each thumbnail as it enters the viewport.
     // This prevents dozens of protected-image requests from firing at once.
-    setUnavailableImages({});
-  }, [screenshots]);
+    setUnavailableImages((prev) => (Object.keys(prev).length > 0 ? {} : prev));
+  }, [screenshotIdsKey]);
 
   const selectedList = screenshots.filter((s) => selectedIds[s.id]).map((s) => s.id);
   const allSelected = screenshots.length > 0 && selectedList.length === screenshots.length;

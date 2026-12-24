@@ -136,21 +136,29 @@ export default function EmployeePayslipClient({
     return list;
   }, [monthKey, monthLabel]);
 
+  const grossEarnings = baseEarned + otPay + periodSal.bonus;
+  const totalDeductions = shortageDeduct + unprodDeduct + leaveDeduct + autoTax + periodSal.deduction;
+
   return (
-    <div className="space-y-5 max-w-4xl">
-      {/* HEADER */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-extrabold text-slate-900 tracking-tight m-0">
-            My Payslip &amp; Productivity — {monthLabel}
-          </h1>
-          <p className="text-xs text-slate-500 mt-1 m-0">
-            {employeeName} ({employeeEmail}) · {companyName}
-          </p>
+    <div className="space-y-5 max-w-full">
+      {/* HEADER CARD */}
+      <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-5 flex flex-wrap items-center justify-between gap-4">
+        <div className="flex items-center gap-3.5 min-w-0">
+          <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white flex items-center justify-center shadow-sm shrink-0">
+            <ReceiptText className="w-5 h-5" />
+          </div>
+          <div className="min-w-0">
+            <h1 className="text-lg sm:text-xl font-extrabold text-slate-900 tracking-tight m-0 truncate">
+              My Payslip &amp; Productivity
+            </h1>
+            <p className="text-xs text-slate-500 mt-1 m-0 truncate">
+              <strong className="text-slate-700">{monthLabel}</strong> · {employeeName} ({employeeEmail}) · {companyName}
+            </p>
+          </div>
         </div>
 
-        <div className="flex items-center gap-2 relative z-30">
-          <div className="min-w-[180px]">
+        <div className="flex items-center gap-2 relative z-30 shrink-0">
+          <div className="w-[175px]">
             <PremiumSelect
               theme="light"
               size="sm"
@@ -191,10 +199,51 @@ export default function EmployeePayslipClient({
                 netPayable,
               })
             }
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold cursor-pointer shadow-xs transition-colors"
           >
             <Download className="w-3.5 h-3.5" /> Download PDF
           </button>
+        </div>
+      </div>
+
+      {/* 4 KPI SUMMARY CARDS */}
+      <div
+        style={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(195px, 1fr))',
+          gap: '14px',
+        }}
+      >
+        <div className="bg-white rounded-2xl border border-emerald-200/80 shadow-xs p-4">
+          <div className="text-[10px] font-bold uppercase tracking-wider text-emerald-600">Net Payable</div>
+          <div className="text-2xl font-extrabold text-slate-900 mt-1.5 leading-none">
+            {sym}{netPayable.toLocaleString()}
+          </div>
+          <div className="text-[11px] text-slate-400 mt-1.5 font-medium">
+            {profile.payType === 'HOURLY' ? `Hourly (${sym}${profile.amount}/hr)` : `Status: ${periodSal.status}`}
+          </div>
+        </div>
+
+        <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-4">
+          <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Gross Earnings</div>
+          <div className="text-2xl font-extrabold text-emerald-600 mt-1.5 leading-none">
+            {sym}{grossEarnings.toLocaleString()}
+          </div>
+          <div className="text-[11px] text-slate-400 mt-1.5 font-medium">Base + Overtime + Bonus</div>
+        </div>
+
+        <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-4">
+          <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Deductions &amp; Tax</div>
+          <div className="text-2xl font-extrabold text-rose-600 mt-1.5 leading-none">
+            -{sym}{totalDeductions.toLocaleString()}
+          </div>
+          <div className="text-[11px] text-slate-400 mt-1.5 font-medium">Tax ({taxLabel}) &amp; adjustments</div>
+        </div>
+
+        <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-4">
+          <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Hours Logged</div>
+          <div className="text-2xl font-extrabold text-slate-900 mt-1.5 leading-none">{fmtHours(workedSeconds)}</div>
+          <div className="text-[11px] text-slate-400 mt-1.5 font-medium">Target: {fmtHours(targetSeconds)} ({workingDays}d)</div>
         </div>
       </div>
 
@@ -211,7 +260,7 @@ export default function EmployeePayslipClient({
         </div>
 
         <div className="w-full h-2.5 rounded-full bg-rose-100 overflow-hidden">
-          <div className="h-full bg-emerald-500 rounded-full" style={{ width: `${prodPct}%` }} />
+          <div className="h-full bg-emerald-500 rounded-full transition-all" style={{ width: `${prodPct}%` }} />
         </div>
         <div className="flex flex-wrap justify-between text-xs font-bold">
           <span className="text-emerald-700">Productive: {fmtHours(productiveSeconds)} ({prodPct}%)</span>
@@ -267,6 +316,10 @@ export default function EmployeePayslipClient({
                 <span className="text-slate-600">Bonus</span>
                 <span className="font-bold text-emerald-600">+{sym}{periodSal.bonus.toLocaleString()}</span>
               </div>
+              <div className="flex justify-between py-2 mt-1 rounded-lg bg-emerald-50/70 px-2.5 font-extrabold text-emerald-800">
+                <span>Total Earnings</span>
+                <span>{sym}{grossEarnings.toLocaleString()}</span>
+              </div>
             </div>
           </div>
 
@@ -295,7 +348,22 @@ export default function EmployeePayslipClient({
                   <span className="font-bold text-rose-600">-{sym}{periodSal.deduction.toLocaleString()}</span>
                 </div>
               )}
+              <div className="flex justify-between py-2 mt-1 rounded-lg bg-rose-50/70 px-2.5 font-extrabold text-rose-700">
+                <span>Total Deductions</span>
+                <span>-{sym}{totalDeductions.toLocaleString()}</span>
+              </div>
             </div>
+          </div>
+        </div>
+
+        {/* NET PAYABLE FOOTER BAR */}
+        <div className="rounded-xl bg-slate-900 text-white px-5 py-3.5 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Final Net Payable ({monthLabel})</div>
+            <div className="text-xs text-slate-300 mt-0.5">Gross Earnings minus all deductions &amp; withholding tax</div>
+          </div>
+          <div className="text-2xl font-extrabold text-emerald-400">
+            {sym}{netPayable.toLocaleString()}
           </div>
         </div>
 
