@@ -731,7 +731,7 @@ export default function DesktopTracker() {
   useEffect(() => {
     const query = getTrackerQuery();
     if (activeTab === 'screenshots') {
-      fetch(`/api/tracker/screenshots${query}&limit=100`, { cache: 'no-store' }).then(res => res.json()).then((data: any) => {
+      fetch(`/api/tracker/screenshots${query}&limit=300`, { cache: 'no-store' }).then(res => res.json()).then((data: any) => {
         if (data.screenshots) setScreenshots(data.screenshots);
       });
     } else if (activeTab === 'timesheet') {
@@ -3263,6 +3263,14 @@ export default function DesktopTracker() {
                         style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
                         onError={(e) => {
                           const img = e.target as HTMLImageElement;
+                          if (!img.dataset.retried && img.src && !img.src.startsWith('data:')) {
+                            img.dataset.retried = '1';
+                            const sep = img.src.includes('?') ? '&' : '?';
+                            setTimeout(() => {
+                              img.src = `${img.src}${sep}_r=${Date.now()}`;
+                            }, 1200);
+                            return;
+                          }
                           img.style.display = 'none';
                           const fallback = img.nextElementSibling as HTMLElement | null;
                           if (fallback) fallback.style.display = 'flex';

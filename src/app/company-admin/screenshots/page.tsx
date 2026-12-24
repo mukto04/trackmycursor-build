@@ -96,7 +96,7 @@ export default async function CompanyAdminScreenshotsPage({
       },
     },
     orderBy: { createdAt: 'desc' },
-    take: 150,
+    take: 1000,
   });
 
   const screenshots: ScreenshotFeedItem[] = rawScreenshots.map((s) => {
