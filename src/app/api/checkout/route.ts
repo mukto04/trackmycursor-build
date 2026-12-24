@@ -4,7 +4,8 @@ import { prisma } from '@/lib/prisma';
 import { getSeatPriceCents } from '@/lib/pricing-settings';
 import { getTrialDaysSetting } from '@/lib/subscription-status';
 import { checkRateLimit, getClientIp } from '@/lib/rate-limit';
-import { sanitizeAttribution, saveAttributionRecord, sendMetaCapiEvent, type MetaAttributionInput } from '@/lib/meta-capi';
+import type { MetaAttributionInput } from '@/lib/meta-capi';
+import { prepareMetaCheckout, trackCreatedCheckout } from '@/lib/meta-checkout';
 
 
 export async function POST(req: Request) {
@@ -78,6 +79,7 @@ export async function POST(req: Request) {
     }
     if (isTrial) params.set('subscription_data[metadata][trialDays]', String(trialDays));
 
+    const metaCheckout = await prepareMetaCheckout(req, body.attribution, params, { email, phone: whatsappNumber, seats: employees });
     const response = await fetch('https://api.stripe.com/v1/checkout/sessions', {
       method: 'POST',
       headers: {
@@ -87,42 +89,17 @@ export async function POST(req: Request) {
       body: params,
     });
 
-    const data = await response.json() as { id?: string; url?: string; error?: { message?: string } };
-    if (!response.ok || !data.url) {
+    const data = await response.json() as { id?: string; url?: string; livemode?: boolean; amount_total?: number; currency?: string; error?: { message?: string } };
+    if (!response.ok || !data.url || !data.id) {
       return NextResponse.json({ error: data.error?.message || 'Failed to create checkout session' }, { status: 502 });
     }
 
-    // Persist validated server-side attribution & fire consent-gated InitiateCheckout
-    try {
-      const attr = sanitizeAttribution(body.attribution, {
-        ip: getClientIp(req.headers),
-        userAgent: req.headers.get('user-agent'),
-      });
-      await saveAttributionRecord({
-        email,
-        checkoutSessionId: data.id || null,
-        attribution: attr,
-      });
-      if (attr.advertisingConsent) {
-        const icEventId = body.attribution?.eventId || `ic_${data.id || crypto.randomUUID()}`;
-        await sendMetaCapiEvent({
-          eventName: 'InitiateCheckout',
-          eventId: icEventId,
-          eventSourceUrl: attr.landingUrl || `${process.env.NEXTAUTH_URL || origin}/pricing`,
-          email,
-          phone: whatsappNumber || null,
-          value: isTrial ? 0 : (employees * seatPriceCents) / 100,
-          currency: 'usd',
-          numItems: employees,
-          attribution: attr,
-          requireConsent: true,
-        });
-      }
-    } catch (metaErr) {
-      console.warn('Meta checkout attribution/CAPI warning:', metaErr);
-    }
-
-    return NextResponse.json({ url: data.url });
+    const meta = await trackCreatedCheckout(
+      metaCheckout, { id: data.id, livemode: data.livemode },
+      (data.amount_total ?? (isTrial ? 0 : employees * seatPriceCents)) / 100,
+      data.currency || 'usd',
+    );
+    return NextResponse.json({ url: data.url, meta });
   } catch (error) {
     console.error('Stripe checkout error:', error);
     return NextResponse.json({ error: 'Failed to create checkout session' }, { status: 500 });

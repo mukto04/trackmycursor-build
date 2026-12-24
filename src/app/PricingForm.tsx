@@ -1,5 +1,6 @@
 "use client";
 
+import { getClientAttributionPayload, trackMetaBrowserEvent } from '@/lib/meta-client';
 import React, { useState, useEffect } from "react";
 import { ArrowUpRight, Check, MessageCircle, Minus, Plus } from "lucide-react";
 import { useBrandPrefs } from "@/components/blocks/brand-root";
@@ -96,14 +97,24 @@ export function PricingForm() {
             email,
             whatsappNumber,
             isTrial: false,
+            attribution: getClientAttributionPayload(),
           }),
         });
         const data = (await response.json()) as {
           url?: string;
           error?: string;
+          meta?: { eventId: string; value: number; currency: string; numItems: number } | null;
         };
 
-        if (data.url) {
+        if (response.ok && data.url) {
+          if (data.meta) {
+            trackMetaBrowserEvent('InitiateCheckout', {
+              value: data.meta.value,
+              currency: data.meta.currency,
+              num_items: data.meta.numItems,
+              content_type: 'product',
+            }, data.meta.eventId);
+          }
           window.location.href = data.url; // Redirect to Stripe Checkout
         } else {
           alert(data.error || t.errorCheckout);

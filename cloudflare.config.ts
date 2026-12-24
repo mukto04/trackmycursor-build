@@ -20,6 +20,8 @@ export default defineConfig({
       ASSETS: bindings.assets(),
       NEXTAUTH_SECRET: bindings.secret(),
       NEXTAUTH_URL: bindings.text("https://trackmycursor.com"),
+      META_PIXEL_ID: bindings.text("2456399524897305"),
+      META_CAPI_LIVE_ENABLED: bindings.text("false"),
       DB: bindings.d1(
         d1DatabaseId
           ? { id: d1DatabaseId, name: "trackmycursor-production" }

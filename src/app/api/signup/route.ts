@@ -6,7 +6,7 @@ import { getTrialDaysSetting } from '@/lib/subscription-status';
 import { getSeatPriceCents } from '@/lib/pricing-settings';
 import { checkRateLimit, getClientIp } from '@/lib/rate-limit';
 import { shouldUseSecureCookies } from '@/lib/request-security';
-import { sanitizeAttribution, saveAttributionRecord, sendMetaCapiEvent, type MetaAttributionInput } from '@/lib/meta-capi';
+import { sanitizeAttribution, registerMetaConsent, sendMetaCapiEvent, type MetaAttributionInput } from '@/lib/meta-capi';
 
 
 export async function POST(req: Request) {
@@ -127,9 +127,9 @@ export async function POST(req: Request) {
       const attr = sanitizeAttribution(body.attribution, {
         ip: getClientIp(req.headers),
         userAgent: req.headers.get('user-agent'),
+        origin: new URL(req.url).origin,
       });
-      await saveAttributionRecord({ companyId: company.id, email, attribution: attr });
-      if (attr.advertisingConsent) {
+      if (attr && await registerMetaConsent(attr.consentId)) {
         const regEventId = body.attribution?.eventId || `reg_${company.id}`;
         await sendMetaCapiEvent({
           eventName: 'CompleteRegistration',
@@ -139,7 +139,6 @@ export async function POST(req: Request) {
           phone: whatsappNumber || null,
           companyId: company.id,
           attribution: attr,
-          requireConsent: true,
         });
       }
     } catch (metaErr) {

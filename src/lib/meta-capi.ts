@@ -11,501 +11,246 @@ export interface MetaAttributionInput {
   utm_term?: string | null;
   utm_id?: string | null;
   advertisingConsent?: boolean;
+  consentId?: string;
   landingUrl?: string | null;
   referrer?: string | null;
   eventId?: string | null;
 }
 
-export interface MetaAttributionRecord {
-  fbclid: string | null;
-  _fbp: string | null;
-  _fbc: string | null;
-  utm_source: string | null;
-  utm_medium: string | null;
-  utm_campaign: string | null;
-  utm_content: string | null;
-  utm_term: string | null;
-  utm_id: string | null;
-  advertisingConsent: boolean;
-  landingUrl: string | null;
-  referrer: string | null;
+export type MetaAttributionRecord = Omit<MetaAttributionInput, 'eventId'> & {
+  advertisingConsent: true;
+  consentId: string;
   ip: string | null;
   userAgent: string | null;
-  capturedAt: string;
-}
-
-export interface MetaConfig {
-  pixelId: string;
-  accessToken: string;
-  testEventCode: string;
-  liveEnabled: boolean;
-}
+};
 
 export interface MetaDeliveryDiagnostic {
   id: string;
   timestamp: string;
   eventName: string;
   eventId: string;
-  status: 'sent' | 'skipped_unconfigured' | 'skipped_no_consent' | 'skipped_duplicate' | 'skipped_zero_value' | 'skipped_live_disabled' | 'error';
+  stripeEventId?: string;
+  status: 'sent' | 'skipped_unconfigured' | 'skipped_no_consent' | 'skipped_live_disabled' | 'error';
   httpStatus?: number;
   eventsReceived?: number;
   fbtraceId?: string;
   testMode: boolean;
   value?: number;
   currency?: string;
-  companyId?: string;
   reason?: string;
 }
 
 const META_GRAPH_VERSION = 'v21.0';
 const DIAGNOSTICS_KEY = 'meta_capi_diagnostics';
-const MAX_DIAGNOSTICS = 50;
+const CONFIG_KEYS = ['meta_pixel_id', 'meta_capi_access_token', 'meta_test_event_code', 'meta_capi_live_enabled'];
 
-function cleanStr(val: unknown, maxLen = 250): string | null {
-  if (typeof val !== 'string') return null;
-  const trimmed = val.trim();
-  if (!trimmed) return null;
-  return trimmed.slice(0, maxLen);
+function clean(value: unknown, max: number) {
+  return typeof value === 'string' ? value.replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, max) || null : null;
 }
 
-export function sanitizeAttribution(
-  input?: MetaAttributionInput | null,
-  extras?: { ip?: string | null; userAgent?: string | null }
-): MetaAttributionRecord {
-  const fbclid = cleanStr(input?.fbclid, 200);
-  const fbp = cleanStr(input?._fbp, 200);
-  let fbc = cleanStr(input?._fbc, 250);
-  if (!fbc && fbclid) {
-    fbc = `fb.1.${Date.now()}.${fbclid}`;
-  }
-  return {
-    fbclid,
-    _fbp: fbp,
-    _fbc: fbc,
-    utm_source: cleanStr(input?.utm_source, 120),
-    utm_medium: cleanStr(input?.utm_medium, 120),
-    utm_campaign: cleanStr(input?.utm_campaign, 160),
-    utm_content: cleanStr(input?.utm_content, 160),
-    utm_term: cleanStr(input?.utm_term, 160),
-    utm_id: cleanStr(input?.utm_id, 120),
-    advertisingConsent: Boolean(input?.advertisingConsent),
-    landingUrl: cleanStr(input?.landingUrl, 500),
-    referrer: cleanStr(input?.referrer, 500),
-    ip: cleanStr(extras?.ip, 64),
-    userAgent: cleanStr(extras?.userAgent, 400),
-    capturedAt: new Date().toISOString(),
-  };
-}
-
-export async function sha256Hex(value: string): Promise<string> {
-  const normalized = value.trim().toLowerCase();
-  const data = new TextEncoder().encode(normalized);
-  const hashBuffer = await crypto.subtle.digest('SHA-256', data);
-  return [...new Uint8Array(hashBuffer)]
-    .map((b) => b.toString(16).padStart(2, '0'))
-    .join('');
-}
-
-export async function getMetaConfig(): Promise<MetaConfig> {
-  let dbPixel = '';
-  let dbToken = '';
-  let dbTestCode = '';
-  let dbLive = '';
-
+function cleanUrl(value: unknown, expectedOrigin?: string) {
+  if (typeof value !== 'string') return null;
   try {
-    const rows = await prisma.setting.findMany({
-      where: {
-        key: {
-          in: ['meta_pixel_id', 'meta_capi_access_token', 'meta_test_event_code', 'meta_capi_live_enabled'],
-        },
-      },
-    });
-    for (const r of rows) {
-      if (r.key === 'meta_pixel_id') dbPixel = r.value.trim();
-      if (r.key === 'meta_capi_access_token') dbToken = r.value.trim();
-      if (r.key === 'meta_test_event_code') dbTestCode = r.value.trim();
-      if (r.key === 'meta_capi_live_enabled') dbLive = r.value.trim();
-    }
-  } catch {
-    // Fallback to environment variables if DB is unavailable
-  }
-
-  const pixelId = (process.env.META_PIXEL_ID || process.env.NEXT_PUBLIC_META_PIXEL_ID || dbPixel || '').trim();
-  const accessToken = (process.env.META_CAPI_ACCESS_TOKEN || dbToken || '').trim();
-  const testEventCode = (process.env.META_TEST_EVENT_CODE || dbTestCode || '').trim();
-  const liveRaw = (process.env.META_CAPI_LIVE_ENABLED || dbLive || 'true').trim().toLowerCase();
-  const liveEnabled = liveRaw !== 'false' && liveRaw !== '0';
-
-  return { pixelId, accessToken, testEventCode, liveEnabled };
-}
-
-export async function saveAttributionRecord(params: {
-  companyId?: string | null;
-  email?: string | null;
-  checkoutSessionId?: string | null;
-  attribution: MetaAttributionRecord;
-}): Promise<void> {
-  const payload = JSON.stringify(params.attribution);
-  const keys: string[] = [];
-  if (params.companyId) keys.push(`meta_attr_company_${params.companyId}`);
-  if (params.email) {
-    const emailHash = (await sha256Hex(params.email)).slice(0, 24);
-    keys.push(`meta_attr_email_${emailHash}`);
-  }
-  if (params.checkoutSessionId) keys.push(`meta_attr_session_${params.checkoutSessionId}`);
-
-  await Promise.all(
-    keys.map((key) =>
-      prisma.setting
-        .upsert({
-          where: { key },
-          create: { key, value: payload },
-          update: { value: payload },
-        })
-        .catch(() => {})
-    )
-  );
-}
-
-export async function getAttributionRecord(params: {
-  companyId?: string | null;
-  email?: string | null;
-  checkoutSessionId?: string | null;
-}): Promise<MetaAttributionRecord | null> {
-  const keys: string[] = [];
-  if (params.checkoutSessionId) keys.push(`meta_attr_session_${params.checkoutSessionId}`);
-  if (params.companyId) keys.push(`meta_attr_company_${params.companyId}`);
-  if (params.email) {
-    const emailHash = (await sha256Hex(params.email)).slice(0, 24);
-    keys.push(`meta_attr_email_${emailHash}`);
-  }
-  if (keys.length === 0) return null;
-
-  try {
-    const rows = await prisma.setting.findMany({ where: { key: { in: keys } } });
-    for (const k of keys) {
-      const found = rows.find((r) => r.key === k);
-      if (found?.value) {
-        return JSON.parse(found.value) as MetaAttributionRecord;
-      }
-    }
+    const url = new URL(value);
+    if (!['http:', 'https:'].includes(url.protocol) || (expectedOrigin && url.origin !== expectedOrigin)) return null;
+    return clean(url.origin + url.pathname, 500);
   } catch {
     return null;
   }
-  return null;
 }
 
-export async function recordMetaDeliveryDiagnostic(entry: Omit<MetaDeliveryDiagnostic, 'id' | 'timestamp'>): Promise<void> {
-  try {
-    const existing = await prisma.setting.findUnique({ where: { key: DIAGNOSTICS_KEY } });
-    let list: MetaDeliveryDiagnostic[] = [];
-    if (existing?.value) {
-      try {
-        const parsed = JSON.parse(existing.value);
-        if (Array.isArray(parsed)) list = parsed;
-      } catch {}
-    }
-    list.unshift({
-      id: crypto.randomUUID(),
-      timestamp: new Date().toISOString(),
-      ...entry,
-    });
-    const trimmed = list.slice(0, MAX_DIAGNOSTICS);
-    await prisma.setting.upsert({
-      where: { key: DIAGNOSTICS_KEY },
-      create: { key: DIAGNOSTICS_KEY, value: JSON.stringify(trimmed) },
-      update: { value: JSON.stringify(trimmed) },
-    });
-  } catch (err) {
-    console.warn('Failed to store Meta diagnostic:', err);
-  }
+export function isMetaConsentId(value: unknown): value is string {
+  return typeof value === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
+}
+
+export function sanitizeAttribution(
+  input: MetaAttributionInput | null | undefined,
+  extras: { ip?: string | null; userAgent?: string | null; origin?: string },
+): MetaAttributionRecord | null {
+  if (input?.advertisingConsent !== true || !isMetaConsentId(input.consentId)) return null;
+  const fbclid = clean(input.fbclid, 200);
+  return {
+    consentId: input.consentId,
+    advertisingConsent: true,
+    fbclid,
+    _fbp: clean(input._fbp, 200),
+    _fbc: clean(input._fbc, 250) || (fbclid ? `fb.1.${Date.now()}.${fbclid}` : null),
+    utm_source: clean(input.utm_source, 120),
+    utm_medium: clean(input.utm_medium, 120),
+    utm_campaign: clean(input.utm_campaign, 160),
+    utm_content: clean(input.utm_content, 160),
+    utm_term: clean(input.utm_term, 160),
+    utm_id: clean(input.utm_id, 120),
+    landingUrl: cleanUrl(input.landingUrl, extras.origin),
+    referrer: cleanUrl(input.referrer),
+    ip: clean(extras.ip, 64),
+    userAgent: clean(extras.userAgent, 400),
+  };
+}
+
+export async function registerMetaConsent(id: string) {
+  const row = await prisma.metaAdConsent.upsert({ where: { id }, create: { id }, update: { id } });
+  return row.revokedAt === null;
+}
+
+export async function revokeMetaConsent(id: string) {
+  const revokedAt = new Date();
+  // A revocation can arrive before an in-flight checkout records its opt-in.
+  await prisma.metaAdConsent.upsert({ where: { id }, create: { id, revokedAt }, update: { revokedAt } });
+}
+
+export async function hasServerAdvertisingConsent(attribution: MetaAttributionRecord | null) {
+  if (attribution?.advertisingConsent !== true || !isMetaConsentId(attribution.consentId)) return false;
+  const stored = await prisma.metaAdConsent.findUnique({ where: { id: attribution.consentId } });
+  return stored?.revokedAt === null;
+}
+
+export async function sha256Hex(value: string): Promise<string> {
+  const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value.trim().toLowerCase()));
+  return [...new Uint8Array(hash)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+function resolvePixelId(dbId?: string) {
+  return [process.env.META_PIXEL_ID, dbId, process.env.NEXT_PUBLIC_META_PIXEL_ID]
+    .map((value) => value?.trim())
+    .find((value): value is string => Boolean(value && /^\d{5,25}$/.test(value))) || '';
+}
+
+export async function getMetaPixelId() {
+  const configured = process.env.META_PIXEL_ID?.trim();
+  if (configured && /^\d{5,25}$/.test(configured)) return configured;
+  const row = await prisma.setting.findUnique({ where: { key: 'meta_pixel_id' } }).catch(() => null);
+  return resolvePixelId(row?.value);
+}
+
+export async function getMetaConfig() {
+  const rows = await prisma.setting.findMany({ where: { key: { in: CONFIG_KEYS } } }).catch(() => []);
+  const settings = new Map(rows.map((row) => [row.key, row.value.trim()]));
+  return {
+    pixelId: resolvePixelId(settings.get('meta_pixel_id')),
+    accessToken: (process.env.META_CAPI_ACCESS_TOKEN || settings.get('meta_capi_access_token') || '').trim(),
+    testEventCode: (process.env.META_TEST_EVENT_CODE || settings.get('meta_test_event_code') || '').trim(),
+    liveEnabled: settings.get('meta_capi_live_enabled') === 'true' &&
+      !/^(0|false)$/i.test(process.env.META_CAPI_LIVE_ENABLED?.trim() ?? ''),
+  };
 }
 
 export async function getMetaDeliveryDiagnostics(): Promise<MetaDeliveryDiagnostic[]> {
   try {
     const existing = await prisma.setting.findUnique({ where: { key: DIAGNOSTICS_KEY } });
-    if (!existing?.value) return [];
-    const parsed = JSON.parse(existing.value);
+    const parsed = JSON.parse(existing?.value ?? '[]');
     return Array.isArray(parsed) ? parsed : [];
   } catch {
     return [];
   }
 }
 
+async function recordDiagnostic(entry: Omit<MetaDeliveryDiagnostic, 'id' | 'timestamp'>) {
+  try {
+    const entries = await getMetaDeliveryDiagnostics();
+    const value = JSON.stringify([{ id: crypto.randomUUID(), timestamp: new Date().toISOString(), ...entry }, ...entries].slice(0, 50));
+    await prisma.setting.upsert({ where: { key: DIAGNOSTICS_KEY }, create: { key: DIAGNOSTICS_KEY, value }, update: { value } });
+  } catch {
+    console.warn('Could not store a Meta delivery diagnostic');
+  }
+}
+
 export async function sendMetaCapiEvent(params: {
   eventName: 'PageView' | 'ViewContent' | 'CompleteRegistration' | 'InitiateCheckout' | 'Purchase';
   eventId: string;
+  eventTime?: number;
+  stripeEventId?: string;
   eventSourceUrl?: string;
   email?: string | null;
   phone?: string | null;
+  emailHash?: string | null;
+  phoneHash?: string | null;
   companyId?: string | null;
   value?: number;
   currency?: string;
   numItems?: number;
-  attribution?: MetaAttributionRecord | null;
-  requireConsent?: boolean;
-}): Promise<{
-  sent: boolean;
-  status: MetaDeliveryDiagnostic['status'];
-  httpStatus?: number;
-  eventsReceived?: number;
-  fbtraceId?: string;
-  error?: string;
-}> {
+  attribution: MetaAttributionRecord | null;
+  testMode?: boolean;
+}) {
+  const testMode = params.testMode === true;
+  const report = async (status: MetaDeliveryDiagnostic['status'], details: {
+    httpStatus?: number; eventsReceived?: number; fbtraceId?: string; reason?: string; retryable?: boolean;
+  } = {}) => {
+    const { retryable = false, ...diagnostic } = details;
+    await recordDiagnostic({
+      status, eventName: params.eventName, eventId: params.eventId, stripeEventId: params.stripeEventId,
+      testMode, value: params.value, currency: params.currency, ...diagnostic,
+    });
+    return { sent: status === 'sent', status, retryable, ...diagnostic };
+  };
+
+  if (!await hasServerAdvertisingConsent(params.attribution)) return report('skipped_no_consent');
+
   const cfg = await getMetaConfig();
-  const isTestMode = Boolean(cfg.testEventCode);
-
-  if (!cfg.pixelId || !cfg.accessToken) {
-    await recordMetaDeliveryDiagnostic({
-      eventName: params.eventName,
-      eventId: params.eventId,
-      status: 'skipped_unconfigured',
-      testMode: isTestMode,
-      value: params.value,
-      currency: params.currency,
-      companyId: params.companyId || undefined,
-      reason: 'META_PIXEL_ID or META_CAPI_ACCESS_TOKEN is not configured.',
-    });
-    return { sent: false, status: 'skipped_unconfigured' };
+  if (!cfg.pixelId || !cfg.accessToken || (testMode && !cfg.testEventCode)) {
+    return report('skipped_unconfigured');
   }
+  if (!testMode && !cfg.liveEnabled) return report('skipped_live_disabled');
 
-  if (!isTestMode && !cfg.liveEnabled) {
-    await recordMetaDeliveryDiagnostic({
-      eventName: params.eventName,
-      eventId: params.eventId,
-      status: 'skipped_live_disabled',
-      testMode: false,
-      value: params.value,
-      currency: params.currency,
-      companyId: params.companyId || undefined,
-      reason: 'Live CAPI delivery is disabled and no META_TEST_EVENT_CODE is set.',
-    });
-    return { sent: false, status: 'skipped_live_disabled' };
-  }
-
-  if (params.requireConsent !== false && params.attribution && !params.attribution.advertisingConsent) {
-    await recordMetaDeliveryDiagnostic({
-      eventName: params.eventName,
-      eventId: params.eventId,
-      status: 'skipped_no_consent',
-      testMode: isTestMode,
-      value: params.value,
-      currency: params.currency,
-      companyId: params.companyId || undefined,
-      reason: 'User did not grant advertising consent.',
-    });
-    return { sent: false, status: 'skipped_no_consent' };
-  }
-
+  const attr = params.attribution;
   const userData: Record<string, unknown> = {};
-  if (params.email) userData.em = [await sha256Hex(params.email)];
-  if (params.phone) {
-    const digits = params.phone.replace(/[^\d]/g, '');
-    if (digits.length >= 7) userData.ph = [await sha256Hex(digits)];
-  }
-  if (params.attribution?.ip) userData.client_ip_address = params.attribution.ip;
-  if (params.attribution?.userAgent) userData.client_user_agent = params.attribution.userAgent;
-  if (params.attribution?._fbp) userData.fbp = params.attribution._fbp;
-  if (params.attribution?._fbc) userData.fbc = params.attribution._fbc;
+  if (params.emailHash || params.email) userData.em = [params.emailHash || await sha256Hex(params.email!)];
+  const digits = params.phone?.replace(/\D/g, '');
+  if (params.phoneHash || (digits && digits.length >= 7)) userData.ph = [params.phoneHash || await sha256Hex(digits!)];
+  if (attr?.ip) userData.client_ip_address = attr.ip;
+  if (attr?.userAgent) userData.client_user_agent = attr.userAgent;
+  if (attr?._fbp) userData.fbp = attr._fbp;
+  if (attr?._fbc) userData.fbc = attr._fbc;
   if (params.companyId) userData.external_id = [await sha256Hex(params.companyId)];
 
   const customData: Record<string, unknown> = {};
-  if (typeof params.value === 'number' && Number.isFinite(params.value)) {
-    customData.value = Number(params.value.toFixed(2));
-  }
+  if (typeof params.value === 'number' && Number.isFinite(params.value)) customData.value = params.value;
   if (params.currency) customData.currency = params.currency.toUpperCase();
-  if (typeof params.numItems === 'number' && params.numItems > 0) {
-    customData.num_items = params.numItems;
-  }
+  if (params.numItems && params.numItems > 0) customData.num_items = params.numItems;
   if (params.eventName === 'Purchase' || params.eventName === 'InitiateCheckout') {
     customData.content_type = 'product';
     customData.content_name = 'TrackMyCursor Subscription';
   }
-  if (params.attribution?.utm_source) customData.utm_source = params.attribution.utm_source;
-  if (params.attribution?.utm_medium) customData.utm_medium = params.attribution.utm_medium;
-  if (params.attribution?.utm_campaign) customData.utm_campaign = params.attribution.utm_campaign;
-  if (params.attribution?.utm_content) customData.utm_content = params.attribution.utm_content;
-  if (params.attribution?.utm_term) customData.utm_term = params.attribution.utm_term;
-  if (params.attribution?.utm_id) customData.utm_id = params.attribution.utm_id;
-
-  const eventPayload: Record<string, unknown> = {
-    data: [
-      {
-        event_name: params.eventName,
-        event_time: Math.floor(Date.now() / 1000),
-        event_id: params.eventId,
-        action_source: 'website',
-        event_source_url: params.eventSourceUrl || params.attribution?.landingUrl || 'https://trackmycursor.com',
-        user_data: userData,
-        custom_data: customData,
-      },
-    ],
-  };
-
-  if (cfg.testEventCode) {
-    eventPayload.test_event_code = cfg.testEventCode;
+  for (const key of ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term', 'utm_id'] as const) {
+    if (attr?.[key]) customData[key] = attr[key];
   }
+
+  // Check the current server-side consent immediately before delivery, including retries.
+  if (!await hasServerAdvertisingConsent(attr)) return report('skipped_no_consent');
 
   try {
-    const endpoint = `https://graph.facebook.com/${META_GRAPH_VERSION}/${encodeURIComponent(cfg.pixelId)}/events?access_token=${encodeURIComponent(cfg.accessToken)}`;
-    const res = await fetch(endpoint, {
+    const response = await fetch(`https://graph.facebook.com/${META_GRAPH_VERSION}/${cfg.pixelId}/events`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(eventPayload),
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${cfg.accessToken}` },
+      signal: AbortSignal.timeout(7000),
+      body: JSON.stringify({
+        data: [{
+          event_name: params.eventName,
+          event_time: params.eventTime ?? Math.floor(Date.now() / 1000),
+          event_id: params.eventId,
+          action_source: 'website',
+          event_source_url: params.eventSourceUrl || attr?.landingUrl || 'https://trackmycursor.com/pricing',
+          user_data: userData,
+          custom_data: customData,
+        }],
+        ...(testMode ? { test_event_code: cfg.testEventCode } : {}),
+      }),
     });
-    const resJson = (await res.json().catch(() => ({}))) as {
-      events_received?: number;
-      fbtrace_id?: string;
-      error?: { message?: string };
+    const result = await response.json().catch(() => ({})) as {
+      events_received?: number; fbtrace_id?: string; error?: { is_transient?: boolean; fbtrace_id?: string };
     };
-
-    if (!res.ok) {
-      const errMsg = resJson.error?.message || `HTTP ${res.status}`;
-      await recordMetaDeliveryDiagnostic({
-        eventName: params.eventName,
-        eventId: params.eventId,
-        status: 'error',
-        httpStatus: res.status,
-        fbtraceId: resJson.fbtrace_id,
-        testMode: isTestMode,
-        value: params.value,
-        currency: params.currency,
-        companyId: params.companyId || undefined,
-        reason: errMsg,
-      });
-      return { sent: false, status: 'error', httpStatus: res.status, fbtraceId: resJson.fbtrace_id, error: errMsg };
-    }
-
-    await recordMetaDeliveryDiagnostic({
-      eventName: params.eventName,
-      eventId: params.eventId,
-      status: 'sent',
-      httpStatus: res.status,
-      eventsReceived: resJson.events_received,
-      fbtraceId: resJson.fbtrace_id,
-      testMode: isTestMode,
-      value: params.value,
-      currency: params.currency,
-      companyId: params.companyId || undefined,
-    });
-    return {
-      sent: true,
-      status: 'sent',
-      httpStatus: res.status,
-      eventsReceived: resJson.events_received,
-      fbtraceId: resJson.fbtrace_id,
+    const details = {
+      httpStatus: response.status,
+      eventsReceived: typeof result.events_received === 'number' ? result.events_received : undefined,
+      fbtraceId: clean(result.fbtrace_id || result.error?.fbtrace_id, 100) ?? undefined,
     };
-  } catch (err) {
-    const msg = err instanceof Error ? err.message : String(err);
-    await recordMetaDeliveryDiagnostic({
-      eventName: params.eventName,
-      eventId: params.eventId,
-      status: 'error',
-      testMode: isTestMode,
-      value: params.value,
-      currency: params.currency,
-      companyId: params.companyId || undefined,
-      reason: msg,
+    if (response.ok && !result.error && result.events_received === 1) return report('sent', details);
+    return report('error', {
+      ...details,
+      reason: 'Meta did not acknowledge receipt.',
+      retryable: response.ok || response.status === 429 || response.status >= 500 || result.error?.is_transient === true,
     });
-    return { sent: false, status: 'error', error: msg };
+  } catch {
+    return report('error', { reason: 'Meta request failed or timed out.', retryable: true });
   }
-}
-
-/**
- * Guarantees at-most-once server-side Meta Purchase delivery for a company/subscription's
- * FIRST confirmed positive-value Stripe payment across webhook retries, Checkout Session
- * completion, and invoice.payment_succeeded events.
- */
-export async function sendFirstPurchaseIfEligible(params: {
-  companyId?: string | null;
-  stripeSubscriptionId?: string | null;
-  stripeCheckoutSessionId?: string | null;
-  stripeInvoiceId?: string | null;
-  email?: string | null;
-  phone?: string | null;
-  amountCents: number;
-  currency: string;
-  seats?: number;
-  eventSourceUrl?: string;
-}): Promise<{ sent: boolean; status: MetaDeliveryDiagnostic['status']; eventId: string }> {
-  const dedupBase =
-    params.companyId ||
-    params.stripeSubscriptionId ||
-    params.stripeCheckoutSessionId ||
-    params.stripeInvoiceId ||
-    crypto.randomUUID();
-  const eventId = `purchase_${dedupBase}`;
-
-  if (!Number.isFinite(params.amountCents) || params.amountCents <= 0) {
-    await recordMetaDeliveryDiagnostic({
-      eventName: 'Purchase',
-      eventId,
-      status: 'skipped_zero_value',
-      testMode: false,
-      value: 0,
-      currency: params.currency,
-      companyId: params.companyId || undefined,
-      reason: 'Zero-value payment or trial invoice — Purchase suppressed.',
-    });
-    return { sent: false, status: 'skipped_zero_value', eventId };
-  }
-
-  const dedupKeys: string[] = [];
-  if (params.companyId) dedupKeys.push(`meta_purchase_sent_company_${params.companyId}`);
-  if (params.stripeSubscriptionId) dedupKeys.push(`meta_purchase_sent_sub_${params.stripeSubscriptionId}`);
-  if (params.stripeCheckoutSessionId) dedupKeys.push(`meta_purchase_sent_session_${params.stripeCheckoutSessionId}`);
-  if (params.stripeInvoiceId) dedupKeys.push(`meta_purchase_sent_invoice_${params.stripeInvoiceId}`);
-
-  if (dedupKeys.length > 0) {
-    const existing = await prisma.setting.findMany({ where: { key: { in: dedupKeys } } });
-    if (existing.length > 0) {
-      await recordMetaDeliveryDiagnostic({
-        eventName: 'Purchase',
-        eventId,
-        status: 'skipped_duplicate',
-        testMode: false,
-        value: params.amountCents / 100,
-        currency: params.currency,
-        companyId: params.companyId || undefined,
-        reason: `Duplicate Purchase suppressed (matched ${existing[0].key}).`,
-      });
-      return { sent: false, status: 'skipped_duplicate', eventId };
-    }
-  }
-
-  const attribution = await getAttributionRecord({
-    companyId: params.companyId,
-    email: params.email,
-    checkoutSessionId: params.stripeCheckoutSessionId,
-  });
-
-  // Claim idempotency keys BEFORE calling Meta to prevent concurrent webhook race duplicates
-  const claimVal = JSON.stringify({ eventId, amountCents: params.amountCents, currency: params.currency, at: new Date().toISOString() });
-  await Promise.all(
-    dedupKeys.map((key) =>
-      prisma.setting
-        .upsert({
-          where: { key },
-          create: { key, value: claimVal },
-          update: { value: claimVal },
-        })
-        .catch(() => {})
-    )
-  );
-
-  const result = await sendMetaCapiEvent({
-    eventName: 'Purchase',
-    eventId,
-    eventSourceUrl: params.eventSourceUrl || 'https://trackmycursor.com/pricing',
-    email: params.email,
-    phone: params.phone,
-    companyId: params.companyId,
-    value: params.amountCents / 100,
-    currency: params.currency || 'usd',
-    numItems: params.seats,
-    attribution,
-    requireConsent: Boolean(attribution),
-  });
-
-  return { sent: result.sent, status: result.status, eventId };
 }
