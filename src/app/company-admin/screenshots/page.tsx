@@ -10,29 +10,17 @@ export const dynamic = 'force-dynamic';
 export default async function CompanyAdminScreenshotsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ range?: string; userId?: string; department?: string }>;
+  searchParams: Promise<{ range?: string; userId?: string; department?: string; page?: string }>;
 }) {
   const query = await searchParams;
   const range = query.range || 'today';
   const selectedUserId = query.userId || '';
   const selectedDepartmentId = query.department || '';
+  const PAGE_SIZE = 60;
+  const parsedPage = Number.parseInt(query.page || '1', 10);
+  const requestedPage = Number.isFinite(parsedPage) && parsedPage > 0 ? parsedPage : 1;
 
   const company = await requireAdminCompany('/company-admin/screenshots');
-
-  // Compute date range
-  const now = new Date();
-  let fromDate: Date | undefined = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0);
-  let toDate: Date | undefined = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59, 999);
-
-  if (range === 'yesterday') {
-    fromDate = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1, 0, 0, 0, 0);
-    toDate = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1, 23, 59, 59, 999);
-  } else if (range === '7days') {
-    fromDate = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 6, 0, 0, 0, 0);
-  } else if (range === 'all') {
-    fromDate = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 29, 0, 0, 0, 0);
-    toDate = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59, 999);
-  }
 
   const [retentionDays, employees, deptState] = await Promise.all([
     getGlobalRetentionDays(),
@@ -44,6 +32,22 @@ export default async function CompanyAdminScreenshotsPage({
     }),
     getCompanyDepartments(company.companyId),
   ]);
+
+  // Compute date range using company/global retentionDays for full backup window
+  const now = new Date();
+  let fromDate: Date | undefined = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0);
+  let toDate: Date | undefined = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59, 999);
+
+  if (range === 'yesterday') {
+    fromDate = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1, 0, 0, 0, 0);
+    toDate = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1, 23, 59, 59, 999);
+  } else if (range === '7days') {
+    fromDate = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 6, 0, 0, 0, 0);
+  } else if (range === 'all') {
+    const lookbackDays = Math.max(1, (retentionDays || 45) - 1);
+    fromDate = new Date(now.getFullYear(), now.getMonth(), now.getDate() - lookbackDays, 0, 0, 0, 0);
+    toDate = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59, 999);
+  }
 
   const deptNameById = new Map(deptState.departments.map((d) => [d.id, d.name]));
   const enrichedEmployees = employees.map((e) => {
@@ -88,6 +92,10 @@ export default async function CompanyAdminScreenshotsPage({
     whereClause.userId = { in: deptScopedEmployees.map((e) => e.id) };
   }
 
+  const totalCount = await prisma.screenshot.count({ where: whereClause });
+  const totalPages = Math.max(1, Math.ceil(totalCount / PAGE_SIZE));
+  const currentPage = Math.min(requestedPage, totalPages);
+
   const rawScreenshots = await prisma.screenshot.findMany({
     where: whereClause,
     include: {
@@ -96,7 +104,8 @@ export default async function CompanyAdminScreenshotsPage({
       },
     },
     orderBy: { createdAt: 'desc' },
-    take: 1000,
+    skip: (currentPage - 1) * PAGE_SIZE,
+    take: PAGE_SIZE,
   });
 
   const screenshots: ScreenshotFeedItem[] = rawScreenshots.map((s) => {
@@ -126,6 +135,9 @@ export default async function CompanyAdminScreenshotsPage({
       departments={deptState.departments}
       employees={enrichedEmployees}
       screenshots={screenshots}
+      totalCount={totalCount}
+      currentPage={currentPage}
+      pageSize={PAGE_SIZE}
     />
   );
 }

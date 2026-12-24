@@ -30,6 +30,9 @@ interface ScreenshotsFeedClientProps {
   departments?: DepartmentItem[];
   employees: { id: string; name: string | null; email: string; departmentId?: string | null; departmentName?: string | null }[];
   screenshots: ScreenshotFeedItem[];
+  totalCount?: number;
+  currentPage?: number;
+  pageSize?: number;
 }
 
 const RANGE_LABELS: Record<string, string> = {
@@ -49,6 +52,9 @@ export default function ScreenshotsFeedClient({
   departments = [],
   employees,
   screenshots,
+  totalCount,
+  currentPage = 1,
+  pageSize = 60,
 }: ScreenshotsFeedClientProps) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
@@ -85,13 +91,14 @@ export default function ScreenshotsFeedClient({
     });
   }, [screenshots, activeUserId, activeDeptId, deptScopedEmployeeIds]);
 
-  const navigate = (nextRange: string, nextUserId: string, nextDeptId: string = activeDeptId) => {
+  const navigate = (nextRange: string, nextUserId: string, nextDeptId: string = activeDeptId, nextPage: number = 1) => {
     setActiveDeptId(nextDeptId);
     setActiveUserId(nextUserId);
     const qs = new URLSearchParams();
     qs.set('range', nextRange);
     if (nextDeptId) qs.set('department', nextDeptId);
     if (nextUserId) qs.set('userId', nextUserId);
+    if (nextPage > 1) qs.set('page', String(nextPage));
     startTransition(() => {
       router.push(`/company-admin/screenshots?${qs.toString()}`);
     });
@@ -214,7 +221,7 @@ export default function ScreenshotsFeedClient({
               </svg>
             </span>
           </div>
-          <div style={kpiVal}>{stats.total.toLocaleString()}</div>
+          <div style={kpiVal}>{(typeof totalCount === 'number' ? totalCount : stats.total).toLocaleString()}</div>
           <div style={kpiSub}>Optimized WebP captures</div>
         </div>
 
@@ -288,7 +295,7 @@ export default function ScreenshotsFeedClient({
             { id: 'today', label: 'Today' },
             { id: 'yesterday', label: 'Yesterday' },
             { id: '7days', label: 'Last 7 Days' },
-            { id: 'all', label: 'Last 30 Days' },
+            { id: 'all', label: `Last ${retentionDays || 45} Days` },
           ].map((tab) => {
             const active = range === tab.id;
             return (
@@ -449,16 +456,79 @@ export default function ScreenshotsFeedClient({
                 cursor: 'pointer',
               }}
             >
-              Browse Last 30 Days →
+              Browse Last {retentionDays || 45} Days →
             </button>
           )}
         </div>
       ) : (
-        <UnifiedScreenshotStream
-          key={`${activeDeptId}-${activeUserId}-${range}`}
-          screenshots={filteredScreenshots}
-          density={density}
-        />
+        <>
+          <UnifiedScreenshotStream
+            key={`${activeDeptId}-${activeUserId}-${range}-${currentPage}`}
+            screenshots={filteredScreenshots}
+            density={density}
+          />
+          {typeof totalCount === 'number' && totalCount > pageSize && (
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                flexWrap: 'wrap',
+                gap: '0.75rem',
+                backgroundColor: '#ffffff',
+                borderRadius: '14px',
+                border: '1px solid #e2e8f0',
+                padding: '0.85rem 1.25rem',
+                boxShadow: '0 1px 2px rgba(15, 23, 42, 0.04)',
+              }}
+            >
+              <div style={{ fontSize: '0.82rem', color: '#475569', fontWeight: 600 }}>
+                Showing <strong style={{ color: '#0f172a' }}>{(currentPage - 1) * pageSize + 1}</strong>–
+                <strong style={{ color: '#0f172a' }}>{Math.min(currentPage * pageSize, totalCount)}</strong> of{' '}
+                <strong style={{ color: '#0f172a' }}>{totalCount.toLocaleString()}</strong> captures
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                <button
+                  type="button"
+                  disabled={currentPage <= 1 || isPending}
+                  onClick={() => navigate(range, activeUserId, activeDeptId, currentPage - 1)}
+                  style={{
+                    padding: '0.45rem 0.9rem',
+                    borderRadius: '9px',
+                    border: '1px solid #cbd5e1',
+                    backgroundColor: currentPage <= 1 ? '#f8fafc' : '#ffffff',
+                    color: currentPage <= 1 ? '#94a3b8' : '#0f172a',
+                    fontSize: '0.8rem',
+                    fontWeight: 700,
+                    cursor: currentPage <= 1 ? 'not-allowed' : 'pointer',
+                  }}
+                >
+                  ← Previous
+                </button>
+                <span style={{ fontSize: '0.8rem', fontWeight: 700, color: '#334155', padding: '0 0.4rem' }}>
+                  Page {currentPage} of {Math.max(1, Math.ceil(totalCount / pageSize))}
+                </span>
+                <button
+                  type="button"
+                  disabled={currentPage >= Math.ceil(totalCount / pageSize) || isPending}
+                  onClick={() => navigate(range, activeUserId, activeDeptId, currentPage + 1)}
+                  style={{
+                    padding: '0.45rem 0.9rem',
+                    borderRadius: '9px',
+                    border: '1px solid #10b981',
+                    backgroundColor: currentPage >= Math.ceil(totalCount / pageSize) ? '#f8fafc' : '#10b981',
+                    color: currentPage >= Math.ceil(totalCount / pageSize) ? '#94a3b8' : '#ffffff',
+                    fontSize: '0.8rem',
+                    fontWeight: 700,
+                    cursor: currentPage >= Math.ceil(totalCount / pageSize) ? 'not-allowed' : 'pointer',
+                  }}
+                >
+                  Next →
+                </button>
+              </div>
+            </div>
+          )}
+        </>
       )}
     </div>
   );
