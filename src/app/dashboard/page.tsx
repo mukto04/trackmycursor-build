@@ -1,5 +1,5 @@
 import React from 'react';
-import { LocalTime } from '@/components/ui/LocalTime';
+import { LocalDate, LocalTime } from '@/components/ui/LocalTime';
 import { getCompanyPerformanceAwards } from '@/lib/awards';
 import { PerformanceAwardsCard } from '@/components/ui/PerformanceAwardsCard';
 import { prisma } from '@/lib/prisma';
@@ -779,15 +779,25 @@ export default async function EmployeeDashboardPage() {
                         <tr key={entry.id} className="emp-table-row" style={{ borderBottom: '1px solid #f1f5f9' }}>
                           <td style={{ padding: '0.85rem 0.5rem 0.85rem 0' }}>
                             <div style={{ fontWeight: 700, color: '#0f172a' }}>
-                              {formatClockTime(entry.startTime)}
-                              {entry.endTime ? ` – ${formatClockTime(entry.endTime)}` : ' – Now'}
+                              <LocalTime iso={new Date(entry.startTime).toISOString()} fallback={formatClockTime(entry.startTime)} />
+                              {entry.endTime ? (
+                                <>
+                                  {' – '}
+                                  <LocalTime iso={new Date(entry.endTime).toISOString()} fallback={formatClockTime(entry.endTime)} />
+                                </>
+                              ) : (
+                                ' – Now'
+                              )}
                             </div>
                             <div style={{ fontSize: '0.72rem', color: '#94a3b8', marginTop: '0.15rem' }}>
-                              {new Date(entry.startTime).toLocaleDateString('en-US', {
-                                month: 'short',
-                                day: 'numeric',
-                                year: 'numeric',
-                              })}
+                              <LocalDate
+                                iso={new Date(entry.startTime).toISOString()}
+                                fallback={new Date(entry.startTime).toLocaleDateString('en-US', {
+                                  month: 'short',
+                                  day: 'numeric',
+                                  year: 'numeric',
+                                })}
+                              />
                             </div>
                           </td>
                           <td style={{ padding: '0.85rem 0.5rem' }}>
