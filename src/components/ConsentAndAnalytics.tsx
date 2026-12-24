@@ -9,6 +9,7 @@ import {
   LEGACY_CONSENT_KEY,
   captureUrlAttributionIfConsented,
   clearAdvertisingAttribution,
+  flushMetaConsentRevocations,
   readStoredConsent,
   trackMetaBrowserEvent,
   type CookieConsentState,
@@ -41,7 +42,7 @@ export function ConsentAndAnalytics({
   const [analyticsEnabled, setAnalyticsEnabled] = useState(true);
   const [advertisingEnabled, setAdvertisingEnabled] = useState(true);
   const [gaReady, setGaReady] = useState(false);
-  const [metaReady, setMetaReady] = useState(false);
+  const initializedPixel = useRef<string | null>(null);
   const lastTrackedGaPath = useRef<string | null>(null);
   const lastTrackedMetaPath = useRef<string | null>(null);
 
@@ -69,8 +70,23 @@ export function ConsentAndAnalytics({
       setShowPrefs(true);
       setShowBanner(true);
     };
+    const preferenceChanged = (event: StorageEvent) => {
+      if (event.key !== CONSENT_STORAGE_KEY_V2) return;
+      const latest = readStoredConsent();
+      setConsent(latest);
+      setAnalyticsEnabled(Boolean(latest?.analytics));
+      setAdvertisingEnabled(Boolean(latest?.advertising));
+      if (!latest?.advertising) window.fbq?.('consent', 'revoke');
+    };
+    flushMetaConsentRevocations();
+    window.addEventListener('online', flushMetaConsentRevocations);
+    window.addEventListener('storage', preferenceChanged);
     window.addEventListener('tmc:open-cookie-prefs', openHandler);
-    return () => window.removeEventListener('tmc:open-cookie-prefs', openHandler);
+    return () => {
+      window.removeEventListener('online', flushMetaConsentRevocations);
+      window.removeEventListener('storage', preferenceChanged);
+      window.removeEventListener('tmc:open-cookie-prefs', openHandler);
+    };
   }, []);
 
   // Capture attribution on navigation whenever advertising consent is granted
@@ -94,7 +110,36 @@ export function ConsentAndAnalytics({
 
   // Meta Pixel PageView & ViewContent (strictly gated on explicit advertising consent)
   useEffect(() => {
-    if (!validMetaPixelId || !consent?.advertising || !metaReady || isPrivateArea) return;
+    if (!consent?.advertising) {
+      lastTrackedMetaPath.current = null;
+      return;
+    }
+    if (!validMetaPixelId || isPrivateArea || !readStoredConsent()?.advertising) return;
+    if (!window.fbq) {
+      const pixel = Object.assign(function (...args: unknown[]) {
+        if (pixel.callMethod) pixel.callMethod.apply(pixel, args);
+        else pixel.queue.push(args);
+      }, {
+        callMethod: undefined as ((...args: unknown[]) => void) | undefined,
+        queue: [] as unknown[][],
+        loaded: true,
+        version: '2.0',
+        push: undefined as ((...args: unknown[]) => void) | undefined,
+      });
+      pixel.push = pixel;
+      window.fbq = pixel;
+      window._fbq = pixel;
+      const script = document.createElement('script');
+      script.src = 'https://connect.facebook.net/en_US/fbevents.js';
+      script.async = true;
+      document.head.appendChild(script);
+    }
+    window.fbq('consent', 'grant');
+    if (initializedPixel.current !== validMetaPixelId) {
+      window.fbq('set', 'autoConfig', false, validMetaPixelId);
+      window.fbq('init', validMetaPixelId);
+      initializedPixel.current = validMetaPixelId;
+    }
     if (lastTrackedMetaPath.current === pathname) return;
     lastTrackedMetaPath.current = pathname;
     trackMetaBrowserEvent('PageView');
@@ -104,13 +149,15 @@ export function ConsentAndAnalytics({
         content_category: 'SaaS',
       });
     }
-  }, [pathname, consent?.advertising, metaReady, validMetaPixelId, isPrivateArea]);
+  }, [pathname, consent?.advertising, validMetaPixelId, isPrivateArea]);
 
   const saveConsent = (nextAnalytics: boolean, nextAdvertising: boolean) => {
+    const previous = readStoredConsent();
     const nextState: CookieConsentState = {
       essential: true,
       analytics: nextAnalytics,
       advertising: nextAdvertising,
+      consentId: nextAdvertising ? previous?.consentId || crypto.randomUUID() : undefined,
       updatedAt: new Date().toISOString(),
     };
     setConsent(nextState);
@@ -134,7 +181,7 @@ export function ConsentAndAnalytics({
       }
       captureUrlAttributionIfConsented();
     } else {
-      clearAdvertisingAttribution();
+      clearAdvertisingAttribution(previous?.consentId);
     }
   };
 
@@ -159,17 +206,6 @@ export function ConsentAndAnalytics({
       {validClarityId && consent?.analytics && !isPrivateArea && (
         <Script id="ms-clarity" strategy="afterInteractive">
           {`(function(c,l,a,r,i,t,y){c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);})(window, document, "clarity", "script", "${validClarityId}");`}
-        </Script>
-      )}
-
-      {validMetaPixelId && consent?.advertising && !isPrivateArea && (
-        <Script
-          id="meta-pixel-base"
-          strategy="afterInteractive"
-          onLoad={() => setMetaReady(true)}
-          onReady={() => setMetaReady(true)}
-        >
-          {`!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');fbq('consent','grant');fbq('init','${validMetaPixelId}');`}
         </Script>
       )}
 

@@ -7,6 +7,7 @@ interface MetaDiag {
   timestamp: string;
   eventName: string;
   eventId: string;
+  stripeEventId?: string;
   status: string;
   httpStatus?: number;
   eventsReceived?: number;
@@ -19,10 +20,12 @@ interface MetaDiag {
 
 export function MetaSettingsCard() {
   const [pixelId, setPixelId] = useState('');
+  const [pixelLocked, setPixelLocked] = useState(false);
   const [accessToken, setAccessToken] = useState('');
-  const [tokenMasked, setTokenMasked] = useState('');
+  const [tokenConfigured, setTokenConfigured] = useState(false);
   const [testEventCode, setTestEventCode] = useState('');
-  const [liveEnabled, setLiveEnabled] = useState(true);
+  const [liveEnabled, setLiveEnabled] = useState(false);
+  const [liveLocked, setLiveLocked] = useState(false);
   const [diagnostics, setDiagnostics] = useState<MetaDiag[]>([]);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState('');
@@ -33,7 +36,9 @@ export function MetaSettingsCard() {
       .then((d) => {
         if (!d?.success) return;
         setPixelId(d.config.pixelId || '');
-        setTokenMasked(d.config.accessTokenMasked || '');
+        setPixelLocked(Boolean(d.config.pixelLocked));
+        setTokenConfigured(Boolean(d.config.accessTokenConfigured));
+        setLiveLocked(Boolean(d.config.liveLocked));
         setTestEventCode(d.config.testEventCode || '');
         setLiveEnabled(Boolean(d.config.liveEnabled));
         setDiagnostics(Array.isArray(d.diagnostics) ? d.diagnostics : []);
@@ -93,7 +98,7 @@ export function MetaSettingsCard() {
             <label style={{ display: 'block', fontSize: '0.78rem', color: '#94a3b8', marginBottom: '0.35rem', fontWeight: 600 }}>
               META_PIXEL_ID
             </label>
-            <input value={pixelId} onChange={(e) => setPixelId(e.target.value)} placeholder="e.g. 123456789012345" style={inputStyle} />
+            <input value={pixelId} disabled={pixelLocked} onChange={(e) => setPixelId(e.target.value)} placeholder="e.g. 123456789012345" style={inputStyle} />
           </div>
           <div>
             <label style={{ display: 'block', fontSize: '0.78rem', color: '#94a3b8', marginBottom: '0.35rem', fontWeight: 600 }}>
@@ -105,20 +110,20 @@ export function MetaSettingsCard() {
 
         <div>
           <label style={{ display: 'block', fontSize: '0.78rem', color: '#94a3b8', marginBottom: '0.35rem', fontWeight: 600 }}>
-            META_CAPI_ACCESS_TOKEN {tokenMasked ? `(Configured: ${tokenMasked})` : ''}
+            META_CAPI_ACCESS_TOKEN {tokenConfigured ? '(Configured)' : ''}
           </label>
           <input
             type="password"
             value={accessToken}
             onChange={(e) => setAccessToken(e.target.value)}
-            placeholder={tokenMasked ? 'Leave blank to keep existing token' : 'Paste Meta Conversions API access token'}
+            placeholder={tokenConfigured ? 'Leave blank to keep existing token' : 'Paste Meta Conversions API access token'}
             style={inputStyle}
           />
         </div>
 
         <label style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', fontSize: '0.85rem', color: '#cbd5e1', cursor: 'pointer' }}>
-          <input type="checkbox" checked={liveEnabled} onChange={(e) => setLiveEnabled(e.target.checked)} />
-          <span>Enable Live Conversion Delivery (uncheck to allow Test Events only)</span>
+          <input type="checkbox" checked={liveEnabled} disabled={liveLocked} onChange={(e) => setLiveEnabled(e.target.checked)} />
+          <span>Enable Live Conversion Delivery {liveLocked && '(disabled by deployment configuration)'}</span>
         </label>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.9rem' }}>
@@ -185,6 +190,9 @@ export function MetaSettingsCard() {
                   {typeof d.value === 'number' ? ` · ${d.value} ${(d.currency || 'USD').toUpperCase()}` : ''}
                 </span>
                 <span style={{ color: '#64748b' }}>
+                  {d.stripeEventId && <small title={d.eventId}>{d.stripeEventId} · </small>}
+                  {d.httpStatus && <small>HTTP {d.httpStatus} · </small>}
+                  {typeof d.eventsReceived === 'number' && <small>{d.eventsReceived} received · </small>}
                   {d.fbtraceId ? `trace: ${d.fbtraceId} · ` : ''}
                   {new Date(d.timestamp).toLocaleString()}
                 </span>

@@ -22,10 +22,11 @@ export async function GET() {
     success: true,
     config: {
       pixelId: cfg.pixelId,
+      pixelLocked: /^\d{5,25}$/.test(process.env.META_PIXEL_ID?.trim() ?? ''),
       accessTokenConfigured: Boolean(cfg.accessToken),
-      accessTokenMasked: cfg.accessToken ? `${cfg.accessToken.slice(0, 6)}…${cfg.accessToken.slice(-4)}` : '',
       testEventCode: cfg.testEventCode,
       liveEnabled: cfg.liveEnabled,
+      liveLocked: /^(0|false)$/i.test(process.env.META_CAPI_LIVE_ENABLED?.trim() ?? ''),
       envOverrides: {
         pixelId: Boolean(process.env.META_PIXEL_ID || process.env.NEXT_PUBLIC_META_PIXEL_ID),
         accessToken: Boolean(process.env.META_CAPI_ACCESS_TOKEN),
@@ -47,9 +48,14 @@ export async function POST(req: Request) {
     liveEnabled?: boolean;
   };
 
+  if (body.liveEnabled === true && /^(0|false)$/i.test(process.env.META_CAPI_LIVE_ENABLED?.trim() ?? '')) {
+    return NextResponse.json({ error: 'Live delivery is disabled by deployment configuration.' }, { status: 409 });
+  }
+
   const ops: Array<Promise<unknown>> = [];
-  if (typeof body.pixelId === 'string') {
+  if (typeof body.pixelId === 'string' && !/^\d{5,25}$/.test(process.env.META_PIXEL_ID?.trim() ?? '')) {
     const val = body.pixelId.trim();
+    if (val && !/^\d{5,25}$/.test(val)) return NextResponse.json({ error: "Invalid Meta Pixel ID." }, { status: 400 });
     ops.push(
       prisma.setting.upsert({
         where: { key: 'meta_pixel_id' },
