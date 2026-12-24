@@ -5,10 +5,10 @@ import { sendPurchaseAccessEmail } from '@/lib/email';
 import { getStripeSecretKey, getStripeWebhookSecret, isStripeConfigured } from '@/lib/stripe-settings';
 import { getSeatPriceCents } from '@/lib/pricing-settings';
 import { createPasswordSetupUrl } from '@/lib/password-setup';
-import { sendFirstPurchaseIfEligible } from '@/lib/meta-capi';
+import { recordVerifiedMetaPurchase, stripeInvoiceSubscription, type StripePaymentEvent } from '@/lib/meta-purchase';
 
 
-type StripeEvent = {
+type StripeEvent = StripePaymentEvent & {
   type?: string;
   data?: {
     object?: {
@@ -124,6 +124,13 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: 'Invalid webhook payload.' }, { status: 400 });
   }
 
+  try {
+    await recordVerifiedMetaPurchase(event);
+  } catch {
+    console.error('Unable to store verified Stripe payment for Meta');
+    return NextResponse.json({ received: false, error: 'Unable to record verified payment.' }, { status: 503 });
+  }
+
   if (event.type === 'checkout.session.completed' || event.type === 'checkout.session.async_payment_succeeded') {
     const metadata = event.data?.object?.metadata;
     const sessionObject = event.data?.object;
@@ -176,19 +183,14 @@ export async function POST(req: Request) {
         ]);
 
         // Send payment confirmation email to company admin
-        let adminEmailForMeta: string | null = null;
-        let adminPhoneForMeta: string | null = null;
-        let finalSeatCount = targetSeatCount || 1;
         try {
           const companyWithAdmin = await prisma.company.findUnique({
             where: { id: metadata.companyId },
             include: { users: { where: { role: 'ADMIN' }, take: 1 } },
           });
           const adminUser = companyWithAdmin?.users[0];
-          finalSeatCount = targetSeatCount || companyWithAdmin?.paidSeats || 1;
+          const finalSeatCount = targetSeatCount || companyWithAdmin?.paidSeats || 1;
           if (adminUser) {
-            adminEmailForMeta = adminUser.email;
-            adminPhoneForMeta = adminUser.whatsappNumber || companyWithAdmin?.whatsappNumber || null;
             await sendPurchaseAccessEmail({
               to: adminUser.email,
               companyName: companyWithAdmin.name,
@@ -201,23 +203,6 @@ export async function POST(req: Request) {
           console.warn('Failed to send purchase confirmation email:', mailErr);
         }
 
-        // Send deduplicated server-side Meta Purchase for first confirmed positive-value payment
-        try {
-          const actualPaidCents =
-            typeof sessionObject?.amount_total === 'number' ? sessionObject.amount_total : (payment.amount || 0);
-          await sendFirstPurchaseIfEligible({
-            companyId: metadata.companyId,
-            stripeSubscriptionId: sessionObject?.subscription || null,
-            stripeCheckoutSessionId: sessionObject?.id || null,
-            email: adminEmailForMeta,
-            phone: adminPhoneForMeta,
-            amountCents: actualPaidCents,
-            currency: sessionObject?.currency || 'usd',
-            seats: finalSeatCount,
-          });
-        } catch (metaErr) {
-          console.warn('Meta CAPI manual_subscription Purchase warning:', metaErr);
-        }
       } catch (error) {
         console.error('Error activating manual subscription:', error);
         return NextResponse.json({ received: false, error: 'Unable to activate subscription' }, { status: 500 });
@@ -337,24 +322,6 @@ export async function POST(req: Request) {
         if (!delivery.success) {
           return NextResponse.json({ received: false, error: 'Payment completed but the access email could not be delivered.' }, { status: 500 });
         }
-
-        // Send deduplicated server-side Meta Purchase only if first confirmed payment has positive value (skips $0 trials)
-        if (!isTrial && actualPaidCents > 0) {
-          try {
-            await sendFirstPurchaseIfEligible({
-              companyId: newCompany.id,
-              stripeSubscriptionId: sessionObject?.subscription || null,
-              stripeCheckoutSessionId: sessionObject?.id || null,
-              email,
-              phone: whatsappNumber,
-              amountCents: actualPaidCents,
-              currency: actualCurrency,
-              seats: employees,
-            });
-          } catch (metaErr) {
-            console.warn('Meta CAPI checkout Purchase warning:', metaErr);
-          }
-        }
       } catch (error) {
         console.error('Error provisioning company from webhook:', error);
         return NextResponse.json({ received: false, error: 'Unable to provision purchased workspace.' }, { status: 500 });
@@ -365,7 +332,7 @@ export async function POST(req: Request) {
   // Handle automatic Stripe billing events at trial end
   if (event.type === 'invoice.payment_succeeded') {
     const invoice = (event.data?.object || {}) as { subscription?: string; customer?: string; amount_paid?: number; currency?: string; id?: string };
-    const stripeSubId = invoice.subscription;
+    const stripeSubId = stripeInvoiceSubscription(event.data?.object || {});
     const stripeCustId = invoice.customer;
     if (stripeSubId || stripeCustId) {
       try {
@@ -406,29 +373,6 @@ export async function POST(req: Request) {
               },
             }),
           ]);
-
-          // Trial-to-paid conversion & first positive-value invoice Purchase (deduplicated; skips $0 invoices & renewals)
-          const actualInvoicePaidCents = typeof invoice.amount_paid === 'number' ? invoice.amount_paid : 0;
-          if (actualInvoicePaidCents > 0) {
-            try {
-              const adminUser = await prisma.user.findFirst({
-                where: { companyId: sub.companyId, role: 'ADMIN' },
-                select: { email: true, whatsappNumber: true },
-              });
-              await sendFirstPurchaseIfEligible({
-                companyId: sub.companyId,
-                stripeSubscriptionId: stripeSubId || sub.stripeSubscriptionId || null,
-                stripeInvoiceId: invoice.id || null,
-                email: adminUser?.email || null,
-                phone: adminUser?.whatsappNumber || null,
-                amountCents: actualInvoicePaidCents,
-                currency: invoice.currency || 'usd',
-                seats: sub.seatCount,
-              });
-            } catch (metaErr) {
-              console.warn('Meta CAPI invoice Purchase warning:', metaErr);
-            }
-          }
         }
       } catch (err) {
         console.error('Error handling invoice.payment_succeeded:', err);
@@ -439,7 +383,7 @@ export async function POST(req: Request) {
 
   if (event.type === 'invoice.payment_failed') {
     const invoice = (event.data?.object || {}) as { subscription?: string; customer?: string; amount_due?: number; currency?: string; id?: string };
-    const stripeSubId = invoice.subscription;
+    const stripeSubId = stripeInvoiceSubscription(event.data?.object || {});
     const stripeCustId = invoice.customer;
     if (stripeSubId || stripeCustId) {
       try {

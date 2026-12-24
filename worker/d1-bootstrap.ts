@@ -73,6 +73,28 @@ const SCHEMA_STATEMENTS: readonly string[] = [
     "key" TEXT NOT NULL PRIMARY KEY,
     "value" TEXT NOT NULL
   )`,
+  `CREATE TABLE IF NOT EXISTS "MetaAdConsent" (
+      "id" TEXT NOT NULL PRIMARY KEY,
+      "revokedAt" DATETIME
+  )`,
+  `CREATE TABLE IF NOT EXISTS "MetaPurchase" (
+      "eventId" TEXT NOT NULL PRIMARY KEY,
+      "stripeEventId" TEXT NOT NULL,
+      "stripePaymentId" TEXT NOT NULL,
+      "checkoutKey" TEXT NOT NULL,
+      "amountMinor" INTEGER NOT NULL,
+      "currency" TEXT NOT NULL,
+      "eventTime" INTEGER NOT NULL,
+      "testMode" BOOLEAN NOT NULL,
+      "status" TEXT NOT NULL DEFAULT 'pending',
+      "attempts" INTEGER NOT NULL DEFAULT 0,
+      "nextAttemptAt" DATETIME NOT NULL,
+      "deliveredAt" DATETIME,
+      "httpStatus" INTEGER,
+      "eventsReceived" INTEGER,
+      "fbtraceId" TEXT
+  )`,
+  `CREATE INDEX IF NOT EXISTS "MetaPurchase_status_nextAttemptAt_idx" ON "MetaPurchase"("status", "nextAttemptAt")`,
   `CREATE TABLE IF NOT EXISTS "PasswordResetToken" (
     "id" TEXT NOT NULL PRIMARY KEY,
     "userId" TEXT NOT NULL,

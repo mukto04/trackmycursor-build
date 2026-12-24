@@ -126,6 +126,31 @@ model ActivityLog {
   @@index([createdAt, userId])
 }
 
+model MetaAdConsent {
+  id        String    @id
+  revokedAt DateTime?
+}
+
+model MetaPurchase {
+  eventId         String    @id
+  stripeEventId   String
+  stripePaymentId String
+  checkoutKey     String
+  amountMinor     Int
+  currency        String
+  eventTime       Int
+  testMode        Boolean
+  status          String    @default("pending")
+  attempts        Int       @default(0)
+  nextAttemptAt   DateTime
+  deliveredAt     DateTime?
+  httpStatus      Int?
+  eventsReceived  Int?
+  fbtraceId       String?
+
+  @@index([status, nextAttemptAt])
+}
+
 model Setting {
   key   String @id
   value String

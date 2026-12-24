@@ -4,6 +4,7 @@ import { withWorkerRequest } from '../src/lib/worker-request';
 import { ensureD1Schema } from './d1-bootstrap';
 import { processDailyTargetAlerts } from '../src/lib/target-alerts';
 import { ensureDailyDemoReset } from '../src/lib/demo-workspace';
+import { retryPendingMetaPurchases } from '../src/lib/meta-purchase';
 
 export default {
   async fetch(request: Request, env: Cloudflare.Env, ctx: ExecutionContext) {
@@ -38,6 +39,7 @@ export default {
           await Promise.allSettled([
             processDailyTargetAlerts({ scheduledOnly: true }),
             ensureDailyDemoReset(),
+            retryPendingMetaPurchases(),
           ]);
         }
       )

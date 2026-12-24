@@ -2,8 +2,8 @@ import { NextResponse } from 'next/server';
 import { getSession } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { getStripeSecretKey, isStripeConfigured } from '@/lib/stripe-settings';
-import { getClientIp } from '@/lib/rate-limit';
-import { sanitizeAttribution, saveAttributionRecord, sendMetaCapiEvent, type MetaAttributionInput } from '@/lib/meta-capi';
+import type { MetaAttributionInput } from '@/lib/meta-capi';
+import { prepareMetaCheckout, trackCreatedCheckout } from '@/lib/meta-checkout';
 
 function getPaymentKind(metadata: string | null) {
   try {
@@ -103,46 +103,21 @@ export async function POST(req: Request) {
     params.set('payment_intent_data[setup_future_usage]', 'off_session');
   }
 
+  const metaCheckout = await prepareMetaCheckout(req, body.attribution, params, { email: user.email, seats: subscription.seatCount });
   const response = await fetch('https://api.stripe.com/v1/checkout/sessions', {
     method: 'POST',
     headers: { Authorization: `Bearer ${stripeKey}`, 'Content-Type': 'application/x-www-form-urlencoded' },
     body: params,
   });
-  const data = await response.json() as { id?: string; url?: string; error?: { message?: string } };
+  const data = await response.json() as { id?: string; url?: string; livemode?: boolean; amount_total?: number; currency?: string; error?: { message?: string } };
   if (!response.ok || !data.url || !data.id) return NextResponse.json({ error: data.error?.message || 'Unable to start secure checkout.' }, { status: 502 });
 
   await prisma.payment.update({ where: { id: payment.id }, data: { stripeCheckoutSessionId: data.id } });
 
-  try {
-    if (body.attribution) {
-      const attr = sanitizeAttribution(body.attribution, {
-        ip: getClientIp(req.headers),
-        userAgent: req.headers.get('user-agent'),
-      });
-      await saveAttributionRecord({
-        companyId: user.companyId,
-        email: user.email,
-        checkoutSessionId: data.id,
-        attribution: attr,
-      });
-      if (attr.advertisingConsent) {
-        await sendMetaCapiEvent({
-          eventName: 'InitiateCheckout',
-          eventId: body.attribution.eventId || `ic_${data.id}`,
-          eventSourceUrl: attr.landingUrl || `${origin}/company-admin/subscriptions`,
-          email: user.email,
-          companyId: user.companyId,
-          value: (payment.amount || 0) / 100,
-          currency: subscription.currency || 'usd',
-          numItems: subscription.seatCount,
-          attribution: attr,
-          requireConsent: true,
-        });
-      }
-    }
-  } catch (metaErr) {
-    console.warn('Meta billing checkout attribution/CAPI warning:', metaErr);
-  }
-
+  await trackCreatedCheckout(
+    metaCheckout, { id: data.id, livemode: data.livemode },
+    (data.amount_total ?? payment.amount) / 100,
+    data.currency || subscription.currency,
+  );
   return NextResponse.json({ url: data.url });
 }

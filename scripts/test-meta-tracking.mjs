@@ -1,243 +1,289 @@
-/**
- * Regression test suite for Consent-Based Meta Pixel, CAPI, Attribution & Stripe Purchase Deduplication.
- * Run with: node scripts/test-meta-tracking.mjs
- */
+// Run on Node 24: node scripts/test-meta-tracking.mjs
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { createHmac, randomUUID } from 'node:crypto';
+import { existsSync } from 'node:fs';
+import { registerHooks } from 'node:module';
+import { fileURLToPath } from 'node:url';
+import { Miniflare, convertV4MiniflareOptions } from 'miniflare';
 
-function cleanStr(val, maxLen = 250) {
-  if (typeof val !== 'string') return null;
-  const t = val.trim();
-  return t ? t.slice(0, maxLen) : null;
+const root = new URL('../', import.meta.url);
+Object.assign(process.env, {
+  DATABASE_URL: 'file:meta-test.db',
+  NEXTAUTH_URL: 'https://checkout.test',
+  STRIPE_SECRET_KEY: 'sk_test_fixture',
+  STRIPE_WEBHOOK_SECRET: 'whsec_fixture',
+  META_PIXEL_ID: '2456399524897305',
+  META_CAPI_ACCESS_TOKEN: 'fixture-token',
+  META_TEST_EVENT_CODE: 'TEST_FIXTURE',
+  META_CAPI_LIVE_ENABLED: 'false',
+});
+for (const key of Object.keys(process.env)) {
+  if (/^(SMTP_|REACHEAD_|EMAIL_)/.test(key)) delete process.env[key];
 }
+// The app has SMTP defaults. Force all fixture email connections to loopback.
+process.env.SMTP_HOST = '127.0.0.1';
+process.env.SMTP_PORT = '1';
 
-function sanitizeAttribution(input = {}) {
-  const fbclid = cleanStr(input.fbclid, 200);
-  const fbp = cleanStr(input._fbp, 200);
-  let fbc = cleanStr(input._fbc, 250);
-  if (!fbc && fbclid) fbc = `fb.1.${Date.now()}.${fbclid}`;
-  return {
-    fbclid,
-    _fbp: fbp,
-    _fbc: fbc,
-    utm_source: cleanStr(input.utm_source, 120),
-    utm_medium: cleanStr(input.utm_medium, 120),
-    utm_campaign: cleanStr(input.utm_campaign, 160),
-    utm_content: cleanStr(input.utm_content, 160),
-    utm_term: cleanStr(input.utm_term, 160),
-    utm_id: cleanStr(input.utm_id, 120),
-    advertisingConsent: Boolean(input.advertisingConsent),
+const hooks = registerHooks({
+  resolve(specifier, context, nextResolve) {
+    if (specifier === 'next/server') return nextResolve('next/server.js', context);
+    const url = specifier.startsWith('@/')
+      ? new URL('src/' + specifier.slice(2), root)
+      : specifier.startsWith('.') && context.parentURL?.startsWith(root.href)
+        ? new URL(specifier, context.parentURL)
+        : null;
+    if (url && existsSync(new URL(url.href + '.ts'))) return nextResolve(url.href + '.ts', context);
+    return nextResolve(specifier, context);
+  },
+});
+
+let prisma;
+const worker = new Miniflare(convertV4MiniflareOptions({
+  modules: true,
+  script: 'export default { fetch() { return new Response(null) } }',
+  compatibilityDate: '2026-11-24',
+  d1Databases: ['DB'],
+}));
+const actualFetch = globalThis.fetch;
+try {
+  const setup = spawnSync(process.execPath, ['node_modules/prisma/build/index.js', 'generate'], {
+    cwd: fileURLToPath(root),
+    stdio: 'inherit',
+  });
+  assert.equal(setup.status, 0);
+  const { ensureD1Schema } = await import('../worker/d1-bootstrap.ts');
+  const { withWorkerRequest } = await import('../src/lib/worker-request.ts');
+  const db = await worker.getD1Database('DB');
+  await ensureD1Schema(db);
+  ({ prisma } = await import('../src/lib/prisma.ts'));
+  withWorkerRequest({ d1: db, waitUntil() {} }, () => {});
+  const { POST: checkout } = await import('../src/app/api/checkout/route.ts');
+  const { POST: webhook } = await import('../src/app/api/webhook/route.ts');
+  const { POST: revoke } = await import('../src/app/api/meta/consent/route.ts');
+  const { retryPendingMetaPurchases } = await import('../src/lib/meta-purchase.ts');
+  const { getMetaPixelId } = await import('../src/lib/meta-capi.ts');
+
+  async function set(key, value) {
+    await prisma.setting.upsert({ where: { key }, create: { key, value }, update: { value } });
+  }
+
+  await set('meta_pixel_id', '999999999999999');
+  await set('meta_capi_live_enabled', 'true');
+  assert.equal(await getMetaPixelId(), '2456399524897305');
+  delete process.env.META_PIXEL_ID;
+  assert.equal(await getMetaPixelId(), '999999999999999');
+  process.env.META_PIXEL_ID = '2456399524897305';
+
+  let sessionNumber = 0;
+  let session;
+  let stripeFailure = false;
+  const attempts = [];
+  let metaStatus = 200;
+  let acknowledged = true;
+  let stripeLive = false;
+
+  globalThis.fetch = async (url, options) => {
+    if (url === 'https://api.stripe.com/v1/checkout/sessions') {
+      if (stripeFailure) return Response.json({ error: { message: 'fixture failure' } }, { status: 502 });
+      const params = new URLSearchParams(options.body);
+      const id = ++sessionNumber;
+      const ref = params.get('metadata[metaCheckoutRef]');
+      assert.equal(params.get('line_items[0][quantity]'), '10');
+      assert.equal(params.get('line_items[0][price_data][unit_amount]'), '100');
+      assert.equal(params.get('subscription_data[metadata][metaCheckoutRef]'), ref);
+      assert.equal([...params.keys()].some((key) => /(utm|fbclid|_fbp|_fbc)/.test(key)), false);
+      session = {
+        id: 'cs_fixture_' + id,
+        customer: 'cus_fixture_' + id,
+        subscription: 'sub_fixture_' + id,
+        invoice: 'in_fixture_' + id,
+        metadata: {
+          metaCheckoutRef: ref,
+          email: params.get('metadata[email]'),
+          companyName: params.get('metadata[companyName]'),
+          employees: '10',
+        },
+        amount_total: 1000,
+        currency: 'usd',
+        payment_status: 'paid',
+      };
+      return Response.json({ id: session.id, url: 'https://checkout.stripe.com/fixture', amount_total: 1000, currency: 'usd', livemode: stripeLive });
+    }
+    if (String(url).startsWith('https://graph.facebook.com/')) {
+      assert.match(url, /\/2456399524897305\/events$/);
+      assert.equal(options.headers.Authorization, 'Bearer fixture-token');
+      const body = JSON.parse(options.body);
+      attempts.push(body);
+      const receipt = metaStatus === 200 ? { events_received: acknowledged ? 1 : 0, fbtrace_id: 'fixture_trace' } : { error: { is_transient: true } };
+      return Response.json(receipt, { status: metaStatus });
+    }
+    assert.fail('Unexpected outbound fetch in test');
   };
-}
 
-// Simulated in-memory idempotency store & Meta CAPI receiver
-class MockMetaCapiEngine {
-  constructor({ pixelId = '123456789012345', token = 'EAA_TEST', testEventCode = 'TEST12345', liveEnabled = false } = {}) {
-    this.cfg = { pixelId, token, testEventCode, liveEnabled };
-    this.dedupKeys = new Set();
-    this.attributionByCompany = new Map();
-    this.sentEvents = [];
-    this.diagnostics = [];
+  const purchases = () => attempts.filter(({ data }) => data[0].event_name === 'Purchase');
+  const headers = { 'Content-Type': 'application/json', Origin: 'https://checkout.test' };
+  const timestamp = () => Math.floor(Date.now() / 1000);
+
+  async function openCheckout({ consent = true, failed = false } = {}) {
+    const consentId = randomUUID();
+    const email = `fixture-${randomUUID()}@example.test`;
+    const response = await checkout(new Request('https://checkout.test/api/checkout', {
+      method: 'POST', headers,
+      body: JSON.stringify({
+        companyName: 'Fixture workspace', email, employees: 10,
+        attribution: {
+          advertisingConsent: consent, consentId, fbclid: 'fixture-click',
+          _fbp: 'fb.1.123.fixture', utm_source: ' facebook ', utm_campaign: 'qa_test',
+          landingUrl: 'https://checkout.test/pricing?utm_campaign=qa_test#plans',
+        },
+      }),
+    }));
+    assert.equal(response.status, failed ? 502 : 200);
+    return { session, consentId, email, response: await response.json() };
   }
 
-  saveAttribution(companyId, attr) {
-    this.attributionByCompany.set(companyId, sanitizeAttribution(attr));
+  function stripeEvent(type, object, livemode = false) {
+    return { type, id: 'evt_fixture_' + randomUUID(), created: timestamp(), livemode, data: { object } };
   }
 
-  sendFirstPurchaseIfEligible({ companyId, stripeSubscriptionId, stripeCheckoutSessionId, stripeInvoiceId, amountCents, currency, seats, paymentStatus = 'paid' }) {
-    const eventId = `purchase_${companyId || stripeSubscriptionId || stripeCheckoutSessionId}`;
-    if (paymentStatus !== 'paid') {
-      this.diagnostics.push({ eventId, status: 'skipped_unpaid' });
-      return { sent: false, status: 'skipped_unpaid' };
-    }
-    if (!Number.isFinite(amountCents) || amountCents <= 0) {
-      this.diagnostics.push({ eventId, status: 'skipped_zero_value' });
-      return { sent: false, status: 'skipped_zero_value' };
-    }
-    const keys = [
-      companyId && `meta_purchase_sent_company_${companyId}`,
-      stripeSubscriptionId && `meta_purchase_sent_sub_${stripeSubscriptionId}`,
-      stripeCheckoutSessionId && `meta_purchase_sent_session_${stripeCheckoutSessionId}`,
-      stripeInvoiceId && `meta_purchase_sent_invoice_${stripeInvoiceId}`,
-    ].filter(Boolean);
+  function sendStripe(event, valid = true) {
+    const body = JSON.stringify(event);
+    const time = timestamp();
+    const signature = createHmac('sha256', valid ? process.env.STRIPE_WEBHOOK_SECRET : 'wrong').update(time + '.' + body).digest('hex');
+    return webhook(new Request('https://checkout.test/api/webhook', {
+      method: 'POST', body, headers: { 'stripe-signature': `t=${time},v1=${signature}` },
+    }));
+  }
 
-    if (keys.some((k) => this.dedupKeys.has(k))) {
-      this.diagnostics.push({ eventId, status: 'skipped_duplicate' });
-      return { sent: false, status: 'skipped_duplicate' };
-    }
-
-    const attr = this.attributionByCompany.get(companyId) || null;
-    if (attr && !attr.advertisingConsent) {
-      this.diagnostics.push({ eventId, status: 'skipped_no_consent' });
-      return { sent: false, status: 'skipped_no_consent' };
-    }
-
-    keys.forEach((k) => this.dedupKeys.add(k));
-    const event = {
-      event_name: 'Purchase',
-      event_id: eventId,
-      test_event_code: this.cfg.testEventCode || undefined,
-      custom_data: {
-        value: Number((amountCents / 100).toFixed(2)),
-        currency: (currency || 'usd').toUpperCase(),
-        num_items: seats,
-        ...(attr?.utm_source ? { utm_source: attr.utm_source } : {}),
-        ...(attr?.utm_campaign ? { utm_campaign: attr.utm_campaign } : {}),
-      },
-      user_data: {
-        fbp: attr?._fbp || undefined,
-        fbc: attr?._fbc || undefined,
-      },
+  function invoiceFor(session) {
+    return {
+      id: session.invoice, amount_paid: 1000, currency: 'usd',
+      parent: { subscription_details: { subscription: session.subscription, metadata: session.metadata } },
     };
-    this.sentEvents.push(event);
-    this.diagnostics.push({ eventId, status: 'sent', value: event.custom_data.value, currency: event.custom_data.currency });
-    return { sent: true, status: 'sent', event };
   }
+
+  function rowFor(session) {
+    return prisma.metaPurchase.findUnique({ where: { eventId: 'purchase_' + session.subscription } });
+  }
+
+  async function withdraw(consentId) {
+    const response = await revoke(new Request('https://checkout.test/api/meta/consent', {
+      method: 'POST', headers, body: JSON.stringify({ consentId }),
+    }));
+    assert.equal(response.status, 204);
+  }
+
+  async function retryNow(session) {
+    await prisma.metaPurchase.update({
+      where: { eventId: 'purchase_' + session.subscription },
+      data: { nextAttemptAt: new Date(0) },
+    });
+    await Promise.all([retryPendingMetaPurchases(), retryPendingMetaPurchases()]);
+  }
+
+  stripeFailure = true;
+  await openCheckout({ failed: true });
+  assert.equal(attempts.length, 0);
+  stripeFailure = false;
+
+  const first = await openCheckout();
+  const checkoutEvent = attempts[0].data[0];
+  assert.equal(checkoutEvent.event_name, 'InitiateCheckout');
+  assert.equal(checkoutEvent.event_id, 'ic_' + first.session.id);
+  assert.equal(checkoutEvent.event_source_url, 'https://checkout.test/pricing');
+  assert.equal(first.response.meta, null);
+
+  const completed = stripeEvent('checkout.session.completed', first.session);
+  assert.equal((await sendStripe(completed, false)).status, 400);
+  assert.equal(await rowFor(first.session), null);
+
+  const paidInvoice = stripeEvent('invoice.payment_succeeded', invoiceFor(first.session));
+  assert.equal((await sendStripe(paidInvoice)).status, 200);
+  const newWorkspace = await sendStripe(completed);
+  assert.equal(newWorkspace.status, 500, 'New workspace email failure: ' + await newWorkspace.text());
+  assert.equal((await sendStripe(completed)).status, 500, 'existing workspace receipt failure is intentional');
+  await sendStripe(paidInvoice);
+  assert.equal(purchases().length, 1);
+  const receipt = await rowFor(first.session);
+  assert.equal(receipt.status, 'delivered');
+  assert.equal(receipt.stripeEventId, paidInvoice.id);
+  assert.equal(receipt.stripePaymentId, first.session.invoice);
+  assert.equal(receipt.amountMinor, 1000);
+  assert.equal(receipt.currency, 'usd');
+  assert.equal(receipt.httpStatus, 200);
+  assert.equal(receipt.eventsReceived, 1);
+  assert.equal(receipt.fbtraceId, 'fixture_trace');
+  const received = purchases()[0];
+  assert.equal(received.test_event_code, 'TEST_FIXTURE');
+  assert.equal(received.data[0].custom_data.value, 10);
+  assert.equal(received.data[0].custom_data.currency, 'USD');
+  assert.equal(received.data[0].custom_data.num_items, 10);
+  assert.equal(received.data[0].custom_data.utm_source, 'facebook');
+  assert.equal(received.data[0].custom_data.utm_campaign, 'qa_test');
+  assert.equal(received.data[0].user_data.fbp, 'fb.1.123.fixture');
+  assert.match(received.data[0].user_data.fbc, /\.fixture-click$/);
+
+  const existing = await openCheckout();
+  await prisma.company.create({ data: {
+    name: 'Existing fixture', users: { create: { email: existing.email, password: 'unused' } },
+  } });
+  await sendStripe(stripeEvent('checkout.session.completed', existing.session));
+  assert.equal((await rowFor(existing.session)).status, 'delivered');
+
+  const canceled = await openCheckout();
+  await sendStripe(stripeEvent('checkout.session.expired', canceled.session));
+  await sendStripe(stripeEvent('checkout.session.completed', { ...canceled.session, payment_status: 'unpaid' }));
+  await sendStripe(stripeEvent('invoice.payment_succeeded', { ...invoiceFor(canceled.session), amount_paid: 0 }));
+  assert.equal(await rowFor(canceled.session), null);
+
+  const noConsent = await openCheckout({ consent: false });
+  assert.equal(noConsent.session.metadata.metaCheckoutRef, null);
+  await sendStripe(stripeEvent('invoice.payment_succeeded', invoiceFor(noConsent.session)));
+  assert.equal(await rowFor(noConsent.session), null);
+
+  const withdrawn = await openCheckout();
+  await withdraw(withdrawn.consentId);
+  await sendStripe(stripeEvent('invoice.payment_succeeded', invoiceFor(withdrawn.session)));
+  assert.equal((await rowFor(withdrawn.session)).status, 'skipped_no_consent');
+  assert.equal(purchases().length, 2);
+
+  const retried = await openCheckout();
+  metaStatus = 503;
+  await sendStripe(stripeEvent('invoice.payment_succeeded', invoiceFor(retried.session)));
+  assert.equal((await rowFor(retried.session)).status, 'pending');
+  assert.equal((await rowFor(retried.session)).deliveredAt, null);
+  metaStatus = 200;
+  acknowledged = false;
+  await retryNow(retried.session);
+  assert.equal((await rowFor(retried.session)).status, 'pending');
+  acknowledged = true;
+  await retryNow(retried.session);
+  assert.equal((await rowFor(retried.session)).status, 'delivered');
+  assert.equal((await rowFor(retried.session)).attempts, 3);
+  const retryIds = purchases().slice(-3).map(({ data }) => data[0].event_id);
+  assert.deepEqual(new Set(retryIds), new Set(['purchase_' + retried.session.subscription]));
+
+  const optOutDuringRetry = await openCheckout();
+  metaStatus = 503;
+  await sendStripe(stripeEvent('invoice.payment_succeeded', invoiceFor(optOutDuringRetry.session)));
+  await withdraw(optOutDuringRetry.consentId);
+  const beforeRetry = purchases().length;
+  metaStatus = 200;
+  await retryNow(optOutDuringRetry.session);
+  assert.equal((await rowFor(optOutDuringRetry.session)).status, 'skipped_no_consent');
+  assert.equal(purchases().length, beforeRetry);
+
+  stripeLive = true;
+  const live = await openCheckout();
+  assert.equal(live.response.meta.eventId, 'ic_' + live.session.id);
+  await sendStripe(stripeEvent('invoice.payment_succeeded', invoiceFor(live.session), true));
+  assert.equal((await rowFor(live.session)).status, 'skipped_live_disabled');
+  assert.equal(purchases().length, beforeRetry);
+  console.log('Local fixtures passed: signed webhooks, $10 USD/10 seats, attribution, replay, consent, retry, and live delivery lock.');
+} finally {
+  globalThis.fetch = actualFetch;
+  await prisma?.$disconnect();
+  hooks.deregister();
+  await worker.dispose();
 }
-
-// TEST 1: Attribution sanitization & auto _fbc derivation
-{
-  const attr = sanitizeAttribution({
-    fbclid: 'IwAR123456',
-    _fbp: 'fb.1.1700000000.999999',
-    utm_source: 'facebook',
-    utm_medium: 'paid_social',
-    utm_campaign: 'q4_remote_teams',
-    utm_content: 'video_60s',
-    utm_term: 'agency_founders',
-    utm_id: 'cmp_9981',
-    advertisingConsent: true,
-  });
-  assert.equal(attr.fbclid, 'IwAR123456');
-  assert.ok(attr._fbc.endsWith('.IwAR123456'), 'Auto-derived _fbc must end with fbclid');
-  assert.equal(attr.utm_id, 'cmp_9981');
-  console.log('PASS [1/6]: Attribution capture, sanitization, and auto _fbc derivation');
-}
-
-// TEST 2: 10-seat $10 USD checkout + duplicate webhook retry + invoice.payment_succeeded => EXACTLY ONE $10 USD Purchase
-{
-  const engine = new MockMetaCapiEngine();
-  engine.saveAttribution('comp_10seat', { fbclid: 'fb_test_10', utm_source: 'meta', utm_campaign: '10seat_promo', advertisingConsent: true });
-
-  const r1 = engine.sendFirstPurchaseIfEligible({
-    companyId: 'comp_10seat',
-    stripeSubscriptionId: 'sub_10seat',
-    stripeCheckoutSessionId: 'cs_test_10seat',
-    amountCents: 1000,
-    currency: 'usd',
-    seats: 10,
-  });
-  const r2 = engine.sendFirstPurchaseIfEligible({
-    companyId: 'comp_10seat',
-    stripeSubscriptionId: 'sub_10seat',
-    stripeCheckoutSessionId: 'cs_test_10seat',
-    amountCents: 1000,
-    currency: 'usd',
-    seats: 10,
-  });
-  const r3 = engine.sendFirstPurchaseIfEligible({
-    companyId: 'comp_10seat',
-    stripeSubscriptionId: 'sub_10seat',
-    stripeInvoiceId: 'in_10seat_initial',
-    amountCents: 1000,
-    currency: 'usd',
-    seats: 10,
-  });
-
-  assert.equal(r1.sent, true);
-  assert.equal(r2.status, 'skipped_duplicate');
-  assert.equal(r3.status, 'skipped_duplicate');
-  assert.equal(engine.sentEvents.length, 1);
-  assert.equal(engine.sentEvents[0].custom_data.value, 10);
-  assert.equal(engine.sentEvents[0].custom_data.currency, 'USD');
-  assert.equal(engine.sentEvents[0].custom_data.num_items, 10);
-  console.log('PASS [2/6]: 10-seat $10 USD checkout + duplicate webhook retries + invoice event => exactly ONE $10 USD Purchase');
-}
-
-// TEST 3: Consent withdrawal blocks Purchase delivery
-{
-  const engine = new MockMetaCapiEngine();
-  engine.saveAttribution('comp_no_consent', { fbclid: 'fb_x', advertisingConsent: false });
-  const r = engine.sendFirstPurchaseIfEligible({
-    companyId: 'comp_no_consent',
-    stripeCheckoutSessionId: 'cs_no_consent',
-    amountCents: 1000,
-    currency: 'usd',
-    seats: 10,
-  });
-  assert.equal(r.sent, false);
-  assert.equal(r.status, 'skipped_no_consent');
-  assert.equal(engine.sentEvents.length, 0);
-  console.log('PASS [3/6]: Consent withdrawal suppresses Meta CAPI Purchase delivery');
-}
-
-// TEST 4: Canceled / unpaid checkout sends 0 Purchase events
-{
-  const engine = new MockMetaCapiEngine();
-  const r = engine.sendFirstPurchaseIfEligible({
-    companyId: 'comp_canceled',
-    stripeCheckoutSessionId: 'cs_canceled',
-    amountCents: 1000,
-    currency: 'usd',
-    seats: 10,
-    paymentStatus: 'unpaid',
-  });
-  assert.equal(r.sent, false);
-  assert.equal(r.status, 'skipped_unpaid');
-  assert.equal(engine.sentEvents.length, 0);
-  console.log('PASS [4/6]: Canceled/unpaid checkout sends 0 Purchase events');
-}
-
-// TEST 5: Zero-value trial checkout -> trial conversion first paid invoice -> second renewal => EXACTLY ONE Purchase on first paid invoice
-{
-  const engine = new MockMetaCapiEngine();
-  engine.saveAttribution('comp_trial', { utm_source: 'meta', advertisingConsent: true });
-
-  const t0 = engine.sendFirstPurchaseIfEligible({
-    companyId: 'comp_trial',
-    stripeSubscriptionId: 'sub_trial',
-    stripeCheckoutSessionId: 'cs_trial_0',
-    amountCents: 0,
-    currency: 'usd',
-    seats: 10,
-  });
-  const t1 = engine.sendFirstPurchaseIfEligible({
-    companyId: 'comp_trial',
-    stripeSubscriptionId: 'sub_trial',
-    stripeInvoiceId: 'in_trial_first_paid',
-    amountCents: 1000,
-    currency: 'usd',
-    seats: 10,
-  });
-  const t2 = engine.sendFirstPurchaseIfEligible({
-    companyId: 'comp_trial',
-    stripeSubscriptionId: 'sub_trial',
-    stripeInvoiceId: 'in_trial_month_2_renewal',
-    amountCents: 1000,
-    currency: 'usd',
-    seats: 10,
-  });
-
-  assert.equal(t0.status, 'skipped_zero_value');
-  assert.equal(t1.sent, true);
-  assert.equal(t2.status, 'skipped_duplicate');
-  assert.equal(engine.sentEvents.length, 1);
-  console.log('PASS [5/6]: $0 trial -> first paid invoice -> monthly renewal => exactly ONE Purchase on conversion');
-}
-
-// TEST 6: Discounted Stripe payment sends actual paid amount ($8.00 USD instead of $10.00 USD)
-{
-  const engine = new MockMetaCapiEngine();
-  engine.saveAttribution('comp_disc', { advertisingConsent: true });
-  const r = engine.sendFirstPurchaseIfEligible({
-    companyId: 'comp_disc',
-    stripeCheckoutSessionId: 'cs_disc',
-    amountCents: 800,
-    currency: 'usd',
-    seats: 10,
-  });
-  assert.equal(r.sent, true);
-  assert.equal(engine.sentEvents[0].custom_data.value, 8);
-  console.log('PASS [6/6]: Discounted Stripe checkout sends actual paid amount ($8.00 USD)');
-}
-
-console.log('\nALL 6 META PIXEL / CAPI / STRIPE DEDUP REGRESSION TESTS PASSED!');

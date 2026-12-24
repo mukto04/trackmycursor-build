@@ -3,6 +3,7 @@ import { Outfit } from "next/font/google";
 import "./globals.css";
 import { BrowserAlertBridge } from '@/components/ui/BrowserAlertBridge';
 import { TauriUpdateNotification } from '@/components/TauriUpdateNotification';
+import { getMetaPixelId } from '@/lib/meta-capi';
 import { ConsentAndAnalytics } from '@/components/ConsentAndAnalytics';
 import { OG_IMAGE_PATH, SITE_NAME, SITE_URL } from '@/lib/seo';
 
@@ -93,11 +94,12 @@ export const metadata: Metadata = {
     : {}),
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const metaPixelId = await getMetaPixelId();
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
@@ -115,7 +117,7 @@ export default function RootLayout({
           <ConsentAndAnalytics
             gaId={process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID || 'G-2NRSGRWCY6'}
             clarityId={process.env.NEXT_PUBLIC_CLARITY_PROJECT_ID || 'zno0qkd41j'}
-            metaPixelId={process.env.NEXT_PUBLIC_META_PIXEL_ID || process.env.META_PIXEL_ID || ''}
+            metaPixelId={metaPixelId}
           />
         </div>
       </body>
