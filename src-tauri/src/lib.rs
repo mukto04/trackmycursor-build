@@ -636,12 +636,12 @@ pub fn run() {
             use tauri::menu::{Menu, MenuItem};
             use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
             use tauri_plugin_autostart::ManagerExt;
-            // Enable auto-launch on OS startup by default in release builds
+            // Always refresh auto-launch path on OS startup in release builds so
+            // app updates / binary renames (e.g. app.exe -> TrackMyCursor.exe)
+            // never leave a stale startup registry path behind.
             if !cfg!(debug_assertions) {
                 let autolaunch = app.autolaunch();
-                if !autolaunch.is_enabled().unwrap_or(false) {
-                    let _ = autolaunch.enable();
-                }
+                let _ = autolaunch.enable();
             }
 
             // System tray / macOS Menu Bar icon with live timer & quick open/quit menu
