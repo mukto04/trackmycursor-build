@@ -16,8 +16,9 @@ import type { CompanyWorkforceState } from '@/lib/workforce';
 import { calculateCountryMonthlyTax } from '@/lib/payroll-tax';
 import CountryCurrencyPicker from '@/components/ui/CountryCurrencyPicker';
 import { PremiumSelect } from '@/components/ui/PremiumSelect';
+import { EmployeeAvatar } from '@/components/ui/EmployeeAvatar';
 
-type Emp = { id: string; name: string | null; email: string };
+type Emp = { id: string; name: string | null; email: string; avatarUrl?: string | null };
 type Proj = { id: string; name: string };
 type TabKey = 'shifts' | 'breaks' | 'leaves' | 'holidays' | 'payroll' | 'billing';
 
@@ -406,8 +407,13 @@ export default function WorkforceClient({
                   {employees.map((e) => (
                     <tr key={e.id} className="hover:bg-slate-50/70 transition-colors" style={{ borderBottom: '1px solid #f1f5f9' }}>
                       <td style={td}>
-                        <div style={{ fontWeight: 700, color: '#0f172a' }}>{e.name || e.email.split('@')[0]}</div>
-                        <div style={{ fontSize: '0.73rem', color: '#64748b' }}>{e.email}</div>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
+                          <EmployeeAvatar name={e.name} email={e.email} avatarUrl={e.avatarUrl} size={34} />
+                          <div>
+                            <div style={{ fontWeight: 700, color: '#0f172a' }}>{e.name || e.email.split('@')[0]}</div>
+                            <div style={{ fontSize: '0.73rem', color: '#64748b' }}>{e.email}</div>
+                          </div>
+                        </div>
                       </td>
                       <td style={td}>
                         <div style={{ minWidth: '210px', maxWidth: '300px' }}>
@@ -583,7 +589,17 @@ export default function WorkforceClient({
                         return (
                           <tr key={b.id} style={{ borderBottom: '1px solid #f1f5f9' }}>
                             <td style={td}>{b.date}</td>
-                            <td style={{ ...td, fontWeight: 700 }}>{b.employeeName}</td>
+                            <td style={{ ...td, fontWeight: 700 }}>
+                              {(() => {
+                                const matched = employees.find((emp) => emp.id === b.userId || emp.name === b.employeeName);
+                                return (
+                                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem' }}>
+                                    <EmployeeAvatar name={b.employeeName} email={matched?.email} avatarUrl={matched?.avatarUrl} size={28} />
+                                    <span>{b.employeeName}</span>
+                                  </div>
+                                );
+                              })()}
+                            </td>
                             <td style={td}>{b.type}</td>
                             <td style={{ ...td, fontWeight: 700 }}>{b.durationMinutes}m</td>
                             <td style={td}>
@@ -684,7 +700,12 @@ export default function WorkforceClient({
                   const extra = Math.max(0, usedTotal - quotaTotal) + uUsed;
                   return (
                     <tr key={e.id} style={{ borderBottom: '1px solid #f1f5f9' }}>
-                      <td style={{ ...td, fontWeight: 700 }}>{e.name || e.email}</td>
+                      <td style={{ ...td, fontWeight: 700 }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+                          <EmployeeAvatar name={e.name} email={e.email} avatarUrl={e.avatarUrl} size={30} />
+                          <span>{e.name || e.email}</span>
+                        </div>
+                      </td>
                       <td style={td}>{cUsed} / {state.leaveQuota.casualDays}d</td>
                       <td style={td}>{sUsed} / {state.leaveQuota.sickDays}d</td>
                       <td style={td}>{aUsed} / {state.leaveQuota.annualDays}d</td>
@@ -795,9 +816,16 @@ export default function WorkforceClient({
                   </tr>
                 </thead>
                 <tbody>
-                  {state.leaves.map((l) => (
+                  {state.leaves.map((l) => {
+                    const matched = employees.find((emp) => emp.id === l.userId || emp.email === l.employeeEmail);
+                    return (
                     <tr key={l.id} style={{ borderBottom: '1px solid #f1f5f9' }}>
-                      <td style={{ ...td, fontWeight: 700 }}>{l.employeeName}</td>
+                      <td style={{ ...td, fontWeight: 700 }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+                          <EmployeeAvatar name={l.employeeName} email={l.employeeEmail} avatarUrl={matched?.avatarUrl} size={30} />
+                          <span>{l.employeeName}</span>
+                        </div>
+                      </td>
                       <td style={td}>{l.leaveType}</td>
                       <td style={td}>{l.startDate} → {l.endDate}</td>
                       <td style={td}>
@@ -825,7 +853,8 @@ export default function WorkforceClient({
                         </div>
                       </td>
                     </tr>
-                  ))}
+                    );
+                  })}
                 </tbody>
               </table>
               </div>
@@ -1120,8 +1149,13 @@ export default function WorkforceClient({
                     {computedRows.map(({ emp, profile, gross, autoTax, taxLabel }) => (
                       <tr key={emp.id} style={{ borderBottom: '1px solid #f1f5f9' }}>
                         <td style={{ ...td, fontWeight: 700, color: '#0f172a' }}>
-                          <div>{emp.name || emp.email}</div>
-                          <div style={{ fontSize: '0.7rem', color: '#64748b', fontWeight: 500 }}>{emp.email}</div>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
+                            <EmployeeAvatar name={emp.name} email={emp.email} avatarUrl={emp.avatarUrl} size={34} />
+                            <div>
+                              <div>{emp.name || emp.email}</div>
+                              <div style={{ fontSize: '0.7rem', color: '#64748b', fontWeight: 500 }}>{emp.email}</div>
+                            </div>
+                          </div>
                         </td>
                         <td style={td}>
                           <div className="inline-flex items-center gap-1 p-1 rounded-xl bg-slate-100 border border-slate-200/80">

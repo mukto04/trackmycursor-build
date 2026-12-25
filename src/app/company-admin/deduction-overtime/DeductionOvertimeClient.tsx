@@ -14,8 +14,9 @@ import {
 } from 'lucide-react';
 import type { CompanyWorkforceState, DeductionOvertimePolicy } from '@/lib/workforce';
 import { PremiumSelect } from '@/components/ui/PremiumSelect';
+import { EmployeeAvatar } from '@/components/ui/EmployeeAvatar';
 
-type Emp = { id: string; name: string | null; email: string };
+type Emp = { id: string; name: string | null; email: string; avatarUrl?: string | null };
 type EmpStats = { workedSeconds: number; scores: number[]; avgActivity: number };
 
 const DEFAULT_POLICY: DeductionOvertimePolicy = {
@@ -483,9 +484,14 @@ export default function DeductionOvertimeClient({
               {filtered.map((r) => (
                 <tr key={r.emp.id} className={`border-b border-slate-100 ${r.isExempt ? 'bg-slate-50/70' : r.shortageHrs > 0 ? 'bg-rose-50/40' : 'bg-white'}`}>
                   <td className="py-3 px-3">
-                    <div className="font-bold text-xs text-slate-900">{r.emp.name || r.emp.email}</div>
-                    <div className="text-[10px] font-semibold text-slate-400">
-                      {r.profile.payType === 'HOURLY' ? `Hourly (${sym}${r.profile.amount}/h)` : `Monthly (${sym}${r.profile.amount.toLocaleString()})`}
+                    <div className="flex items-center gap-2.5">
+                      <EmployeeAvatar name={r.emp.name} email={r.emp.email} avatarUrl={r.emp.avatarUrl} size={32} />
+                      <div className="min-w-0">
+                        <div className="font-bold text-xs text-slate-900 truncate">{r.emp.name || r.emp.email}</div>
+                        <div className="text-[10px] font-semibold text-slate-400 truncate">
+                          {r.profile.payType === 'HOURLY' ? `Hourly (${sym}${r.profile.amount}/h)` : `Monthly (${sym}${r.profile.amount.toLocaleString()})`}
+                        </div>
+                      </div>
                     </div>
                   </td>
 

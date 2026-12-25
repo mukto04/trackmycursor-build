@@ -39,7 +39,7 @@ export default async function CompanyAdminDeductionOvertimePage({
   const [employees, timeEntries, activities, workforce] = await Promise.all([
     prisma.user.findMany({
       where: userScope,
-      select: { id: true, name: true, email: true },
+      select: { id: true, name: true, email: true, avatarUrl: true },
       orderBy: { name: 'asc' },
       take: 200,
     }),

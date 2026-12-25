@@ -23,7 +23,7 @@ export async function GET(req: Request) {
       getCompanyDepartments(company.companyId),
       prisma.user.findMany({
         where: { companyId: company.companyId, role: { in: ['EMPLOYEE', 'ADMIN'] } },
-        select: { id: true, name: true, email: true },
+        select: { id: true, name: true, email: true, avatarUrl: true },
         orderBy: { name: 'asc' },
         take: 200,
       }),

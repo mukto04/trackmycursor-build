@@ -23,8 +23,9 @@ import {
 } from '@/lib/payroll-tax';
 import CountryCurrencyPicker from '@/components/ui/CountryCurrencyPicker';
 import { PremiumSelect } from '@/components/ui/PremiumSelect';
+import { EmployeeAvatar } from '@/components/ui/EmployeeAvatar';
 
-type Emp = { id: string; name: string | null; email: string };
+type Emp = { id: string; name: string | null; email: string; avatarUrl?: string | null };
 
 function fmtHours(sec: number) {
   const s = Math.max(0, Math.round(sec));
@@ -610,8 +611,13 @@ export default function PayrollClient({
                       <React.Fragment key={r.emp.id}>
                         <tr className={`border-b border-slate-100 ${isSettled ? 'bg-emerald-50/50' : 'bg-white'}`}>
                           <td className="py-3 px-3">
-                            <div className="font-bold text-xs text-slate-900">{r.emp.name || r.emp.email}</div>
-                            <div className="text-[10px] text-slate-400">{r.emp.email}</div>
+                            <div className="flex items-center gap-2.5">
+                              <EmployeeAvatar name={r.emp.name} email={r.emp.email} avatarUrl={r.emp.avatarUrl} size={32} />
+                              <div className="min-w-0">
+                                <div className="font-bold text-xs text-slate-900 truncate">{r.emp.name || r.emp.email}</div>
+                                <div className="text-[10px] text-slate-400 truncate">{r.emp.email}</div>
+                              </div>
+                            </div>
                           </td>
                           <td className="py-3 px-3">
                             <div className="text-xs font-bold text-slate-800">{fmtHours(r.workedSec)}</div>
@@ -756,17 +762,22 @@ export default function PayrollClient({
                 return (
                   <tr key={r.emp.id} className={`border-b border-slate-100 transition ${rowBg}`}>
                     <td className="py-3 px-3">
-                      <div className="font-bold text-xs text-slate-900">{r.emp.name || r.emp.email}</div>
-                      <div className="flex items-center gap-1.5 mt-0.5">
-                        <span
-                          className={`px-1.5 py-0.5 rounded text-[10px] font-bold ${
-                            r.profile.payType === 'HOURLY'
-                              ? 'bg-indigo-100/80 text-indigo-700'
-                              : 'bg-slate-100 text-slate-600'
-                          }`}
-                        >
-                          {r.profile.payType === 'HOURLY' ? `Hourly (${sym}${r.profile.amount}/h)` : 'Monthly'}
-                        </span>
+                      <div className="flex items-center gap-2.5">
+                        <EmployeeAvatar name={r.emp.name} email={r.emp.email} avatarUrl={r.emp.avatarUrl} size={32} />
+                        <div className="min-w-0">
+                          <div className="font-bold text-xs text-slate-900 truncate">{r.emp.name || r.emp.email}</div>
+                          <div className="flex items-center gap-1.5 mt-0.5">
+                            <span
+                              className={`px-1.5 py-0.5 rounded text-[10px] font-bold ${
+                                r.profile.payType === 'HOURLY'
+                                  ? 'bg-indigo-100/80 text-indigo-700'
+                                  : 'bg-slate-100 text-slate-600'
+                              }`}
+                            >
+                              {r.profile.payType === 'HOURLY' ? `Hourly (${sym}${r.profile.amount}/h)` : 'Monthly'}
+                            </span>
+                          </div>
+                        </div>
                       </div>
                     </td>
 

@@ -13,7 +13,16 @@ export async function GET() {
   try {
     const company = await requireAdminCompany('/company-admin/timesheets');
     const requests = await getCompanyManualTimeRequests(company.companyId);
-    return NextResponse.json({ ok: true, requests });
+    const userIds = Array.from(new Set(requests.map((r) => r.userId).filter(Boolean)));
+    const avatars = userIds.length
+      ? await prisma.user.findMany({
+          where: { id: { in: userIds }, companyId: company.companyId },
+          select: { id: true, avatarUrl: true },
+        })
+      : [];
+    const avatarByUserId = new Map(avatars.map((u) => [u.id, u.avatarUrl || null]));
+    const enriched = requests.map((r) => ({ ...r, userAvatarUrl: avatarByUserId.get(r.userId) || null }));
+    return NextResponse.json({ ok: true, requests: enriched });
   } catch (err) {
     console.error('Failed to load company manual time requests:', err);
     return NextResponse.json({ error: 'Unauthorized or server error' }, { status: 500 });

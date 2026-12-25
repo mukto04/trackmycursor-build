@@ -62,7 +62,7 @@ export default async function EmployeeReportPage({
   const [user, companyRecord] = await Promise.all([
     prisma.user.findFirst({
       where: { id: userId, companyId: company.companyId },
-      select: { id: true, name: true, email: true },
+      select: { id: true, name: true, email: true, avatarUrl: true },
     }),
     prisma.company.findUnique({
       where: { id: company.companyId },
@@ -247,9 +247,19 @@ export default async function EmployeeReportPage({
               fontWeight: 800,
               fontSize: '1rem',
               flexShrink: 0,
+              overflow: 'hidden',
+              border: user.avatarUrl ? '1px solid #cbd5e1' : '1px solid #d1fae5',
             }}
           >
-            {(user.name || user.email).substring(0, 2).toUpperCase()}
+            {user.avatarUrl ? (
+              <img
+                src={user.avatarUrl}
+                alt={user.name || user.email}
+                style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
+              />
+            ) : (
+              (user.name || user.email).substring(0, 2).toUpperCase()
+            )}
           </div>
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', flexWrap: 'wrap' }}>

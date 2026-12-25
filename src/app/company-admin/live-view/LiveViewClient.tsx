@@ -2,12 +2,14 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { PremiumSelect } from '@/components/ui/PremiumSelect';
+import { EmployeeAvatar } from '@/components/ui/EmployeeAvatar';
 import type { DepartmentItem } from '@/lib/company-departments';
 
 interface LiveEmployee {
   id: string;
   name: string | null;
   email: string;
+  avatarUrl?: string | null;
   role: string;
   departmentId?: string | null;
   departmentName?: string | null;
@@ -427,23 +429,14 @@ export default function LiveViewClient({ companyName }: { companyName: string })
                   }}
                 >
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.7rem', minWidth: 0 }}>
-                    <div
-                      style={{
-                        width: '36px',
-                        height: '36px',
-                        borderRadius: '10px',
-                        backgroundColor: member.isOnline ? '#dcfce7' : '#f1f5f9',
-                        color: member.isOnline ? '#047857' : '#475569',
-                        fontSize: '0.78rem',
-                        fontWeight: 800,
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        flexShrink: 0,
-                      }}
-                    >
-                      {initials(member.name, member.email)}
-                    </div>
+                    <EmployeeAvatar
+                      name={member.name}
+                      email={member.email}
+                      avatarUrl={member.avatarUrl}
+                      size={36}
+                      rounded="lg"
+                      isLive={member.isOnline}
+                    />
                     <div style={{ minWidth: 0 }}>
                       <div
                         style={{
@@ -531,24 +524,35 @@ export default function LiveViewClient({ companyName }: { companyName: string })
             }}
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', minWidth: 0 }}>
-              <div
-                style={{
-                  width: '36px',
-                  height: '36px',
-                  borderRadius: '10px',
-                  backgroundColor: selectedEmp?.isOnline ? '#ecfdf5' : '#f1f5f9',
-                  border: `1px solid ${selectedEmp?.isOnline ? '#a7f3d0' : '#e2e8f0'}`,
-                  color: selectedEmp?.isOnline ? '#047857' : '#64748b',
-                  fontSize: '0.78rem',
-                  fontWeight: 800,
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  flexShrink: 0,
-                }}
-              >
-                {selectedEmp ? initials(selectedEmp.name, selectedEmp.email) : '··'}
-              </div>
+              {selectedEmp ? (
+                <EmployeeAvatar
+                  name={selectedEmp.name}
+                  email={selectedEmp.email}
+                  avatarUrl={selectedEmp.avatarUrl}
+                  size={36}
+                  rounded="lg"
+                  isLive={selectedEmp.isOnline}
+                />
+              ) : (
+                <div
+                  style={{
+                    width: '36px',
+                    height: '36px',
+                    borderRadius: '10px',
+                    backgroundColor: '#f1f5f9',
+                    border: '1px solid #e2e8f0',
+                    color: '#64748b',
+                    fontSize: '0.78rem',
+                    fontWeight: 800,
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    flexShrink: 0,
+                  }}
+                >
+                  ··
+                </div>
+              )}
               <div style={{ minWidth: 0 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
                   <span style={{ fontSize: '0.92rem', fontWeight: 800, color: '#0f172a' }}>

@@ -31,7 +31,7 @@ export default async function CompanyAdminAttendancePage({
   const [employees, timeEntries, deptState, alertSchedule, workforce] = await Promise.all([
     prisma.user.findMany({
       where: userScope,
-      select: { id: true, name: true, email: true },
+      select: { id: true, name: true, email: true, avatarUrl: true },
       orderBy: { name: 'asc' },
       take: 200,
     }),
@@ -79,6 +79,7 @@ export default async function CompanyAdminAttendancePage({
       id: e.id,
       name: e.name,
       email: e.email,
+      avatarUrl: e.avatarUrl || null,
       departmentId: deptId,
       departmentName: deptId ? deptNameById.get(deptId) || null : null,
     };

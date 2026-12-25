@@ -4,6 +4,7 @@ import React, { useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { CalendarDays, Download } from 'lucide-react';
 import { PremiumSelect } from '@/components/ui/PremiumSelect';
+import { EmployeeAvatar } from '@/components/ui/EmployeeAvatar';
 import { downloadAttendanceReportPDF } from '@/lib/pdfReportGenerator';
 import type { DepartmentItem } from '@/lib/company-departments';
 
@@ -11,6 +12,7 @@ type Emp = {
   id: string;
   name: string | null;
   email: string;
+  avatarUrl?: string | null;
   departmentId: string | null;
   departmentName: string | null;
 };
@@ -452,11 +454,21 @@ export default function AttendanceClient({
                   <tr key={r.emp.id} className="border-b border-slate-100 hover:bg-slate-50/40">
                     {/* Sticky Employee */}
                     <td className="sticky left-0 z-10 bg-white border-r border-slate-200 px-4 py-3 align-middle">
-                      <div className="text-xs font-extrabold text-slate-900 truncate max-w-[180px]">
-                        {r.emp.name || r.emp.email}
-                      </div>
-                      <div className="text-[10px] font-medium text-slate-400 truncate max-w-[180px]">
-                        {r.emp.departmentName || r.emp.email}
+                      <div className="flex items-center gap-2.5">
+                        <EmployeeAvatar
+                          name={r.emp.name}
+                          email={r.emp.email}
+                          avatarUrl={r.emp.avatarUrl}
+                          size={32}
+                        />
+                        <div className="min-w-0">
+                          <div className="text-xs font-extrabold text-slate-900 truncate max-w-[145px]">
+                            {r.emp.name || r.emp.email}
+                          </div>
+                          <div className="text-[10px] font-medium text-slate-400 truncate max-w-[145px]">
+                            {r.emp.departmentName || r.emp.email}
+                          </div>
+                        </div>
                       </div>
                     </td>
 

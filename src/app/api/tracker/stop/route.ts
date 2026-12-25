@@ -35,9 +35,30 @@ export async function POST(req: Request) {
       return NextResponse.json({ success: true, timeEntry: { ...timeEntry, endTime, duration: 0 } });
     }
 
-    // Offline timestamps are accepted for resilience, but a single tracker
-    // session must never be able to inflate timesheets indefinitely.
-    const durationInSeconds = Math.min(rawDurationInSeconds, 16 * 60 * 60);
+    // Check actual recorded activity logs inside this session so a sleeping/hibernated
+    // PC (e.g. 20h gap between startTime and stopTime with only 4h of actual pings)
+    // never records dead sleep hours as worked time.
+    const isManual = Boolean(timeEntry.description?.startsWith('[Manual]'));
+    let durationInSeconds = Math.min(rawDurationInSeconds, 16 * 60 * 60);
+
+    if (!isManual && rawDurationInSeconds > 15 * 60) {
+      const logCount = await prisma.activityLog.count({
+        where: {
+          userId: auth.user.id,
+          createdAt: { gte: timeEntry.startTime, lte: endTime },
+        },
+      });
+      if (logCount > 0) {
+        // Each activity ping covers ~30s; allow up to 60s tolerance per ping + 5m grace buffer
+        const maxActiveSpanSeconds = logCount * 60 + 5 * 60;
+        if (durationInSeconds > maxActiveSpanSeconds) {
+          durationInSeconds = maxActiveSpanSeconds;
+        }
+      } else {
+        // Over 15m elapsed with zero activity pings (e.g. PC immediately slept)
+        durationInSeconds = Math.min(durationInSeconds, 60);
+      }
+    }
 
     const updatedEntry = await prisma.timeEntry.update({
       where: { id: timeEntryId },

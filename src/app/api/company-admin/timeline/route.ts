@@ -56,7 +56,7 @@ export async function GET(req: Request) {
     const [rawEmployees, deptState] = await Promise.all([
       prisma.user.findMany({
         where: { companyId: company.companyId, role: { in: ['EMPLOYEE', 'ADMIN'] } },
-        select: { id: true, name: true, email: true, role: true },
+        select: { id: true, name: true, email: true, role: true, avatarUrl: true },
         orderBy: { name: 'asc' },
         take: 200,
       }),

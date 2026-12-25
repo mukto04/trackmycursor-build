@@ -3,6 +3,9 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import type { ManualTimeRequestRecord } from '@/lib/manual-time-requests';
+import { EmployeeAvatar } from '@/components/ui/EmployeeAvatar';
+
+type EnrichedManualRequest = ManualTimeRequestRecord & { userAvatarUrl?: string | null };
 
 function formatDurationShort(seconds: number) {
   const h = Math.floor(seconds / 3600);
@@ -17,7 +20,7 @@ export function CompanyManualTimeRequestsPanel({
   onPendingCountChange?: (count: number) => void;
 }) {
   const router = useRouter();
-  const [requests, setRequests] = useState<ManualTimeRequestRecord[]>([]);
+  const [requests, setRequests] = useState<EnrichedManualRequest[]>([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState<'PENDING' | 'ALL'>('PENDING');
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -27,7 +30,7 @@ export function CompanyManualTimeRequestsPanel({
     try {
       const res = await fetch('/api/company-admin/manual-time-requests', { cache: 'no-store' });
       if (!res.ok) return;
-      const data = (await res.json()) as { requests?: ManualTimeRequestRecord[] };
+      const data = (await res.json()) as { requests?: EnrichedManualRequest[] };
       const list = Array.isArray(data.requests) ? data.requests : [];
       setRequests(list);
       onPendingCountChange?.(list.filter((r) => r.status === 'PENDING').length);
@@ -188,22 +191,30 @@ export function CompanyManualTimeRequestsPanel({
                   gap: '1rem',
                 }}
               >
-                <div style={{ minWidth: 0, flex: '1 1 320px' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
-                    <span style={{ fontSize: '0.92rem', fontWeight: 700, color: '#0f172a' }}>
-                      {req.userName}
-                    </span>
-                    <span style={{ fontSize: '0.78rem', color: '#64748b' }}>({req.userEmail})</span>
-                  </div>
-                  <div style={{ fontSize: '0.84rem', fontWeight: 600, color: '#1e293b', marginTop: '4px' }}>
-                    {req.date} &nbsp;·&nbsp; {req.startTime} – {req.endTime}{' '}
-                    <span style={{ color: '#059669', fontWeight: 700 }}>
-                      ({formatDurationShort(req.durationSeconds)})
-                    </span>
-                    {req.projectName ? ` · ${req.projectName}` : ''}
-                  </div>
-                  <div style={{ fontSize: '0.82rem', color: '#475569', marginTop: '4px' }}>
-                    {req.reason}
+                <div style={{ display: 'flex', alignItems: 'flex-start', gap: '0.8rem', minWidth: 0, flex: '1 1 320px' }}>
+                  <EmployeeAvatar
+                    name={req.userName}
+                    email={req.userEmail}
+                    avatarUrl={req.userAvatarUrl}
+                    size={36}
+                  />
+                  <div style={{ minWidth: 0 }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+                      <span style={{ fontSize: '0.92rem', fontWeight: 700, color: '#0f172a' }}>
+                        {req.userName}
+                      </span>
+                      <span style={{ fontSize: '0.78rem', color: '#64748b' }}>({req.userEmail})</span>
+                    </div>
+                    <div style={{ fontSize: '0.84rem', fontWeight: 600, color: '#1e293b', marginTop: '4px' }}>
+                      {req.date} &nbsp;·&nbsp; {req.startTime} – {req.endTime}{' '}
+                      <span style={{ color: '#059669', fontWeight: 700 }}>
+                        ({formatDurationShort(req.durationSeconds)})
+                      </span>
+                      {req.projectName ? ` · ${req.projectName}` : ''}
+                    </div>
+                    <div style={{ fontSize: '0.82rem', color: '#475569', marginTop: '4px' }}>
+                      {req.reason}
+                    </div>
                   </div>
                 </div>
 

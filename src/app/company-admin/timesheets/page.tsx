@@ -3,8 +3,7 @@ import { prisma } from '@/lib/prisma';
 import { requireAdminCompany } from '@/lib/company-admin';
 import { cleanupStaleCompanySessions } from '@/lib/tracker-api';
 import { getCompanyDepartments } from '@/lib/company-departments';
-import { getCompanyAlertSchedule } from '@/lib/target-alert-schedule';
-import { getCompanyWorkforce } from '@/lib/workforce';
+import { secondsInRange } from '@/lib/tracker-metrics';
 import TimesheetsClient, {
   TimesheetDayColumn,
   TimesheetExportItem,
@@ -74,7 +73,7 @@ export default async function CompanyAdminTimesheetsPage({
     }),
     prisma.user.findMany({
       where: { companyId: company.companyId, role: { in: ['EMPLOYEE', 'ADMIN'] } },
-      select: { id: true, name: true, email: true },
+      select: { id: true, name: true, email: true, avatarUrl: true },
       orderBy: { name: 'asc' },
       take: 200,
     }),
@@ -170,22 +169,46 @@ export default async function CompanyAdminTimesheetsPage({
   const dayIndexMap = new Map<string, number>();
   days.forEach((d, idx) => dayIndexMap.set(d.dateStr, idx));
 
-  const timeEntries = await prisma.timeEntry.findMany({
-    where: {
-      user: { companyId: company.companyId, role: { in: ['EMPLOYEE', 'ADMIN'] } },
-      startTime: { gte: rangeStart, lte: rangeEnd },
-    },
-    select: {
-      id: true,
-      userId: true,
-      projectId: true,
-      startTime: true,
-      endTime: true,
-      duration: true,
-    },
-    orderBy: { startTime: 'asc' },
-    take: 10000,
-  });
+  const [timeEntries, actLogGroups] = await Promise.all([
+    prisma.timeEntry.findMany({
+      where: {
+        user: { companyId: company.companyId, role: { in: ['EMPLOYEE', 'ADMIN'] } },
+        startTime: { lte: rangeEnd },
+        OR: [{ endTime: null }, { endTime: { gte: rangeStart } }],
+      },
+      select: {
+        id: true,
+        userId: true,
+        projectId: true,
+        startTime: true,
+        endTime: true,
+        duration: true,
+        description: true,
+      },
+      orderBy: { startTime: 'asc' },
+      take: 10000,
+    }),
+    prisma.activityLog.findMany({
+      where: {
+        user: { companyId: company.companyId, role: { in: ['EMPLOYEE', 'ADMIN'] } },
+        createdAt: { gte: rangeStart, lte: rangeEnd },
+      },
+      select: {
+        userId: true,
+        createdAt: true,
+      },
+      take: 50000,
+    }),
+  ]);
+
+  // Count actual 30s activity pings per user per local day so stale/sleep-inflated
+  // entries (where endTime - startTime spans 18h-20h of PC sleep) never inflate worked hours!
+  const dailyLogCounts = new Map<string, number>();
+  for (const log of actLogGroups) {
+    const dStr = getLocalDateStr(new Date(log.createdAt));
+    const key = `${log.userId}_${dStr}`;
+    dailyLogCounts.set(key, (dailyLogCounts.get(key) || 0) + 1);
+  }
 
   const entriesByUser = new Map<string, typeof timeEntries>();
   for (const entry of timeEntries) {
@@ -194,22 +217,50 @@ export default async function CompanyAdminTimesheetsPage({
     entriesByUser.set(entry.userId, list);
   }
 
+  const dayBounds = days.map((d) => {
+    const [y, m, dd] = d.dateStr.split('-').map(Number);
+    return {
+      dateStr: d.dateStr,
+      start: new Date(y, m - 1, dd, 0, 0, 0, 0),
+      end: new Date(y, m - 1, dd, 23, 59, 59, 999),
+    };
+  });
+
   const rows: TimesheetRowItem[] = employees.map((emp) => {
     const userEntries = entriesByUser.get(emp.id) || [];
     const daySeconds = new Array<number>(days.length).fill(0);
 
-    for (const entry of userEntries) {
-      const entryDateStr = getLocalDateStr(new Date(entry.startTime));
-      const dayIdx = dayIndexMap.get(entryDateStr);
-      if (dayIdx !== undefined) {
-        if (entry.duration !== null) {
-          daySeconds[dayIdx] += entry.duration;
-        } else {
-          let ongoing = Math.floor((Date.now() - new Date(entry.startTime).getTime()) / 1000);
-          if (ongoing > 24 * 3600) ongoing = 0;
-          daySeconds[dayIdx] += ongoing;
+    for (let dIdx = 0; dIdx < dayBounds.length; dIdx++) {
+      const bound = dayBounds[dIdx];
+      let rawDaySecs = 0;
+      let manualDaySecs = 0;
+
+      for (const entry of userEntries) {
+        const s = secondsInRange(entry, bound.start, bound.end, now);
+        if (s > 0) {
+          if (entry.description?.startsWith('[Manual]')) {
+            manualDaySecs += s;
+          } else {
+            rawDaySecs += s;
+          }
         }
       }
+
+      // Cap auto-tracked seconds against actual recorded activity pings on that day
+      // if an abnormal gap (>15m without pings, e.g. 20h sleep session) occurred.
+      if (rawDaySecs > 15 * 60) {
+        const pings = dailyLogCounts.get(`${emp.id}_${bound.dateStr}`) || 0;
+        if (pings > 0) {
+          // Each ping is ~30s; allow 45s max interval tolerance + 5m grace so active tracking is 100% preserved
+          const maxWorkedFromPings = pings * 45 + 5 * 60;
+          if (rawDaySecs > maxWorkedFromPings + 30 * 60) {
+            // Only clamp when raw span exceeds ping-backed time by >30m (true sleep/ghost session)
+            rawDaySecs = Math.min(rawDaySecs, pings * 35 + 5 * 60);
+          }
+        }
+      }
+
+      daySeconds[dIdx] = rawDaySecs + manualDaySecs;
     }
 
     const totalSeconds = daySeconds.reduce((a, b) => a + b, 0);
@@ -218,6 +269,7 @@ export default async function CompanyAdminTimesheetsPage({
       userId: emp.id,
       name: emp.name,
       email: emp.email,
+      avatarUrl: emp.avatarUrl || null,
       departmentId,
       departmentName: departmentId ? deptNameById.get(departmentId) || null : null,
       daySeconds,
@@ -243,36 +295,8 @@ export default async function CompanyAdminTimesheetsPage({
     };
   });
 
-  const [alertSchedule, workforce] = await Promise.all([
-    getCompanyAlertSchedule(company.companyId).catch(() => ({ workStartTime: '09:30' })),
-    getCompanyWorkforce(company.companyId).catch(() => ({
-      shifts: [],
-      shiftAssignments: {} as Record<string, string>,
-      leaves: [],
-    })),
-  ]);
-
-  // Build per-user shift cutoff (startTime + graceMinutes) and approved leave userIds for this range
-  const shiftsList = Array.isArray(workforce?.shifts) ? workforce.shifts : [];
-  const shiftById = new Map(shiftsList.map((s) => [s.id, s]));
-  const userShiftCutoffs: Record<string, number> = {};
-  for (const [uid, sid] of Object.entries(workforce?.shiftAssignments || {})) {
-    const sh = shiftById.get(sid);
-    if (sh && typeof sh.startTime === 'string') {
-      const [h, m] = sh.startTime.split(':').map(Number);
-      userShiftCutoffs[uid] = (Number.isFinite(h) ? h : 9) * 60 + (Number.isFinite(m) ? m : 0) + (sh.graceMinutes || 15);
-    }
-  }
   const fromDateStr = getLocalDateStr(rangeStart);
   const toDateStr = getLocalDateStr(rangeEnd);
-  const leavesList = Array.isArray(workforce?.leaves) ? workforce.leaves : [];
-  const onLeaveUserIds = Array.from(
-    new Set(
-      leavesList
-        .filter((l) => l && l.status === 'APPROVED' && l.startDate <= toDateStr && l.endDate >= fromDateStr)
-        .map((l) => l.userId)
-    )
-  );
 
   return (
     <TimesheetsClient
@@ -288,9 +312,6 @@ export default async function CompanyAdminTimesheetsPage({
       departments={deptState.departments}
       exportData={exportData}
       dailyTargetHours={dailyTargetHours}
-      workStartTime={alertSchedule.workStartTime}
-      userShiftCutoffs={userShiftCutoffs}
-      onLeaveUserIds={onLeaveUserIds}
     />
   );
 }

@@ -4,6 +4,7 @@ import React, { useMemo, useState, useTransition } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { PremiumSelect } from '@/components/ui/PremiumSelect';
+import { EmployeeAvatar } from '@/components/ui/EmployeeAvatar';
 import { downloadCompanyReportPDF } from '@/lib/pdfReportGenerator';
 import type { DepartmentItem } from '@/lib/company-departments';
 
@@ -11,6 +12,7 @@ export interface ReportRowItem {
   userId: string;
   name: string | null;
   email: string;
+  avatarUrl?: string | null;
   departmentId?: string | null;
   departmentName?: string | null;
   totalSeconds: number;
@@ -1208,39 +1210,13 @@ export default function ReportsClient({ fromStr, toStr, rows, departments = [], 
                 <tr key={row.userId} style={{ borderBottom: '1px solid #f1f5f9' }}>
                   <td style={tdStyle}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.8rem' }}>
-                      <div style={{ position: 'relative', flexShrink: 0 }}>
-                        <div
-                          style={{
-                            width: '38px',
-                            height: '38px',
-                            borderRadius: '50%',
-                            backgroundColor: '#ecfdf5',
-                            color: '#059669',
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            fontWeight: 700,
-                            fontSize: '0.82rem',
-                          }}
-                        >
-                          {(row.name || row.email).substring(0, 2).toUpperCase()}
-                        </div>
-                        {row.isLiveNow && (
-                          <span
-                            title="Tracking live right now"
-                            style={{
-                              position: 'absolute',
-                              right: 0,
-                              bottom: 0,
-                              width: '10px',
-                              height: '10px',
-                              borderRadius: '50%',
-                              backgroundColor: '#10b981',
-                              border: '2px solid #ffffff',
-                            }}
-                          />
-                        )}
-                      </div>
+                      <EmployeeAvatar
+                        name={row.name}
+                        email={row.email}
+                        avatarUrl={row.avatarUrl}
+                        size={38}
+                        isLive={row.isLiveNow}
+                      />
                       <div>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexWrap: 'wrap' }}>
                           <span style={{ fontWeight: 700, color: '#0f172a', fontSize: '0.88rem' }}>

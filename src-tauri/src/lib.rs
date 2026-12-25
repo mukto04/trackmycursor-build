@@ -152,11 +152,184 @@ fn get_active_app_and_title_native() -> (String, String) {
             let path_str = String::from_utf16_lossy(&buf[..size as usize]);
             if let Some(filename) = std::path::Path::new(&path_str).file_name() {
                 let name = filename.to_string_lossy().to_string();
-                return (name.trim_end_matches(".exe").to_string(), title);
+                let clean = name.trim_end_matches(".exe").to_string();
+                remember_app_exe_path(&clean, &path_str);
+                return (clean, title);
             }
         }
         (String::new(), title)
     }
+}
+
+// ---------------------------------------------------------------------------
+// Native application icon extraction (real OS icons, like the taskbar/dock)
+// ---------------------------------------------------------------------------
+fn app_exe_paths() -> &'static Mutex<HashMap<String, String>> {
+    static PATHS: std::sync::OnceLock<Mutex<HashMap<String, String>>> = std::sync::OnceLock::new();
+    PATHS.get_or_init(|| Mutex::new(HashMap::new()))
+}
+
+fn app_icon_cache() -> &'static Mutex<HashMap<String, Option<String>>> {
+    static ICONS: std::sync::OnceLock<Mutex<HashMap<String, Option<String>>>> = std::sync::OnceLock::new();
+    ICONS.get_or_init(|| Mutex::new(HashMap::new()))
+}
+
+#[allow(dead_code)]
+fn remember_app_exe_path(app_name: &str, exe_path: &str) {
+    if let Ok(mut map) = app_exe_paths().lock() {
+        map.insert(app_name.to_lowercase(), exe_path.to_string());
+    }
+}
+
+fn rgba_to_png_data_url(width: u32, height: u32, rgba: Vec<u8>) -> Option<String> {
+    let img = image::RgbaImage::from_raw(width, height, rgba)?;
+    let mut bytes: Vec<u8> = Vec::new();
+    image::DynamicImage::ImageRgba8(img)
+        .write_to(&mut std::io::Cursor::new(&mut bytes), image::ImageFormat::Png)
+        .ok()?;
+    Some(format!("data:image/png;base64,{}", BASE64_STANDARD.encode(&bytes)))
+}
+
+#[cfg(target_os = "windows")]
+fn extract_exe_icon_native(exe_path: &str) -> Option<String> {
+    use windows_sys::Win32::Graphics::Gdi::{
+        CreateCompatibleDC, DeleteDC, DeleteObject, GetDIBits, BITMAPINFO, BITMAPINFOHEADER, BI_RGB,
+        DIB_RGB_COLORS,
+    };
+    use windows_sys::Win32::UI::WindowsAndMessaging::{DestroyIcon, GetIconInfo, PrivateExtractIconsW, ICONINFO};
+
+    const SIZE: i32 = 64;
+    let wide: Vec<u16> = exe_path.encode_utf16().chain(std::iter::once(0)).collect();
+    unsafe {
+        let mut hicon: windows_sys::Win32::UI::WindowsAndMessaging::HICON = std::ptr::null_mut();
+        let mut icon_id: u32 = 0;
+        let count = PrivateExtractIconsW(wide.as_ptr(), 0, SIZE, SIZE, &mut hicon, &mut icon_id, 1, 0);
+        if count == 0 || count == u32::MAX || hicon.is_null() {
+            return None;
+        }
+
+        let mut info: ICONINFO = std::mem::zeroed();
+        if GetIconInfo(hicon, &mut info) == 0 {
+            DestroyIcon(hicon);
+            return None;
+        }
+
+        let hdc = CreateCompatibleDC(std::ptr::null_mut());
+        let mut bmi: BITMAPINFO = std::mem::zeroed();
+        bmi.bmiHeader.biSize = std::mem::size_of::<BITMAPINFOHEADER>() as u32;
+        bmi.bmiHeader.biWidth = SIZE;
+        bmi.bmiHeader.biHeight = -SIZE; // top-down rows
+        bmi.bmiHeader.biPlanes = 1;
+        bmi.bmiHeader.biBitCount = 32;
+        bmi.bmiHeader.biCompression = BI_RGB as _;
+
+        let mut pixels = vec![0u8; (SIZE * SIZE * 4) as usize];
+        let mut ok = false;
+        if !info.hbmColor.is_null() {
+            let lines = GetDIBits(
+                hdc,
+                info.hbmColor,
+                0,
+                SIZE as u32,
+                pixels.as_mut_ptr() as *mut _,
+                &mut bmi,
+                DIB_RGB_COLORS,
+            );
+            ok = lines > 0;
+        }
+
+        DeleteDC(hdc);
+        if !info.hbmColor.is_null() {
+            DeleteObject(info.hbmColor);
+        }
+        if !info.hbmMask.is_null() {
+            DeleteObject(info.hbmMask);
+        }
+        DestroyIcon(hicon);
+
+        if !ok {
+            return None;
+        }
+
+        // BGRA -> RGBA; legacy icons without alpha get full opacity
+        let has_alpha = pixels.chunks_exact(4).any(|p| p[3] != 0);
+        for p in pixels.chunks_exact_mut(4) {
+            p.swap(0, 2);
+            if !has_alpha {
+                p[3] = 255;
+            }
+        }
+        rgba_to_png_data_url(SIZE as u32, SIZE as u32, pixels)
+    }
+}
+
+#[cfg(target_os = "macos")]
+fn extract_exe_icon_native(app_name: &str) -> Option<String> {
+    // Resolve the .app bundle path, read its icon file and convert .icns -> PNG with sips
+    let script = format!("POSIX path of (path to application \"{}\")", app_name.replace('"', ""));
+    let out = std::process::Command::new("osascript").args(["-e", &script]).output().ok()?;
+    let app_path = String::from_utf8_lossy(&out.stdout).trim().trim_end_matches('/').to_string();
+    if app_path.is_empty() {
+        return None;
+    }
+    let plist = format!("{}/Contents/Info", app_path);
+    let icon_out = std::process::Command::new("defaults")
+        .args(["read", &plist, "CFBundleIconFile"])
+        .output()
+        .ok()?;
+    let mut icon_file = String::from_utf8_lossy(&icon_out.stdout).trim().to_string();
+    if icon_file.is_empty() {
+        return None;
+    }
+    if !icon_file.ends_with(".icns") {
+        icon_file.push_str(".icns");
+    }
+    let icns = format!("{}/Contents/Resources/{}", app_path, icon_file);
+    let tmp = std::env::temp_dir().join(format!("tmc_icon_{}.png", app_name.replace(['/', ' '], "_")));
+    let status = std::process::Command::new("sips")
+        .args(["-s", "format", "png", "-z", "64", "64", &icns, "--out"])
+        .arg(&tmp)
+        .output()
+        .ok()?;
+    if !status.status.success() {
+        return None;
+    }
+    let bytes = std::fs::read(&tmp).ok()?;
+    let _ = std::fs::remove_file(&tmp);
+    Some(format!("data:image/png;base64,{}", BASE64_STANDARD.encode(&bytes)))
+}
+
+#[cfg(not(any(target_os = "windows", target_os = "macos")))]
+fn extract_exe_icon_native(_app_name: &str) -> Option<String> {
+    None
+}
+
+fn resolve_app_icon(app_name: &str) -> Option<String> {
+    let key = app_name.trim().to_lowercase();
+    if key.is_empty() {
+        return None;
+    }
+    if let Ok(cache) = app_icon_cache().lock() {
+        if let Some(hit) = cache.get(&key) {
+            return hit.clone();
+        }
+    }
+
+    #[cfg(target_os = "windows")]
+    let result = {
+        let path = app_exe_paths().lock().ok().and_then(|m| m.get(&key).cloned());
+        match path {
+            Some(p) => extract_exe_icon_native(&p),
+            None => return None, // not seen yet; don't cache a miss so we retry once the path is known
+        }
+    };
+    #[cfg(not(target_os = "windows"))]
+    let result = extract_exe_icon_native(app_name.trim());
+
+    if let Ok(mut cache) = app_icon_cache().lock() {
+        cache.insert(key, result.clone());
+    }
+    result
 }
 
 #[cfg(target_os = "macos")]
@@ -336,6 +509,14 @@ fn capture_primary_screen() -> Option<String> {
 
 mod commands {
     use super::*;
+
+    #[tauri::command]
+    pub async fn get_app_icon(app_name: String) -> Option<String> {
+        tauri::async_runtime::spawn_blocking(move || resolve_app_icon(&app_name))
+            .await
+            .ok()
+            .flatten()
+    }
 
     #[tauri::command]
     pub fn get_system_idle_time() -> u64 {
@@ -718,6 +899,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             commands::get_system_idle_time,
             commands::get_activity_stats,
+            commands::get_app_icon,
             commands::start_tracking,
             commands::stop_tracking,
             commands::show_notification,

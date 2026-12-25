@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { PremiumSelect } from '@/components/ui/PremiumSelect';
+import { EmployeeAvatar } from '@/components/ui/EmployeeAvatar';
 import { AppBrandIcon } from '@/components/AppBrandIcon';
 import type { DepartmentItem } from '@/lib/company-departments';
 
@@ -9,6 +10,7 @@ interface TimelineEmployee {
   id: string;
   name: string | null;
   email: string;
+  avatarUrl?: string | null;
   role: string;
   departmentId?: string | null;
   departmentName?: string | null;
@@ -430,30 +432,36 @@ export default function TimelineClient({ companyName }: { companyName: string })
         }}
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem', minWidth: 0 }}>
-          <div
-            style={{
-              width: '42px',
-              height: '42px',
-              borderRadius: '12px',
-              background: emp ? 'linear-gradient(135deg, #ecfdf5 0%, #d1fae5 100%)' : '#f8fafc',
-              border: emp ? '1px solid #a7f3d0' : '1px solid #e2e8f0',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              color: emp ? '#047857' : '#475569',
-              fontSize: '0.9rem',
-              fontWeight: 800,
-              flexShrink: 0,
-            }}
-          >
-            {emp ? (
-              initials(emp.name, emp.email)
-            ) : (
+          {emp ? (
+            <EmployeeAvatar
+              name={emp.name}
+              email={emp.email}
+              avatarUrl={emp.avatarUrl}
+              size={42}
+              rounded="xl"
+            />
+          ) : (
+            <div
+              style={{
+                width: '42px',
+                height: '42px',
+                borderRadius: '12px',
+                background: '#f8fafc',
+                border: '1px solid #e2e8f0',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                color: '#475569',
+                fontSize: '0.9rem',
+                fontWeight: 800,
+                flexShrink: 0,
+              }}
+            >
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#059669" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
                 <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" />
               </svg>
-            )}
-          </div>
+            </div>
+          )}
 
           <div style={{ minWidth: 0 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
@@ -710,24 +718,13 @@ export default function TimelineClient({ companyName }: { companyName: string })
                   }}
                 >
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.7rem', minWidth: 0 }}>
-                    <div
-                      style={{
-                        width: '36px',
-                        height: '36px',
-                        borderRadius: '10px',
-                        backgroundColor: '#ecfdf5',
-                        border: '1px solid #a7f3d0',
-                        color: '#047857',
-                        fontSize: '0.78rem',
-                        fontWeight: 800,
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        flexShrink: 0,
-                      }}
-                    >
-                      {initials(member.name, member.email)}
-                    </div>
+                    <EmployeeAvatar
+                      name={member.name}
+                      email={member.email}
+                      avatarUrl={member.avatarUrl}
+                      size={36}
+                      rounded="lg"
+                    />
                     <div style={{ minWidth: 0 }}>
                       <div
                         style={{

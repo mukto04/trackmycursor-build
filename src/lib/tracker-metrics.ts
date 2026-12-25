@@ -19,7 +19,11 @@ export function secondsInRange(entry: TimeEntryMetric, from: Date, to: Date, now
   const start = Math.max(entry.startTime.getTime(), from.getTime());
   const naturalEnd = entry.endTime?.getTime() ?? now.getTime();
   const end = Math.min(naturalEnd, to.getTime());
-  return Math.max(0, Math.floor((end - start) / 1000));
+  const spanSeconds = Math.max(0, Math.floor((end - start) / 1000));
+  if (entry.duration !== null && entry.duration !== undefined && entry.duration >= 0) {
+    return Math.min(spanSeconds, entry.duration);
+  }
+  return spanSeconds;
 }
 
 export function totalTrackedSeconds(entries: TimeEntryMetric[], from: Date, to: Date, now = new Date()) {

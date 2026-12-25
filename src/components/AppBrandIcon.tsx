@@ -1,6 +1,49 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+
+// ---------------------------------------------------------------------------
+// Real OS icons: the desktop app extracts the actual icon from the running
+// .exe/.app (same as the taskbar) and uploads it once so web panels show it too.
+// ---------------------------------------------------------------------------
+const nativeIconCache = new Map<string, Promise<string | null>>();
+const uploadedIcons = new Set<string>();
+
+function normalizeAppKey(name: string) {
+  return (name || '').trim().toLowerCase().replace(/\.exe$/i, '');
+}
+
+function getNativeAppIcon(appName: string): Promise<string | null> {
+  if (typeof window === 'undefined') return Promise.resolve(null);
+  const core = (window as any).__TAURI__?.core;
+  if (!core?.invoke) return Promise.resolve(null);
+  const key = normalizeAppKey(appName);
+  if (!key) return Promise.resolve(null);
+  const cached = nativeIconCache.get(key);
+  if (cached) return cached;
+  const p = (core.invoke('get_app_icon', { appName: appName.trim() }) as Promise<string | null>)
+    .then((dataUrl) => {
+      if (typeof dataUrl === 'string' && dataUrl.startsWith('data:image/png;base64,')) {
+        if (!uploadedIcons.has(key)) {
+          uploadedIcons.add(key);
+          fetch('/api/tracker/app-icon', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ appName: appName.trim(), dataUrl }),
+          }).catch(() => uploadedIcons.delete(key));
+        }
+        return dataUrl;
+      }
+      nativeIconCache.delete(key); // allow retry later once the app has been seen
+      return null;
+    })
+    .catch(() => {
+      nativeIconCache.delete(key);
+      return null;
+    });
+  nativeIconCache.set(key, p);
+  return p;
+}
 
 type BrandMatch = {
   match: RegExp;
@@ -176,6 +219,70 @@ export function resolveAppBrand(appName: string): BrandMatch | null {
   return null;
 }
 
+// Official product domains -> real full-color app icons (same icons the OS/app stores show)
+const APP_DOMAINS: Array<[RegExp, string]> = [
+  [/brave/i, 'brave.com'],
+  [/chrome|chromium/i, 'google.com/chrome'],
+  [/\bedge\b|msedge/i, 'microsoft.com/edge'],
+  [/firefox/i, 'mozilla.org'],
+  [/opera/i, 'opera.com'],
+  [/vivaldi/i, 'vivaldi.com'],
+  [/safari/i, 'apple.com/safari'],
+  [/antigravity/i, 'antigravity.google'],
+  [/chatgpt|openai/i, 'chatgpt.com'],
+  [/claude/i, 'claude.ai'],
+  [/gemini/i, 'gemini.google.com'],
+  [/perplexity/i, 'perplexity.ai'],
+  [/vs\s*code|visual studio code|^code$/i, 'code.visualstudio.com'],
+  [/cursor/i, 'cursor.com'],
+  [/windsurf/i, 'windsurf.com'],
+  [/slack/i, 'slack.com'],
+  [/discord/i, 'discord.com'],
+  [/telegram/i, 'telegram.org'],
+  [/whatsapp/i, 'whatsapp.com'],
+  [/teams/i, 'teams.microsoft.com'],
+  [/zoom/i, 'zoom.us'],
+  [/skype/i, 'skype.com'],
+  [/figma/i, 'figma.com'],
+  [/canva/i, 'canva.com'],
+  [/notion/i, 'notion.so'],
+  [/obsidian/i, 'obsidian.md'],
+  [/jira/i, 'atlassian.com'],
+  [/trello/i, 'trello.com'],
+  [/asana/i, 'asana.com'],
+  [/clickup/i, 'clickup.com'],
+  [/postman/i, 'postman.com'],
+  [/github/i, 'github.com'],
+  [/gitlab/i, 'gitlab.com'],
+  [/docker/i, 'docker.com'],
+  [/spotify/i, 'spotify.com'],
+  [/youtube/i, 'youtube.com'],
+  [/excel/i, 'office.com'],
+  [/word|winword/i, 'office.com'],
+  [/powerpoint|powerpnt/i, 'office.com'],
+  [/outlook/i, 'outlook.com'],
+  [/explorer/i, 'microsoft.com'],
+  [/photoshop|illustrator|premiere|after\s*effects|adobe|acrobat/i, 'adobe.com'],
+  [/anydesk/i, 'anydesk.com'],
+  [/teamviewer/i, 'teamviewer.com'],
+  [/trackmycursor/i, 'trackmycursor.com'],
+  [/android\s*studio/i, 'developer.android.com'],
+  [/intellij|webstorm|pycharm|phpstorm|jetbrains/i, 'jetbrains.com'],
+];
+
+function iconSources(appName: string): string[] {
+  const clean = (appName || '').trim();
+  const out: string[] = [];
+  if (clean) out.push(`/api/tracker/app-icon?name=${encodeURIComponent(clean)}`);
+  const dom = APP_DOMAINS.find(([re]) => re.test(clean))?.[1];
+  if (dom) {
+    out.push(`https://www.google.com/s2/favicons?domain=${encodeURIComponent(dom.split('/')[0])}&sz=128`);
+  }
+  const brand = resolveAppBrand(clean);
+  if (brand) out.push(brand.iconUrl);
+  return out;
+}
+
 export function AppBrandIcon({
   appName,
   fallbackText,
@@ -189,10 +296,27 @@ export function AppBrandIcon({
   fallbackColor: string;
   size?: number;
 }) {
-  const [failed, setFailed] = useState(false);
+  const sources = iconSources(appName);
+  const [srcIdx, setSrcIdx] = useState(0);
+  const [nativeSrc, setNativeSrc] = useState<string | null>(null);
   const brand = resolveAppBrand(appName);
 
-  const showImage = Boolean(brand && !failed);
+  useEffect(() => {
+    let active = true;
+    setNativeSrc(null);
+    setSrcIdx(0);
+    getNativeAppIcon(appName).then((src) => {
+      if (active && src) setNativeSrc(src);
+    });
+    return () => {
+      active = false;
+    };
+  }, [appName]);
+
+  const currentSrc = nativeSrc || sources[srcIdx];
+  const isRealIcon = Boolean(nativeSrc) || srcIdx <= 1;
+
+  const showImage = Boolean(currentSrc);
   const iconDim = Math.round(size * 0.56);
 
   return (
@@ -200,7 +324,7 @@ export function AppBrandIcon({
       style={{
         width: `${size}px`,
         height: `${size}px`,
-        background: showImage && brand?.bg ? brand.bg : fallbackBg,
+        background: showImage ? (isRealIcon ? 'rgba(255,255,255,0.06)' : brand?.bg || 'rgba(255,255,255,0.06)') : fallbackBg,
         borderRadius: '8px',
         marginBottom: '4px',
         display: 'flex',
@@ -213,14 +337,24 @@ export function AppBrandIcon({
         border: showImage ? '1px solid rgba(255,255,255,0.08)' : 'none',
       }}
     >
-      {showImage && brand ? (
+      {showImage ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img
-          src={brand.iconUrl}
+          src={currentSrc}
           alt={appName}
           width={iconDim}
           height={iconDim}
-          onError={() => setFailed(true)}
+          referrerPolicy="no-referrer"
+          onError={() => {
+            if (nativeSrc) setNativeSrc(null);
+            else setSrcIdx((i) => i + 1);
+          }}
+          onLoad={(e) => {
+            if (nativeSrc) return;
+            // Google returns a 16px generic globe when unknown: skip it
+            const img = e.currentTarget;
+            if (img.naturalWidth > 0 && img.naturalWidth <= 16 && srcIdx < sources.length - 1) setSrcIdx((i) => i + 1);
+          }}
           style={{
             width: `${iconDim}px`,
             height: `${iconDim}px`,

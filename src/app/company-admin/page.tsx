@@ -97,7 +97,7 @@ export default async function CompanyAdminDashboard({
         endTime: true,
         duration: true,
         description: true,
-        user: { select: { name: true, email: true } },
+        user: { select: { name: true, email: true, avatarUrl: true } },
         project: { select: { name: true } },
       },
       orderBy: { startTime: 'desc' },
@@ -122,7 +122,7 @@ export default async function CompanyAdminDashboard({
         userId: true,
         imageUrl: true,
         createdAt: true,
-        user: { select: { name: true, email: true } },
+        user: { select: { name: true, email: true, avatarUrl: true } },
       },
       orderBy: { createdAt: 'desc' },
       take: 40,
@@ -789,9 +789,36 @@ export default async function CompanyAdminDashboard({
                         <td style={tdStyle}>
                           <Link
                             href={`/company-admin/reports/${entry.userId}?from=${todayDateStr}&to=${todayDateStr}`}
-                            style={{ fontWeight: 600, fontSize: '0.84rem', color: '#0f172a', textDecoration: 'none' }}
+                            style={{ display: 'inline-flex', alignItems: 'center', gap: '0.55rem', fontWeight: 600, fontSize: '0.84rem', color: '#0f172a', textDecoration: 'none' }}
                           >
-                            {entry.user?.name || entry.user?.email}
+                            <span
+                              style={{
+                                width: '26px',
+                                height: '26px',
+                                borderRadius: '50%',
+                                backgroundColor: '#ecfdf5',
+                                color: '#059669',
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                fontSize: '0.68rem',
+                                fontWeight: 700,
+                                overflow: 'hidden',
+                                flexShrink: 0,
+                                border: entry.user?.avatarUrl ? '1px solid #cbd5e1' : '1px solid #d1fae5',
+                              }}
+                            >
+                              {entry.user?.avatarUrl ? (
+                                <img
+                                  src={entry.user.avatarUrl}
+                                  alt={entry.user?.name || entry.user?.email || 'Employee'}
+                                  style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                                />
+                              ) : (
+                                (entry.user?.name || entry.user?.email || 'U').substring(0, 2).toUpperCase()
+                              )}
+                            </span>
+                            <span>{entry.user?.name || entry.user?.email}</span>
                           </Link>
                         </td>
                         <td style={tdStyle}>

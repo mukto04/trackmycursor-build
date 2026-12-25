@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import { Award, Crown, Download, Medal, Share2, Trophy } from 'lucide-react';
 import type { AwardWinner, CompanyAwardsData } from '@/lib/awards';
+import { EmployeeAvatar } from '@/components/ui/EmployeeAvatar';
 
 function loadImageSafe(src: string | null | undefined): Promise<HTMLImageElement | null> {
   if (!src) return Promise.resolve(null);
@@ -233,6 +234,7 @@ export function PerformanceAwardsCard({
                   <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold border bg-gradient-to-r from-amber-400 to-yellow-500 text-slate-950 border-amber-500 shadow-xs shrink-0">
                     🥇 1st
                   </span>
+                  <EmployeeAvatar name={awards.day.name} email={awards.day.email} avatarUrl={awards.day.avatarUrl} size={30} />
                   <div className="min-w-0">
                     <div className="text-xs font-extrabold text-slate-900 truncate">
                       {awards.day.name} {currentUserId === awards.day.userId ? '★' : ''}
@@ -262,6 +264,7 @@ export function PerformanceAwardsCard({
                     <div key={emp.userId} className="py-1.5 flex items-center justify-between gap-2 text-xs">
                       <div className="flex items-center gap-2 min-w-0">
                         <span className="w-6 text-[10px] font-extrabold text-slate-400 shrink-0">{emp.rankLabel}</span>
+                        <EmployeeAvatar name={emp.name} email={emp.email} avatarUrl={emp.avatarUrl} size={22} />
                         <span className="font-semibold text-slate-700 truncate">{emp.name}</span>
                       </div>
                       <span className="text-[11px] font-bold text-slate-500 shrink-0">
@@ -301,6 +304,7 @@ export function PerformanceAwardsCard({
                       <span className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold border shrink-0 ${rankBadgeStyle(w.rank)}`}>
                         {rankIcon(w.rank)} {w.rankLabel}
                       </span>
+                      <EmployeeAvatar name={w.name} email={w.email} avatarUrl={w.avatarUrl} size={28} />
                       <div className="min-w-0">
                         <div className="text-xs font-extrabold text-slate-900 truncate">
                           {w.name} {currentUserId === w.userId ? '★' : ''}
@@ -330,6 +334,7 @@ export function PerformanceAwardsCard({
                     <div key={emp.userId} className="py-1.5 flex items-center justify-between gap-2 text-xs">
                       <div className="flex items-center gap-2 min-w-0">
                         <span className="w-6 text-[10px] font-extrabold text-slate-400 shrink-0">{emp.rankLabel}</span>
+                        <EmployeeAvatar name={emp.name} email={emp.email} avatarUrl={emp.avatarUrl} size={22} />
                         <span className="font-semibold text-slate-700 truncate">{emp.name}</span>
                       </div>
                       <span className="text-[11px] font-bold text-slate-500 shrink-0">
@@ -367,6 +372,7 @@ export function PerformanceAwardsCard({
                       <span className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold border shrink-0 ${rankBadgeStyle(w.rank)}`}>
                         {rankIcon(w.rank)} {w.rankLabel}
                       </span>
+                      <EmployeeAvatar name={w.name} email={w.email} avatarUrl={w.avatarUrl} size={28} />
                       <div className="min-w-0">
                         <div className="text-xs font-extrabold text-slate-900 truncate">
                           {w.name} {currentUserId === w.userId ? '★' : ''}
@@ -396,6 +402,7 @@ export function PerformanceAwardsCard({
                     <div key={emp.userId} className="py-1.5 flex items-center justify-between gap-2 text-xs">
                       <div className="flex items-center gap-2 min-w-0">
                         <span className="w-6 text-[10px] font-extrabold text-slate-400 shrink-0">{emp.rankLabel}</span>
+                        <EmployeeAvatar name={emp.name} email={emp.email} avatarUrl={emp.avatarUrl} size={22} />
                         <span className="font-semibold text-slate-700 truncate">{emp.name}</span>
                       </div>
                       <span className="text-[11px] font-bold text-slate-500 shrink-0">

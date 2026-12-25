@@ -3,6 +3,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { PremiumSelect } from '@/components/ui/PremiumSelect';
+import { EmployeeAvatar } from '@/components/ui/EmployeeAvatar';
 import type { DepartmentItem } from '@/lib/company-departments';
 import type { ScreenRecordingResolvedConfig } from '@/lib/screen-recording';
 
@@ -10,6 +11,7 @@ type EmployeeItem = {
   id: string;
   name: string | null;
   email: string;
+  avatarUrl?: string | null;
   departmentId: string | null;
   departmentName: string | null;
 };
@@ -370,7 +372,18 @@ export default function RecordingsClient({ companyName }: { companyName: string 
             />
 
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.75rem' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', flexWrap: 'wrap' }}>
+                {(() => {
+                  const selEmp = employees.find((e) => e.id === selectedUserId);
+                  return selEmp ? (
+                    <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem', paddingRight: '0.4rem' }}>
+                      <EmployeeAvatar name={selEmp.name} email={selEmp.email} avatarUrl={selEmp.avatarUrl} size={28} />
+                      <span style={{ color: '#e2e8f0', fontSize: '0.78rem', fontWeight: 700 }}>
+                        {selEmp.name || selEmp.email.split('@')[0]}
+                      </span>
+                    </div>
+                  ) : null;
+                })()}
                 <button
                   type="button"
                   disabled={frames.length === 0}

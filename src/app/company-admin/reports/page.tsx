@@ -41,7 +41,7 @@ export default async function ReportsPage({
   const [users, timeEntries, actGroups, screenshotCounts, deptState, projects] = await Promise.all([
     prisma.user.findMany({
       where: userScope,
-      select: { id: true, name: true, email: true },
+      select: { id: true, name: true, email: true, avatarUrl: true },
       orderBy: { name: 'asc' },
       take: 200,
     }),
@@ -135,6 +135,7 @@ export default async function ReportsPage({
       userId: user.id,
       name: user.name,
       email: user.email,
+      avatarUrl: user.avatarUrl || null,
       departmentId,
       departmentName: departmentId ? deptNameById.get(departmentId) || null : null,
       totalSeconds,

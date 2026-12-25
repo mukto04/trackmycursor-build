@@ -4,6 +4,7 @@ import React, { useEffect, useMemo, useRef, useState, useTransition } from 'reac
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { PremiumSelect } from '@/components/ui/PremiumSelect';
+import { EmployeeAvatar } from '@/components/ui/EmployeeAvatar';
 import { downloadTimesheetsReportPDF } from '@/lib/pdfReportGenerator';
 import { CompanyManualTimeRequestsPanel } from '@/components/timesheets/CompanyManualTimeRequestsPanel';
 import type { DepartmentItem } from '@/lib/company-departments';
@@ -24,6 +25,7 @@ export interface TimesheetRowItem {
   userId: string;
   name: string | null;
   email: string;
+  avatarUrl?: string | null;
   departmentId?: string | null;
   departmentName?: string | null;
   daySeconds: number[];
@@ -58,9 +60,6 @@ interface TimesheetsClientProps {
   departments?: DepartmentItem[];
   exportData: TimesheetExportItem[];
   dailyTargetHours?: number;
-  workStartTime?: string;
-  userShiftCutoffs?: Record<string, number>;
-  onLeaveUserIds?: string[];
 }
 
 function formatDuration(seconds: number) {
@@ -90,9 +89,6 @@ export default function TimesheetsClient({
   departments = [],
   exportData,
   dailyTargetHours = 8.0,
-  workStartTime = '09:30',
-  userShiftCutoffs = {},
-  onLeaveUserIds = [],
 }: TimesheetsClientProps) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
@@ -106,89 +102,6 @@ export default function TimesheetsClient({
   const [filterTab, setFilterTab] = useState<'all' | 'logged' | 'zero'>('all');
   const [viewSection, setViewSection] = useState<'timesheets' | 'manual_requests'>('timesheets');
   const [pendingManualCount, setPendingManualCount] = useState(0);
-  const [approvals, setApprovals] = useState<Record<string, { status: 'APPROVED' | 'REJECTED'; reviewedBy: string; reviewedAt: string }>>({});
-  const [savingApprovalId, setSavingApprovalId] = useState<string | null>(null);
-  const rangeKey = `${fromStr}_${toStr}`;
-
-  useEffect(() => {
-    let active = true;
-    fetch(`/api/company-admin/timesheet-approvals?rangeKey=${encodeURIComponent(rangeKey)}`, { cache: 'no-store' })
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data: { approvals?: Record<string, { status: 'APPROVED' | 'REJECTED'; reviewedBy: string; reviewedAt: string }> } | null) => {
-        if (active && data?.approvals) setApprovals(data.approvals);
-      })
-      .catch(() => {});
-    return () => {
-      active = false;
-    };
-  }, [rangeKey]);
-
-  const handleTimesheetApproval = async (
-    userId: string,
-    employeeName: string,
-    status: 'APPROVED' | 'REJECTED' | 'PENDING'
-  ) => {
-    setSavingApprovalId(userId);
-    try {
-      const res = await fetch('/api/company-admin/timesheet-approvals', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ userId, employeeName, rangeKey, status }),
-      });
-      if (res.ok) {
-        const json = await res.json();
-        setApprovals((prev) => {
-          const next = { ...prev };
-          if (status === 'PENDING' || !json.record) delete next[userId];
-          else next[userId] = json.record;
-          return next;
-        });
-      }
-    } finally {
-      setSavingApprovalId(null);
-    }
-  };
-
-  // Compute attendance status (On-time / Late / On Leave / Absent) per user using assigned Shift (or company workStartTime + 15m grace)
-  const attendanceByUser = useMemo(() => {
-    const map: Record<string, 'On-time' | 'Late' | 'On Leave' | 'Absent'> = {};
-    const leaveSet = new Set(onLeaveUserIds);
-    const [wsH, wsM] = String(workStartTime || '09:30').split(':').map(Number);
-    const defaultCutoffMins = (wsH || 9) * 60 + (wsM || 30) + 15;
-    const earliestMinutes = new Map<string, number>();
-
-    for (const item of exportData) {
-      let mins: number | null = null;
-      if (item.startTimeIso) {
-        const d = new Date(item.startTimeIso);
-        if (!Number.isNaN(d.getTime())) {
-          mins = d.getHours() * 60 + d.getMinutes();
-        }
-      }
-      if (mins === null) {
-        const m = String(item.startTime || '').match(/(\d{1,2}):(\d{2})\s*(AM|PM)?/i);
-        if (!m) continue;
-        let hh = Number(m[1]);
-        const mm = Number(m[2]);
-        const ampm = (m[3] || '').toUpperCase();
-        if (ampm === 'PM' && hh < 12) hh += 12;
-        if (ampm === 'AM' && hh === 12) hh = 0;
-        mins = hh * 60 + mm;
-      }
-      const prev = earliestMinutes.get(item.userId);
-      if (prev === undefined || mins < prev) earliestMinutes.set(item.userId, mins);
-    }
-    for (const r of rows) {
-      if (r.totalSeconds <= 0) {
-        map[r.userId] = leaveSet.has(r.userId) ? 'On Leave' : 'Absent';
-      } else {
-        const cutoff = userShiftCutoffs[r.userId] ?? defaultCutoffMins;
-        const firstMin = earliestMinutes.get(r.userId);
-        map[r.userId] = firstMin !== undefined && firstMin > cutoff ? 'Late' : 'On-time';
-      }
-    }
-    return map;
-  }, [exportData, rows, workStartTime, userShiftCutoffs, onLeaveUserIds]);
 
   useEffect(() => {
     let active = true;
@@ -432,7 +345,7 @@ export default function TimesheetsClient({
             </span>
           </div>
           <p style={{ color: '#64748b', margin: '0.25rem 0 0', fontSize: '0.875rem' }}>
-            Weekly, monthly, and custom attendance timesheets for {companyName}
+            Weekly, monthly, and custom tracked work hours for {companyName}
           </p>
         </div>
 
@@ -1157,39 +1070,13 @@ export default function TimesheetsClient({
                       style={{ display: 'flex', alignItems: 'center', gap: '0.7rem', textDecoration: 'none' }}
                       title={`View ${row.name || row.email}'s detailed report`}
                     >
-                      <div style={{ position: 'relative', flexShrink: 0 }}>
-                        <div
-                          style={{
-                            width: '34px',
-                            height: '34px',
-                            borderRadius: '50%',
-                            backgroundColor: '#ecfdf5',
-                            color: '#059669',
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            fontWeight: 700,
-                            fontSize: '0.78rem',
-                          }}
-                        >
-                          {(row.name || row.email).substring(0, 2).toUpperCase()}
-                        </div>
-                        {row.isLiveNow && (
-                          <span
-                            title="Tracking live right now"
-                            style={{
-                              position: 'absolute',
-                              right: 0,
-                              bottom: 0,
-                              width: '9px',
-                              height: '9px',
-                              borderRadius: '50%',
-                              backgroundColor: '#10b981',
-                              border: '2px solid #ffffff',
-                            }}
-                          />
-                        )}
-                      </div>
+                      <EmployeeAvatar
+                        name={row.name}
+                        email={row.email}
+                        avatarUrl={row.avatarUrl}
+                        size={34}
+                        isLive={row.isLiveNow}
+                      />
                       <div style={{ minWidth: 0 }}>
                         <div style={{ fontWeight: 700, fontSize: '0.86rem', color: '#0f172a', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                           {row.name || 'Unnamed'}
@@ -1285,119 +1172,6 @@ export default function TimesheetsClient({
                           : `-${formatDuration(totalExpectedSeconds - row.totalSeconds)}`}
                       </div>
                     )}
-                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: '4px', marginTop: '5px', flexWrap: 'wrap' }}>
-                      {(() => {
-                        const att = attendanceByUser[row.userId] || (row.totalSeconds > 0 ? 'On-time' : 'Absent');
-                        const attStyle =
-                          att === 'On-time'
-                            ? { bg: '#ecfdf5', color: '#047857', border: '#a7f3d0' }
-                            : att === 'Late'
-                            ? { bg: '#fffbeb', color: '#b45309', border: '#fde68a' }
-                            : { bg: '#f1f5f9', color: '#64748b', border: '#e2e8f0' };
-                        return (
-                          <span
-                            style={{
-                              fontSize: '0.64rem',
-                              fontWeight: 700,
-                              padding: '1px 6px',
-                              borderRadius: '999px',
-                              backgroundColor: attStyle.bg,
-                              color: attStyle.color,
-                              border: `1px solid ${attStyle.border}`,
-                            }}
-                          >
-                            {att}
-                          </span>
-                        );
-                      })()}
-
-                      {(() => {
-                        const appr = approvals[row.userId];
-                        const busy = savingApprovalId === row.userId;
-                        if (appr?.status === 'APPROVED') {
-                          return (
-                            <button
-                              type="button"
-                              disabled={busy}
-                              onClick={() => handleTimesheetApproval(row.userId, row.name || row.email, 'PENDING')}
-                              title={`Approved by ${appr.reviewedBy}. Click to reset.`}
-                              style={{
-                                fontSize: '0.64rem',
-                                fontWeight: 700,
-                                padding: '1px 7px',
-                                borderRadius: '999px',
-                                backgroundColor: '#dcfce7',
-                                color: '#15803d',
-                                border: '1px solid #86efac',
-                                cursor: busy ? 'wait' : 'pointer',
-                              }}
-                            >
-                              ✓ Approved
-                            </button>
-                          );
-                        }
-                        if (appr?.status === 'REJECTED') {
-                          return (
-                            <button
-                              type="button"
-                              disabled={busy}
-                              onClick={() => handleTimesheetApproval(row.userId, row.name || row.email, 'PENDING')}
-                              title={`Rejected by ${appr.reviewedBy}. Click to reset.`}
-                              style={{
-                                fontSize: '0.64rem',
-                                fontWeight: 700,
-                                padding: '1px 7px',
-                                borderRadius: '999px',
-                                backgroundColor: '#fee2e2',
-                                color: '#b91c1c',
-                                border: '1px solid #fca5a5',
-                                cursor: busy ? 'wait' : 'pointer',
-                              }}
-                            >
-                              ✕ Rejected
-                            </button>
-                          );
-                        }
-                        return (
-                          <>
-                            <button
-                              type="button"
-                              disabled={busy}
-                              onClick={() => handleTimesheetApproval(row.userId, row.name || row.email, 'APPROVED')}
-                              style={{
-                                fontSize: '0.64rem',
-                                fontWeight: 700,
-                                padding: '1px 6px',
-                                borderRadius: '6px',
-                                backgroundColor: '#ffffff',
-                                color: '#059669',
-                                border: '1px solid #a7f3d0',
-                                cursor: busy ? 'wait' : 'pointer',
-                              }}
-                            >
-                              Approve
-                            </button>
-                            <button
-                              type="button"
-                              disabled={busy}
-                              onClick={() => handleTimesheetApproval(row.userId, row.name || row.email, 'REJECTED')}
-                              style={{
-                                fontSize: '0.64rem',
-                                fontWeight: 700,
-                                padding: '1px 6px',
-                                borderRadius: '6px',
-                                backgroundColor: '#ffffff',
-                                color: '#dc2626',
-                                border: '1px solid #fecaca',
-                                cursor: busy ? 'wait' : 'pointer',
-                              }}
-                            >
-                              Reject
-                            </button>
-                          </>
-                        );
-                      })()}
-                    </div>
                   </td>
                 </tr>
               ))}
