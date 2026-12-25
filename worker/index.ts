@@ -5,6 +5,7 @@ import { ensureD1Schema } from './d1-bootstrap';
 import { processDailyTargetAlerts } from '../src/lib/target-alerts';
 import { ensureDailyDemoReset } from '../src/lib/demo-workspace';
 import { retryPendingMetaPurchases } from '../src/lib/meta-purchase';
+import { retryCheckoutAccessEmails } from '../src/lib/checkout-access-email';
 
 export default {
   async fetch(request: Request, env: Cloudflare.Env, ctx: ExecutionContext) {
@@ -40,6 +41,7 @@ export default {
             processDailyTargetAlerts({ scheduledOnly: true }),
             ensureDailyDemoReset(),
             retryPendingMetaPurchases(),
+            retryCheckoutAccessEmails(),
           ]);
         }
       )

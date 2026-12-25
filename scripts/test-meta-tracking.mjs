@@ -27,7 +27,7 @@ process.env.SMTP_PORT = '1';
 
 const hooks = registerHooks({
   resolve(specifier, context, nextResolve) {
-    if (specifier === 'next/server') return nextResolve('next/server.js', context);
+    if (['next/cache', 'next/headers', 'next/server'].includes(specifier)) return nextResolve(specifier + '.js', context);
     const url = specifier.startsWith('@/')
       ? new URL('src/' + specifier.slice(2), root)
       : specifier.startsWith('.') && context.parentURL?.startsWith(root.href)
@@ -57,10 +57,13 @@ try {
   const db = await worker.getD1Database('DB');
   await ensureD1Schema(db);
   ({ prisma } = await import('../src/lib/prisma.ts'));
-  withWorkerRequest({ d1: db, waitUntil() {} }, () => {});
+  const background = [];
+  withWorkerRequest({ d1: db, waitUntil(task) { background.push(task); } }, () => {});
   const { POST: checkout } = await import('../src/app/api/checkout/route.ts');
   const { POST: webhook } = await import('../src/app/api/webhook/route.ts');
   const { POST: revoke } = await import('../src/app/api/meta/consent/route.ts');
+  const { POST: resetPassword } = await import('../src/app/api/auth/reset-password/route.ts');
+  const { retryCheckoutAccessEmails } = await import('../src/lib/checkout-access-email.ts');
   const { retryPendingMetaPurchases } = await import('../src/lib/meta-purchase.ts');
   const { getMetaPixelId } = await import('../src/lib/meta-capi.ts');
 
@@ -82,6 +85,11 @@ try {
   let metaStatus = 200;
   let acknowledged = true;
   let stripeLive = false;
+  let mailResponseOk = false;
+  const mailAttempts = [];
+  await set('email_provider', 'reachead');
+  await set('reachead_api_key', 'test-fixture-key');
+  await set('reachead_from_email', 'sender@example.test');
 
   globalThis.fetch = async (url, options) => {
     if (url === 'https://api.stripe.com/v1/checkout/sessions') {
@@ -109,6 +117,10 @@ try {
         payment_status: 'paid',
       };
       return Response.json({ id: session.id, url: 'https://checkout.stripe.com/fixture', amount_total: 1000, currency: 'usd', livemode: stripeLive });
+    }
+    if (url === 'https://api.reachead.com/v1/email/send') {
+      mailAttempts.push(JSON.parse(options.body));
+      return Response.json({}, { status: mailResponseOk ? 200 : 503 });
     }
     if (String(url).startsWith('https://graph.facebook.com/')) {
       assert.match(url, /\/2456399524897305\/events$/);
@@ -147,13 +159,17 @@ try {
     return { type, id: 'evt_fixture_' + randomUUID(), created: timestamp(), livemode, data: { object } };
   }
 
-  function sendStripe(event, valid = true) {
+  async function sendStripe(event, valid = true) {
     const body = JSON.stringify(event);
     const time = timestamp();
     const signature = createHmac('sha256', valid ? process.env.STRIPE_WEBHOOK_SECRET : 'wrong').update(time + '.' + body).digest('hex');
-    return webhook(new Request('https://checkout.test/api/webhook', {
-      method: 'POST', body, headers: { 'stripe-signature': `t=${time},v1=${signature}` },
-    }));
+    const response = await withWorkerRequest({ d1: db, waitUntil(task) { background.push(task); } }, () =>
+      webhook(new Request('https://checkout.test/api/webhook', {
+        method: 'POST', body, headers: { 'stripe-signature': `t=${time},v1=${signature}` },
+      }))
+    );
+    await Promise.all(background.splice(0));
+    return response;
   }
 
   function invoiceFor(session) {
@@ -201,8 +217,36 @@ try {
   const paidInvoice = stripeEvent('invoice.payment_succeeded', invoiceFor(first.session));
   assert.equal((await sendStripe(paidInvoice)).status, 200);
   const newWorkspace = await sendStripe(completed);
-  assert.equal(newWorkspace.status, 500, 'New workspace email failure: ' + await newWorkspace.text());
-  assert.equal((await sendStripe(completed)).status, 500, 'existing workspace receipt failure is intentional');
+  assert.equal(newWorkspace.status, 200, 'New workspace still acknowledges Stripe if email fails');
+  assert.equal((await newWorkspace.json()).accessEmail, 'queued');
+  const jobWhere = { checkoutSessionId: first.session.id };
+  const pendingEmail = await prisma.checkoutAccessEmail.findUniqueOrThrow({ where: jobWhere });
+  assert.equal(pendingEmail.status, 'pending');
+  assert.equal(pendingEmail.workspaceSetup, true);
+  assert.equal((await sendStripe(completed)).status, 200);
+  assert.equal(mailAttempts.length, 1, 'Stripe replay must not send a receipt or repeat the setup attempt');
+  assert.equal(mailAttempts[0].subject, 'Your TrackMyCursor workspace is ready');
+  const userBeforeRetry = await prisma.user.findUniqueOrThrow({ where: { email: first.email } });
+  const interruptedLink = new URL(mailAttempts[0].html.match(/href="([^"]+\/reset-password\?token=[^"]+)"/)[1]);
+  await prisma.checkoutAccessEmail.update({ where: jobWhere, data: { nextAttemptAt: new Date(0) } });
+  mailResponseOk = true;
+  await Promise.all([retryCheckoutAccessEmails(), retryCheckoutAccessEmails()]);
+  const deliveredEmail = await prisma.checkoutAccessEmail.findUniqueOrThrow({ where: jobWhere });
+  assert.equal(deliveredEmail.status, 'delivered');
+  assert.equal(deliveredEmail.attempts, 2);
+  assert.equal(mailAttempts.length, 2);
+  const setupLink = new URL(mailAttempts[1].html.match(/href="([^"]+\/reset-password\?token=[^"]+)"/)[1]);
+  assert.notEqual(setupLink.searchParams.get('token'), interruptedLink.searchParams.get('token'));
+  assert.equal(setupLink.origin, 'https://checkout.test');
+  assert.equal((await prisma.user.findUniqueOrThrow({ where: { email: first.email } })).id, userBeforeRetry.id);
+  assert.equal((await sendStripe(completed)).status, 200);
+  assert.equal(mailAttempts.length, 2, 'A replay after successful delivery does not send again');
+  const resetRequest = (link) => new Request('https://checkout.test/api/auth/reset-password', {
+    method: 'POST', headers, body: JSON.stringify({ token: link.searchParams.get('token'), password: 'LocalFixturePassword!' }),
+  });
+  assert.equal((await resetPassword(resetRequest(setupLink))).status, 200);
+  assert.equal((await resetPassword(resetRequest(interruptedLink))).status, 400);
+  assert.equal((await resetPassword(resetRequest(setupLink))).status, 400);
   await sendStripe(paidInvoice);
   assert.equal(purchases().length, 1);
   const receipt = await rowFor(first.session);
@@ -228,8 +272,10 @@ try {
   await prisma.company.create({ data: {
     name: 'Existing fixture', users: { create: { email: existing.email, password: 'unused' } },
   } });
-  await sendStripe(stripeEvent('checkout.session.completed', existing.session));
+  assert.equal((await sendStripe(stripeEvent('checkout.session.completed', existing.session))).status, 200);
   assert.equal((await rowFor(existing.session)).status, 'delivered');
+  assert.match(mailAttempts.at(-1).subject, /Payment Confirmed/);
+  assert.doesNotMatch(mailAttempts.at(-1).html, /reset-password/);
 
   const canceled = await openCheckout();
   await sendStripe(stripeEvent('checkout.session.expired', canceled.session));
@@ -280,7 +326,7 @@ try {
   await sendStripe(stripeEvent('invoice.payment_succeeded', invoiceFor(live.session), true));
   assert.equal((await rowFor(live.session)).status, 'skipped_live_disabled');
   assert.equal(purchases().length, beforeRetry);
-  console.log('Local fixtures passed: signed webhooks, $10 USD/10 seats, attribution, replay, consent, retry, and live delivery lock.');
+  console.log('Local fixtures passed: signed webhooks, $10 USD/10 seats, attribution, email retry, one-time password setup, replay, consent, and live delivery lock.');
 } finally {
   globalThis.fetch = actualFetch;
   await prisma?.$disconnect();
