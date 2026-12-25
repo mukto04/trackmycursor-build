@@ -184,7 +184,7 @@ export default async function CompanyAdminTimesheetsPage({
       duration: true,
     },
     orderBy: { startTime: 'asc' },
-    take: 2000,
+    take: 10000,
   });
 
   const entriesByUser = new Map<string, typeof timeEntries>();

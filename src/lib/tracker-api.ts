@@ -264,6 +264,28 @@ export async function pruneOldScreenshots(userId: string) {
   await deleteScreenshotRecords(oldScreenshots);
 }
 
+export async function pruneGlobalRetentionBatch(batchSize: number = 250) {
+  const retentionDays = await getGlobalRetentionDays();
+  const cutoff = new Date(Date.now() - retentionDays * 24 * 60 * 60 * 1000);
+  const oldScreenshots = await prisma.screenshot.findMany({
+    where: { createdAt: { lt: cutoff } },
+    select: { id: true, imageUrl: true, userId: true },
+    orderBy: { createdAt: 'asc' },
+    take: batchSize,
+  });
+
+  let deletedScreenshots = 0;
+  if (oldScreenshots.length > 0) {
+    deletedScreenshots = await deleteScreenshotRecords(oldScreenshots);
+  }
+
+  const deletedLogs = await prisma.activityLog.deleteMany({
+    where: { createdAt: { lt: cutoff } },
+  });
+
+  return { deletedScreenshots, deletedLogs: deletedLogs.count, retentionDays };
+}
+
 export async function cleanupStaleEntries(openEntries: { id: string; userId: string; startTime: Date }[]) {
   if (openEntries.length === 0) return;
 

@@ -56,11 +56,16 @@ export default async function TimesheetsPage({
           lte: toDate,
         },
       },
-      include: {
-        project: { select: { id: true, name: true } },
+      select: {
+        id: true,
+        startTime: true,
+        endTime: true,
+        duration: true,
+        description: true,
+        projectId: true,
       },
       orderBy: { startTime: 'desc' },
-      take: 1000,
+      take: 5000,
     }),
     prisma.project.findMany({
       where: {
@@ -80,15 +85,19 @@ export default async function TimesheetsPage({
       : null,
   ]);
   const dailyTargetHours = companyRecord?.dailyTargetHours ?? 8.0;
+  const projectById = new Map(allProjects.map((p) => [p.id, p]));
 
-  const serializedEntries: TimesheetEntryItem[] = rawEntries.map((e) => ({
-    id: e.id,
-    startTime: e.startTime.toISOString(),
-    endTime: e.endTime ? e.endTime.toISOString() : null,
-    duration: e.duration,
-    description: e.description,
-    project: e.project ? { id: e.project.id, name: e.project.name } : null,
-  }));
+  const serializedEntries: TimesheetEntryItem[] = rawEntries.map((e) => {
+    const proj = e.projectId ? projectById.get(e.projectId) || null : null;
+    return {
+      id: e.id,
+      startTime: e.startTime.toISOString(),
+      endTime: e.endTime ? e.endTime.toISOString() : null,
+      duration: e.duration,
+      description: e.description,
+      project: proj ? { id: proj.id, name: proj.name } : null,
+    };
+  });
 
   return (
     <EmployeeTimesheetsClient

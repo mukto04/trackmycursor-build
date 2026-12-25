@@ -24,6 +24,9 @@ interface EmployeeScreenshotsClientProps {
   rangePreset: string;
   screenshots: EmployeeScreenshotItem[];
   employeeName: string;
+  totalCount?: number;
+  currentPage?: number;
+  pageSize?: number;
 }
 
 type Preset = 'today' | 'yesterday' | 'thisWeek' | 'last7' | 'thisMonth' | 'last30' | 'all' | 'custom';
@@ -61,6 +64,9 @@ export default function EmployeeScreenshotsClient({
   rangePreset,
   screenshots,
   employeeName,
+  totalCount,
+  currentPage = 1,
+  pageSize = 60,
 }: EmployeeScreenshotsClientProps) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
@@ -76,9 +82,10 @@ export default function EmployeeScreenshotsClient({
   const [customFrom, setCustomFrom] = useState(fromStr);
   const [customTo, setCustomTo] = useState(toStr);
 
-  const applyRange = (from: string, to: string, pr: string) => {
+  const applyRange = (from: string, to: string, pr: string, nextPage: number = 1) => {
+    const pageParam = nextPage > 1 ? `&page=${nextPage}` : '';
     startTransition(() => {
-      router.push(`/dashboard/screenshots?from=${from}&to=${to}&preset=${pr}`);
+      router.push(`/dashboard/screenshots?from=${from}&to=${to}&preset=${pr}${pageParam}`);
     });
   };
 
@@ -374,7 +381,7 @@ export default function EmployeeScreenshotsClient({
           </div>
           <div>
             <div style={{ fontSize: '1.65rem', fontWeight: 800, color: '#0f172a', letterSpacing: '-0.02em' }}>
-              {stats.total}{' '}
+              {(typeof totalCount === 'number' ? totalCount : stats.total).toLocaleString()}{' '}
               <span style={{ fontSize: '0.9rem', fontWeight: 600, color: '#94a3b8' }}>captures</span>
             </div>
             <div style={{ fontSize: '0.75rem', color: '#64748b', marginTop: '0.25rem' }}>
@@ -459,9 +466,73 @@ export default function EmployeeScreenshotsClient({
           </div>
         </div>
       ) : (
-        <div style={cardStyle}>
-          <UnifiedScreenshotStream screenshots={screenshots} density={density} />
-        </div>
+        <>
+          <div style={cardStyle}>
+            <UnifiedScreenshotStream
+              key={`${fromStr}-${toStr}-${currentPage}`}
+              screenshots={screenshots}
+              density={density}
+            />
+          </div>
+          {typeof totalCount === 'number' && totalCount > pageSize && (
+            <div
+              style={{
+                ...cardStyle,
+                padding: '0.85rem 1.25rem',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                flexWrap: 'wrap',
+                gap: '0.75rem',
+              }}
+            >
+              <div style={{ fontSize: '0.82rem', color: '#475569', fontWeight: 600 }}>
+                Showing <strong style={{ color: '#0f172a' }}>{(currentPage - 1) * pageSize + 1}</strong>–
+                <strong style={{ color: '#0f172a' }}>{Math.min(currentPage * pageSize, totalCount)}</strong> of{' '}
+                <strong style={{ color: '#0f172a' }}>{totalCount.toLocaleString()}</strong> captures
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                <button
+                  type="button"
+                  disabled={currentPage <= 1 || isPending}
+                  onClick={() => applyRange(fromStr, toStr, preset, currentPage - 1)}
+                  style={{
+                    padding: '0.45rem 0.9rem',
+                    borderRadius: '9px',
+                    border: '1px solid #cbd5e1',
+                    backgroundColor: currentPage <= 1 ? '#f8fafc' : '#ffffff',
+                    color: currentPage <= 1 ? '#94a3b8' : '#0f172a',
+                    fontSize: '0.8rem',
+                    fontWeight: 700,
+                    cursor: currentPage <= 1 ? 'not-allowed' : 'pointer',
+                  }}
+                >
+                  ← Previous
+                </button>
+                <span style={{ fontSize: '0.8rem', fontWeight: 700, color: '#334155', padding: '0 0.4rem' }}>
+                  Page {currentPage} of {Math.max(1, Math.ceil(totalCount / pageSize))}
+                </span>
+                <button
+                  type="button"
+                  disabled={currentPage >= Math.ceil(totalCount / pageSize) || isPending}
+                  onClick={() => applyRange(fromStr, toStr, preset, currentPage + 1)}
+                  style={{
+                    padding: '0.45rem 0.9rem',
+                    borderRadius: '9px',
+                    border: '1px solid #10b981',
+                    backgroundColor: currentPage >= Math.ceil(totalCount / pageSize) ? '#f8fafc' : '#10b981',
+                    color: currentPage >= Math.ceil(totalCount / pageSize) ? '#94a3b8' : '#ffffff',
+                    fontSize: '0.8rem',
+                    fontWeight: 700,
+                    cursor: currentPage >= Math.ceil(totalCount / pageSize) ? 'not-allowed' : 'pointer',
+                  }}
+                >
+                  Next →
+                </button>
+              </div>
+            </div>
+          )}
+        </>
       )}
     </div>
   );

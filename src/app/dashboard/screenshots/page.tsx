@@ -16,7 +16,7 @@ function getLocalDateStr(date: Date = new Date()) {
 export default async function ScreenshotsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ from?: string; to?: string; preset?: string }>;
+  searchParams: Promise<{ from?: string; to?: string; preset?: string; page?: string }>;
 }) {
   const session = await getSession();
   if (!session?.user?.id) {
@@ -25,7 +25,7 @@ export default async function ScreenshotsPage({
 
   const user = await prisma.user.findUnique({
     where: { id: session.user.id },
-    select: { id: true, name: true, email: true, role: true },
+    select: { id: true, name: true, email: true, role: true, avatarUrl: true },
   });
 
   if (!user) redirect('/login');
@@ -42,23 +42,41 @@ export default async function ScreenshotsPage({
 
   const fromDate = new Date(`${fromStr}T00:00:00`);
   const toDate = new Date(`${toStr}T23:59:59.999`);
+  const PAGE_SIZE = 60;
+  const parsedPage = Number.parseInt(params.page || '1', 10);
+  const requestedPage = Number.isFinite(parsedPage) && parsedPage > 0 ? parsedPage : 1;
+
+  const whereClause = {
+    userId: user.id,
+    createdAt: {
+      gte: fromDate,
+      lte: toDate,
+    },
+  };
+
+  const totalCount = await prisma.screenshot.count({ where: whereClause });
+  const totalPages = Math.max(1, Math.ceil(totalCount / PAGE_SIZE));
+  const currentPage = Math.min(requestedPage, totalPages);
 
   const rawScreenshots = await prisma.screenshot.findMany({
-    where: {
-      userId: user.id,
-      createdAt: {
-        gte: fromDate,
-        lte: toDate,
-      },
-    },
-    include: {
-      user: {
-        select: { id: true, name: true, email: true, avatarUrl: true },
-      },
+    where: whereClause,
+    select: {
+      id: true,
+      imageUrl: true,
+      createdAt: true,
+      activityScore: true,
     },
     orderBy: { createdAt: 'desc' },
-    take: 300,
+    skip: (currentPage - 1) * PAGE_SIZE,
+    take: PAGE_SIZE,
   });
+
+  const userMeta = {
+    id: user.id,
+    name: user.name,
+    email: user.email,
+    avatarUrl: user.avatarUrl,
+  };
 
   const screenshots: EmployeeScreenshotItem[] = rawScreenshots.map((s) => {
     let imageUrl = s.imageUrl;
@@ -72,7 +90,7 @@ export default async function ScreenshotsPage({
       imageUrl,
       createdAt: s.createdAt.toISOString(),
       activityScore: s.activityScore,
-      user: s.user,
+      user: userMeta,
     };
   });
 
@@ -83,6 +101,9 @@ export default async function ScreenshotsPage({
       rangePreset={preset}
       screenshots={screenshots}
       employeeName={user.name || user.email}
+      totalCount={totalCount}
+      currentPage={currentPage}
+      pageSize={PAGE_SIZE}
     />
   );
 }

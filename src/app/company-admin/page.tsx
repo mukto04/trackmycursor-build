@@ -1,4 +1,5 @@
 import React from 'react';
+import { LocalTime } from '@/components/ui/LocalTime';
 import { getCompanyPerformanceAwards } from '@/lib/awards';
 import { PerformanceAwardsCard } from '@/components/ui/PerformanceAwardsCard';
 import { prisma } from '@/lib/prisma';
@@ -799,11 +800,11 @@ export default async function CompanyAdminDashboard({
                           </span>
                         </td>
                         <td style={{ ...tdStyle, fontSize: '0.8rem', color: '#64748b' }}>
-                          {formatClockTime(entry.startTime)} —{' '}
+                          <LocalTime iso={new Date(entry.startTime).toISOString()} fallback={formatClockTime(entry.startTime)} /> —{' '}
                           {isRunning ? (
                             <span style={{ color: '#059669', fontWeight: 700 }}>Active</span>
                           ) : (
-                            formatClockTime(entry.endTime!)
+                            <LocalTime iso={new Date(entry.endTime!).toISOString()} fallback={formatClockTime(entry.endTime!)} />
                           )}
                         </td>
                         <td style={{ ...tdStyle, textAlign: 'right', fontWeight: 700, fontSize: '0.84rem', color: '#0f172a' }}>
@@ -909,7 +910,9 @@ export default async function CompanyAdminDashboard({
                       <span style={{ fontWeight: 600, color: '#334155', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                         {shot.user?.name || shot.user?.email}
                       </span>
-                      <span style={{ flexShrink: 0 }}>{formatClockTime(shot.createdAt)}</span>
+                      <span style={{ flexShrink: 0 }}>
+                        <LocalTime iso={new Date(shot.createdAt).toISOString()} fallback={formatClockTime(shot.createdAt)} />
+                      </span>
                     </div>
                   </Link>
                 ))}

@@ -6,6 +6,7 @@ import { processDailyTargetAlerts } from '../src/lib/target-alerts';
 import { ensureDailyDemoReset } from '../src/lib/demo-workspace';
 import { retryPendingMetaPurchases } from '../src/lib/meta-purchase';
 import { retryCheckoutAccessEmails } from '../src/lib/checkout-access-email';
+import { pruneGlobalRetentionBatch } from '../src/lib/tracker-api';
 
 export default {
   async fetch(request: Request, env: Cloudflare.Env, ctx: ExecutionContext) {
@@ -42,6 +43,7 @@ export default {
             ensureDailyDemoReset(),
             retryPendingMetaPurchases(),
             retryCheckoutAccessEmails(),
+            pruneGlobalRetentionBatch(250),
           ]);
         }
       )

@@ -38,13 +38,16 @@ export default async function EmployeeScreenshotsPage({
   searchParams,
 }: {
   params: Promise<{ userId: string }>;
-  searchParams: Promise<{ from?: string; to?: string }>;
+  searchParams: Promise<{ from?: string; to?: string; page?: string }>;
 }) {
   const { userId } = await params;
   const query = await searchParams;
   const todayStr = getLocalDateStr(new Date());
   const fromStr = query.from || todayStr;
   const toStr = query.to || todayStr;
+  const PAGE_SIZE = 60;
+  const parsedPage = Number.parseInt(query.page || '1', 10);
+  const requestedPage = Number.isFinite(parsedPage) && parsedPage > 0 ? parsedPage : 1;
   const { fromDate, toDate } = parseRange(fromStr, toStr);
   const [company, retentionDays] = await Promise.all([
     requireAdminCompany(`/company-admin/reports/${userId}/screenshots`),
@@ -67,11 +70,17 @@ export default async function EmployeeScreenshotsPage({
     );
   }
 
+  const whereClause = { userId: user.id, createdAt: { gte: fromDate, lte: toDate } };
+  const totalCount = await prisma.screenshot.count({ where: whereClause });
+  const totalPages = Math.max(1, Math.ceil(totalCount / PAGE_SIZE));
+  const currentPage = Math.min(requestedPage, totalPages);
+
   const screenshots = await prisma.screenshot.findMany({
-    where: { userId: user.id, createdAt: { gte: fromDate, lte: toDate } },
+    where: whereClause,
     select: { id: true, imageUrl: true, createdAt: true, userId: true, activityScore: true },
     orderBy: { createdAt: 'desc' },
-    take: 120,
+    skip: (currentPage - 1) * PAGE_SIZE,
+    take: PAGE_SIZE,
   });
 
   const normalizedScreenshots = screenshots.map((screenshot) => {
@@ -152,7 +161,7 @@ export default async function EmployeeScreenshotsPage({
                   color: normalizedScreenshots.length > 0 ? '#059669' : '#64748b',
                 }}
               >
-                {normalizedScreenshots.length} captured
+                {totalCount.toLocaleString()} captured
               </span>
             </div>
             <p style={{ color: '#64748b', margin: '0.25rem 0 0', fontSize: '0.82rem' }}>
@@ -225,7 +234,98 @@ export default async function EmployeeScreenshotsPage({
           </div>
         </div>
       ) : (
-        <ScreenshotGrid screenshots={normalizedScreenshots} />
+        <>
+          <ScreenshotGrid screenshots={normalizedScreenshots} />
+          {totalCount > PAGE_SIZE && (
+            <div
+              style={{
+                backgroundColor: '#ffffff',
+                borderRadius: '14px',
+                border: '1px solid #e2e8f0',
+                padding: '0.85rem 1.25rem',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                flexWrap: 'wrap',
+                gap: '0.75rem',
+                boxShadow: '0 1px 2px rgba(15, 23, 42, 0.04)',
+              }}
+            >
+              <div style={{ fontSize: '0.82rem', color: '#475569', fontWeight: 600 }}>
+                Showing <strong style={{ color: '#0f172a' }}>{(currentPage - 1) * PAGE_SIZE + 1}</strong>–
+                <strong style={{ color: '#0f172a' }}>{Math.min(currentPage * PAGE_SIZE, totalCount)}</strong> of{' '}
+                <strong style={{ color: '#0f172a' }}>{totalCount.toLocaleString()}</strong> captures
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                {currentPage > 1 ? (
+                  <Link
+                    href={`/company-admin/reports/${user.id}/screenshots?from=${fromStr}&to=${toStr}&page=${currentPage - 1}`}
+                    style={{
+                      padding: '0.45rem 0.9rem',
+                      borderRadius: '9px',
+                      border: '1px solid #cbd5e1',
+                      backgroundColor: '#ffffff',
+                      color: '#0f172a',
+                      fontSize: '0.8rem',
+                      fontWeight: 700,
+                      textDecoration: 'none',
+                    }}
+                  >
+                    ← Previous
+                  </Link>
+                ) : (
+                  <span
+                    style={{
+                      padding: '0.45rem 0.9rem',
+                      borderRadius: '9px',
+                      border: '1px solid #e2e8f0',
+                      backgroundColor: '#f8fafc',
+                      color: '#94a3b8',
+                      fontSize: '0.8rem',
+                      fontWeight: 700,
+                    }}
+                  >
+                    ← Previous
+                  </span>
+                )}
+                <span style={{ fontSize: '0.8rem', fontWeight: 700, color: '#334155', padding: '0 0.4rem' }}>
+                  Page {currentPage} of {totalPages}
+                </span>
+                {currentPage < totalPages ? (
+                  <Link
+                    href={`/company-admin/reports/${user.id}/screenshots?from=${fromStr}&to=${toStr}&page=${currentPage + 1}`}
+                    style={{
+                      padding: '0.45rem 0.9rem',
+                      borderRadius: '9px',
+                      border: '1px solid #10b981',
+                      backgroundColor: '#10b981',
+                      color: '#ffffff',
+                      fontSize: '0.8rem',
+                      fontWeight: 700,
+                      textDecoration: 'none',
+                    }}
+                  >
+                    Next →
+                  </Link>
+                ) : (
+                  <span
+                    style={{
+                      padding: '0.45rem 0.9rem',
+                      borderRadius: '9px',
+                      border: '1px solid #e2e8f0',
+                      backgroundColor: '#f8fafc',
+                      color: '#94a3b8',
+                      fontSize: '0.8rem',
+                      fontWeight: 700,
+                    }}
+                  >
+                    Next →
+                  </span>
+                )}
+              </div>
+            </div>
+          )}
+        </>
       )}
     </div>
   );

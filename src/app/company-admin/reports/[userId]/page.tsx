@@ -1,4 +1,5 @@
 import React from 'react';
+import { LocalTime } from '@/components/ui/LocalTime';
 import Link from 'next/link';
 import { prisma } from '@/lib/prisma';
 import { clampDateRange, requireAdminCompany } from '@/lib/company-admin';
@@ -635,7 +636,10 @@ export default async function EmployeeReportPage({
                   style={{ width: '100%', height: '105px', objectFit: 'cover', display: 'block' }}
                 />
                 <div style={{ padding: '0.4rem 0.6rem', fontSize: '0.72rem', color: '#64748b', fontWeight: 600 }}>
-                  {new Date(screenshot.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                  <LocalTime
+                    iso={new Date(screenshot.createdAt).toISOString()}
+                    fallback={new Date(screenshot.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                  />
                 </div>
               </Link>
             ))}
